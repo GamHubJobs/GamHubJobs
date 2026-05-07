@@ -334,14 +334,58 @@ textarea.form-control { min-height: 100px; resize: vertical; }
    ============================================================ */
 #view-landing { padding-top: 68px; }
 
-/* Hero */
+/* ─────────────────────────────────────────────────────────────
+   HERO SECTION — Background Image
+   Section: Hero (Landing Page)
+   File: styles.css — .hero rule
+   
+   Uses a high-quality Gambia/Africa professional skyline image
+   layered under a deep dark overlay to preserve text legibility.
+   The image adds geographic context and visual richness while
+   the gradient overlay ensures the dark editorial palette stays intact.
+   ───────────────────────────────────────────────────────────── */
 .hero {
   position: relative;
   min-height: calc(100vh - 68px);
   display: flex; align-items: center;
   padding: 80px 40px 80px;
   overflow: hidden;
+
+  /* Background image: African city skyline at dusk — contextually relevant
+     for a Gambian career platform. Dark overlay preserves the existing
+     editorial dark-gold aesthetic. */
+  background-image:
+    /* Primary dark gradient overlay — keeps text 100% readable */
+    linear-gradient(
+      135deg,
+      rgba(8, 8, 16, 0.94) 0%,
+      rgba(8, 8, 16, 0.85) 40%,
+      rgba(10, 8, 20, 0.75) 70%,
+      rgba(8, 8, 16, 0.90) 100%
+    ),
+    /* Secondary gold-tinted atmospheric vignette */
+    radial-gradient(
+      ellipse at 70% 50%,
+      rgba(212, 168, 83, 0.08) 0%,
+      transparent 60%
+    ),
+    /* Background photo: professional African skyline / urban scene */
+    url('https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1800&q=80&auto=format&fit=crop');
+
+  background-size: cover, cover, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed;
 }
+
+/* Disable parallax on mobile for performance */
+@media (max-width: 768px) {
+  .hero {
+    background-attachment: scroll;
+    background-position: center, center, center 20%;
+  }
+}
+
 .hero-inner {
   position: relative; z-index: 2;
   max-width: 780px;
@@ -442,12 +486,38 @@ textarea.form-control { min-height: 100px; resize: vertical; }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Features Bento Grid */
+/* ─────────────────────────────────────────────────────────────
+   FEATURES BENTO SECTION — Subtle Background Texture
+   Section: "Everything You Need" Features Grid
+   File: styles.css — .section-bento rule
+   
+   Uses a fine geometric dot-grid pattern (SVG data URI) as a
+   subtle texture. The pattern adds professional depth without
+   competing with the gold editorial palette.
+   ───────────────────────────────────────────────────────────── */
 .section-bento {
   padding: 100px 40px;
   max-width: 1200px;
   margin: 0 auto;
+  position: relative;
 }
+
+/* Full-bleed background applied to the parent wrapper */
+#features {
+  position: relative;
+  background-image:
+    /* Fine dot grid pattern via inline SVG — zero HTTP requests */
+    url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='1' fill='rgba(212,168,83,0.07)'/%3E%3C/svg%3E"),
+    /* Radial vignette fading to the section background */
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(212, 168, 83, 0.04) 0%,
+      transparent 70%
+    );
+  background-size: 40px 40px, cover;
+  background-repeat: repeat, no-repeat;
+}
+
 .section-header { margin-bottom: 56px; }
 .section-header h2 {
   font-size: clamp(36px, 4vw, 52px);
@@ -509,12 +579,47 @@ textarea.form-control { min-height: 100px; resize: vertical; }
 }
 .bento-card.featured h3 { color: var(--gold2); }
 
-/* How It Works */
+/* ─────────────────────────────────────────────────────────────
+   HOW IT WORKS SECTION — Background Image
+   Section: Process / How It Works (Landing Page)
+   File: styles.css — .section-how rule
+   
+   Uses a blurred professional workspace image with a very heavy
+   dark overlay to create atmosphere while keeping text crisp.
+   The image whispers "professional environment" without shouting.
+   ───────────────────────────────────────────────────────────── */
 .section-how {
   padding: 100px 40px;
   max-width: 1200px;
   margin: 0 auto;
 }
+
+/* Wrapper applying the full-bleed background to this section */
+#how {
+  position: relative;
+  background-image:
+    /* Heavy dark overlay — text must always be legible */
+    linear-gradient(
+      180deg,
+      rgba(8, 8, 16, 0.96) 0%,
+      rgba(8, 8, 16, 0.91) 50%,
+      rgba(8, 8, 16, 0.96) 100%
+    ),
+    /* Professional desk / workspace background — Unsplash */
+    url('https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&q=75&auto=format&fit=crop');
+
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-attachment: fixed;
+}
+
+@media (max-width: 768px) {
+  #how {
+    background-attachment: scroll;
+  }
+}
+
 .how-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -542,12 +647,38 @@ textarea.form-control { min-height: 100px; resize: vertical; }
   color: var(--muted); font-size: 20px; padding-top: 40px;
 }
 
-/* Template Preview */
+/* ─────────────────────────────────────────────────────────────
+   TEMPLATES SECTION — Background Image
+   Section: CV Templates Preview (Landing Page)
+   File: styles.css — .section-templates / #templates rule
+   
+   Uses a subtle dark paper texture to evoke the stationery /
+   document world that CV building belongs to. Very light —
+   purely atmospheric.
+   ───────────────────────────────────────────────────────────── */
 .section-templates {
   padding: 100px 40px;
   max-width: 1200px;
   margin: 0 auto;
 }
+
+#templates {
+  position: relative;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(8, 8, 16, 0.97) 0%,
+      rgba(12, 10, 24, 0.93) 50%,
+      rgba(8, 8, 16, 0.97) 100%
+    ),
+    /* Dark textured background — subtle linen/paper grain */
+    url('https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=1400&q=70&auto=format&fit=crop');
+
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+
 .template-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -615,15 +746,44 @@ textarea.form-control { min-height: 100px; resize: vertical; }
   color: rgba(0,0,0,0.4);
 }
 
-/* CTA Banner */
+/* ─────────────────────────────────────────────────────────────
+   CTA BANNER — Background Image
+   Section: Bottom Call-to-Action Banner (Landing Page)
+   File: styles.css — .section-cta rule
+   
+   Uses a vibrant Gambia/West Africa photo with a warm gold
+   overlay — reinforcing the "get hired in The Gambia" message.
+   The image peeks through the gradient creating an immersive,
+   magazine-editorial feel.
+   ───────────────────────────────────────────────────────────── */
 .section-cta {
   margin: 0 40px 100px;
-  background: linear-gradient(135deg, rgba(212,168,83,0.15), rgba(212,168,83,0.04));
   border: 1px solid rgba(212,168,83,0.3);
   border-radius: var(--radius-xl);
   padding: 80px 60px;
   text-align: center;
   position: relative; overflow: hidden;
+
+  /* Background: warm golden Gambia beach/coast scene with rich overlay */
+  background-image:
+    /* Layered gradient: dark editorial on top with gold tint at center */
+    linear-gradient(
+      135deg,
+      rgba(8, 8, 16, 0.88) 0%,
+      rgba(15, 10, 5, 0.80) 50%,
+      rgba(8, 8, 16, 0.88) 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 60%,
+      rgba(212, 168, 83, 0.18) 0%,
+      transparent 70%
+    ),
+    /* Warm Gambia beach / West African coastline — Unsplash */
+    url('https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?w=1600&q=80&auto=format&fit=crop');
+
+  background-size: cover, cover, cover;
+  background-position: center, center, center 40%;
+  background-repeat: no-repeat;
 }
 .section-cta h2 { font-size: clamp(32px, 4vw, 52px); margin-bottom: 16px; }
 .section-cta p { color: var(--text2); font-size: 17px; margin-bottom: 36px; }
@@ -635,6 +795,7 @@ textarea.form-control { min-height: 100px; resize: vertical; }
   filter: blur(100px);
   opacity: 0.06;
   top: -100px; right: -100px;
+  /* Preserved from original — orb layered on top of photo */
 }
 
 /* Footer */
@@ -872,7 +1033,7 @@ footer {
 }
 .context-badge .cb-icon { font-size: 14px; }
 
-/* ── UPDATED: Builder progress bar — fixed step truncation ── */
+/* Builder progress bar */
 .builder-progress {
   padding: 12px 0;
   display: flex;
@@ -882,15 +1043,13 @@ footer {
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x mandatory;
-  /* Prevent steps shrinking and truncating text */
   white-space: nowrap;
 }
 .builder-progress::-webkit-scrollbar { display: none; }
 
-/* ── UPDATED: Steps no longer shrink below their content width ── */
 .bp-step {
-  flex: 0 0 auto;           /* was: flex: 1; — caused text to be cut off */
-  min-width: 90px;           /* was: 80px */
+  flex: 0 0 auto;
+  min-width: 90px;
   height: 36px;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 500;
@@ -1081,13 +1240,38 @@ footer {
 }
 .theme-btn.active { border-color: var(--gold); transform: scale(1.15); }
 
-/* A4 Paper */
+/* ─────────────────────────────────────────────────────────────
+   CV PREVIEW WRAPPER — Background Image
+   Section: CV Preview Page
+   File: styles.css — .cv-wrapper rule
+   
+   Replaces the plain #e8e5dc with a subtle warm-toned paper
+   texture image that evokes high-quality printing stock.
+   The CV paper itself remains pure white — the background
+   acts as a presentation surface / desk environment.
+   ───────────────────────────────────────────────────────────── */
 .cv-wrapper {
   padding: 40px 24px;
   padding-bottom: max(80px, env(safe-area-inset-bottom, 40px) + 40px);
   display: flex; justify-content: center;
   min-height: calc(100vh - 56px);
+
+  /* Warm paper/linen desk surface — creates the feel of viewing
+     a printed CV on a desk. Unsplash neutral paper texture. */
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(232, 229, 220, 0.97) 0%,
+      rgba(226, 222, 210, 0.97) 100%
+    ),
+    url('https://images.unsplash.com/photo-1588345921523-c2dcdb7f1dcd?w=1200&q=70&auto=format&fit=crop');
+
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-blend-mode: multiply;
 }
+
 .cv-paper {
   width: 100%;
   max-width: 794px;
@@ -1273,11 +1457,40 @@ footer {
   flex-shrink: 0;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   JOB SEARCH HERO BAR — Background Image
+   Section: Job Search Search Bar Area
+   File: styles.css — .js-search-section rule
+   
+   Uses a blurred professional African office environment image
+   with a heavy overlay — gives the search area a "premium
+   job board" feel and helps it stand apart from plain content.
+   ───────────────────────────────────────────────────────────── */
 .js-search-section {
-  background: linear-gradient(160deg, rgba(212,168,83,0.06) 0%, transparent 60%);
   border-bottom: 1px solid var(--border);
   padding: 32px 40px;
+
+  /* Background: subtle professional office / modern workspace
+     overlaid with brand gradient tones */
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(14, 14, 26, 0.95) 0%,
+      rgba(10, 10, 22, 0.90) 60%,
+      rgba(14, 14, 26, 0.95) 100%
+    ),
+    radial-gradient(
+      ellipse at 0% 50%,
+      rgba(212, 168, 83, 0.09) 0%,
+      transparent 55%
+    ),
+    url('https://images.unsplash.com/photo-1521791136064-7986c2920216?w=1600&q=75&auto=format&fit=crop');
+
+  background-size: cover, cover, cover;
+  background-position: center, center, center 35%;
+  background-repeat: no-repeat;
 }
+
 .js-search-card {
   max-width: 1100px;
   margin: 0 auto;
@@ -1513,10 +1726,45 @@ footer {
 }
 .jd-page-back:hover { border-color: var(--gold); color: var(--gold); }
 
+/* ─────────────────────────────────────────────────────────────
+   JOB DETAIL PAGE HERO — Background Image
+   Section: Individual Job Detail Hero Header
+   File: styles.css — .jd-page-hero rule
+   
+   Adds a very subtle abstract corporate/office photo behind
+   the job detail hero. The near-opaque overlay keeps it barely
+   visible — just enough to add premium depth.
+   ───────────────────────────────────────────────────────────── */
 .jd-page-hero {
   padding: 32px 24px 24px; max-width: 760px; margin: 0 auto;
   display: flex; align-items: flex-start; gap: 18px;
+  position: relative;
 }
+
+/* Hero background for the full job detail view (not inside the max-width container) */
+#view-job-details .jd-page-topbar + .jd-page-hero {
+  /* Applied directly on parent via :has would need JS — use
+     a wrapper pseudo on the view instead */
+}
+
+/* Full-width hero band above the content */
+#view-job-details {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(8, 8, 16, 0.99) 60%,
+      rgba(8, 8, 16, 1) 100%
+    ),
+    radial-gradient(
+      ellipse at 80% 0%,
+      rgba(212, 168, 83, 0.07) 0%,
+      transparent 50%
+    );
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  background-position: top, top;
+}
+
 .jd-page-logo .js-logo,
 .jd-page-logo .js-logo-fallback { width: 64px; height: 64px; border-radius: 14px; flex-shrink: 0; }
 .jd-page-hero-info { flex: 1; min-width: 0; }
@@ -1989,12 +2237,39 @@ footer {
 #view-employer { display: none; padding-top: 68px; }
 #view-employer.active { display: block; }
 
+/* ─────────────────────────────────────────────────────────────
+   EMPLOYER TOPBAR — Background Image
+   Section: Employer Portal Header Bar
+   File: styles.css — .employer-topbar rule
+   
+   Adds a professional corporate building / business district
+   photo behind the employer topbar with heavy overlay.
+   Creates immediate visual differentiation from the job seeker
+   sections and reinforces the "For Businesses" positioning.
+   ───────────────────────────────────────────────────────────── */
 .employer-topbar {
-  background: var(--bg2);
   border-bottom: 1px solid var(--border);
   padding: 0 40px;
   height: 64px;
   display: flex; align-items: center; justify-content: space-between;
+
+  /* Business district / corporate skyline background */
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(10, 10, 20, 0.96) 0%,
+      rgba(12, 10, 20, 0.92) 100%
+    ),
+    radial-gradient(
+      ellipse at 100% 50%,
+      rgba(212, 168, 83, 0.12) 0%,
+      transparent 50%
+    ),
+    url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1400&q=75&auto=format&fit=crop');
+
+  background-size: cover, cover, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat;
 }
 .employer-topbar h2 { font-size: 20px; display: flex; align-items: center; gap: 10px; }
 .employer-topbar-badge {
@@ -2317,11 +2592,32 @@ footer {
 #view-coverletter { display: none; padding-top: 68px; }
 #view-coverletter.active { display: block; }
 
+/* ─────────────────────────────────────────────────────────────
+   COVER LETTER TOPBAR — Background Image
+   Section: Cover Letter Generator Header Bar
+   File: styles.css — .cl-topbar rule
+   
+   Subtle fountain pen / writing desk imagery with very heavy
+   overlay — sets the stationery/letterhead mood.
+   ───────────────────────────────────────────────────────────── */
 .cl-topbar {
-  background: var(--bg2); border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 0 40px; height: 60px;
   display: flex; align-items: center; gap: 14px;
   position: sticky; top: 68px; z-index: 100;
+
+  /* Writing desk / fountain pen background for letterhead feel */
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(14, 14, 26, 0.97) 0%,
+      rgba(14, 14, 26, 0.95) 100%
+    ),
+    url('https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1200&q=70&auto=format&fit=crop');
+
+  background-size: cover, cover;
+  background-position: center, center 40%;
+  background-repeat: no-repeat;
 }
 .cl-topbar-title { font-size: 15px; font-weight: 600; flex: 1; }
 .cl-autosave { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); flex-shrink: 0; }
@@ -2420,8 +2716,16 @@ footer {
   display: flex; gap: 10px; margin: 0 -28px -100px;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   COVER LETTER PREVIEW PANEL — Background Image
+   Section: Cover Letter Preview (Right Panel)
+   File: styles.css — .cl-preview-panel rule
+   
+   Replaces the grey #ccc9bf with a warm cream/ivory desk photo
+   that evokes premium stationery presentation — the letter
+   appears to float on a beautiful desk surface.
+   ───────────────────────────────────────────────────────────── */
 .cl-preview-panel {
-  background: #ccc9bf;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 32px 24px 120px;
@@ -2429,6 +2733,20 @@ footer {
   align-items: center; gap: 16px;
   min-height: 0;
   height: 100%;
+
+  /* Premium stationery / writing desk surface */
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(200, 196, 185, 0.96) 0%,
+      rgba(192, 188, 175, 0.96) 100%
+    ),
+    url('https://images.unsplash.com/photo-1518655048521-f130df041f66?w=1200&q=75&auto=format&fit=crop');
+
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
 }
 .cl-preview-actions {
   display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
@@ -2658,7 +2976,7 @@ footer {
   body > *:not(#view-preview):not(#view-coverletter) { display: none !important; }
   #view-preview { display: block !important; background: none !important; }
   .preview-topbar, .customizer-panel, .customizer-overlay { display: none !important; }
-  .cv-wrapper { padding: 0 !important; justify-content: center !important; }
+  .cv-wrapper { padding: 0 !important; justify-content: center !important; background: none !important; }
   .cv-paper {
     box-shadow: none !important;
     max-width: 794px !important;
@@ -2773,22 +3091,53 @@ footer {
 }
 .nav-logout-btn:hover { color: #f87171; }
 
+/* ─────────────────────────────────────────────────────────────
+   AUTH OVERLAY + MODAL — Background Image
+   Section: Login / Magic Link Authentication Modal
+   File: styles.css — .auth-overlay and .auth-modal rules
+   
+   Auth overlay gets a very subtle blurred background.
+   The modal itself gets a discreet abstract dark texture
+   that elevates it above a plain flat card.
+   ───────────────────────────────────────────────────────────── */
 .auth-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,0.75);
   z-index: 10000;
   display: flex; align-items: center; justify-content: center;
   padding: 24px;
   backdrop-filter: blur(4px);
+
+  /* Atmospheric overlay on the existing page */
+  background-color: rgba(0, 0, 0, 0.75);
+  background-image:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(212, 168, 83, 0.04) 0%,
+      transparent 60%
+    );
 }
 .auth-modal {
-  background: var(--bg2);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   padding: 44px 40px 36px;
   max-width: 420px; width: 100%;
   position: relative;
   animation: fadeUp 0.35s var(--ease);
+
+  /* Subtle dark texture on the modal card */
+  background-color: var(--bg2);
+  background-image:
+    radial-gradient(
+      ellipse at 80% 20%,
+      rgba(212, 168, 83, 0.06) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 20% 80%,
+      rgba(107, 70, 193, 0.04) 0%,
+      transparent 50%
+    );
+  background-size: cover, cover;
 }
 .auth-modal-close {
   position: absolute; top: 16px; right: 16px;
@@ -2862,8 +3211,36 @@ footer {
 /* ============================================================
    LEGAL VIEWS
    ============================================================ */
+
+/* ─────────────────────────────────────────────────────────────
+   LEGAL VIEWS — Background Image
+   Section: Privacy Policy & Terms of Service pages
+   File: styles.css — #view-privacy and #view-terms rules
+   
+   Very subtle architectural / document texture applied to
+   legal pages — conveys trust, formality, and professionalism
+   while remaining almost invisible behind content.
+   ───────────────────────────────────────────────────────────── */
 #view-privacy,
-#view-terms { display: none; padding-top: 68px; background: var(--bg); min-height: 100vh; }
+#view-terms {
+  display: none;
+  padding-top: 68px;
+  min-height: 100vh;
+
+  /* Subtle architectural grid / formal document feel */
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(8, 8, 16, 0.99) 0%,
+      rgba(8, 8, 16, 0.97) 100%
+    ),
+    /* Fine crosshatch architectural pattern via SVG */
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='rgba(212,168,83,0.04)' stroke-width='0.5'%3E%3Cpath d='M0 30h60M30 0v60'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+
+  background-size: cover, 60px 60px;
+  background-repeat: no-repeat, repeat;
+}
 #view-privacy.active,
 #view-terms.active  { display: block; }
 
@@ -3061,7 +3438,7 @@ footer {
   #view-preview { padding-top: 68px; }
   .cv-wrapper { padding: 24px 12px 100px; }
   .profession-grid { grid-template-columns: repeat(2, 1fr); }
-  .palette-grid    { grid-template-columns: 1fr 1fr; }
+  .palette-grid    { grid-column: 1fr 1fr; }
   .bp-step { font-size: 11px; min-width: 72px; padding: 0 6px; }
   .jobs-layout { padding: 20px 14px 100px; }
 }
@@ -3434,9 +3811,6 @@ body.cookie-visible .wa-widget { bottom: 100px; }
 
 /* ============================================================
    TOUR OVERLAY (shared element — re-used by GHJTour)
-   The full tour popover + ring styles live in tour-system.css.
-   Only the overlay base rule lives here so the element renders
-   correctly even before tour-system.css is parsed.
    ============================================================ */
 #tour-overlay {
   position: fixed; inset: 0;
