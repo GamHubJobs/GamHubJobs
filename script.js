@@ -201,8 +201,8 @@ function scrollToTemplates(){ showView('landing'); setTimeout(()=>document.getEl
    rolling time window. Paid listings are never affected.
    ============================================================ */
 const FREE_LISTING_RULES = {
-  job:    { max: 2, windowDays: 7,  label: 'job listing'     },
-  talent: { max: 2, windowDays: 7,  label: 'talent profile'  },
+  job:    { max: 1, windowDays: 3000,  label: 'job listing'     },
+  talent: { max: 1, windowDays: 3000,  label: 'talent profile'  },
 };
 
 const FREE_LISTING_KEYS = {
