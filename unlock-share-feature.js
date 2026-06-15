@@ -527,15 +527,13 @@ async function submitJobPost() {
   const requirements = document.getElementById('pj-requirements')?.value.trim() || '';
   const perks        = getSelectedPerks();
   const plan         = getSelectedPlan();
-  const logoUrl      = document.getElementById('pj-logo-url')?.value.trim()     || '';
-
   const rawPayload = {
     title, company, email, location, deadline,
     description, requirements,
     type:     jobType,
     salary, experience, industry,
     website,  apply_url: applyUrl,
-    logo_url: logoUrl,
+    logo_url: '',
     perks:    JSON.stringify(perks),
     plan,
     approved:     false,
