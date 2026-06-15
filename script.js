@@ -1757,14 +1757,10 @@ function updateJobPreview() {
   document.getElementById('prev-title').textContent   = title   || 'Job Title';
   document.getElementById('prev-company').textContent = company || 'Company Name';
 
-  const logoUrl  = document.getElementById('pj-logo-url')?.value.trim() || '';
   const logoWrap = document.getElementById('prev-logo-wrap');
-  if (logoWrap) {
-    logoWrap.innerHTML = logoUrl && /^https?:\/\//i.test(logoUrl)
-      ? '<img src="' + h(logoUrl) + '" class="job-card-logo" style="width:32px;height:32px">'
-      : getCompanyLogoHTML(company || 'Company', 32, 'job-card-logo');
-  }
-
+if (logoWrap) {
+  logoWrap.innerHTML = getCompanyLogoHTML(company || 'Company', 32, 'job-card-logo');
+}
   const plan     = getSelectedPlan ? getSelectedPlan() : 'free';
   const badgeEl  = document.getElementById('prev-plan-badge');
   if (badgeEl) {
@@ -2087,7 +2083,8 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
       (perks || '—') + '\n\n' +
       '🔗 *APPLY URL*\n' +
       (jobPayload.apply_url || '—') + '\n\n' +
-      '🕐 Submitted: ' + submittedAt;
+      '🕐 Submitted: ' + submittedAt + '\n\n' +
+      '📎 *ACTION REQUIRED:* Please attach your company logo image to this message before sending.';
 
     const encoded = encodeURIComponent(msg);
     const waUrl = 'https://wa.me/2206371941?text=' + encoded;
@@ -2267,10 +2264,10 @@ function showPaidJobWhatsAppScreen(jobPayload, plan) {
   sub.style.cssText =
     'font-size:14px;color:rgba(255,255,255,0.6);' +
     'line-height:1.75;margin:0 0 28px;';
-  sub.innerHTML =
+ sub.innerHTML =
     'Your payment is confirmed ✦ Tap below to send your job details to GamHub Jobs.<br>' +
     '<strong style="color:rgba(255,255,255,0.85);">' +
-    'Your listing goes live within 24 hours of WhatsApp submission.</strong>';
+    'Attach your company logo to the WhatsApp message, then send. Your listing goes live within 24 hours.</strong>';
 
   var waBtn = document.createElement('a');
   waBtn.href   = waUrl;
@@ -2365,7 +2362,8 @@ function sendJobNotificationWhatsAppPaid(jobPayload, plan) {
       (perks || '—') + '\n\n' +
       '🔗 *APPLY URL*\n' +
       (jobPayload.apply_url || '—') + '\n\n' +
-      '🕐 Submitted: ' + submittedAt;
+      '🕐 Submitted: '      + submittedAt + '\n\n' +
+      '📎 *ACTION REQUIRED:* Please attach your company logo image to this message before sending.';
 
     const encoded = encodeURIComponent(msg);
     window.open('https://wa.me/2206371941?text=' + encoded, '_blank', 'noopener,noreferrer');
@@ -2402,15 +2400,13 @@ async function submitJobPost() {
   const requirements = document.getElementById('pj-requirements')?.value.trim() || '';
   const perks        = getSelectedPerks();
   const plan         = getSelectedPlan();
-  const logoUrl      = document.getElementById('pj-logo-url')?.value.trim()     || '';
-
   const rawPayload = {
     title, company, email, location, deadline,
     description, requirements,
     type: jobType,
     salary, experience, industry,
     website, apply_url: applyUrl,
-    logo_url: logoUrl,
+    logo_url: '',
     perks: JSON.stringify(perks),
     plan,
     approved: false,
