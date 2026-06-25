@@ -1,0 +1,226 @@
+/* ============================================================
+   GAMHUB JOBS — SMART AI JOB SEARCH
+   smart-search.css
+   ============================================================ */
+
+#view-smart-search { padding-top: 68px; min-height: 100vh; }
+
+.ss-topbar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+}
+.ss-topbar-inner {
+  max-width: 1300px; margin: 0 auto; height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.ss-topbar-left { display: flex; flex-direction: column; gap: 2px; }
+.ss-topbar-title { font-size: 20px; font-family: var(--font-display); font-weight: 600; margin: 0; }
+.ss-topbar-sub { font-size: 12px; color: var(--muted); margin: 0; }
+.ss-topbar-right { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+
+.ss-layout {
+  max-width: 1300px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 28px;
+  padding: 32px 40px 90px;
+  align-items: start;
+}
+
+/* ── Filters sidebar ── */
+.ss-filters {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  position: sticky;
+  top: 88px;
+}
+.ss-filters-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.ss-filters-head h3 { font-size: 16px; }
+
+.ss-recent { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.ss-recent-title {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+}
+.ss-recent-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ss-recent-chip {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text2);
+  border-radius: 100px;
+  padding: 6px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.ss-recent-chip:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ── Results column ── */
+.ss-results { min-height: 400px; }
+
+.ss-empty, .ss-no-results {
+  text-align: center; padding: 80px 24px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+.ss-empty-icon { font-size: 56px; margin-bottom: 18px; }
+.ss-empty h3, .ss-no-results h3 { font-size: 22px; color: var(--text2); margin-bottom: 10px; }
+.ss-empty p, .ss-no-results p { max-width: 440px; margin: 0 auto; line-height: 1.7; font-size: 14px; }
+
+.ss-loading { text-align: center; padding: 100px 24px; color: var(--text2); }
+.ss-loading-spinner {
+  width: 44px; height: 44px;
+  border: 3px solid rgba(212,168,83,0.15);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  margin: 0 auto 20px;
+  animation: ssSpin 0.8s linear infinite;
+}
+@keyframes ssSpin { to { transform: rotate(360deg); } }
+
+.ss-section { margin-bottom: 44px; }
+.ss-section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
+.ss-section-head h3 { font-size: 19px; font-family: var(--font-display); margin: 0; }
+.ss-section-count { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+
+.ss-job-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+/* ── Job card ── */
+.ss-job-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  cursor: pointer;
+  transition: all 0.25s var(--ease);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.ss-job-card:hover {
+  border-color: rgba(212,168,83,0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.22);
+}
+.ss-job-card-top { display: flex; align-items: center; gap: 12px; }
+.ss-job-card-info { flex: 1; min-width: 0; }
+.ss-job-card-info h4 { font-size: 15px; margin: 0 0 2px; font-family: var(--font-display); }
+.ss-job-card-info p { font-size: 12px; color: var(--text2); margin: 0; }
+
+/* circular score badge */
+.ss-score-badge { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+.ss-score-ring { width: 48px; height: 48px; transform: rotate(-90deg); }
+.ss-score-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 3; }
+.ss-score-fg { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray 0.6s var(--ease); }
+.ss-score-high .ss-score-fg { stroke: #4ade80; }
+.ss-score-mid  .ss-score-fg { stroke: var(--gold); }
+.ss-score-low  .ss-score-fg { stroke: #f87171; }
+.ss-score-num {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; font-family: var(--font-mono); color: var(--text);
+}
+
+.ss-bookmark-btn {
+  background: none; border: 1px solid var(--border);
+  color: var(--muted); width: 32px; height: 32px; border-radius: 50%;
+  font-size: 15px; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.ss-bookmark-btn.active { color: var(--gold); border-color: var(--gold); background: rgba(212,168,83,0.08); }
+
+.ss-job-card-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+
+.ss-skill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ss-skill-row-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted); margin-right: 4px;
+}
+.ss-tag { font-size: 11px; border-radius: 100px; padding: 3px 10px; }
+.ss-tag-match   { background: rgba(74,222,128,0.1);  border: 1px solid rgba(74,222,128,0.3);  color: #4ade80; }
+.ss-tag-missing { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.25); color: #f87171; }
+
+.ss-job-card-actions { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+
+/* ── Skills to improve ── */
+.ss-skills-improve { display: flex; flex-wrap: wrap; gap: 10px; }
+.ss-improve-pill {
+  background: var(--surface);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-radius: var(--radius-lg);
+  padding: 10px 16px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.ss-improve-skill { font-size: 13px; font-weight: 700; color: var(--text); }
+.ss-improve-count { font-size: 11px; color: var(--muted); }
+
+/* ── Career path ── */
+.ss-career-path { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ss-career-step {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 8px 16px;
+}
+.ss-career-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(212,168,83,0.15); border: 1px solid rgba(212,168,83,0.35);
+  color: var(--gold); font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.ss-career-label { font-size: 13px; color: var(--text2); }
+.ss-career-arrow { color: var(--muted); font-size: 14px; }
+
+/* ── Bookmarks panel ── */
+.ss-bookmarks-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 499; display: none;
+}
+.ss-bookmarks-overlay.open { display: block; }
+.ss-bookmarks-panel {
+  position: fixed; right: 0; top: 0; bottom: 0; width: 340px;
+  background: var(--bg2); border-left: 1px solid var(--border);
+  z-index: 500; transform: translateX(100%);
+  transition: transform 0.35s var(--ease);
+  display: flex; flex-direction: column;
+}
+.ss-bookmarks-panel.open { transform: translateX(0); }
+.ss-bookmarks-head {
+  padding: 20px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ss-bookmarks-head h3 { font-size: 16px; margin: 0; }
+.ss-bookmarks-list { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.ss-bookmark-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.ss-bookmark-title { font-size: 13px; font-weight: 600; }
+.ss-bookmark-company { font-size: 11px; color: var(--muted); }
+.ss-bookmarks-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 40px 10px; }
+
+/* ── Responsive ── */
+@media (max-width: 1000px) {
+  .ss-layout { grid-template-columns: 1fr; }
+  .ss-filters { position: static; }
+}
+@media (max-width: 768px) {
+  .ss-topbar { padding: 0 16px; }
+  .ss-topbar-inner { height: auto; min-height: 56px; flex-wrap: wrap; gap: 10px; padding: 10px 0; }
+  .ss-layout { padding: 20px 16px 80px; }
+  .ss-job-grid { grid-template-columns: 1fr; }
+  .ss-bookmarks-panel { width: 100%; }
+}
