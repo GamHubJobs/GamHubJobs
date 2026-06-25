@@ -149,7 +149,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search'];
 let currentView = 'landing';
 
 function showView(id) {
@@ -194,7 +194,7 @@ function closeMobileNav() {
 }
 function scrollToFeatures() { showView('landing'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}),100); }
 function scrollToHow()      { showView('landing'); setTimeout(()=>document.getElementById('how')?.scrollIntoView({behavior:'smooth'}),100); }
-function scrollToTemplates(){ showView('landing'); setTimeout(()=>document.getElementById('templates')?.scrollIntoView({behavior:'smooth'}),100); }
+
 /* ============================================================
    FREE LISTING RATE LIMITER
    Tracks how many free listings a user has created within a
