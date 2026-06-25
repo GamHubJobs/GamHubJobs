@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="tour-system.css">
 <link rel="stylesheet" href="unlock-share.css">
 <link rel="stylesheet" href="talent-board.css">
-  
+<link rel="stylesheet" href="smart-search.css">  
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -67,7 +67,7 @@
   <div class="nav-links">
     <a href="#" onclick="scrollToFeatures()">Features</a>
     <a href="#" onclick="scrollToHow()">How It Works</a>
-    <a href="#" onclick="scrollToTemplates()">Templates</a>
+    <a href="#" onclick="showView('smart-search')" style="color:var(--gold)">🤖 Smart AI Search</a>
     <a href="#" onclick="showView('coverletter')" style="color:var(--gold2)">Cover Letter</a>
     <a href="#" onclick="showView('job-search')" style="color:var(--gold)">🔍 Job Search</a>
     <a href="#" onclick="showView('talent-board')" style="color:var(--gold)">🌟 Talent Board</a>
@@ -97,7 +97,7 @@
   </div>
   <a href="#" onclick="scrollToFeatures();closeMobileNav()">📋 Features</a>
   <a href="#" onclick="scrollToHow();closeMobileNav()">ℹ How It Works</a>
-  <a href="#" onclick="scrollToTemplates();closeMobileNav()">🖼 Templates</a>
+  <a href="#" onclick="showView('smart-search');closeMobileNav()">🤖 Smart AI Search</a>
   <a href="#" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
   <a href="#" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
   <a href="#" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
@@ -243,75 +243,7 @@
     </div>
   </section>
 
-  <!-- Template Previews -->
-  <section class="section-templates" id="templates">
-    <div class="section-header">
-      <div class="section-label">CV Templates</div>
-      <h2>Polished designs for<br>every profession</h2>
-    </div>
-    <div class="template-grid">
-      <div class="template-card" onclick="showView('wizard')">
-        <div class="template-browser-bar">
-          <div class="browser-dots">
-            <div class="browser-dot"></div><div class="browser-dot"></div><div class="browser-dot"></div>
-          </div>
-          <div class="browser-url">gamhubjobs.gm/cv/dark-editorial</div>
-        </div>
-        <div class="template-preview-body dark-editorial">
-          <div class="template-mini-cv">
-            <div style="height: 16px; background: rgba(212,168,83,0.4); border-radius:3px; margin-bottom:8px; width:60%"></div>
-            <div style="height: 8px; background: rgba(255,255,255,0.12); border-radius:3px; margin-bottom:4px; width:40%"></div>
-            <div style="height: 6px; background: rgba(255,255,255,0.07); border-radius:3px; margin-bottom:12px; width:80%"></div>
-            <div style="height: 5px; background: rgba(212,168,83,0.3); border-radius:2px; margin-bottom:8px"></div>
-            <div style="height: 4px; background: rgba(255,255,255,0.06); border-radius:2px; margin-bottom:4px; width:90%"></div>
-            <div style="height: 4px; background: rgba(255,255,255,0.06); border-radius:2px; margin-bottom:4px; width:75%"></div>
-            <div style="height: 4px; background: rgba(255,255,255,0.06); border-radius:2px; width:85%"></div>
-          </div>
-          <div class="template-label">Dark Editorial</div>
-        </div>
-      </div>
-      <div class="template-card" onclick="showView('wizard')">
-        <div class="template-browser-bar">
-          <div class="browser-dots">
-            <div class="browser-dot"></div><div class="browser-dot"></div><div class="browser-dot"></div>
-          </div>
-          <div class="browser-url">gamhubjobs.gm/cv/clean-light</div>
-        </div>
-        <div class="template-preview-body clean-light">
-          <div class="template-mini-cv light">
-            <div style="height: 16px; background: rgba(30,60,90,0.4); border-radius:3px; margin-bottom:8px; width:60%"></div>
-            <div style="height: 8px; background: rgba(0,0,0,0.12); border-radius:3px; margin-bottom:4px; width:40%"></div>
-            <div style="height: 6px; background: rgba(0,0,0,0.07); border-radius:3px; margin-bottom:12px; width:80%"></div>
-            <div style="height: 5px; background: rgba(30,60,90,0.3); border-radius:2px; margin-bottom:8px"></div>
-            <div style="height: 4px; background: rgba(0,0,0,0.08); border-radius:2px; margin-bottom:4px; width:90%"></div>
-            <div style="height: 4px; background: rgba(0,0,0,0.08); border-radius:2px; margin-bottom:4px; width:75%"></div>
-            <div style="height: 4px; background: rgba(0,0,0,0.08); border-radius:2px; width:85%"></div>
-          </div>
-          <div class="template-label" style="color:#222; background:rgba(255,255,255,0.7); border-color:rgba(0,0,0,0.1);">Clean Light</div>
-        </div>
-      </div>
-      <div class="template-card" onclick="showView('wizard')">
-        <div class="template-browser-bar">
-          <div class="browser-dots">
-            <div class="browser-dot"></div><div class="browser-dot"></div><div class="browser-dot"></div>
-          </div>
-          <div class="browser-url">gamhubjobs.gm/cv/vibrant-dark</div>
-        </div>
-        <div class="template-preview-body vibrant-dark">
-          <div class="template-mini-cv">
-            <div style="height: 16px; background: rgba(180,100,255,0.5); border-radius:3px; margin-bottom:8px; width:60%"></div>
-            <div style="height: 8px; background: rgba(255,255,255,0.12); border-radius:3px; margin-bottom:4px; width:40%"></div>
-            <div style="height: 6px; background: rgba(255,255,255,0.07); border-radius:3px; margin-bottom:12px; width:80%"></div>
-            <div style="height: 5px; background: rgba(180,100,255,0.4); border-radius:2px; margin-bottom:8px"></div>
-            <div style="height: 4px; background: rgba(255,255,255,0.06); border-radius:2px; margin-bottom:4px; width:90%"></div>
-            <div style="height: 4px; background: rgba(255,255,255,0.06); border-radius:2px; margin-bottom:4px; width:75%"></div>
-            <div style="height: 4px; background: rgba(255,255,255,0.06); border-radius:2px; width:85%"></div>
-          </div>
-          <div class="template-label">Vibrant Dark</div>
-        </div>
-      </div>
-    </div>
-  </section>
+  
 
   <!-- CTA Banner -->
   <div class="section-cta">
@@ -788,6 +720,197 @@
     <div class="jd-page-actions" id="jd-page-actions"></div>
   </div>
 </div><!-- /view-job-details -->
+
+<!-- ============================================================
+     VIEW — SMART AI JOB SEARCH
+     ============================================================ -->
+<div id="view-smart-search" class="view">
+
+  <div class="ss-topbar">
+    <div class="ss-topbar-inner">
+      <div class="ss-topbar-left">
+        <h2 class="ss-topbar-title">🤖 Smart AI Job Search</h2>
+        <p class="ss-topbar-sub">Tell us what you're looking for — our matching engine ranks every job for you</p>
+      </div>
+      <div class="ss-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
+        <button class="btn btn-outline btn-sm" onclick="ssToggleBookmarksPanel()">⭐ Saved (<span id="ss-bookmark-count">0</span>)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ss-layout">
+
+    <aside class="ss-filters" id="ss-filters">
+      <div class="ss-filters-head">
+        <h3>Search Criteria</h3>
+        <button class="btn btn-ghost btn-sm" onclick="ssResetFilters()">Reset</button>
+      </div>
+
+      <div class="form-group">
+        <label>Job Title</label>
+        <input type="text" class="form-control" id="ss-title" placeholder="e.g. Marketing Manager">
+      </div>
+
+      <div class="form-group">
+        <label>Industry / Category</label>
+        <select class="form-control" id="ss-industry">
+          <option value="">Any Industry</option>
+          <option>IT & Tech</option>
+          <option>Marketing</option>
+          <option>Finance</option>
+          <option>Design</option>
+          <option>NGO</option>
+          <option>Healthcare</option>
+          <option>Education</option>
+          <option>Hospitality</option>
+          <option>Agriculture</option>
+          <option>Media</option>
+          <option>Legal</option>
+          <option>HR</option>
+          <option>Government</option>
+          <option>Retail</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Location</label>
+        <select class="form-control" id="ss-location">
+          <option value="">Any Location</option>
+          <option>Banjul</option>
+          <option>Serrekunda</option>
+          <option>Bakau</option>
+          <option>Fajara</option>
+          <option>Kololi</option>
+          <option>Kairaba Avenue</option>
+          <option>Brikama</option>
+          <option>Kanifing</option>
+          <option>Lamin</option>
+          <option>Basse</option>
+          <option>Remote</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Experience Level</label>
+        <select class="form-control" id="ss-experience">
+          <option value="">Any Level</option>
+          <option value="0">Entry Level (0–1 yrs)</option>
+          <option value="1">Junior (1–3 yrs)</option>
+          <option value="2">Mid-Level (3–5 yrs)</option>
+          <option value="3">Senior (5–8 yrs)</option>
+          <option value="4">Lead / Manager (8+ yrs)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Employment Type</label>
+        <div class="type-pills" id="ss-type-pills">
+          <label class="type-pill selected"><input type="radio" name="ss-type" value="" checked onchange="ssSelectPill(this)">Any</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Full-Time" onchange="ssSelectPill(this)">💼 Full-Time</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Part-Time" onchange="ssSelectPill(this)">⏰ Part-Time</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Remote" onchange="ssSelectPill(this)">🌍 Remote</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Contract" onchange="ssSelectPill(this)">📋 Contract</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Internship" onchange="ssSelectPill(this)">🎓 Internship</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Work Mode</label>
+        <div class="type-pills" id="ss-workmode-pills">
+          <label class="type-pill selected"><input type="radio" name="ss-workmode" value="" checked onchange="ssSelectWorkmodePill(this)">Any</label>
+          <label class="type-pill"><input type="radio" name="ss-workmode" value="Onsite" onchange="ssSelectWorkmodePill(this)">🏢 Onsite</label>
+          <label class="type-pill"><input type="radio" name="ss-workmode" value="Remote" onchange="ssSelectWorkmodePill(this)">🌍 Remote</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Skills <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
+        <input type="text" class="form-control" id="ss-skills" placeholder="e.g. Excel, Figma, React">
+      </div>
+
+      <div class="form-group">
+        <label>Keywords</label>
+        <input type="text" class="form-control" id="ss-keywords" placeholder="e.g. leadership, budget, campaigns">
+      </div>
+
+      <div class="form-group">
+        <label>Salary Expectation <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <input type="text" class="form-control" id="ss-salary" placeholder="e.g. GMD 20,000/month">
+      </div>
+
+      <button class="btn btn-gold btn-full" onclick="ssRunSearchFromForm()">✦ Find My Matches</button>
+
+      <div class="ss-recent" id="ss-recent-wrap" style="display:none">
+        <div class="ss-recent-title">Recent Searches</div>
+        <div class="ss-recent-list" id="ss-recent-list"></div>
+      </div>
+    </aside>
+
+    <main class="ss-results" id="ss-results">
+
+      <div class="ss-empty" id="ss-empty-state">
+        <div class="ss-empty-icon">🤖</div>
+        <h3>Let's find your perfect match</h3>
+        <p>Fill in your job title, skills, and preferences on the left, then tap <strong>Find My Matches</strong>. Our matching engine scores every listing on GamHub Jobs for relevance — entirely in your browser.</p>
+      </div>
+
+      <div class="ss-loading" id="ss-loading-state" style="display:none">
+        <div class="ss-loading-spinner"></div>
+        <p>Analysing jobs and scoring matches…</p>
+      </div>
+
+      <div id="ss-results-content" style="display:none">
+
+        <section class="ss-section" id="ss-section-best">
+          <div class="ss-section-head">
+            <h3>🏆 Best Matches</h3>
+            <span class="ss-section-count" id="ss-best-count"></span>
+          </div>
+          <div class="ss-job-grid" id="ss-best-grid"></div>
+        </section>
+
+        <section class="ss-section" id="ss-section-skills">
+          <div class="ss-section-head"><h3>📈 Skills To Improve</h3></div>
+          <div class="ss-skills-improve" id="ss-skills-improve"></div>
+        </section>
+
+        <section class="ss-section" id="ss-section-career">
+          <div class="ss-section-head"><h3>🛤 Career Path Suggestions</h3></div>
+          <div class="ss-career-path" id="ss-career-path"></div>
+        </section>
+
+        <section class="ss-section" id="ss-section-recommended">
+          <div class="ss-section-head"><h3>✨ Recommended For You</h3></div>
+          <div class="ss-job-grid" id="ss-recommended-grid"></div>
+        </section>
+
+        <section class="ss-section" id="ss-section-related">
+          <div class="ss-section-head"><h3>🔎 Jobs You May Also Like</h3></div>
+          <div class="ss-job-grid" id="ss-related-grid"></div>
+        </section>
+
+      </div>
+
+      <div class="ss-no-results" id="ss-no-results" style="display:none">
+        <div class="ss-empty-icon">🗂️</div>
+        <h3>No strong matches found</h3>
+        <p>Try broadening your filters or removing some skills/keywords.</p>
+      </div>
+
+    </main>
+  </div>
+
+  <div class="ss-bookmarks-overlay" id="ss-bookmarks-overlay" onclick="ssToggleBookmarksPanel()"></div>
+  <div class="ss-bookmarks-panel" id="ss-bookmarks-panel">
+    <div class="ss-bookmarks-head">
+      <h3>⭐ Saved Jobs</h3>
+      <button class="btn btn-ghost btn-sm" onclick="ssToggleBookmarksPanel()">✕</button>
+    </div>
+    <div class="ss-bookmarks-list" id="ss-bookmarks-list"></div>
+  </div>
+
+</div><!-- /view-smart-search -->
 
 <!-- ============================================================
      VIEW 6 — EMPLOYER PORTAL
@@ -2774,5 +2897,6 @@
 <script src="tour-system.js" defer></script>
 <script src="unlock-share-feature.js" defer></script>
 <script src="talent-board.js" defer></script>
+<script src="smart-search.js" defer></script>
 </body>
 </html>
