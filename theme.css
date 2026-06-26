@@ -1,0 +1,239 @@
+/* ============================================================
+   GAMHUB JOBS — LIGHT / DARK THEME SYSTEM
+   theme.css
+   Load this AFTER styles.css / talent-board.css / smart-search.css.
+
+   How it works:
+   - <html data-theme="dark"|"light"> controls everything.
+   - Dark is the original design (untouched, default).
+   - [data-theme="light"] re-declares the core design tokens
+     (--bg, --surface, --text, --gold, etc.) that the rest of the
+     site already consumes via var(...), so most components
+     (cards, buttons, badges, modals, job/talent cards, legal
+     pages, builder steps) re-theme automatically with zero
+     per-component edits.
+   - A small set of components hard-code literal colors instead
+     of variables (forms, nav bar, sticky headers, pills/chips).
+     Those get explicit light-mode overrides below.
+   - Large photographic hero/banner sections (hero, employer
+     topbar, job-search banner, etc.) use a dark photo+gradient
+     treatment that has no light equivalent asset — in light
+     mode they're intentionally flattened to a clean surface
+     color instead of recreating a second set of photo overlays,
+     which keeps this maintainable and guarantees contrast.
+   - The CV/Cover-Letter "paper" preview stays pure white in
+     both themes on purpose — it represents a printed document,
+     not the site UI.
+   ============================================================ */
+
+/* ============================================================
+   1. THEME TOKENS
+   ============================================================ */
+[data-theme="light"] {
+  --bg:      #f7f4ed;
+  --bg2:     #ffffff;
+  --bg3:     #efe9dc;
+  --surface: #ffffff;
+  --border:  rgba(154, 107, 31, 0.28);
+
+  /* Darker amber so gold text/icons keep AA contrast on white */
+  --gold:    #9c6b1f;
+  --gold2:   #c08a3e;
+
+  --muted:   #6b6356;
+  --text:    #1c1812;
+  --text2:   #4a4338;
+
+  color-scheme: light;
+}
+
+:root, [data-theme="dark"] { color-scheme: dark; }
+
+/* ============================================================
+   2. SMOOTH TRANSITIONS (scoped — not a blanket `*` rule,
+      so existing hover/transform transitions are unaffected)
+   ============================================================ */
+:root { --theme-transition: 0.35s ease; }
+
+body,
+#navbar, #mobile-drawer, .wizard-header, .wizard-nav, .builder-header, .builder-nav,
+.card, .bento-card, .js-card, .tb-card, .ss-job-card, .how-step,
+.form-control, textarea.form-control, .btn, .toast,
+.dynamic-item, .type-pill, .perk-chip, .plan-card,
+.profession-card, .palette-card, .font-card,
+.legal-toc, .legal-contact-card, .legal-highlight,
+.sidebar-card, .manage-job-card, .admin-job-row,
+.context-badge, .bp-step, .theme-toggle-btn, .hamburger {
+  transition: background-color var(--theme-transition),
+              color var(--theme-transition),
+              border-color var(--theme-transition);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, body * { transition: none !important; animation-duration: 0.001ms !important; }
+}
+
+/* ============================================================
+   3. THEME TOGGLE BUTTON
+   ============================================================ */
+.theme-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  margin-right: 6px;
+}
+.theme-toggle-btn:hover {
+  background: rgba(212,168,83,0.12);
+  border-color: rgba(212,168,83,0.35);
+}
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.theme-toggle-btn .theme-icon {
+  width: 18px;
+  height: 18px;
+  position: absolute;
+  transition: opacity 0.3s ease, transform 0.4s ease;
+}
+/* Default = dark mode → show the sun (tap it to go light) */
+.theme-icon-sun  { opacity: 1; transform: scale(1) rotate(0deg); }
+.theme-icon-moon { opacity: 0; transform: scale(0.5) rotate(90deg); }
+[data-theme="light"] .theme-icon-sun  { opacity: 0; transform: scale(0.5) rotate(-90deg); }
+[data-theme="light"] .theme-icon-moon { opacity: 1; transform: scale(1) rotate(0deg); }
+
+[data-theme="light"] .theme-toggle-btn {
+  background: rgba(20,16,8,0.05);
+  border-color: rgba(20,16,8,0.14);
+}
+[data-theme="light"] .theme-toggle-btn:hover {
+  background: rgba(154,107,31,0.12);
+  border-color: rgba(154,107,31,0.4);
+}
+
+/* Mobile drawer row */
+.drawer-theme-row {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+}
+.drawer-theme-row .theme-icon-wrap {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.drawer-theme-row .theme-icon { width: 18px; height: 18px; position: absolute; }
+
+/* Ensure the toggle is never swallowed by mobile nav-hiding rules */
+@media (max-width: 768px) {
+  .theme-toggle-btn { display: flex !important; }
+}
+
+/* ============================================================
+   4. LIGHT-MODE OVERRIDES — components with literal (non-var)
+      colors that would otherwise stay dark
+   ============================================================ */
+
+/* Navigation */
+[data-theme="light"] #navbar { background: rgba(255,255,255,0.86); }
+[data-theme="light"] #navbar.scrolled { box-shadow: 0 1px 0 rgba(20,16,8,0.05); }
+[data-theme="light"] .hamburger {
+  background: rgba(20,16,8,0.05);
+  border-color: rgba(20,16,8,0.14);
+}
+[data-theme="light"] .hamburger span { background: var(--text2); }
+[data-theme="light"] .hamburger:hover span,
+[data-theme="light"] .hamburger.open span { background: var(--text); }
+
+/* Sticky tool headers (wizard / builder) */
+[data-theme="light"] .wizard-header,
+[data-theme="light"] .wizard-nav,
+[data-theme="light"] .builder-header,
+[data-theme="light"] .builder-nav {
+  background: rgba(255,255,255,0.92);
+}
+
+/* Buttons */
+[data-theme="light"] .btn-ghost {
+  background: rgba(20,16,8,0.05);
+  border-color: rgba(20,16,8,0.12);
+  color: var(--text);
+}
+[data-theme="light"] .btn-ghost:hover { background: rgba(20,16,8,0.09); }
+
+/* Forms */
+[data-theme="light"] .form-control {
+  background: rgba(20,16,8,0.03);
+  border-color: rgba(20,16,8,0.15);
+  color: var(--text);
+}
+[data-theme="light"] .form-control:focus {
+  background: rgba(154,107,31,0.05);
+  border-color: var(--gold);
+}
+[data-theme="light"] .form-control::placeholder { color: #9a9285; }
+
+/* Cards / dynamic list items / pills / chips */
+[data-theme="light"] .dynamic-item {
+  background: rgba(20,16,8,0.025);
+  border-color: rgba(20,16,8,0.1);
+}
+[data-theme="light"] .type-pill {
+  background: rgba(20,16,8,0.03);
+  border-color: rgba(20,16,8,0.12);
+  color: var(--text2);
+}
+[data-theme="light"] .type-pill.selected {
+  border-color: var(--gold);
+  background: rgba(154,107,31,0.1);
+  color: var(--gold);
+}
+[data-theme="light"] .perk-chip {
+  background: rgba(20,16,8,0.03);
+  border-color: rgba(20,16,8,0.1);
+}
+[data-theme="light"] .context-badge,
+[data-theme="light"] .bp-step,
+[data-theme="light"] .wsi-num,
+[data-theme="light"] .preview-meta-item,
+[data-theme="light"] .job-card-logo-placeholder,
+[data-theme="light"] .js-badge-cat,
+[data-theme="light"] .sidebar-stat {
+  background: rgba(20,16,8,0.035);
+  border-color: rgba(20,16,8,0.1);
+}
+
+/* Decorative photo/gradient hero & banner sections → flattened in light mode */
+[data-theme="light"] .hero,
+[data-theme="light"] #features,
+[data-theme="light"] #how,
+[data-theme="light"] .section-cta,
+[data-theme="light"] .employer-topbar,
+[data-theme="light"] .js-search-section,
+[data-theme="light"] .cl-topbar,
+[data-theme="light"] #view-job-details,
+[data-theme="light"] #view-privacy,
+[data-theme="light"] #view-terms {
+  background-image: none !important;
+  background-color: var(--bg2);
+}
+[data-theme="light"] .hero { border-bottom: 1px solid var(--border); }
+[data-theme="light"] .orb { opacity: 0.07; }
+
+/* Q&A helper progress dots (inline-styled in markup, need !important) */
+[data-theme="light"] #qa-d1, [data-theme="light"] #qa-d2, [data-theme="light"] #qa-d3,
+[data-theme="light"] #tb-qa-d1, [data-theme="light"] #tb-qa-d2, [data-theme="light"] #tb-qa-d3 {
+  background: rgba(20,16,8,0.14) !important;
+}
+
+/* Cover-letter / CV "paper" stays neutral white always — intentional, do not theme */
