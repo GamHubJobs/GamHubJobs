@@ -16,11 +16,12 @@
      of variables (forms, nav bar, sticky headers, pills/chips).
      Those get explicit light-mode overrides below.
    - Large photographic hero/banner sections (hero, employer
-     topbar, job-search banner, etc.) use a dark photo+gradient
-     treatment that has no light equivalent asset — in light
-     mode they're intentionally flattened to a clean surface
-     color instead of recreating a second set of photo overlays,
-     which keeps this maintainable and guarantees contrast.
+     topbar, job-search banner, cover-letter topbar, "how it
+     works", CTA banner) keep their original photos in BOTH
+     themes. Only the scrim gradient sitting on top of each
+     photo changes colour — near-black in dark mode, warm
+     cream in light mode — so the image stays fully visible
+     and text stays readable in either theme.
    - The CV/Cover-Letter "paper" preview stays pure white in
      both themes on purpose — it represents a printed document,
      not the site UI.
@@ -213,22 +214,143 @@ body,
   border-color: rgba(20,16,8,0.1);
 }
 
-/* Decorative photo/gradient hero & banner sections → flattened in light mode */
-[data-theme="light"] .hero,
-[data-theme="light"] #features,
-[data-theme="light"] #how,
-[data-theme="light"] .section-cta,
-[data-theme="light"] .employer-topbar,
-[data-theme="light"] .js-search-section,
-[data-theme="light"] .cl-topbar,
-[data-theme="light"] #view-job-details,
+/* ============================================================
+   Photo/gradient hero & banner sections — LIGHT MODE FIX
+   ----------------------------------------------------------
+   These sections' scrim gradients in styles.css are hardcoded
+   dark RGBA values (not CSS variables), so they never adapted
+   to the theme on their own. The photo itself is never touched
+   below — only the gradient colour stops change from
+   near-black to a warm cream tone, same shape/opacity, so the
+   image stays fully visible and text stays readable.
+   ============================================================ */
+
+[data-theme="light"] .hero {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(247, 244, 237, 0.93) 0%,
+      rgba(247, 244, 237, 0.84) 40%,
+      rgba(239, 233, 216, 0.74) 70%,
+      rgba(247, 244, 237, 0.89) 100%
+    ),
+    radial-gradient(
+      ellipse at 70% 50%,
+      rgba(154, 107, 31, 0.07) 0%,
+      transparent 60%
+    ),
+    url('https://duws858oznvmq.cloudfront.net/how_to_switch_jobs_in_it_sector_ffa31ad420.webp');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="light"] .orb { opacity: 0.07; }
+
+[data-theme="light"] #how {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(247, 244, 237, 0.95) 0%,
+      rgba(247, 244, 237, 0.88) 50%,
+      rgba(247, 244, 237, 0.95) 100%
+    ),
+    url('https://news.westbranch.org/wp-content/uploads/2023/01/Job-Tips-for-Student-Workers.jpg');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+
+[data-theme="light"] .section-cta {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(247, 244, 237, 0.87) 0%,
+      rgba(239, 230, 210, 0.78) 50%,
+      rgba(247, 244, 237, 0.87) 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 60%,
+      rgba(154, 107, 31, 0.14) 0%,
+      transparent 70%
+    ),
+    url('https://www.dice.com/binaries/medium/content/gallery/dice/insights/2020/07/shutterstock_1662148657.jpg');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 40%;
+  background-repeat: no-repeat;
+}
+
+[data-theme="light"] .employer-topbar {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(247, 244, 237, 0.9) 100%
+    ),
+    radial-gradient(
+      ellipse at 100% 50%,
+      rgba(154, 107, 31, 0.1) 0%,
+      transparent 50%
+    ),
+    url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1400&q=75&auto=format&fit=crop');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat;
+}
+
+[data-theme="light"] .js-search-section {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(247, 244, 237, 0.88) 60%,
+      rgba(255, 255, 255, 0.95) 100%
+    ),
+    radial-gradient(
+      ellipse at 0% 50%,
+      rgba(154, 107, 31, 0.08) 0%,
+      transparent 55%
+    ),
+    url('https://images.unsplash.com/photo-1521791136064-7986c2920216?w=1600&q=75&auto=format&fit=crop');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 35%;
+  background-repeat: no-repeat;
+}
+
+[data-theme="light"] .cl-topbar {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(247, 244, 237, 0.94) 100%
+    ),
+    url('https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1200&q=70&auto=format&fit=crop');
+  background-size: cover, cover;
+  background-position: center, center 40%;
+  background-repeat: no-repeat;
+}
+
+[data-theme="light"] #view-job-details {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99) 60%, rgba(255, 255, 255, 1) 100%),
+    radial-gradient(ellipse at 80% 0%, rgba(154, 107, 31, 0.06) 0%, transparent 50%);
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  background-position: top, top;
+}
+
 [data-theme="light"] #view-privacy,
 [data-theme="light"] #view-terms {
-  background-image: none !important;
-  background-color: var(--bg2);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(247, 244, 237, 0.97) 100%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='rgba(154,107,31,0.06)' stroke-width='0.5'%3E%3Cpath d='M0 30h60M30 0v60'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: cover, 60px 60px;
+  background-repeat: no-repeat, repeat;
 }
-[data-theme="light"] .hero { border-bottom: 1px solid var(--border); }
-[data-theme="light"] .orb { opacity: 0.07; }
+
+/* #features (dot-grid texture, no photo) needs no override — the gold
+   dots already use a low-opacity CSS variable-friendly tone that reads
+   fine on a cream background in both themes. */
 
 /* Q&A helper progress dots (inline-styled in markup, need !important) */
 [data-theme="light"] #qa-d1, [data-theme="light"] #qa-d2, [data-theme="light"] #qa-d3,
