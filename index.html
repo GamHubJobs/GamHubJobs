@@ -75,13 +75,11 @@
     GamHub Jobs
   </div>
   <div class="nav-links">
-    <a href="#" onclick="scrollToFeatures()">Features</a>
-    <a href="#" onclick="scrollToHow()">How It Works</a>
     <a href="#" onclick="showView('smart-search')" style="color:var(--gold)">🤖 Smart AI Search</a>
     <a href="#" onclick="showView('coverletter')" style="color:var(--gold2)">Cover Letter</a>
     <a href="#" onclick="showView('job-search')" style="color:var(--gold)">🔍 Job Search</a>
     <a href="#" onclick="showView('talent-board')" style="color:var(--gold)">🌟 Talent Board</a>
-    <a href="#" onclick="showView('employer')" style="color:var(--gold)">For Employers</a>
+    <a href="#" onclick="showView('employer')" style="color:var(--gold)">Post a Job</a>
   </div>
   <div class="nav-actions">
     <div class="nav-user-pill" id="nav-user-pill">
@@ -90,7 +88,7 @@
       <button class="nav-logout-btn" onclick="authSignOut()">Log out</button>
     </div>
     <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="showAuthModal()" style="display:none">Log in</button>
-    <button class="btn btn-outline btn-sm" onclick="showView('employer')">Post a Job</button>
+    
     <button class="btn btn-gold btn-sm" id="nav-build-cv-btn" onclick="showView('wizard')">Build CV</button>
   </div>
   <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()"
@@ -115,8 +113,7 @@
     <div class="drawer-auth-email" id="drawer-auth-email"></div>
     <button class="btn btn-ghost btn-sm" onclick="authSignOut();closeMobileNav()" style="font-size:12px;color:#f87171;">Log out</button>
   </div>
-  <a href="#" onclick="scrollToFeatures();closeMobileNav()">📋 Features</a>
-  <a href="#" onclick="scrollToHow();closeMobileNav()">ℹ How It Works</a>
+  
   <a href="#" onclick="showView('smart-search');closeMobileNav()">🤖 Smart AI Search</a>
   <a href="#" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
   <a href="#" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
@@ -234,7 +231,7 @@
         <h3>Employer Job Portal</h3>
         <p>Businesses can post jobs directly on GamHub Jobs — free basic listing, reviewed within 24 hours, and live on the job board for thousands of Gambian professionals to see.</p>
         <div style="margin-top:16px">
-          <button class="btn btn-gold btn-sm" onclick="showView('employer')">Post a Job Free →</button>
+          <button class="btn btn-gold btn-sm" onclick="showView('employer')">Post a Job →</button>
         </div>
       </div>
     </div>
