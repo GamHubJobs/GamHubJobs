@@ -1,5 +1,5 @@
 /* ============================================================
-   GAMHUB JOBS — REUSABLE TOUR / HINT SYSTEM  v3
+   GAMHUB JOBS — REUSABLE TOUR / HINT SYSTEM  v4
    Scroll-triggered: hints fire when their target element
    enters the viewport, not on a fixed timer.
    Fixed/sticky elements (navbar, topbar) still use a short
@@ -9,7 +9,7 @@
 const GHJTour = (() => {
 
   /* ── Storage ───────────────────────────────────────────── */
-  const STORAGE_KEY = 'ghj_tour_v3';
+  const STORAGE_KEY = 'ghj_tour_v4';
 
   /* ── Tour definitions ──────────────────────────────────── */
   /*
@@ -19,25 +19,43 @@ const GHJTour = (() => {
   */
   const TOURS = [
 
-    /* ── Landing page — sticky navbar elements ────────────── */
+    /* ══════════════════════════════════════════════════════
+       LANDING PAGE
+       ══════════════════════════════════════════════════════ */
+
+    /* Hamburger / nav — always visible on mobile */
     {
       id: 'landing-hamburger',
       targetId: 'hamburger',
-      text: 'Tap here to <em>Log in</em> and access the full menu',
+      text: 'Tap here to open the <em>main menu</em> — log in, download your CV, or switch themes',
       side: 'left',
       view: 'landing',
       trigger: 'timer',
       delay: 1600,
-      group: 'landing',
+      group: 'landing-nav',
       groupIndex: 1,
       groupTotal: 2,
     },
 
-    /* ── Landing page — scroll-triggered sections ─────────── */
+    /* Build CV CTA in navbar — desktop */
+    {
+      id: 'landing-nav-build',
+      targetId: 'nav-build-cv-btn',
+      text: 'Tap <em>Build CV</em> to start creating your professional CV — takes just 3 minutes',
+      side: 'bottom',
+      view: 'landing',
+      trigger: 'timer',
+      delay: 2600,
+      group: 'landing-nav',
+      groupIndex: 2,
+      groupTotal: 2,
+    },
+
+    /* Features section — scroll-triggered */
     {
       id: 'landing-features',
       targetId: 'features',
-      text: 'Everything you need is <em>built in</em> — CV, cover letter, jobs, and employer tools',
+      text: 'Everything you need is <em>built in</em> — CV builder, cover letter, jobs, Smart AI Search, and employer tools',
       side: 'top',
       view: 'landing',
       trigger: 'scroll',
@@ -47,10 +65,12 @@ const GHJTour = (() => {
       groupIndex: 1,
       groupTotal: 2,
     },
+
+    /* How it works section */
     {
-      id: 'landing-templates',
-      targetId: 'templates',
-      text: 'Pick a template to <em>preview your CV</em> before you even start building',
+      id: 'landing-how',
+      targetId: 'how',
+      text: 'Three steps to your next job — <em>build, apply, and get hired</em> entirely on GamHub Jobs',
       side: 'top',
       view: 'landing',
       trigger: 'scroll',
@@ -61,11 +81,13 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    /* ── Design Wizard ────────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       DESIGN WIZARD
+       ══════════════════════════════════════════════════════ */
     {
       id: 'wizard-profession',
       targetId: 'profession-grid',
-      text: 'Pick your profession first — we <em>tailor every tip</em> to your field',
+      text: 'Pick your profession first — we <em>tailor every tip and template</em> to your field',
       side: 'top',
       view: 'wizard',
       trigger: 'scroll',
@@ -73,14 +95,29 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'wizard',
       groupIndex: 1,
-      groupTotal: 1,
+      groupTotal: 2,
+    },
+    {
+      id: 'wizard-progress',
+      targetId: 'wizard-progress-fill',
+      text: 'Three quick steps — profession, template, and start. Hit <em>Continue →</em> to move forward',
+      side: 'bottom',
+      view: 'wizard',
+      trigger: 'timer',
+      delay: 1200,
+      noOverlay: true,
+      group: 'wizard',
+      groupIndex: 2,
+      groupTotal: 2,
     },
 
-    /* ── CV Builder ───────────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       CV BUILDER
+       ══════════════════════════════════════════════════════ */
     {
       id: 'builder-progress-bar',
       targetId: 'builder-progress',
-      text: 'Use these tabs to <em>jump between sections</em> — your work is auto-saved',
+      text: 'Use these tabs to <em>jump between sections</em> — your work is auto-saved as you type',
       side: 'bottom',
       view: 'builder',
       trigger: 'scroll',
@@ -103,8 +140,23 @@ const GHJTour = (() => {
       groupIndex: 2,
       groupTotal: 3,
     },
+    {
+      id: 'builder-photo',
+      targetId: 'photo-preview',
+      text: 'Tap the <em>📷 circle</em> to upload your profile photo — it appears on the finished CV',
+      side: 'right',
+      view: 'builder',
+      trigger: 'scroll',
+      threshold: 0.6,
+      noOverlay: true,
+      group: 'builder',
+      groupIndex: 3,
+      groupTotal: 3,
+    },
 
-    /* ── CV Preview ───────────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       CV PREVIEW
+       ══════════════════════════════════════════════════════ */
     {
       id: 'preview-download',
       targetId: 'preview-download-btn',
@@ -120,7 +172,7 @@ const GHJTour = (() => {
     {
       id: 'preview-customise',
       targetId: 'cust-gear-btn-target',
-      text: 'Tap <em>⚙ Customise</em> to switch themes, share, or download the bundle',
+      text: 'Tap <em>⚙ Customise</em> to switch colour themes, share your CV, or download a bundle',
       side: 'bottom',
       view: 'preview',
       trigger: 'timer',
@@ -130,11 +182,13 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    /* ── Job Search ───────────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       JOB SEARCH
+       ══════════════════════════════════════════════════════ */
     {
       id: 'jobsearch-filters',
       targetId: 'js-keyword',
-      text: 'Search by <em>title, keyword, category</em> or job type to find your next role',
+      text: 'Search by <em>title, keyword, or category</em> — results update in real time',
       side: 'bottom',
       view: 'job-search',
       trigger: 'scroll',
@@ -147,7 +201,7 @@ const GHJTour = (() => {
     {
       id: 'jobsearch-apply-btn',
       targetId: 'ghj-first-apply-btn',
-      text: 'Ready to apply? <em>Build your CV first</em> — it takes 3 minutes and employers see it instantly',
+      text: 'Ready to apply? <em>Build your CV first</em> — employers see it the moment you submit',
       side: 'top',
       view: 'job-search',
       trigger: 'scroll',
@@ -158,11 +212,55 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    /* ── Cover Letter ─────────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       SMART AI JOB SEARCH
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'smartsearch-filters',
+      targetId: 'ss-filters',
+      text: 'Fill in your <em>job title, skills, and preferences</em> — our AI engine scores every listing for you',
+      side: 'right',
+      view: 'smart-search',
+      trigger: 'timer',
+      delay: 900,
+      group: 'smartsearch',
+      groupIndex: 1,
+      groupTotal: 3,
+    },
+    {
+      id: 'smartsearch-skills',
+      targetId: 'ss-skills',
+      text: 'Add your skills separated by commas — <em>better skills = better matches</em>',
+      side: 'top',
+      view: 'smart-search',
+      trigger: 'scroll',
+      threshold: 0.6,
+      noOverlay: true,
+      group: 'smartsearch',
+      groupIndex: 2,
+      groupTotal: 3,
+    },
+    {
+      id: 'smartsearch-bookmarks',
+      targetId: 'ss-bookmark-count',
+      text: 'Tap <em>⭐ Saved</em> to view jobs you\'ve bookmarked — they\'re stored in your browser',
+      side: 'bottom',
+      view: 'smart-search',
+      trigger: 'timer',
+      delay: 2200,
+      noOverlay: true,
+      group: 'smartsearch',
+      groupIndex: 3,
+      groupTotal: 3,
+    },
+
+    /* ══════════════════════════════════════════════════════
+       COVER LETTER
+       ══════════════════════════════════════════════════════ */
     {
       id: 'coverletter-import',
       targetId: 'cl-import-bar',
-      text: 'Built a CV already? Hit <em>Import CV ↓</em> to auto-fill your details',
+      text: 'Built a CV already? Hit <em>Import CV ↓</em> to auto-fill your name, title, and contact details',
       side: 'bottom',
       view: 'coverletter',
       trigger: 'scroll',
@@ -186,11 +284,26 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    /* ── Employer Portal ──────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       EMPLOYER PORTAL
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'employer-stats',
+      targetId: 'stat-total',
+      text: 'Your dashboard shows <em>all jobs you\'ve posted</em> — active listings and those awaiting review',
+      side: 'bottom',
+      view: 'employer',
+      trigger: 'timer',
+      delay: 900,
+      noOverlay: true,
+      group: 'employer',
+      groupIndex: 1,
+      groupTotal: 2,
+    },
     {
       id: 'employer-plan',
       targetId: 'submit-job-btn',
-      text: 'Free listing is reviewed within 24 hours — <em>Featured gets 3× more views</em>',
+      text: 'Free listing is reviewed within 24 hours — <em>Featured gets 3× more views</em> from job seekers',
       side: 'top',
       view: 'employer',
       trigger: 'scroll',
@@ -201,7 +314,9 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    /* ── Talent Board ─────────────────────────────────────── */
+    /* ══════════════════════════════════════════════════════
+       TALENT BOARD
+       ══════════════════════════════════════════════════════ */
     {
       id: 'talentboard-post-btn',
       targetId: 'tb-post-btn',
@@ -242,6 +357,53 @@ const GHJTour = (() => {
       groupTotal: 3,
     },
 
+    /* ══════════════════════════════════════════════════════
+       TALENT POST (standalone page)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'talentpost-name',
+      targetId: 'tpp-name',
+      text: 'Start with your <em>full name and professional title</em> — this is what employers see first',
+      side: 'bottom',
+      view: 'talent-post',
+      trigger: 'timer',
+      delay: 800,
+      noOverlay: true,
+      group: 'talentpost',
+      groupIndex: 1,
+      groupTotal: 2,
+    },
+    {
+      id: 'talentpost-submit',
+      targetId: 'tp-submit-btn',
+      text: 'Posting is <em>free</em> — share GamHub Jobs with 5 contacts on WhatsApp to unlock instantly',
+      side: 'top',
+      view: 'talent-post',
+      trigger: 'scroll',
+      threshold: 0.5,
+      noOverlay: true,
+      group: 'talentpost',
+      groupIndex: 2,
+      groupTotal: 2,
+    },
+
+    /* ══════════════════════════════════════════════════════
+       TALENT PROFILE (full-page view)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'talentprofile-back',
+      targetId: 'tp-profile-back-btn',
+      text: 'Tap <em>← Back</em> to return to the Talent Board and browse more candidates',
+      side: 'right',
+      view: 'talent-profile',
+      trigger: 'timer',
+      delay: 800,
+      noOverlay: true,
+      group: 'talentprofile',
+      groupIndex: 1,
+      groupTotal: 1,
+    },
+
   ];
 
   /* ── State ─────────────────────────────────────────────── */
@@ -269,16 +431,36 @@ const GHJTour = (() => {
 
   function _ensureTargetIds() {
     const map = {
-      'nav-build-cv-btn':     () => document.querySelector('.nav-actions .btn-gold'),
-      'preview-download-btn': () => document.querySelector('.preview-topbar-group .btn-gold'),
-      'cl-import-bar':        () => document.querySelector('.import-cv-bar'),
-      'ghj-first-apply-btn':  () => document.querySelector('#js-job-grid .js-btn-apply'),
-      'tb-first-contact-btn': () => document.querySelector('#tb-profile-grid .tb-btn-contact'),
+      /* Navbar */
+      'nav-build-cv-btn':      () => document.querySelector('#nav-build-cv-btn'),
+
+      /* Preview topbar */
+      'preview-download-btn':  () => document.querySelector('.preview-topbar-group .btn-gold'),
+      'cust-gear-btn-target':  () => document.querySelector('.cust-gear-btn'),
+
+      /* Cover letter */
+      'cl-import-bar':         () => document.querySelector('.import-cv-bar'),
+
+      /* Job search — first Apply button rendered dynamically */
+      'ghj-first-apply-btn':   () => document.querySelector('#js-job-grid .js-btn-apply'),
+
+      /* Talent board — first Contact button rendered dynamically */
+      'tb-first-contact-btn':  () => document.querySelector('#tb-profile-grid .tb-btn-contact'),
+
+      /* Smart search bookmark counter */
+      'ss-bookmark-count':     () => document.getElementById('ss-bookmark-count'),
+
+      /* Talent profile back button */
+      'tp-profile-back-btn':   () => document.getElementById('tp-profile-back-btn'),
+
+      /* Wizard progress fill bar */
+      'wizard-progress-fill':  () => document.getElementById('wizard-progress-fill'),
     };
+
     Object.entries(map).forEach(([id, finder]) => {
       if (!document.getElementById(id)) {
         const el = finder();
-        if (el) el.id = id;
+        if (el && !el.id) el.id = id;
       }
     });
   }
@@ -317,7 +499,7 @@ const GHJTour = (() => {
         top      = tr.top  + tr.height / 2 - ph / 2;
         left     = tr.left - pw - GAP;
         arrowDir = 'right';  break;
-      default:
+      default: /* right */
         top      = tr.top  + tr.height / 2 - ph / 2;
         left     = tr.right + GAP;
         arrowDir = 'left';
