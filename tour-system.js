@@ -37,20 +37,7 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    /* Build CV CTA in navbar — desktop */
-    {
-      id: 'landing-nav-build',
-      targetId: 'nav-build-cv-btn',
-      text: 'Tap <em>Build CV</em> to start creating your professional CV — takes just 3 minutes',
-      side: 'bottom',
-      view: 'landing',
-      trigger: 'timer',
-      delay: 2600,
-      group: 'landing-nav',
-      groupIndex: 2,
-      groupTotal: 2,
-    },
-
+    
     /* Features section — scroll-triggered */
     {
       id: 'landing-features',
