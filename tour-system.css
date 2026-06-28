@@ -1,5 +1,5 @@
 /* ============================================================
-   GAMHUB JOBS — TOUR / HINT SYSTEM  v3
+   GAMHUB JOBS — TOUR / HINT SYSTEM  v4
    tour-system.css
    ============================================================ */
 
@@ -12,7 +12,7 @@
     CRITICAL: pointer-events MUST be 'none' at all times.
     The overlay is purely visual — it must never intercept
     taps or clicks, otherwise buttons beneath it stop working
-    on mobile (exactly the reported bug).
+    on mobile.
     Individual popovers have pointer-events:all so their own
     dismiss buttons still work.
   */
@@ -36,11 +36,12 @@
     0 0 0 2.5px #d4a853,
     0 0 0 5px rgba(212, 168, 83, 0.22);
   opacity: 0;
-  transition: opacity 0.3s ease,
-              top    0.1s ease,
-              left   0.1s ease,
-              width  0.1s ease,
-              height 0.1s ease;
+  transition:
+    opacity 0.3s ease,
+    top    0.1s ease,
+    left   0.1s ease,
+    width  0.1s ease,
+    height 0.1s ease;
 }
 .ghj-tour-ring.visible {
   opacity: 1;
@@ -60,8 +61,8 @@
 .ghj-tour-popover {
   position: fixed;
   z-index: 9200;
-  max-width: 230px;
-  min-width: 160px;
+  max-width: 240px;
+  min-width: 170px;
   background: #ffffff;
   color: #111;
   border-radius: 14px;
@@ -71,7 +72,7 @@
     0 2px 8px  rgba(0, 0, 0, 0.10);
   font-family: 'Outfit', sans-serif;
   /*
-    Popovers themselves ARE interactive so their dismiss
+    Popovers ARE interactive so their dismiss
     button (✕) can be tapped.
   */
   pointer-events: all;
@@ -182,17 +183,58 @@
   transform: translateX(-50%) rotate(-90deg);
 }
 
+/* ── Smart search sidebar — extra room on wide layout ───── */
+@media (min-width: 900px) {
+  .ghj-tour-popover[data-view="smartsearch"] {
+    max-width: 260px;
+  }
+}
+
 /* ── Reduced motion ─────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .ghj-tour-ring    { animation: none !important; }
-  .ghj-tour-popover { transition: opacity 0.2s ease !important; transform: none !important; }
+  .ghj-tour-popover {
+    transition: opacity 0.2s ease !important;
+    transform: none !important;
+  }
 }
 
-/* ── Mobile ─────────────────────────────────────────────── */
+/* ── Tablet (481–768px) ─────────────────────────────────── */
+@media (min-width: 481px) and (max-width: 768px) {
+  .ghj-tour-popover {
+    max-width: 220px;
+  }
+}
+
+/* ── Mobile (≤480px) ────────────────────────────────────── */
 @media (max-width: 480px) {
   .ghj-tour-popover {
-    max-width: 190px;
+    max-width: 195px;
+    min-width: 160px;
     padding: 12px 14px 11px;
+    /* Keep popovers away from screen edges */
+    border-radius: 12px;
   }
-  .ghj-tour-text { font-size: 12px; }
+  .ghj-tour-text {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .ghj-tour-step-pill {
+    font-size: 9px;
+    padding: 2px 7px;
+  }
+  /* On very small screens the arrow can clip — hide it */
+  .ghj-tour-popover[data-arrow="left"] .ghj-tour-arrow,
+  .ghj-tour-popover[data-arrow="right"] .ghj-tour-arrow {
+    display: none;
+  }
+}
+
+/* ── Very small screens (≤360px) ────────────────────────── */
+@media (max-width: 360px) {
+  .ghj-tour-popover {
+    max-width: 170px;
+    padding: 11px 13px 10px;
+  }
+  .ghj-tour-text { font-size: 11.5px; }
 }
