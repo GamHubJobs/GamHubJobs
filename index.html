@@ -516,8 +516,8 @@
         ⬇ Download CV
       </button>
       <button class="btn btn-outline btn-sm" onclick="downloadBundle()"
-        title="CV + Cover Letter — GMD 35" style="white-space:nowrap">
-        ⬇ Bundle <span style="color:var(--gold);font-size:11px">GMD 35</span>
+        title="Download CV + Cover Letter Bundle" style="white-space:nowrap">
+        ⬇ Bundle
       </button>
     </div>
 
@@ -570,10 +570,10 @@
       </div>
       <div class="customizer-section-title">Actions</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ CV PDF — GMD 25</button>
-        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Cover Letter — GMD 15</button>
-        <button class="btn btn-ghost btn-full btn-sm" onclick="initiateDownloadPayment('bundle')">⬇ Bundle (Both) — GMD 35</button>
-        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">First download is always free ✦</p>
+        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ Download CV PDF</button>
+        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Download Cover Letter</button>
+        <button class="btn btn-ghost btn-full btn-sm" onclick="downloadBundle()">⬇ Download Bundle (Both)</button>
+        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">All downloads are free ✦</p>
         <button class="btn btn-ghost btn-full btn-sm" onclick="showView('builder')">✏ Edit Content</button>
         <button class="btn btn-ghost btn-full btn-sm" onclick="showView('wizard')">🎨 Change Design</button>
       </div>
@@ -1161,33 +1161,7 @@
                   <li>Direct link to your apply page</li>
                 </ul>
               </div>
-              <div class="plan-card" onclick="selectPlan(this,'featured')">
-                <div class="plan-card-header">
-                  <span class="plan-name">⭐ Featured Listing</span>
-                  <span class="plan-price">GMD 10</span>
-                </div>
-                <ul class="plan-features">
-                  <li>Everything in Free</li>
-                  <li>Listed for 30 days</li>
-                  <li>Gold "Featured" badge on card</li>
-                  <li>Priority position in job board</li>
-                  <li>Blast to 2,000+ registered job seekers</li>
-                </ul>
-              </div>
-              <div class="plan-card" onclick="selectPlan(this,'premium')">
-                <div class="plan-card-header">
-                  <span class="plan-name">🏆 Premium Listing</span>
-                  <span class="plan-price">GMD 10</span>
-                </div>
-                <ul class="plan-features">
-                  <li>Everything in Featured</li>
-                  <li>Listed for 60 days</li>
-                  <li>Pinned to top of job board</li>
-                  <li>AI-matched to top 10 candidate CVs</li>
-                  <li>Candidate shortlist delivered to your inbox</li>
-                  <li>Company logo on card</li>
-                </ul>
-              </div>
+
             </div>
 
             <div style="margin-top:32px;">
@@ -1544,10 +1518,6 @@
         <li>Saved job listings (stored in your browser's local storage)</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
       </ul>
-      <p><strong>Payment Data</strong></p>
-      <ul>
-        <li>We do not store your payment card or mobile money details. All payment processing is handled entirely by ModemPay. We receive only a confirmation of payment success or failure.</li>
-      </ul>
     </div>
     <div class="legal-section" id="priv-3">
       <div class="legal-section-num">Section 03</div>
@@ -1555,8 +1525,6 @@
       <ul>
         <li><strong>To provide the service:</strong> generating your CV, cover letter, and job matches</li>
         <li><strong>To authenticate you:</strong> managing your login session securely via Supabase Auth</li>
-        <li><strong>To process payments:</strong> passing your name and email to ModemPay when you choose a paid plan</li>
-        <li><strong>To prevent abuse:</strong> tracking your free download count server-side so it cannot be circumvented</li>
         <li><strong>To improve the platform:</strong> understanding which features are most used (we do not sell this data)</li>
         <li><strong>To publish job listings:</strong> displaying employer-submitted job posts to job seekers after admin review</li>
       </ul>
@@ -1577,16 +1545,7 @@
     <div class="legal-section" id="priv-5">
       <div class="legal-section-num">Section 05</div>
       <h2>Payments and Financial Data</h2>
-      <p>Payments on GamHub Jobs are processed by <strong>ModemPay</strong>, a Gambian payment gateway that supports mobile money and local payment methods in GMD (Gambian Dalasi).</p>
-      <ul>
-        <li>We do not collect, process, or store your payment card numbers, mobile money PIN, or wallet credentials at any point.</li>
-        <li>When you initiate a payment, you are redirected to ModemPay's secure hosted checkout page.</li>
-        <li>After payment is confirmed, ModemPay notifies us of the transaction result only.</li>
-        <li>ModemPay's own privacy policy governs how your financial data is handled during checkout.</li>
-      </ul>
-      <div class="legal-highlight">
-        All transactions are denominated in <strong>Gambian Dalasi (GMD)</strong>. GamHub Jobs does not process payments in any foreign currency.
-      </div>
+      <p>GamHub Jobs is entirely free. We do not collect, process, or store any payment card numbers, mobile money credentials, or financial data of any kind. No payment gateway is used.</p>
     </div>
     <div class="legal-section" id="priv-6">
       <div class="legal-section-num">Section 06</div>
@@ -1606,7 +1565,6 @@
       <h2>Third-Party Services</h2>
       <ul>
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
-        <li><strong>ModemPay</strong> (modem-pay.com) — Payment processing in GMD. Gambia-based payment provider.</li>
         <li><strong>GamHubJobs.com</strong> — We display publicly available job listings sourced from GamHubJobs. We do not share your data with GamHubJobs.</li>
         <li><strong>Google Fonts</strong> — Typography loaded from Google's CDN. Google may log your IP address when fonts are loaded.</li>
         <li><strong>html2pdf.js / Cloudflare CDN</strong> — PDF generation library loaded from Cloudflare's CDN.</li>
@@ -1704,39 +1662,30 @@
     <div class="legal-section" id="terms-3">
       <div class="legal-section-num">Section 03</div>
       <h2>Free vs Paid Features</h2>
-      <div class="legal-highlight"><strong>Free features</strong> are available to all users without payment or registration.</div>
-      <p><strong>Free features include:</strong></p>
+      <div class="legal-highlight"><strong>All features</strong> are available to every user, free of charge, with no registration required to browse.</div>
+      <p><strong>Features available to all users:</strong></p>
       <ul>
         <li>Building a complete CV using the Design Wizard and CV Builder</li>
         <li>Building a cover letter using the Cover Letter Generator</li>
         <li>Previewing your CV in all four themes (Classic, Minimal, Bold, Elegant)</li>
         <li>Browsing and searching job listings</li>
-        <li>Your <strong>first PDF download</strong> (CV or Cover Letter) is always free</li>
-      </ul>
-      <div class="legal-highlight"><strong>Paid features</strong> require payment in GMD via ModemPay.</div>
-      <p><strong>Paid features include:</strong></p>
-      <ul>
-        <li><strong>CV PDF download</strong> after the free allowance — GMD 25 per download</li>
-        <li><strong>Cover Letter PDF download</strong> after the free allowance — GMD 15 per download</li>
-        <li><strong>Bundle download</strong> (CV + Cover Letter together) — GMD 35</li>
-        <li><strong>Featured Job Listing</strong> (employers) — GMD 10 for a 30-day listing with priority placement</li>
-        <li><strong>Premium Job Listing</strong> (employers) — GMD 10 for a 60-day listing with top placement and AI-matched candidate shortlist</li>
+        <li>Unlimited PDF downloads of your CV and Cover Letter</li>
+        <li>Posting a talent profile to be discovered by employers</li>
+        <li>Posting job listings as an employer</li>
       </ul>
     </div>
     <div class="legal-section" id="terms-4">
       <div class="legal-section-num">Section 04</div>
-      <h2>Payment Terms</h2>
+      <h2>Free Service</h2>
       <ul>
-        <li>All payments are processed in <strong>Gambian Dalasi (GMD)</strong> via <strong>ModemPay</strong>.</li>
-        <li>Payment must be completed before the paid feature is activated or the file is delivered.</li>
-        <li>For employer job listings, payment confirms submission. The listing will go live only after GamHub Jobs admin review, typically within 24 hours.</li>
+        <li>GamHub Jobs is entirely free to use. There are no paid plans, subscriptions, or premium tiers.</li>
+        <li>All features — CV building, cover letters, PDF downloads, job listings, and talent profiles — are available to all users at no cost.</li>
       </ul>
     </div>
     <div class="legal-section" id="terms-5">
       <div class="legal-section-num">Section 05</div>
-      <h2>Refund Policy</h2>
-      <div class="legal-highlight"><strong>PDF downloads are non-refundable.</strong> Because the file is delivered immediately upon payment confirmation, we are unable to offer refunds for completed PDF download transactions.</div>
-      <p>If a job listing is rejected by our admin review process, you will receive a full refund within 5–10 business days. For technical payment errors, please contact us within 7 days.</p>
+      <h2>No Refund Policy Applicable</h2>
+      <div class="legal-highlight">GamHub Jobs does not charge for any service. No payment information is collected and no refund policy applies.</div>
     </div>
     <div class="legal-section" id="terms-6">
       <div class="legal-section-num">Section 06</div>
@@ -2377,19 +2326,7 @@
             <li>Contact button visible to employers</li>
           </ul>
         </div>
-        <div class="plan-card tb-plan-card" onclick="tbSelectPlan(this,'featured')">
-          <div class="plan-card-header">
-            <span class="plan-name">⭐ Featured Profile</span>
-            <span class="plan-price">GMD 10</span>
-          </div>
-          <ul class="plan-features">
-            <li>Listed for 30 days</li>
-            <li>Gold "Featured" badge on card</li>
-            <li>Priority position at top of board</li>
-            <li>No sharing required — post instantly</li>
-            <li>Blast notification to active employers</li>
-          </ul>
-        </div>
+
       </div>
 
       <div style="margin-top:28px">
@@ -2399,7 +2336,7 @@
         </button>
         <p id="tp-submit-note"
           style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px">
-          Free · Unlocked by sharing with 5 contacts on WhatsApp
+          Free · Your profile will be visible to all employers.
         </p>
       </div>
     </div><!-- /tp-page-form -->
