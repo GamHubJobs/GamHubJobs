@@ -146,7 +146,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account'];
 let currentView = 'landing';
 
 function showView(id) {
@@ -3105,51 +3105,39 @@ function printCoverLetter() {
 }
 
 /* ============================================================
-   SUPABASE AUTH
+   SUPABASE CLIENT
+   Full auth logic lives in js/auth.js (loaded after this file).
+   It overrides: initAuth, showAuthModal, closeAuthModal,
+   authSignOut, sendMagicLink, handleAuthOverlayClick.
    ============================================================ */
 const supabaseClient = window.supabase.createClient(
   APP_CONFIG.SUPABASE_URL,
-  APP_CONFIG.SUPABASE_ANON_KEY
+  APP_CONFIG.SUPABASE_ANON_KEY,
+  {
+    auth: {
+      persistSession:     true,
+      autoRefreshToken:   true,
+      detectSessionInUrl: true,
+    }
+  }
 );
 
-let currentUser = null;
-let pendingAuthAction = null;
+let currentUser       = null;
+let pendingAuthAction = null;  // legacy compat
 
-function initAuth() {
-  supabaseClient.auth.onAuthStateChange(function(event, session) {
-    currentUser = session ? session.user : null;
-    updateAuthUI();
+/* Stubs — every function below is overridden by js/auth.js */
+function initAuth()               { /* overridden */ }
+function showAuthModal(cb)        { if (typeof cb === 'function') window._ghjPendingAction = cb; }
+function closeAuthModal()         { /* overridden */ }
+function handleAuthOverlayClick() { /* overridden */ }
+async function sendMagicLink()    { /* overridden */ }
+async function authSignOut()      { /* overridden */ }
 
-    if (event === 'SIGNED_IN') {
-      trackUserLogin(); // ← ADD THIS LINE
-      toast('Signed in as ' + (currentUser.email || 'user') + ' ✦', 'success', 4000);
-      closeAuthModal();
-      if (pendingAuthAction) {
-        var action = pendingAuthAction;
-        pendingAuthAction = null;
-        setTimeout(action, 400);
-      }
-    }
-
-    if (event === 'SIGNED_OUT') {
-      toast('Signed out successfully', 'default');
-    }
-  });
-
-  supabaseClient.auth.getSession().then(function(result) {
-    var session = result.data.session;
-    if (session) {
-      currentUser = session.user;
-      updateAuthUI();
-    } else {
-      updateAuthUI();
-    }
-  });
-}
 
 function updateAuthUI() {
   var pill         = document.getElementById('nav-user-pill');
   var loginBtn     = document.getElementById('nav-login-btn');
+  var accountBtn   = document.getElementById('nav-account-btn');
   var avatar       = document.getElementById('nav-user-avatar');
   var emailEl      = document.getElementById('nav-user-email');
   var drawerRow    = document.getElementById('drawer-auth-row');
@@ -3158,120 +3146,25 @@ function updateAuthUI() {
   var drawerDl     = document.getElementById('drawer-download-btn');
 
   if (currentUser) {
-    if (pill)     { pill.style.display = 'flex'; }
-    if (loginBtn) { loginBtn.style.display = 'none'; }
-    if (emailEl)  { emailEl.textContent = currentUser.email || 'Signed in'; }
-    if (avatar)   { avatar.textContent  = (currentUser.email || 'U')[0].toUpperCase(); }
+    if (pill)       { pill.style.display = 'flex'; }
+    if (loginBtn)   { loginBtn.style.display = 'none'; }
+    if (accountBtn) { accountBtn.style.display = ''; }
+    if (emailEl)    { emailEl.textContent = currentUser.email || 'Signed in'; }
+    if (avatar)     { avatar.textContent  = (currentUser.email || 'U')[0].toUpperCase(); }
     if (drawerRow)   { drawerRow.style.display = 'flex'; }
     if (drawerEmail) { drawerEmail.textContent = currentUser.email || 'Signed in'; }
     if (drawerLogin) { drawerLogin.style.display = 'none'; }
     if (drawerDl)    { drawerDl.style.display = ''; }
   } else {
-    if (pill)     { pill.style.display = 'none'; }
-    if (loginBtn) { loginBtn.style.display = ''; }
+    if (pill)       { pill.style.display = 'none'; }
+    if (loginBtn)   { loginBtn.style.display = ''; }
+    if (accountBtn) { accountBtn.style.display = 'none'; }
     if (drawerRow)   { drawerRow.style.display = 'none'; }
     if (drawerLogin) { drawerLogin.style.display = ''; }
     if (drawerDl)    { drawerDl.style.display = 'none'; }
   }
 }
 
-function showAuthModal(afterLoginAction) {
-  if (typeof afterLoginAction === 'function') {
-    pendingAuthAction = afterLoginAction;
-  }
-
-  var overlay   = document.getElementById('auth-overlay');
-  var stepEmail = document.getElementById('auth-step-email');
-  var stepSent  = document.getElementById('auth-step-sent');
-  var input     = document.getElementById('auth-email-input');
-  var errEl     = document.getElementById('auth-error-msg');
-
-  if (stepEmail) stepEmail.style.display = '';
-  if (stepSent)  stepSent.style.display  = 'none';
-  if (errEl)     { errEl.style.display = 'none'; errEl.textContent = ''; }
-  if (input)     { input.value = ''; }
-
-  if (overlay) overlay.style.display = 'flex';
-  setTimeout(function() { if (input) input.focus(); }, 100);
-}
-
-function closeAuthModal() {
-  var overlay = document.getElementById('auth-overlay');
-  if (overlay) overlay.style.display = 'none';
-}
-
-function handleAuthOverlayClick(event) {
-  if (event.target === document.getElementById('auth-overlay')) {
-    closeAuthModal();
-  }
-}
-
-async function sendMagicLink() {
-  if (!rateLimiter.check('auth')) {
-    const wait = rateLimiter.waitSeconds('auth');
-    const errEl = document.getElementById('auth-error-msg');
-    if (errEl) { errEl.textContent = 'Too many attempts — wait ' + wait + ' seconds before trying again.'; errEl.style.display = 'block'; }
-    return;
-  }
-  var input   = document.getElementById('auth-email-input');
-  var sendBtn = document.getElementById('auth-send-btn');
-  var label   = document.getElementById('auth-send-label');
-  var errEl   = document.getElementById('auth-error-msg');
-  var email   = (input ? input.value : '').trim();
-
-  if (!email || !email.includes('@') || !email.includes('.')) {
-    if (errEl) { errEl.textContent = 'Please enter a valid email address.'; errEl.style.display = 'block'; }
-    if (input) input.focus();
-    return;
-  }
-
-  if (errEl) errEl.style.display = 'none';
-  if (sendBtn) sendBtn.disabled = true;
-  if (label)   label.textContent = '⏳ Sending…';
-
-  try {
-    var redirectTo = window.location.href.split('?')[0].split('#')[0];
-
-    var result = await supabaseClient.auth.signInWithOtp({
-      email: email,
-      options: {
-        emailRedirectTo: redirectTo,
-        shouldCreateUser: true,
-      }
-    });
-
-    if (result.error) throw new Error(result.error.message);
-
-    trackUserRegistration(email); // ← ADD THIS LINE
-
-    var stepEmail = document.getElementById('auth-step-email');
-    var stepSent  = document.getElementById('auth-step-sent');
-    var sentEmail = document.getElementById('auth-sent-email');
-    if (stepEmail) stepEmail.style.display = 'none';
-    if (stepSent)  stepSent.style.display  = 'block';
-    if (sentEmail) sentEmail.textContent   = email;
-
-  } catch(err) {
-    var msg = err.message || 'Something went wrong. Please try again.';
-    if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
-    if (sendBtn) sendBtn.disabled = false;
-    if (label)   label.textContent = '✉ Send Magic Link';
-  }
-}
-
-async function authSignOut() {
-  await supabaseClient.auth.signOut();
-  currentUser = null;
-  updateAuthUI();
-}
-
-function requireAuth(action) {
-  if (currentUser) {
-    action();
-  } else {
-    showAuthModal(action);
-  }
-}
 
 /* ============================================================
    COOKIE CONSENT
