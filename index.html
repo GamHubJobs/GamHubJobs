@@ -36,7 +36,6 @@
 <link rel="stylesheet" href="talent-board.css">
 <link rel="stylesheet" href="smart-search.css">
 <link rel="stylesheet" href="theme.css">
-<!-- Auth system styles -->
 <link rel="stylesheet" href="css/auth.css">
 
 <!-- Vercel Web Analytics -->
@@ -90,7 +89,6 @@
       <button class="nav-logout-btn" onclick="authSignOut()">Log out</button>
     </div>
     <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="showAuthModal()" style="display:none">Log in</button>
-    <!-- Account link — visible only when signed in (toggled by updateAuthUI) -->
     <button class="btn btn-ghost btn-sm" id="nav-account-btn" onclick="ghjShowAccount()" style="display:none" title="My Account">👤 Account</button>
     <button class="btn btn-gold btn-sm" id="nav-build-cv-btn" onclick="showView('wizard')">Build CV</button>
   </div>
@@ -519,8 +517,8 @@
         ⬇ Download CV
       </button>
       <button class="btn btn-outline btn-sm" onclick="downloadBundle()"
-        title="Download CV + Cover Letter Bundle" style="white-space:nowrap">
-        ⬇ Bundle
+        title="CV + Cover Letter — GMD 35" style="white-space:nowrap">
+        ⬇ Bundle <span style="color:var(--gold);font-size:11px">GMD 35</span>
       </button>
     </div>
 
@@ -573,10 +571,10 @@
       </div>
       <div class="customizer-section-title">Actions</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ Download CV PDF</button>
-        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Download Cover Letter</button>
-        <button class="btn btn-ghost btn-full btn-sm" onclick="downloadBundle()">⬇ Download Bundle (Both)</button>
-        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">All downloads are free ✦</p>
+        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ CV PDF — GMD 25</button>
+        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Cover Letter — GMD 15</button>
+        <button class="btn btn-ghost btn-full btn-sm" onclick="initiateDownloadPayment('bundle')">⬇ Bundle (Both) — GMD 35</button>
+        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">First download is always free ✦</p>
         <button class="btn btn-ghost btn-full btn-sm" onclick="showView('builder')">✏ Edit Content</button>
         <button class="btn btn-ghost btn-full btn-sm" onclick="showView('wizard')">🎨 Change Design</button>
       </div>
@@ -1164,7 +1162,33 @@
                   <li>Direct link to your apply page</li>
                 </ul>
               </div>
-
+              <div class="plan-card" onclick="selectPlan(this,'featured')">
+                <div class="plan-card-header">
+                  <span class="plan-name">⭐ Featured Listing</span>
+                  <span class="plan-price">GMD 10</span>
+                </div>
+                <ul class="plan-features">
+                  <li>Everything in Free</li>
+                  <li>Listed for 30 days</li>
+                  <li>Gold "Featured" badge on card</li>
+                  <li>Priority position in job board</li>
+                  <li>Blast to 2,000+ registered job seekers</li>
+                </ul>
+              </div>
+              <div class="plan-card" onclick="selectPlan(this,'premium')">
+                <div class="plan-card-header">
+                  <span class="plan-name">🏆 Premium Listing</span>
+                  <span class="plan-price">GMD 10</span>
+                </div>
+                <ul class="plan-features">
+                  <li>Everything in Featured</li>
+                  <li>Listed for 60 days</li>
+                  <li>Pinned to top of job board</li>
+                  <li>AI-matched to top 10 candidate CVs</li>
+                  <li>Candidate shortlist delivered to your inbox</li>
+                  <li>Company logo on card</li>
+                </ul>
+              </div>
             </div>
 
             <div style="margin-top:32px;">
@@ -1521,6 +1545,10 @@
         <li>Saved job listings (stored in your browser's local storage)</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
       </ul>
+      <p><strong>Payment Data</strong></p>
+      <ul>
+        <li>We do not store your payment card or mobile money details. All payment processing is handled entirely by ModemPay. We receive only a confirmation of payment success or failure.</li>
+      </ul>
     </div>
     <div class="legal-section" id="priv-3">
       <div class="legal-section-num">Section 03</div>
@@ -1528,6 +1556,8 @@
       <ul>
         <li><strong>To provide the service:</strong> generating your CV, cover letter, and job matches</li>
         <li><strong>To authenticate you:</strong> managing your login session securely via Supabase Auth</li>
+        <li><strong>To process payments:</strong> passing your name and email to ModemPay when you choose a paid plan</li>
+        <li><strong>To prevent abuse:</strong> tracking your free download count server-side so it cannot be circumvented</li>
         <li><strong>To improve the platform:</strong> understanding which features are most used (we do not sell this data)</li>
         <li><strong>To publish job listings:</strong> displaying employer-submitted job posts to job seekers after admin review</li>
       </ul>
@@ -1548,7 +1578,16 @@
     <div class="legal-section" id="priv-5">
       <div class="legal-section-num">Section 05</div>
       <h2>Payments and Financial Data</h2>
-      <p>GamHub Jobs is entirely free. We do not collect, process, or store any payment card numbers, mobile money credentials, or financial data of any kind. No payment gateway is used.</p>
+      <p>Payments on GamHub Jobs are processed by <strong>ModemPay</strong>, a Gambian payment gateway that supports mobile money and local payment methods in GMD (Gambian Dalasi).</p>
+      <ul>
+        <li>We do not collect, process, or store your payment card numbers, mobile money PIN, or wallet credentials at any point.</li>
+        <li>When you initiate a payment, you are redirected to ModemPay's secure hosted checkout page.</li>
+        <li>After payment is confirmed, ModemPay notifies us of the transaction result only.</li>
+        <li>ModemPay's own privacy policy governs how your financial data is handled during checkout.</li>
+      </ul>
+      <div class="legal-highlight">
+        All transactions are denominated in <strong>Gambian Dalasi (GMD)</strong>. GamHub Jobs does not process payments in any foreign currency.
+      </div>
     </div>
     <div class="legal-section" id="priv-6">
       <div class="legal-section-num">Section 06</div>
@@ -1568,6 +1607,7 @@
       <h2>Third-Party Services</h2>
       <ul>
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
+        <li><strong>ModemPay</strong> (modem-pay.com) — Payment processing in GMD. Gambia-based payment provider.</li>
         <li><strong>GamHubJobs.com</strong> — We display publicly available job listings sourced from GamHubJobs. We do not share your data with GamHubJobs.</li>
         <li><strong>Google Fonts</strong> — Typography loaded from Google's CDN. Google may log your IP address when fonts are loaded.</li>
         <li><strong>html2pdf.js / Cloudflare CDN</strong> — PDF generation library loaded from Cloudflare's CDN.</li>
@@ -1665,30 +1705,39 @@
     <div class="legal-section" id="terms-3">
       <div class="legal-section-num">Section 03</div>
       <h2>Free vs Paid Features</h2>
-      <div class="legal-highlight"><strong>All features</strong> are available to every user, free of charge, with no registration required to browse.</div>
-      <p><strong>Features available to all users:</strong></p>
+      <div class="legal-highlight"><strong>Free features</strong> are available to all users without payment or registration.</div>
+      <p><strong>Free features include:</strong></p>
       <ul>
         <li>Building a complete CV using the Design Wizard and CV Builder</li>
         <li>Building a cover letter using the Cover Letter Generator</li>
         <li>Previewing your CV in all four themes (Classic, Minimal, Bold, Elegant)</li>
         <li>Browsing and searching job listings</li>
-        <li>Unlimited PDF downloads of your CV and Cover Letter</li>
-        <li>Posting a talent profile to be discovered by employers</li>
-        <li>Posting job listings as an employer</li>
+        <li>Your <strong>first PDF download</strong> (CV or Cover Letter) is always free</li>
+      </ul>
+      <div class="legal-highlight"><strong>Paid features</strong> require payment in GMD via ModemPay.</div>
+      <p><strong>Paid features include:</strong></p>
+      <ul>
+        <li><strong>CV PDF download</strong> after the free allowance — GMD 25 per download</li>
+        <li><strong>Cover Letter PDF download</strong> after the free allowance — GMD 15 per download</li>
+        <li><strong>Bundle download</strong> (CV + Cover Letter together) — GMD 35</li>
+        <li><strong>Featured Job Listing</strong> (employers) — GMD 10 for a 30-day listing with priority placement</li>
+        <li><strong>Premium Job Listing</strong> (employers) — GMD 10 for a 60-day listing with top placement and AI-matched candidate shortlist</li>
       </ul>
     </div>
     <div class="legal-section" id="terms-4">
       <div class="legal-section-num">Section 04</div>
-      <h2>Free Service</h2>
+      <h2>Payment Terms</h2>
       <ul>
-        <li>GamHub Jobs is entirely free to use. There are no paid plans, subscriptions, or premium tiers.</li>
-        <li>All features — CV building, cover letters, PDF downloads, job listings, and talent profiles — are available to all users at no cost.</li>
+        <li>All payments are processed in <strong>Gambian Dalasi (GMD)</strong> via <strong>ModemPay</strong>.</li>
+        <li>Payment must be completed before the paid feature is activated or the file is delivered.</li>
+        <li>For employer job listings, payment confirms submission. The listing will go live only after GamHub Jobs admin review, typically within 24 hours.</li>
       </ul>
     </div>
     <div class="legal-section" id="terms-5">
       <div class="legal-section-num">Section 05</div>
-      <h2>No Refund Policy Applicable</h2>
-      <div class="legal-highlight">GamHub Jobs does not charge for any service. No payment information is collected and no refund policy applies.</div>
+      <h2>Refund Policy</h2>
+      <div class="legal-highlight"><strong>PDF downloads are non-refundable.</strong> Because the file is delivered immediately upon payment confirmation, we are unable to offer refunds for completed PDF download transactions.</div>
+      <p>If a job listing is rejected by our admin review process, you will receive a full refund within 5–10 business days. For technical payment errors, please contact us within 7 days.</p>
     </div>
     <div class="legal-section" id="terms-6">
       <div class="legal-section-num">Section 06</div>
@@ -2329,7 +2378,19 @@
             <li>Contact button visible to employers</li>
           </ul>
         </div>
-
+        <div class="plan-card tb-plan-card" onclick="tbSelectPlan(this,'featured')">
+          <div class="plan-card-header">
+            <span class="plan-name">⭐ Featured Profile</span>
+            <span class="plan-price">GMD 10</span>
+          </div>
+          <ul class="plan-features">
+            <li>Listed for 30 days</li>
+            <li>Gold "Featured" badge on card</li>
+            <li>Priority position at top of board</li>
+            <li>No sharing required — post instantly</li>
+            <li>Blast notification to active employers</li>
+          </ul>
+        </div>
       </div>
 
       <div style="margin-top:28px">
@@ -2339,7 +2400,7 @@
         </button>
         <p id="tp-submit-note"
           style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px">
-          Free · Your profile will be visible to all employers.
+          Free · Unlocked by sharing with 5 contacts on WhatsApp
         </p>
       </div>
     </div><!-- /tp-page-form -->
@@ -2577,43 +2638,29 @@
     <span class="ghj-auth-icon">✦</span>
     <h2>GamHub Jobs</h2>
 
-    <!-- ── Tab bar ── -->
     <div class="ghj-auth-tabs" role="tablist">
-      <button class="ghj-auth-tab active" id="ghj-tab-login"  onclick="ghjSetTab('login')"  role="tab" aria-selected="true">Log In</button>
-      <button class="ghj-auth-tab"        id="ghj-tab-signup" onclick="ghjSetTab('signup')" role="tab" aria-selected="false">Sign Up</button>
+      <button class="ghj-auth-tab active" id="ghj-tab-login"  onclick="ghjSetTab('login')"  role="tab">Log In</button>
+      <button class="ghj-auth-tab"        id="ghj-tab-signup" onclick="ghjSetTab('signup')" role="tab">Sign Up</button>
     </div>
 
-    <!-- ════════════════════════════════════════
-         PANEL: LOG IN
-         ════════════════════════════════════════ -->
+    <!-- LOGIN PANEL -->
     <div id="ghj-panel-login">
-      <!-- Error / success banner -->
       <div class="ghj-auth-banner" id="ghj-login-banner"></div>
-
-      <!-- Email -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-li-email">Email</label>
         <div class="ghj-auth-input-wrap">
-          <input type="email" class="ghj-auth-input" id="ghj-li-email"
-            placeholder="you@email.com" autocomplete="email" spellcheck="false">
+          <input type="email" class="ghj-auth-input" id="ghj-li-email" placeholder="you@email.com" autocomplete="email">
         </div>
         <span class="ghj-field-err" id="ghj-li-email-err"></span>
       </div>
-
-      <!-- Password -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-li-pw">Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-li-pw"
-            placeholder="Your password" autocomplete="current-password">
-          <button class="ghj-auth-eye" id="ghj-li-eye" type="button"
-            onclick="ghjToggleEye('ghj-li-pw','ghj-li-eye')"
-            aria-label="Show password">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-li-pw" placeholder="Your password" autocomplete="current-password">
+          <button class="ghj-auth-eye" id="ghj-li-eye" type="button" onclick="ghjToggleEye('ghj-li-pw','ghj-li-eye')" aria-label="Show password">👁</button>
         </div>
         <span class="ghj-field-err" id="ghj-li-pw-err"></span>
       </div>
-
-      <!-- Remember Me + Forgot -->
       <div class="ghj-auth-extras">
         <label class="ghj-check-wrap">
           <input type="checkbox" id="ghj-li-remember" checked>
@@ -2621,157 +2668,102 @@
         </label>
         <button class="ghj-auth-link" onclick="ghjShowPanel('forgot')">Forgot password?</button>
       </div>
-
-      <!-- Submit -->
       <button class="ghj-auth-submit" id="ghj-li-btn" onclick="ghjSignIn()">
-        <div class="ghj-spin" id="ghj-li-spin"></div>
-        <span>Log In</span>
+        <div class="ghj-spin" id="ghj-li-spin"></div><span>Log In</span>
       </button>
-
-      <!-- Divider + Magic Link -->
       <div class="ghj-auth-divider">or</div>
-      <button class="ghj-magic-btn" id="ghj-magic-btn" onclick="ghjSendMagicLink()">
-        ✉ Send Magic Link (no password)
-      </button>
-
+      <button class="ghj-magic-btn" id="ghj-magic-btn" onclick="ghjSendMagicLink()">✉ Send Magic Link (no password)</button>
       <p class="ghj-auth-foot">Free to use · No spam · Your data stays private</p>
     </div>
 
-    <!-- ════════════════════════════════════════
-         PANEL: SIGN UP
-         ════════════════════════════════════════ -->
+    <!-- SIGN UP PANEL -->
     <div id="ghj-panel-signup" style="display:none">
       <div class="ghj-auth-banner" id="ghj-signup-banner"></div>
-
-      <!-- Email -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-su-email">Email</label>
         <div class="ghj-auth-input-wrap">
-          <input type="email" class="ghj-auth-input" id="ghj-su-email"
-            placeholder="you@email.com" autocomplete="email" spellcheck="false">
+          <input type="email" class="ghj-auth-input" id="ghj-su-email" placeholder="you@email.com" autocomplete="email">
         </div>
         <span class="ghj-field-err" id="ghj-su-email-err"></span>
       </div>
-
-      <!-- Password -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-su-pw">Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw"
-            placeholder="Min. 8 characters" autocomplete="new-password"
-            oninput="ghjUpdateStrength('ghj-su-pw','ghj-su-strength-bar','ghj-su-strength-label')">
-          <button class="ghj-auth-eye" id="ghj-su-eye" type="button"
-            onclick="ghjToggleEye('ghj-su-pw','ghj-su-eye')"
-            aria-label="Show password">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw" placeholder="Min. 8 characters" autocomplete="new-password" oninput="ghjUpdateStrength('ghj-su-pw','ghj-su-strength-bar','ghj-su-strength-label')">
+          <button class="ghj-auth-eye" id="ghj-su-eye" type="button" onclick="ghjToggleEye('ghj-su-pw','ghj-su-eye')" aria-label="Show password">👁</button>
         </div>
-        <!-- Strength bar -->
-        <div class="ghj-pw-strength-bar-wrap">
-          <div class="ghj-pw-strength-bar" id="ghj-su-strength-bar"></div>
-        </div>
+        <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-su-strength-bar"></div></div>
         <div class="ghj-pw-strength-label" id="ghj-su-strength-label"></div>
         <span class="ghj-field-err" id="ghj-su-pw-err"></span>
       </div>
-
-      <!-- Confirm Password -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-su-pw-conf">Confirm Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw-conf"
-            placeholder="Repeat password" autocomplete="new-password">
-          <button class="ghj-auth-eye" id="ghj-su-conf-eye" type="button"
-            onclick="ghjToggleEye('ghj-su-pw-conf','ghj-su-conf-eye')"
-            aria-label="Show confirm password">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw-conf" placeholder="Repeat password" autocomplete="new-password">
+          <button class="ghj-auth-eye" id="ghj-su-conf-eye" type="button" onclick="ghjToggleEye('ghj-su-pw-conf','ghj-su-conf-eye')" aria-label="Show confirm password">👁</button>
         </div>
         <span class="ghj-field-err" id="ghj-su-pwc-err"></span>
       </div>
-
       <button class="ghj-auth-submit" id="ghj-su-btn" onclick="ghjSignUp()">
-        <div class="ghj-spin" id="ghj-su-spin"></div>
-        <span>Create Account</span>
+        <div class="ghj-spin" id="ghj-su-spin"></div><span>Create Account</span>
       </button>
       <p class="ghj-auth-foot">By signing up you agree to our <button class="ghj-auth-link" onclick="closeAuthModal();showView('terms')">Terms</button> and <button class="ghj-auth-link" onclick="closeAuthModal();showView('privacy')">Privacy Policy</button>.</p>
     </div>
 
-    <!-- ════════════════════════════════════════
-         PANEL: FORGOT PASSWORD
-         ════════════════════════════════════════ -->
+    <!-- FORGOT PASSWORD PANEL -->
     <div id="ghj-panel-forgot" style="display:none">
       <p class="ghj-auth-sub">Enter your email and we'll send a link to reset your password.</p>
       <div class="ghj-auth-banner" id="ghj-forgot-banner"></div>
-
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-fp-email">Email address</label>
         <div class="ghj-auth-input-wrap">
-          <input type="email" class="ghj-auth-input" id="ghj-fp-email"
-            placeholder="you@email.com" autocomplete="email">
+          <input type="email" class="ghj-auth-input" id="ghj-fp-email" placeholder="you@email.com" autocomplete="email">
         </div>
         <span class="ghj-field-err" id="ghj-fp-email-err"></span>
       </div>
-
       <button class="ghj-auth-submit" id="ghj-fp-btn" onclick="ghjForgot()">
-        <div class="ghj-spin" id="ghj-fp-spin"></div>
-        <span>Send Reset Link</span>
+        <div class="ghj-spin" id="ghj-fp-spin"></div><span>Send Reset Link</span>
       </button>
       <div style="text-align:center;margin-top:14px">
         <button class="ghj-auth-link" onclick="ghjShowPanel('login')">← Back to Log In</button>
       </div>
     </div>
 
-    <!-- ════════════════════════════════════════
-         PANEL: RESET PASSWORD
-         Shown automatically when user follows email link
-         ════════════════════════════════════════ -->
+    <!-- RESET PASSWORD PANEL -->
     <div id="ghj-panel-reset" style="display:none">
       <p class="ghj-auth-sub">Choose a new password for your account.</p>
       <div class="ghj-auth-banner" id="ghj-reset-banner"></div>
-
-      <!-- New password -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-rp-pw">New Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw"
-            placeholder="Min. 8 characters" autocomplete="new-password"
-            oninput="ghjUpdateStrength('ghj-rp-pw','ghj-rp-strength-bar','ghj-rp-strength-label')">
-          <button class="ghj-auth-eye" id="ghj-rp-eye" type="button"
-            onclick="ghjToggleEye('ghj-rp-pw','ghj-rp-eye')"
-            aria-label="Show password">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw" placeholder="Min. 8 characters" autocomplete="new-password" oninput="ghjUpdateStrength('ghj-rp-pw','ghj-rp-strength-bar','ghj-rp-strength-label')">
+          <button class="ghj-auth-eye" id="ghj-rp-eye" type="button" onclick="ghjToggleEye('ghj-rp-pw','ghj-rp-eye')" aria-label="Show password">👁</button>
         </div>
-        <div class="ghj-pw-strength-bar-wrap">
-          <div class="ghj-pw-strength-bar" id="ghj-rp-strength-bar"></div>
-        </div>
+        <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-rp-strength-bar"></div></div>
         <div class="ghj-pw-strength-label" id="ghj-rp-strength-label"></div>
         <span class="ghj-field-err" id="ghj-rp-pw-err"></span>
       </div>
-
-      <!-- Confirm new password -->
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-rp-pw-conf">Confirm New Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw-conf"
-            placeholder="Repeat new password" autocomplete="new-password">
-          <button class="ghj-auth-eye" id="ghj-rp-conf-eye" type="button"
-            onclick="ghjToggleEye('ghj-rp-pw-conf','ghj-rp-conf-eye')"
-            aria-label="Show confirm password">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw-conf" placeholder="Repeat new password" autocomplete="new-password">
+          <button class="ghj-auth-eye" id="ghj-rp-conf-eye" type="button" onclick="ghjToggleEye('ghj-rp-pw-conf','ghj-rp-conf-eye')" aria-label="Show confirm password">👁</button>
         </div>
         <span class="ghj-field-err" id="ghj-rp-pwc-err"></span>
       </div>
-
       <button class="ghj-auth-submit" id="ghj-rp-btn" onclick="ghjResetPassword()">
-        <div class="ghj-spin" id="ghj-rp-spin"></div>
-        <span>✦ Set New Password</span>
+        <div class="ghj-spin" id="ghj-rp-spin"></div><span>✦ Set New Password</span>
       </button>
     </div>
 
-    <!-- ════════════════════════════════════════
-         PANEL: EMAIL SENT (shared by signup / forgot / magic)
-         ════════════════════════════════════════ -->
+    <!-- EMAIL SENT PANEL -->
     <div id="ghj-panel-sent" style="display:none">
       <div class="ghj-sent-screen">
         <span class="ghj-sent-icon">📬</span>
         <h3>Check your inbox</h3>
         <p id="ghj-sent-msg">We sent a link to:</p>
         <p><strong id="ghj-sent-email-display" style="color:var(--gold)"></strong></p>
-        <p style="margin-top:8px">Click the link in the email to continue.<br>It expires in <strong>60 minutes</strong>. Check your spam folder if needed.</p>
+        <p style="margin-top:8px">Click the link in the email to continue.<br>It expires in <strong>60 minutes</strong>. Check spam if needed.</p>
         <button class="ghj-auth-submit" style="margin-top:20px" onclick="closeAuthModal()">Got it — I'll check my email</button>
         <div style="margin-top:12px;text-align:center">
           <button class="ghj-auth-link" onclick="ghjSetTab('login')">← Back</button>
@@ -2779,20 +2771,17 @@
       </div>
     </div>
 
-  </div><!-- /.ghj-auth-card -->
-</div><!-- /.ghj-auth-overlay -->
+  </div>
+</div>
 
 <!-- ============================================================
      ACCOUNT / PROFILE VIEW
      ============================================================ -->
 <div id="view-account" class="view">
-
   <div class="ghj-acct-heading">
     <h1>My Account</h1>
     <p>Manage your GamHub Jobs profile and security settings.</p>
   </div>
-
-  <!-- Profile info card -->
   <div class="ghj-acct-section-label">Profile</div>
   <div class="ghj-profile-card">
     <div class="ghj-profile-avatar" id="ghj-acct-avatar">U</div>
@@ -2801,13 +2790,9 @@
       <div>Status: <b id="ghj-acct-verified">—</b></div>
       <div>Member since: <b id="ghj-acct-created">—</b></div>
       <div>Last sign-in: <b id="ghj-acct-lastsign">—</b></div>
-      <div style="margin-top:8px;font-size:10.5px;word-break:break-all">
-        User ID: <b id="ghj-acct-id" style="font-family:var(--font-mono);font-size:10px">—</b>
-      </div>
+      <div style="margin-top:8px;font-size:10.5px;word-break:break-all">User ID: <b id="ghj-acct-id" style="font-family:var(--font-mono);font-size:10px">—</b></div>
     </div>
   </div>
-
-  <!-- Change password -->
   <div class="ghj-acct-section-label" style="margin-top:22px">Change Password</div>
   <div class="ghj-profile-card">
     <div class="ghj-auth-banner" id="ghj-acct-pw-banner" style="margin-bottom:14px"></div>
@@ -2815,11 +2800,8 @@
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-acct-pw">New Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pw"
-            placeholder="Min. 8 characters" autocomplete="new-password"
-            oninput="ghjUpdateStrength('ghj-acct-pw','ghj-acct-pw-bar','ghj-acct-pw-lbl')">
-          <button class="ghj-auth-eye" id="ghj-acct-pw-eye" type="button"
-            onclick="ghjToggleEye('ghj-acct-pw','ghj-acct-pw-eye')" aria-label="Show">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pw" placeholder="Min. 8 characters" autocomplete="new-password" oninput="ghjUpdateStrength('ghj-acct-pw','ghj-acct-pw-bar','ghj-acct-pw-lbl')">
+          <button class="ghj-auth-eye" id="ghj-acct-pw-eye" type="button" onclick="ghjToggleEye('ghj-acct-pw','ghj-acct-pw-eye')" aria-label="Show">👁</button>
         </div>
         <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-acct-pw-bar"></div></div>
         <div class="ghj-pw-strength-label" id="ghj-acct-pw-lbl"></div>
@@ -2827,19 +2809,13 @@
       <div class="ghj-auth-field">
         <label class="ghj-auth-label" for="ghj-acct-pwc">Confirm New Password</label>
         <div class="ghj-auth-input-wrap">
-          <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pwc"
-            placeholder="Repeat" autocomplete="new-password">
-          <button class="ghj-auth-eye" id="ghj-acct-pwc-eye" type="button"
-            onclick="ghjToggleEye('ghj-acct-pwc','ghj-acct-pwc-eye')" aria-label="Show">👁</button>
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pwc" placeholder="Repeat" autocomplete="new-password">
+          <button class="ghj-auth-eye" id="ghj-acct-pwc-eye" type="button" onclick="ghjToggleEye('ghj-acct-pwc','ghj-acct-pwc-eye')" aria-label="Show">👁</button>
         </div>
       </div>
-      <button class="ghj-auth-submit" id="ghj-acct-pw-btn" onclick="ghjChangePassword()">
-        ✦ Update Password
-      </button>
+      <button class="ghj-auth-submit" id="ghj-acct-pw-btn" onclick="ghjChangePassword()">✦ Update Password</button>
     </div>
   </div>
-
-  <!-- Sign out -->
   <div class="ghj-acct-section-label" style="margin-top:22px">Session</div>
   <div class="ghj-profile-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div>
@@ -2848,15 +2824,11 @@
     </div>
     <button class="btn btn-outline btn-sm" onclick="authSignOut()">Sign Out</button>
   </div>
-
-  <!-- Danger zone -->
   <div class="ghj-acct-section-label" style="margin-top:22px">Danger Zone</div>
   <div class="ghj-danger-zone">
-    <p>Permanently delete your account and all associated data. This action cannot be undone and your CV data will be lost.</p>
+    <p>Permanently delete your account and all associated data. This action cannot be undone.</p>
     <button class="ghj-btn-danger" onclick="ghjDeleteAccount()">Delete My Account</button>
   </div>
-
-  <!-- Back button -->
   <div style="margin-top:28px;text-align:center">
     <button class="btn btn-ghost" onclick="showView('landing')">← Back to Home</button>
   </div>
@@ -3126,7 +3098,6 @@
         DOMContentLoaded fires in script.js)
      ============================================================ -->
 <script src="script.js" defer></script>
-<!-- Auth system — loads after script.js so supabaseClient + toast() are available -->
 <script src="js/auth.js" defer></script>
 <script src="tour-system.js" defer></script>
 <script src="unlock-share-feature.js" defer></script>
