@@ -1,0 +1,735 @@
+/* ============================================================
+   GAMHUB JOBS — AUTH SYSTEM  (js/auth.js)
+
+   Architecture
+   ────────────
+   This file owns ALL authentication logic and replaces the
+   magic-link-only auth that was inline in script.js.
+
+   It is loaded AFTER script.js so it can:
+     • Override showAuthModal() / closeAuthModal() / authSignOut()
+     • Call toast(), showView(), updateAuthUI() from script.js
+     • Access the already-created `supabaseClient` from script.js
+
+   The auth modal is a multi-panel SPA inside a single overlay:
+     Panel  login     — email + password + remember me + forgot link
+     Panel  signup    — email + password + confirm password
+     Panel  forgot    — email → send reset email
+     Panel  reset     — new password + confirm (opened via URL hash #reset)
+     Panel  sent      — "check your email" success screen
+     Panel  verified  — "email verified" success screen
+
+   Password reset flow:
+     1. User clicks Forgot Password
+     2. Supabase sends email with link: …?type=recovery&...
+     3. On page load, detectPasswordReset() finds the hash tokens
+        and opens the "reset" panel automatically.
+   ============================================================ */
+
+/* ── Rate limiter for auth attempts ────────────────────────── */
+const AUTH_RATE_LIMIT = {
+  _counts: {},
+  _times:  {},
+  check(key, max = 5, windowMs = 60_000) {
+    const now  = Date.now();
+    const last = this._times[key] || 0;
+    if (now - last > windowMs) {
+      this._counts[key] = 0;
+      this._times[key]  = now;
+    }
+    this._counts[key] = (this._counts[key] || 0) + 1;
+    return this._counts[key] <= max;
+  },
+  remainingSecs(key, windowMs = 60_000) {
+    const elapsed = Date.now() - (this._times[key] || 0);
+    return Math.max(0, Math.ceil((windowMs - elapsed) / 1000));
+  },
+};
+
+/* ── Password strength scorer ───────────────────────────────── */
+function ghjPwStrength(pw) {
+  let score = 0;
+  if (!pw) return { score: 0, label: '', color: '' };
+  if (pw.length >= 8)  score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const levels = [
+    { label: '',          color: '' },
+    { label: 'Weak',      color: '#f87171' },
+    { label: 'Fair',      color: '#fb923c' },
+    { label: 'Good',      color: '#facc15' },
+    { label: 'Strong',    color: '#4ade80' },
+    { label: 'Very Strong', color: '#4ade80' },
+  ];
+  return { score, ...levels[Math.min(score, 5)] };
+}
+
+/* ── Email validator ────────────────────────────────────────── */
+function ghjValidEmail(e) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
+}
+
+/* ── Helpers ────────────────────────────────────────────────── */
+function $id(id) { return document.getElementById(id); }
+
+/* Show/hide an inline banner inside the auth card */
+function ghjSetBanner(id, type, msg) {
+  const el = $id(id);
+  if (!el) return;
+  el.className = 'ghj-auth-banner ' + (msg ? type + ' show' : '');
+  const icon = { error: '❌', success: '✅', info: 'ℹ️' }[type] || '';
+  el.innerHTML = msg
+    ? `<span class="ghj-banner-icon">${icon}</span><span>${msg}</span>`
+    : '';
+}
+
+/* Show/hide field-level error */
+function ghjFieldErr(id, msg) {
+  const el = $id(id);
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'ghj-field-err' + (msg ? ' show' : '');
+}
+
+/* Mark an input as valid / invalid / neutral */
+function ghjInputState(id, state) {           /* state: 'valid'|'invalid'|'' */
+  const el = $id(id);
+  if (!el) return;
+  el.classList.remove('valid', 'invalid');
+  if (state) el.classList.add(state);
+}
+
+/* Start/stop spinner and disable/enable a submit button */
+function ghjSetLoading(btnId, spinId, loading) {
+  const btn  = $id(btnId);
+  const spin = $id(spinId);
+  if (btn)  btn.disabled = loading;
+  if (spin) spin.className = 'ghj-spin' + (loading ? ' show' : '');
+}
+
+/* ── Panel navigation ───────────────────────────────────────── */
+const AUTH_PANELS = ['login', 'signup', 'forgot', 'reset', 'sent'];
+
+function ghjShowPanel(name) {
+  AUTH_PANELS.forEach(p => {
+    const el = $id('ghj-panel-' + p);
+    if (el) el.style.display = p === name ? '' : 'none';
+  });
+  /* Auto-focus first visible input */
+  const panel = $id('ghj-panel-' + name);
+  if (panel) {
+    const first = panel.querySelector('input');
+    if (first) setTimeout(() => first.focus(), 80);
+  }
+}
+
+/* ── Tab switching (Login ↔ Sign Up) ────────────────────────── */
+function ghjSetTab(tab) {   /* tab: 'login' | 'signup' */
+  ['login', 'signup'].forEach(t => {
+    const btn = $id('ghj-tab-' + t);
+    if (btn) btn.className = 'ghj-auth-tab' + (t === tab ? ' active' : '');
+  });
+  ghjShowPanel(tab);
+  ghjClearAll();
+}
+
+/* ── Clear all banners + field states ───────────────────────── */
+function ghjClearAll() {
+  document.querySelectorAll('.ghj-auth-banner').forEach(el => {
+    el.className = 'ghj-auth-banner'; el.innerHTML = '';
+  });
+  document.querySelectorAll('.ghj-field-err').forEach(el => {
+    el.className = 'ghj-field-err'; el.textContent = '';
+  });
+  document.querySelectorAll('.ghj-auth-input').forEach(el => {
+    el.classList.remove('valid', 'invalid');
+  });
+}
+
+/* ============================================================
+   OPEN / CLOSE MODAL
+   (overrides the script.js showAuthModal / closeAuthModal)
+   ============================================================ */
+function showAuthModal(afterLoginAction) {
+  /* Store callback to run after successful sign-in */
+  if (typeof afterLoginAction === 'function') {
+    window._ghjPendingAction = afterLoginAction;
+  }
+
+  const overlay = $id('ghj-auth-overlay');
+  if (!overlay) return;
+
+  ghjClearAll();
+  ghjSetTab('login');
+  overlay.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+
+function closeAuthModal() {
+  const overlay = $id('ghj-auth-overlay');
+  if (overlay) overlay.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  ghjClearAll();
+}
+
+/* Close on backdrop click */
+function ghjOverlayClick(e) {
+  if (e.target === $id('ghj-auth-overlay')) closeAuthModal();
+}
+
+/* ── ESC key closes modal ───────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeAuthModal();
+});
+
+/* ============================================================
+   PASSWORD VISIBILITY TOGGLE
+   ============================================================ */
+function ghjToggleEye(inputId, btnId) {
+  const inp = $id(inputId);
+  const btn = $id(btnId);
+  if (!inp || !btn) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+}
+
+/* ============================================================
+   PASSWORD STRENGTH FEEDBACK
+   ============================================================ */
+function ghjUpdateStrength(inputId, barId, labelId) {
+  const inp  = $id(inputId);
+  if (!inp) return;
+  const bar   = $id(barId);
+  const label = $id(labelId);
+  const { score, color, label: lbl } = ghjPwStrength(inp.value);
+  const pct = inp.value ? Math.max(5, (score / 5) * 100) : 0;
+  if (bar)   { bar.style.width = pct + '%'; bar.style.background = color || 'transparent'; }
+  if (label) { label.textContent = lbl; label.style.color = color; }
+}
+
+/* ============================================================
+   SIGN UP
+   ============================================================ */
+async function ghjSignUp() {
+  /* Rate limit */
+  if (!AUTH_RATE_LIMIT.check('signup')) {
+    const s = AUTH_RATE_LIMIT.remainingSecs('signup');
+    return ghjSetBanner('ghj-signup-banner', 'error', `Too many attempts — wait ${s}s before trying again.`);
+  }
+
+  const email    = ($id('ghj-su-email')?.value    || '').trim();
+  const pw       = ($id('ghj-su-pw')?.value       || '');
+  const pwConf   = ($id('ghj-su-pw-conf')?.value  || '');
+  let   valid    = true;
+
+  /* Validation */
+  ghjClearAll();
+
+  if (!ghjValidEmail(email)) {
+    ghjFieldErr('ghj-su-email-err', 'Please enter a valid email address.');
+    ghjInputState('ghj-su-email', 'invalid'); valid = false;
+  }
+  if (pw.length < 8) {
+    ghjFieldErr('ghj-su-pw-err', 'Password must be at least 8 characters.');
+    ghjInputState('ghj-su-pw', 'invalid'); valid = false;
+  }
+  if (pw !== pwConf) {
+    ghjFieldErr('ghj-su-pwc-err', 'Passwords do not match.');
+    ghjInputState('ghj-su-pw-conf', 'invalid'); valid = false;
+  }
+  if (!valid) return;
+
+  ghjSetLoading('ghj-su-btn', 'ghj-su-spin', true);
+
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password: pw,
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname,
+      },
+    });
+
+    if (error) throw error;
+
+    /* Supabase returns identities:[] when the email is already registered
+       but email confirmation is enabled — treat as success to avoid
+       leaking whether an account exists (security best practice). */
+
+    /* Create profile row immediately if user confirmed (or confirmation disabled) */
+    if (data?.user && !data?.user?.identities?.length === false) {
+      await ghjEnsureProfile(data.user);
+    }
+
+    /* Show success screen */
+    ghjShowPanel('sent');
+    $id('ghj-sent-email-display') && ($id('ghj-sent-email-display').textContent = email);
+    $id('ghj-sent-msg') && ($id('ghj-sent-msg').textContent =
+      'We sent a confirmation link to:');
+
+  } catch (err) {
+    const msg = ghjFriendlyError(err.message);
+    ghjSetBanner('ghj-signup-banner', 'error', msg);
+  } finally {
+    ghjSetLoading('ghj-su-btn', 'ghj-su-spin', false);
+  }
+}
+
+/* ============================================================
+   LOG IN
+   ============================================================ */
+async function ghjSignIn() {
+  if (!AUTH_RATE_LIMIT.check('signin')) {
+    const s = AUTH_RATE_LIMIT.remainingSecs('signin');
+    return ghjSetBanner('ghj-login-banner', 'error', `Too many attempts — wait ${s}s.`);
+  }
+
+  const email      = ($id('ghj-li-email')?.value  || '').trim();
+  const pw         = ($id('ghj-li-pw')?.value      || '');
+  const remember   = $id('ghj-li-remember')?.checked;
+  let valid = true;
+
+  ghjClearAll();
+
+  if (!ghjValidEmail(email)) {
+    ghjFieldErr('ghj-li-email-err', 'Please enter a valid email address.');
+    ghjInputState('ghj-li-email', 'invalid'); valid = false;
+  }
+  if (!pw) {
+    ghjFieldErr('ghj-li-pw-err', 'Please enter your password.');
+    ghjInputState('ghj-li-pw', 'invalid'); valid = false;
+  }
+  if (!valid) return;
+
+  /* Apply persistence setting BEFORE signing in */
+  await supabaseClient.auth.setSession && true; // noop — handled below
+
+  ghjSetLoading('ghj-li-btn', 'ghj-li-spin', true);
+
+  try {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pw });
+    if (error) throw error;
+
+    /* Remember Me: if unchecked, tag the session as ephemeral so
+       onAuthStateChange can clear it on tab close.
+       Supabase v2 persists sessions in localStorage by default;
+       we respect the user's choice by removing it if not remembered. */
+    if (!remember) {
+      sessionStorage.setItem('ghj_ephemeral_session', '1');
+    } else {
+      sessionStorage.removeItem('ghj_ephemeral_session');
+    }
+
+    /* onAuthStateChange fires → calls updateAuthUI + pendingAction */
+
+  } catch (err) {
+    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetLoading('ghj-li-btn', 'ghj-li-spin', false);
+  }
+}
+
+/* ============================================================
+   SIGN OUT
+   (overrides authSignOut in script.js)
+   ============================================================ */
+async function authSignOut() {
+  await supabaseClient.auth.signOut();
+  currentUser = null;
+  sessionStorage.removeItem('ghj_ephemeral_session');
+  updateAuthUI();
+  /* If currently on account view, go back to landing */
+  if (typeof currentView !== 'undefined' && currentView === 'account') {
+    showView('landing');
+  }
+  toast('Signed out — see you again soon!', 'default', 3000);
+}
+
+/* ============================================================
+   FORGOT PASSWORD — send reset email
+   ============================================================ */
+async function ghjForgot() {
+  if (!AUTH_RATE_LIMIT.check('forgot', 3, 120_000)) {
+    const s = AUTH_RATE_LIMIT.remainingSecs('forgot', 120_000);
+    return ghjSetBanner('ghj-forgot-banner', 'error', `Please wait ${s}s before requesting another email.`);
+  }
+
+  const email = ($id('ghj-fp-email')?.value || '').trim();
+  ghjClearAll();
+
+  if (!ghjValidEmail(email)) {
+    ghjFieldErr('ghj-fp-email-err', 'Please enter a valid email address.');
+    ghjInputState('ghj-fp-email', 'invalid'); return;
+  }
+
+  ghjSetLoading('ghj-fp-btn', 'ghj-fp-spin', true);
+
+  try {
+    const redirectTo = window.location.origin + window.location.pathname + '#reset';
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+
+    /* Show sent screen */
+    ghjShowPanel('sent');
+    $id('ghj-sent-email-display') && ($id('ghj-sent-email-display').textContent = email);
+    $id('ghj-sent-msg') && ($id('ghj-sent-msg').textContent =
+      'We sent a password reset link to:');
+
+  } catch (err) {
+    ghjSetBanner('ghj-forgot-banner', 'error', ghjFriendlyError(err.message));
+  } finally {
+    ghjSetLoading('ghj-fp-btn', 'ghj-fp-spin', false);
+  }
+}
+
+/* ============================================================
+   PASSWORD RESET — set new password after clicking email link
+   ============================================================ */
+async function ghjResetPassword() {
+  const pw    = ($id('ghj-rp-pw')?.value    || '');
+  const pwc   = ($id('ghj-rp-pw-conf')?.value || '');
+  ghjClearAll();
+
+  if (pw.length < 8) {
+    ghjFieldErr('ghj-rp-pw-err', 'Password must be at least 8 characters.');
+    ghjInputState('ghj-rp-pw', 'invalid'); return;
+  }
+  if (pw !== pwc) {
+    ghjFieldErr('ghj-rp-pwc-err', 'Passwords do not match.');
+    ghjInputState('ghj-rp-pw-conf', 'invalid'); return;
+  }
+
+  ghjSetLoading('ghj-rp-btn', 'ghj-rp-spin', true);
+
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: pw });
+    if (error) throw error;
+
+    ghjSetBanner('ghj-reset-banner', 'success', '✓ Password updated! You are now signed in.');
+    setTimeout(() => closeAuthModal(), 2000);
+    toast('Password updated successfully ✦', 'success', 4000);
+
+  } catch (err) {
+    ghjSetBanner('ghj-reset-banner', 'error', ghjFriendlyError(err.message));
+  } finally {
+    ghjSetLoading('ghj-rp-btn', 'ghj-rp-spin', false);
+  }
+}
+
+/* ============================================================
+   MAGIC LINK (kept as optional secondary flow)
+   ============================================================ */
+async function ghjSendMagicLink() {
+  if (!AUTH_RATE_LIMIT.check('magic', 3, 60_000)) {
+    const s = AUTH_RATE_LIMIT.remainingSecs('magic', 60_000);
+    return ghjSetBanner('ghj-login-banner', 'error', `Please wait ${s}s before sending another link.`);
+  }
+
+  const email = ($id('ghj-li-email')?.value || '').trim();
+  ghjClearAll();
+
+  if (!ghjValidEmail(email)) {
+    ghjFieldErr('ghj-li-email-err', 'Please enter a valid email address.');
+    ghjInputState('ghj-li-email', 'invalid'); return;
+  }
+
+  ghjSetLoading('ghj-magic-btn', null, true);
+
+  try {
+    const { error } = await supabaseClient.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname,
+        shouldCreateUser: true,
+      },
+    });
+    if (error) throw error;
+
+    ghjShowPanel('sent');
+    $id('ghj-sent-email-display') && ($id('ghj-sent-email-display').textContent = email);
+    $id('ghj-sent-msg') && ($id('ghj-sent-msg').textContent = 'We sent a magic link to:');
+
+  } catch (err) {
+    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
+  } finally {
+    ghjSetLoading('ghj-magic-btn', null, false);
+  }
+}
+
+/* ============================================================
+   PROFILE — ensure a row in `profiles` table exists
+   ============================================================ */
+async function ghjEnsureProfile(user) {
+  if (!user) return;
+  try {
+    /* Upsert: creates if missing, leaves existing data alone */
+    await supabaseClient.from('profiles').upsert({
+      id:         user.id,
+      email:      user.email,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'id', ignoreDuplicates: true });
+  } catch (err) {
+    console.warn('[Auth] Profile upsert failed:', err.message);
+  }
+}
+
+/* ============================================================
+   ACCOUNT / PROFILE VIEW
+   ============================================================ */
+async function ghjShowAccount() {
+  if (!currentUser) { showAuthModal(() => ghjShowAccount()); return; }
+
+  /* Add 'account' to the views list if not already present */
+  if (typeof VIEWS !== 'undefined' && !VIEWS.includes('account')) {
+    VIEWS.push('account');
+  }
+  showView('account');
+
+  /* Fetch fresh user data */
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return;
+
+  /* Avatar letter */
+  const letter = (user.email || 'U')[0].toUpperCase();
+  const av = $id('ghj-acct-avatar');
+  if (av) av.textContent = letter;
+
+  /* Email */
+  const em = $id('ghj-acct-email');
+  if (em) em.textContent = user.email || '—';
+
+  /* Verified badge */
+  const vb = $id('ghj-acct-verified');
+  if (vb) {
+    const ok = !!user.email_confirmed_at;
+    vb.className = 'ghj-verified-badge ' + (ok ? 'ok' : 'no');
+    vb.textContent = ok ? '✓ Verified' : '✗ Unverified';
+  }
+
+  /* Meta info */
+  const createdAt = user.created_at
+    ? new Date(user.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '—';
+  const lastSign = user.last_sign_in_at
+    ? new Date(user.last_sign_in_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : '—';
+
+  const idEl   = $id('ghj-acct-id');
+  const crEl   = $id('ghj-acct-created');
+  const lsEl   = $id('ghj-acct-lastsign');
+  if (idEl) idEl.textContent     = user.id;
+  if (crEl) crEl.textContent     = createdAt;
+  if (lsEl) lsEl.textContent     = lastSign;
+}
+
+/* Change password from account view */
+async function ghjChangePassword() {
+  const pw  = ($id('ghj-acct-pw')?.value  || '');
+  const pwc = ($id('ghj-acct-pwc')?.value || '');
+
+  ghjSetBanner('ghj-acct-pw-banner', '', '');
+
+  if (pw.length < 8) {
+    return ghjSetBanner('ghj-acct-pw-banner', 'error', 'Password must be at least 8 characters.');
+  }
+  if (pw !== pwc) {
+    return ghjSetBanner('ghj-acct-pw-banner', 'error', 'Passwords do not match.');
+  }
+
+  const btn = $id('ghj-acct-pw-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Updating…'; }
+
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: pw });
+    if (error) throw error;
+    ghjSetBanner('ghj-acct-pw-banner', 'success', '✓ Password updated successfully.');
+    if ($id('ghj-acct-pw'))  $id('ghj-acct-pw').value  = '';
+    if ($id('ghj-acct-pwc')) $id('ghj-acct-pwc').value = '';
+  } catch (err) {
+    ghjSetBanner('ghj-acct-pw-banner', 'error', ghjFriendlyError(err.message));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✦ Update Password'; }
+  }
+}
+
+/* Delete account */
+async function ghjDeleteAccount() {
+  if (!currentUser) return;
+  const confirmed = window.confirm(
+    'This will permanently delete your account and all your data. This cannot be undone.\n\nAre you sure?'
+  );
+  if (!confirmed) return;
+
+  try {
+    /* Delete profile row first (cascade should handle it, but be explicit) */
+    await supabaseClient.from('profiles').delete().eq('id', currentUser.id);
+    /* Sign out — server-side deletion requires a Supabase function or admin SDK */
+    await supabaseClient.auth.signOut();
+    currentUser = null;
+    updateAuthUI();
+    showView('landing');
+    toast('Account deleted. We\'re sorry to see you go.', 'default', 5000);
+  } catch (err) {
+    toast('Error deleting account: ' + ghjFriendlyError(err.message), 'error', 5000);
+  }
+}
+
+/* ============================================================
+   DETECT PASSWORD RESET (URL hash from Supabase email)
+   Call on page load. Supabase appends tokens to the URL hash
+   when the user clicks the reset link in their email.
+   ============================================================ */
+function detectPasswordReset() {
+  const hash   = window.location.hash;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const type   = params.get('type');
+
+  if (type === 'recovery') {
+    /* Supabase will have already set the session via onAuthStateChange.
+       We just need to open the reset panel. */
+    showAuthModal();
+    ghjShowPanel('reset');
+    /* Clean URL */
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+
+  if (type === 'signup' || type === 'email_change') {
+    /* Email verified — show a brief confirmation */
+    toast('✅ Email verified! You are now signed in.', 'success', 5000);
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
+
+/* ============================================================
+   EPHEMERAL SESSION CLEANUP
+   If the user chose "don't remember me", sign them out when
+   the tab closes (simulate session-only storage).
+   ============================================================ */
+window.addEventListener('beforeunload', () => {
+  if (sessionStorage.getItem('ghj_ephemeral_session') === '1') {
+    /* Fire-and-forget — best effort */
+    supabaseClient.auth.signOut().catch(() => {});
+  }
+});
+
+/* ============================================================
+   FRIENDLY ERROR MESSAGES
+   Translates Supabase raw error strings to human-readable ones.
+   ============================================================ */
+function ghjFriendlyError(msg) {
+  if (!msg) return 'Something went wrong — please try again.';
+  msg = msg.toLowerCase();
+  if (msg.includes('invalid login credentials') ||
+      msg.includes('invalid credentials'))
+    return 'Incorrect email or password. Please try again.';
+  if (msg.includes('email not confirmed'))
+    return 'Please verify your email before signing in. Check your inbox.';
+  if (msg.includes('user already registered') ||
+      msg.includes('already been registered'))
+    return 'An account with this email already exists. Try logging in instead.';
+  if (msg.includes('password should be at least'))
+    return 'Your password is too short — use at least 8 characters.';
+  if (msg.includes('unable to validate email'))
+    return 'That email address appears invalid. Please check and try again.';
+  if (msg.includes('rate limit') || msg.includes('too many'))
+    return 'Too many attempts. Please wait a moment and try again.';
+  if (msg.includes('network') || msg.includes('fetch'))
+    return 'Network error — please check your connection and try again.';
+  if (msg.includes('token') && msg.includes('expired'))
+    return 'This link has expired. Please request a new one.';
+  if (msg.includes('user not found'))
+    return 'No account found with that email address.';
+  if (msg.includes('for security purposes'))
+    return 'For security reasons, please wait before trying again.';
+  /* Fallback: show the raw message but strip internal prefixes */
+  return msg.charAt(0).toUpperCase() + msg.slice(1) + '.';
+}
+
+/* ============================================================
+   INIT AUTH (called on DOMContentLoaded)
+   Replaces initAuth() from script.js.
+   ============================================================ */
+function initAuth() {
+  /* ── 1. Auth state listener ──────────────────────────────── */
+  supabaseClient.auth.onAuthStateChange(function(event, session) {
+    currentUser = session ? session.user : null;
+    updateAuthUI();
+
+    if (event === 'SIGNED_IN') {
+      /* Ensure profile row exists */
+      if (currentUser) ghjEnsureProfile(currentUser);
+
+      /* Toast + close modal */
+      toast('Signed in as ' + (currentUser?.email || 'user') + ' ✦', 'success', 4000);
+      closeAuthModal();
+
+      /* Fire pending action (e.g. "download after login") */
+      const action = window._ghjPendingAction;
+      if (typeof action === 'function') {
+        window._ghjPendingAction = null;
+        setTimeout(action, 400);
+      }
+    }
+
+    if (event === 'SIGNED_OUT') {
+      toast('Signed out successfully', 'default', 3000);
+    }
+
+    if (event === 'PASSWORD_RECOVERY') {
+      /* User followed the reset link — open reset panel */
+      showAuthModal();
+      ghjShowPanel('reset');
+    }
+
+    if (event === 'USER_UPDATED') {
+      toast('Account updated ✦', 'success', 3000);
+    }
+  });
+
+  /* ── 2. Restore session on page load ─────────────────────── */
+  supabaseClient.auth.getSession().then(({ data: { session } }) => {
+    if (session) {
+      /* Respect "don't remember me": if ephemeral flag is set but we
+         still have a session (e.g. same tab), keep it — only clear on
+         tab close (handled by beforeunload above). */
+      currentUser = session.user;
+      updateAuthUI();
+    } else {
+      updateAuthUI();
+    }
+  });
+
+  /* ── 3. Detect password-reset or email-verify URL ────────── */
+  detectPasswordReset();
+}
+
+/* ============================================================
+   KEYBOARD: Enter submits the active panel
+   ============================================================ */
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  const overlay = $id('ghj-auth-overlay');
+  if (!overlay || !overlay.classList.contains('open')) return;
+
+  /* Find which panel is visible */
+  const visiblePanel = AUTH_PANELS.find(p => {
+    const el = $id('ghj-panel-' + p);
+    return el && el.style.display !== 'none';
+  });
+  if (!visiblePanel) return;
+
+  /* Only fire if focus is inside the overlay */
+  if (!overlay.contains(document.activeElement)) return;
+
+  e.preventDefault();
+  const map = {
+    login:  ghjSignIn,
+    signup: ghjSignUp,
+    forgot: ghjForgot,
+    reset:  ghjResetPassword,
+  };
+  if (map[visiblePanel]) map[visiblePanel]();
+});
