@@ -36,6 +36,8 @@
 <link rel="stylesheet" href="talent-board.css">
 <link rel="stylesheet" href="smart-search.css">
 <link rel="stylesheet" href="theme.css">
+<!-- Auth system styles -->
+<link rel="stylesheet" href="css/auth.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -88,7 +90,8 @@
       <button class="nav-logout-btn" onclick="authSignOut()">Log out</button>
     </div>
     <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="showAuthModal()" style="display:none">Log in</button>
-    
+    <!-- Account link — visible only when signed in (toggled by updateAuthUI) -->
+    <button class="btn btn-ghost btn-sm" id="nav-account-btn" onclick="ghjShowAccount()" style="display:none" title="My Account">👤 Account</button>
     <button class="btn btn-gold btn-sm" id="nav-build-cv-btn" onclick="showView('wizard')">Build CV</button>
   </div>
   <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()"
@@ -2565,34 +2568,297 @@
 </div>
 
 <!-- ============================================================
-     AUTH MODAL
+     AUTH MODAL  (multi-panel: login / signup / forgot / reset / sent)
+     Managed entirely by js/auth.js
      ============================================================ -->
-<div id="auth-overlay" class="auth-overlay" style="display:none" onclick="handleAuthOverlayClick(event)">
-  <div class="auth-modal" id="auth-modal">
-    <button class="auth-modal-close" onclick="closeAuthModal()">✕</button>
-    <div id="auth-step-email">
-      <div class="auth-icon">✦</div>
-      <h3>Sign in to GamHub Jobs</h3>
-      <p>Enter your email and we'll send you a magic link — no password needed. Works with any email.</p>
-      <div class="auth-form">
-        <input type="email" class="auth-input" id="auth-email-input"
-          placeholder="your@email.com"
-          onkeydown="if(event.key==='Enter')sendMagicLink()">
-        <div class="auth-error" id="auth-error-msg"></div>
-        <button class="auth-btn" id="auth-send-btn" onclick="sendMagicLink()">
-          <span id="auth-send-label">✉ Send Magic Link</span>
-        </button>
+<div id="ghj-auth-overlay" class="ghj-auth-overlay" onclick="ghjOverlayClick(event)" role="dialog" aria-modal="true" aria-label="Sign in to GamHub Jobs">
+  <div class="ghj-auth-card" role="document">
+    <button class="ghj-auth-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
+    <span class="ghj-auth-icon">✦</span>
+    <h2>GamHub Jobs</h2>
+
+    <!-- ── Tab bar ── -->
+    <div class="ghj-auth-tabs" role="tablist">
+      <button class="ghj-auth-tab active" id="ghj-tab-login"  onclick="ghjSetTab('login')"  role="tab" aria-selected="true">Log In</button>
+      <button class="ghj-auth-tab"        id="ghj-tab-signup" onclick="ghjSetTab('signup')" role="tab" aria-selected="false">Sign Up</button>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         PANEL: LOG IN
+         ════════════════════════════════════════ -->
+    <div id="ghj-panel-login">
+      <!-- Error / success banner -->
+      <div class="ghj-auth-banner" id="ghj-login-banner"></div>
+
+      <!-- Email -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-li-email">Email</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="email" class="ghj-auth-input" id="ghj-li-email"
+            placeholder="you@email.com" autocomplete="email" spellcheck="false">
+        </div>
+        <span class="ghj-field-err" id="ghj-li-email-err"></span>
       </div>
-      <p class="auth-note">Free to use · No password · No spam</p>
+
+      <!-- Password -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-li-pw">Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-li-pw"
+            placeholder="Your password" autocomplete="current-password">
+          <button class="ghj-auth-eye" id="ghj-li-eye" type="button"
+            onclick="ghjToggleEye('ghj-li-pw','ghj-li-eye')"
+            aria-label="Show password">👁</button>
+        </div>
+        <span class="ghj-field-err" id="ghj-li-pw-err"></span>
+      </div>
+
+      <!-- Remember Me + Forgot -->
+      <div class="ghj-auth-extras">
+        <label class="ghj-check-wrap">
+          <input type="checkbox" id="ghj-li-remember" checked>
+          <span class="ghj-check-label">Remember me</span>
+        </label>
+        <button class="ghj-auth-link" onclick="ghjShowPanel('forgot')">Forgot password?</button>
+      </div>
+
+      <!-- Submit -->
+      <button class="ghj-auth-submit" id="ghj-li-btn" onclick="ghjSignIn()">
+        <div class="ghj-spin" id="ghj-li-spin"></div>
+        <span>Log In</span>
+      </button>
+
+      <!-- Divider + Magic Link -->
+      <div class="ghj-auth-divider">or</div>
+      <button class="ghj-magic-btn" id="ghj-magic-btn" onclick="ghjSendMagicLink()">
+        ✉ Send Magic Link (no password)
+      </button>
+
+      <p class="ghj-auth-foot">Free to use · No spam · Your data stays private</p>
     </div>
-    <div class="auth-sent" id="auth-step-sent">
-      <div class="auth-sent-icon">📬</div>
-      <h4>Check your inbox!</h4>
-      <p>We sent a sign-in link to <strong id="auth-sent-email"></strong>.<br>
-      Click the link in the email to sign in instantly.<br>
-      It expires in 60 minutes.</p>
-      <button class="auth-btn" style="margin-top:16px;font-size:13px" onclick="closeAuthModal()">Got it — I'll check my email</button>
+
+    <!-- ════════════════════════════════════════
+         PANEL: SIGN UP
+         ════════════════════════════════════════ -->
+    <div id="ghj-panel-signup" style="display:none">
+      <div class="ghj-auth-banner" id="ghj-signup-banner"></div>
+
+      <!-- Email -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-su-email">Email</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="email" class="ghj-auth-input" id="ghj-su-email"
+            placeholder="you@email.com" autocomplete="email" spellcheck="false">
+        </div>
+        <span class="ghj-field-err" id="ghj-su-email-err"></span>
+      </div>
+
+      <!-- Password -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-su-pw">Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw"
+            placeholder="Min. 8 characters" autocomplete="new-password"
+            oninput="ghjUpdateStrength('ghj-su-pw','ghj-su-strength-bar','ghj-su-strength-label')">
+          <button class="ghj-auth-eye" id="ghj-su-eye" type="button"
+            onclick="ghjToggleEye('ghj-su-pw','ghj-su-eye')"
+            aria-label="Show password">👁</button>
+        </div>
+        <!-- Strength bar -->
+        <div class="ghj-pw-strength-bar-wrap">
+          <div class="ghj-pw-strength-bar" id="ghj-su-strength-bar"></div>
+        </div>
+        <div class="ghj-pw-strength-label" id="ghj-su-strength-label"></div>
+        <span class="ghj-field-err" id="ghj-su-pw-err"></span>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-su-pw-conf">Confirm Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw-conf"
+            placeholder="Repeat password" autocomplete="new-password">
+          <button class="ghj-auth-eye" id="ghj-su-conf-eye" type="button"
+            onclick="ghjToggleEye('ghj-su-pw-conf','ghj-su-conf-eye')"
+            aria-label="Show confirm password">👁</button>
+        </div>
+        <span class="ghj-field-err" id="ghj-su-pwc-err"></span>
+      </div>
+
+      <button class="ghj-auth-submit" id="ghj-su-btn" onclick="ghjSignUp()">
+        <div class="ghj-spin" id="ghj-su-spin"></div>
+        <span>Create Account</span>
+      </button>
+      <p class="ghj-auth-foot">By signing up you agree to our <button class="ghj-auth-link" onclick="closeAuthModal();showView('terms')">Terms</button> and <button class="ghj-auth-link" onclick="closeAuthModal();showView('privacy')">Privacy Policy</button>.</p>
     </div>
+
+    <!-- ════════════════════════════════════════
+         PANEL: FORGOT PASSWORD
+         ════════════════════════════════════════ -->
+    <div id="ghj-panel-forgot" style="display:none">
+      <p class="ghj-auth-sub">Enter your email and we'll send a link to reset your password.</p>
+      <div class="ghj-auth-banner" id="ghj-forgot-banner"></div>
+
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-fp-email">Email address</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="email" class="ghj-auth-input" id="ghj-fp-email"
+            placeholder="you@email.com" autocomplete="email">
+        </div>
+        <span class="ghj-field-err" id="ghj-fp-email-err"></span>
+      </div>
+
+      <button class="ghj-auth-submit" id="ghj-fp-btn" onclick="ghjForgot()">
+        <div class="ghj-spin" id="ghj-fp-spin"></div>
+        <span>Send Reset Link</span>
+      </button>
+      <div style="text-align:center;margin-top:14px">
+        <button class="ghj-auth-link" onclick="ghjShowPanel('login')">← Back to Log In</button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         PANEL: RESET PASSWORD
+         Shown automatically when user follows email link
+         ════════════════════════════════════════ -->
+    <div id="ghj-panel-reset" style="display:none">
+      <p class="ghj-auth-sub">Choose a new password for your account.</p>
+      <div class="ghj-auth-banner" id="ghj-reset-banner"></div>
+
+      <!-- New password -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-rp-pw">New Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw"
+            placeholder="Min. 8 characters" autocomplete="new-password"
+            oninput="ghjUpdateStrength('ghj-rp-pw','ghj-rp-strength-bar','ghj-rp-strength-label')">
+          <button class="ghj-auth-eye" id="ghj-rp-eye" type="button"
+            onclick="ghjToggleEye('ghj-rp-pw','ghj-rp-eye')"
+            aria-label="Show password">👁</button>
+        </div>
+        <div class="ghj-pw-strength-bar-wrap">
+          <div class="ghj-pw-strength-bar" id="ghj-rp-strength-bar"></div>
+        </div>
+        <div class="ghj-pw-strength-label" id="ghj-rp-strength-label"></div>
+        <span class="ghj-field-err" id="ghj-rp-pw-err"></span>
+      </div>
+
+      <!-- Confirm new password -->
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-rp-pw-conf">Confirm New Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw-conf"
+            placeholder="Repeat new password" autocomplete="new-password">
+          <button class="ghj-auth-eye" id="ghj-rp-conf-eye" type="button"
+            onclick="ghjToggleEye('ghj-rp-pw-conf','ghj-rp-conf-eye')"
+            aria-label="Show confirm password">👁</button>
+        </div>
+        <span class="ghj-field-err" id="ghj-rp-pwc-err"></span>
+      </div>
+
+      <button class="ghj-auth-submit" id="ghj-rp-btn" onclick="ghjResetPassword()">
+        <div class="ghj-spin" id="ghj-rp-spin"></div>
+        <span>✦ Set New Password</span>
+      </button>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         PANEL: EMAIL SENT (shared by signup / forgot / magic)
+         ════════════════════════════════════════ -->
+    <div id="ghj-panel-sent" style="display:none">
+      <div class="ghj-sent-screen">
+        <span class="ghj-sent-icon">📬</span>
+        <h3>Check your inbox</h3>
+        <p id="ghj-sent-msg">We sent a link to:</p>
+        <p><strong id="ghj-sent-email-display" style="color:var(--gold)"></strong></p>
+        <p style="margin-top:8px">Click the link in the email to continue.<br>It expires in <strong>60 minutes</strong>. Check your spam folder if needed.</p>
+        <button class="ghj-auth-submit" style="margin-top:20px" onclick="closeAuthModal()">Got it — I'll check my email</button>
+        <div style="margin-top:12px;text-align:center">
+          <button class="ghj-auth-link" onclick="ghjSetTab('login')">← Back</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.ghj-auth-card -->
+</div><!-- /.ghj-auth-overlay -->
+
+<!-- ============================================================
+     ACCOUNT / PROFILE VIEW
+     ============================================================ -->
+<div id="view-account" class="view">
+
+  <div class="ghj-acct-heading">
+    <h1>My Account</h1>
+    <p>Manage your GamHub Jobs profile and security settings.</p>
+  </div>
+
+  <!-- Profile info card -->
+  <div class="ghj-acct-section-label">Profile</div>
+  <div class="ghj-profile-card">
+    <div class="ghj-profile-avatar" id="ghj-acct-avatar">U</div>
+    <div class="ghj-profile-email" id="ghj-acct-email">—</div>
+    <div class="ghj-profile-meta">
+      <div>Status: <b id="ghj-acct-verified">—</b></div>
+      <div>Member since: <b id="ghj-acct-created">—</b></div>
+      <div>Last sign-in: <b id="ghj-acct-lastsign">—</b></div>
+      <div style="margin-top:8px;font-size:10.5px;word-break:break-all">
+        User ID: <b id="ghj-acct-id" style="font-family:var(--font-mono);font-size:10px">—</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change password -->
+  <div class="ghj-acct-section-label" style="margin-top:22px">Change Password</div>
+  <div class="ghj-profile-card">
+    <div class="ghj-auth-banner" id="ghj-acct-pw-banner" style="margin-bottom:14px"></div>
+    <div class="ghj-pw-change">
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-acct-pw">New Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pw"
+            placeholder="Min. 8 characters" autocomplete="new-password"
+            oninput="ghjUpdateStrength('ghj-acct-pw','ghj-acct-pw-bar','ghj-acct-pw-lbl')">
+          <button class="ghj-auth-eye" id="ghj-acct-pw-eye" type="button"
+            onclick="ghjToggleEye('ghj-acct-pw','ghj-acct-pw-eye')" aria-label="Show">👁</button>
+        </div>
+        <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-acct-pw-bar"></div></div>
+        <div class="ghj-pw-strength-label" id="ghj-acct-pw-lbl"></div>
+      </div>
+      <div class="ghj-auth-field">
+        <label class="ghj-auth-label" for="ghj-acct-pwc">Confirm New Password</label>
+        <div class="ghj-auth-input-wrap">
+          <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pwc"
+            placeholder="Repeat" autocomplete="new-password">
+          <button class="ghj-auth-eye" id="ghj-acct-pwc-eye" type="button"
+            onclick="ghjToggleEye('ghj-acct-pwc','ghj-acct-pwc-eye')" aria-label="Show">👁</button>
+        </div>
+      </div>
+      <button class="ghj-auth-submit" id="ghj-acct-pw-btn" onclick="ghjChangePassword()">
+        ✦ Update Password
+      </button>
+    </div>
+  </div>
+
+  <!-- Sign out -->
+  <div class="ghj-acct-section-label" style="margin-top:22px">Session</div>
+  <div class="ghj-profile-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px">Sign out of GamHub Jobs</div>
+      <div style="font-size:12px;color:var(--muted)">You will be returned to the home page.</div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="authSignOut()">Sign Out</button>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="ghj-acct-section-label" style="margin-top:22px">Danger Zone</div>
+  <div class="ghj-danger-zone">
+    <p>Permanently delete your account and all associated data. This action cannot be undone and your CV data will be lost.</p>
+    <button class="ghj-btn-danger" onclick="ghjDeleteAccount()">Delete My Account</button>
+  </div>
+
+  <!-- Back button -->
+  <div style="margin-top:28px;text-align:center">
+    <button class="btn btn-ghost" onclick="showView('landing')">← Back to Home</button>
   </div>
 </div>
 
@@ -2860,6 +3126,8 @@
         DOMContentLoaded fires in script.js)
      ============================================================ -->
 <script src="script.js" defer></script>
+<!-- Auth system — loads after script.js so supabaseClient + toast() are available -->
+<script src="js/auth.js" defer></script>
 <script src="tour-system.js" defer></script>
 <script src="unlock-share-feature.js" defer></script>
 <script src="talent-board.js" defer></script>
