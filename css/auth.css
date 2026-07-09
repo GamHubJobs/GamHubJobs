@@ -23,7 +23,7 @@
 .ghj-auth-card {
   background: var(--bg2);
   background-image:
-    radial-gradient(ellipse at 80% 10%, rgba(212,168,83,0.07) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 10%, rgba(200,155,60,0.07) 0%, transparent 55%),
     radial-gradient(ellipse at 15% 90%, rgba(107,70,193,0.04) 0%, transparent 55%);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -31,7 +31,7 @@
   width: 100%; max-width: 440px;
   position: relative;
   animation: ghjAuthSlideUp 0.32s cubic-bezier(0.34,1.56,0.64,1);
-  box-shadow: 0 32px 96px rgba(0,0,0,0.5), 0 0 0 1px rgba(212,168,83,0.08);
+  box-shadow: 0 32px 96px rgba(0,0,0,0.5), 0 0 0 1px rgba(200,155,60,0.08);
 }
 @keyframes ghjAuthSlideUp {
   from { opacity: 0; transform: translateY(28px) scale(0.96); }
@@ -109,7 +109,7 @@
   transition: border-color 0.18s, background 0.18s;
   -webkit-appearance: none;
 }
-.ghj-auth-input:focus       { border-color: var(--gold); background: rgba(212,168,83,0.04); }
+.ghj-auth-input:focus       { border-color: var(--gold); background: rgba(200,155,60,0.04); }
 .ghj-auth-input.invalid     { border-color: rgba(248,113,113,0.6); }
 .ghj-auth-input.valid       { border-color: rgba(74,222,128,0.45); }
 .ghj-auth-input::placeholder { color: var(--muted); }
@@ -184,7 +184,7 @@
 }
 .ghj-auth-submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(212,168,83,0.38);
+  box-shadow: 0 8px 28px rgba(200,155,60,0.38);
 }
 .ghj-auth-submit:disabled { opacity: 0.48; cursor: not-allowed; transform: none; }
 
@@ -211,7 +211,7 @@
 .ghj-auth-banner.show   { display: flex; }
 .ghj-auth-banner.error   { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: #f87171; }
 .ghj-auth-banner.success { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; }
-.ghj-auth-banner.info    { background: rgba(212,168,83,0.07); border: 1px solid rgba(212,168,83,0.2); color: var(--gold2); }
+.ghj-auth-banner.info    { background: rgba(200,155,60,0.07); border: 1px solid rgba(200,155,60,0.2); color: var(--gold2); }
 .ghj-banner-icon { flex-shrink: 0; }
 
 /* ── Divider ────────────────────────────────────────────────── */
@@ -339,7 +339,7 @@
   background: rgba(0,0,0,0.03);
   border-color: rgba(0,0,0,0.12);
 }
-[data-theme="light"] .ghj-auth-input:focus { background: rgba(212,168,83,0.04); }
+[data-theme="light"] .ghj-auth-input:focus { background: rgba(200,155,60,0.04); }
 [data-theme="light"] .ghj-auth-tabs       { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); }
 [data-theme="light"] .ghj-auth-divider::before,
 [data-theme="light"] .ghj-auth-divider::after { background: rgba(0,0,0,0.1); }
