@@ -7,7 +7,7 @@
    VIEW — TALENT BOARD
    ============================================================ */
 #view-talent-board {
-  padding-top: 68px;
+  padding-top: 72px;
   min-height: 100vh;
 }
 
@@ -38,7 +38,7 @@
 
 /* ── Search section ── */
 .tb-search-section {
-  background: linear-gradient(160deg, rgba(212,168,83,0.06) 0%, transparent 60%);
+  background: linear-gradient(160deg, rgba(200,155,60,0.06) 0%, transparent 60%);
   border-bottom: 1px solid var(--border);
   padding: 32px 40px;
 }
@@ -77,7 +77,7 @@
 }
 .tb-search-input:focus {
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212,168,83,0.15);
+  box-shadow: 0 0 0 3px rgba(200,155,60,0.15);
 }
 .tb-search-input::placeholder { color: var(--muted); }
 .tb-search-selects { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -93,13 +93,16 @@
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239CA3AF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   min-width: 160px;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.tb-select:focus { border-color: var(--gold); }
+.tb-select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(200,155,60,0.12);
+}
 .tb-search-btn { padding: 12px 26px; white-space: nowrap; font-size: 14px; font-weight: 700; }
 .tb-result-meta { margin-top: 14px; font-size: 13px; color: var(--muted); min-height: 20px; }
 .tb-result-meta strong { color: var(--gold); }
@@ -139,9 +142,9 @@
   transition: opacity 0.25s;
 }
 .tb-card:hover {
-  border-color: rgba(212,168,83,0.4);
-  box-shadow: 0 16px 48px rgba(0,0,0,0.22);
-  transform: translateY(-3px);
+  border-color: rgba(200,155,60,0.4);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-3px) scale(1.006);
 }
 .tb-card:hover::before { opacity: 1; }
 
@@ -153,8 +156,8 @@
 .tb-avatar {
   width: 52px; height: 52px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(212,168,83,0.25), rgba(240,201,122,0.12));
-  border: 2px solid rgba(212,168,83,0.3);
+  background: linear-gradient(135deg, rgba(200,155,60,0.25), rgba(229,182,74,0.12));
+  border: 2px solid rgba(200,155,60,0.3);
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-display);
   font-size: 18px; font-weight: 700;
@@ -183,9 +186,9 @@
   align-self: flex-start;
 }
 .avail-now   { background: rgba(52,211,153,0.12);  border: 1px solid rgba(52,211,153,0.35);  color: #6ee7b7; }
-.avail-soon  { background: rgba(251,191,36,0.12);   border: 1px solid rgba(251,191,36,0.35);  color: #fcd34d; }
+.avail-soon  { background: rgba(245,158,11,0.12);   border: 1px solid rgba(245,158,11,0.35);  color: #F59E0B; }
 .avail-month { background: rgba(63,162,224,0.12);   border: 1px solid rgba(63,162,224,0.35);  color: #7ec8f0; }
-.avail-open  { background: rgba(212,168,83,0.1);    border: 1px solid rgba(212,168,83,0.3);   color: var(--gold2); }
+.avail-open  { background: rgba(200,155,60,0.1);    border: 1px solid rgba(200,155,60,0.3);   color: var(--gold2); }
 
 .tb-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .tb-meta-item {
@@ -208,8 +211,8 @@
 .tb-card-skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .tb-skill-tag {
   font-size: 11px;
-  background: rgba(212,168,83,0.08);
-  border: 1px solid rgba(212,168,83,0.2);
+  background: rgba(200,155,60,0.08);
+  border: 1px solid rgba(200,155,60,0.2);
   color: var(--gold2);
   border-radius: 6px;
   padding: 3px 9px;
@@ -255,16 +258,27 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.tb-btn-contact:hover { transform: translateY(-1px); box-shadow: 0 5px 18px rgba(212,168,83,0.35); }
+.tb-btn-contact:hover { transform: translateY(-1px); box-shadow: 0 5px 18px rgba(200,155,60,0.35); }
 
 /* ── Empty state ── */
 .tb-empty {
-  text-align: center; padding: 64px 24px;
+  text-align: center; padding: 56px 24px;
   color: var(--muted); grid-column: 1 / -1;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xl);
 }
-.tb-empty-icon { font-size: 52px; margin-bottom: 16px; }
-.tb-empty h3   { font-size: 22px; color: var(--text2); margin-bottom: 8px; }
-.tb-empty p    { margin-bottom: 20px; }
+.tb-empty-icon {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: rgba(200,155,60,0.08);
+  border: 1px solid rgba(200,155,60,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  margin: 0 auto 18px;
+}
+.tb-empty h3   { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.tb-empty p    { font-size: 14px; max-width: 320px; margin: 0 auto 20px; line-height: 1.6; }
 
 /* ============================================================
    PROFILE DETAIL MODAL
@@ -322,8 +336,8 @@
 .tb-modal-head-left { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
 .tb-modal-avatar {
   width: 52px; height: 52px; border-radius: 50%;
-  background: linear-gradient(135deg, rgba(212,168,83,0.25), rgba(240,201,122,0.12));
-  border: 2px solid rgba(212,168,83,0.3);
+  background: linear-gradient(135deg, rgba(200,155,60,0.25), rgba(229,182,74,0.12));
+  border: 2px solid rgba(200,155,60,0.3);
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-display); font-size: 20px; font-weight: 700;
   color: var(--gold); flex-shrink: 0;
@@ -355,12 +369,12 @@
   font-size: 12px; font-weight: 600;
 }
 .tb-chip.avail-now   { background: rgba(52,211,153,0.1);  border:1px solid rgba(52,211,153,0.3);  color:#6ee7b7; }
-.tb-chip.avail-soon  { background: rgba(251,191,36,0.1);   border:1px solid rgba(251,191,36,0.3);  color:#fcd34d; }
+.tb-chip.avail-soon  { background: rgba(245,158,11,0.1);   border:1px solid rgba(245,158,11,0.3);  color:#F59E0B; }
 .tb-chip.avail-month { background: rgba(63,162,224,0.1);   border:1px solid rgba(63,162,224,0.3);  color:#7ec8f0; }
-.tb-chip.avail-open  { background: rgba(212,168,83,0.1);   border:1px solid rgba(212,168,83,0.3);  color:var(--gold2); }
+.tb-chip.avail-open  { background: rgba(200,155,60,0.1);   border:1px solid rgba(200,155,60,0.3);  color:var(--gold2); }
 .tb-chip-cat    { background: rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:var(--text2); }
 .tb-chip-type   { background: rgba(167,139,250,0.1);  border:1px solid rgba(167,139,250,0.3); color:#c4b5fd; }
-.tb-chip-salary { background: rgba(212,168,83,0.1);   border:1px solid rgba(212,168,83,0.3);  color:var(--gold); }
+.tb-chip-salary { background: rgba(200,155,60,0.1);   border:1px solid rgba(200,155,60,0.3);  color:var(--gold); }
 
 .tb-modal-body {
   overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -388,6 +402,12 @@
 .tb-detail-val { font-size: 13px; color: var(--text); font-weight: 500; }
 .tb-modal-body-text { font-size: 14px; color: var(--text2); line-height: 1.8; margin: 0; }
 .tb-skills-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+.tb-skills-wrap .tb-skill-tag {
+  font-size: 12.5px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  font-weight: 600;
+}
 .tb-links-wrap  { display: flex; flex-wrap: wrap; gap: 10px; }
 .tb-link-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -396,12 +416,12 @@
   color: var(--gold); font-size: 13px; font-weight: 600;
   text-decoration: none; transition: all 0.2s;
 }
-.tb-link-btn:hover { border-color: var(--gold); background: rgba(212,168,83,0.08); }
+.tb-link-btn:hover { border-color: var(--gold); background: rgba(200,155,60,0.08); }
 
 .tb-modal-contact-section {
-  background: rgba(212,168,83,0.04);
+  background: rgba(200,155,60,0.04);
   border-radius: 12px; padding: 18px !important;
-  border: 1px solid rgba(212,168,83,0.15) !important;
+  border: 1px solid rgba(200,155,60,0.15) !important;
   margin-top: 4px;
 }
 .tb-contact-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -419,7 +439,7 @@
 .tb-apply-primary {
   background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #0a0a0a;
 }
-.tb-apply-primary:hover { transform: translateY(-1px); box-shadow: 0 7px 22px rgba(212,168,83,0.35); }
+.tb-apply-primary:hover { transform: translateY(-1px); box-shadow: 0 7px 22px rgba(200,155,60,0.35); }
 .tb-apply-ghost {
   background: transparent; border: 1px solid var(--border) !important;
   color: var(--text2); border-radius: 100px;
@@ -522,7 +542,7 @@
   display: flex; align-items: center; gap: 10px;
 }
 .tb-form-section-label::after {
-  content: ''; flex: 1; height: 1px; background: rgba(212,168,83,0.2);
+  content: ''; flex: 1; height: 1px; background: rgba(200,155,60,0.2);
 }
 
 /* ============================================================
@@ -560,8 +580,8 @@
 }
 
 .tb-card.tb-card-featured {
-  border-color: rgba(212,168,83,0.45);
-  box-shadow: 0 4px 24px rgba(212,168,83,0.12);
+  border-color: rgba(200,155,60,0.45);
+  box-shadow: 0 4px 24px rgba(200,155,60,0.12);
 }
 
 .tb-card.tb-card-featured::before {
@@ -572,8 +592,8 @@
   font-size: 10px; font-weight: 800;
   letter-spacing: 0.06em; text-transform: uppercase;
   padding: 3px 10px; border-radius: 100px;
-  background: rgba(212,168,83,0.12);
-  border: 1px solid rgba(212,168,83,0.35);
+  background: rgba(200,155,60,0.12);
+  border: 1px solid rgba(200,155,60,0.35);
   color: var(--gold2);
   white-space: nowrap;
 }
@@ -582,8 +602,22 @@
 .tb-plan-card { cursor: pointer; }
 /* ── Talent Profile page ── */
 #view-talent-profile {
-  padding-top: 68px;
+  padding-top: 72px;
   min-height: 100vh;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(14, 17, 23, 0.99) 60%,
+      rgba(14, 17, 23, 1) 100%
+    ),
+    radial-gradient(
+      ellipse at 80% 0%,
+      rgba(200, 155, 60, 0.07) 0%,
+      transparent 50%
+    );
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  background-position: top, top;
 }
 
 /* ── Share button size adjustment on talent cards ── */
