@@ -573,7 +573,7 @@ function tbOpenProfilePage(profile) {
 
   const chipsEl = document.getElementById('tp-profile-chips');
   if (chipsEl) chipsEl.innerHTML = [
-    profile.featured     && `<span class="jd-chip" style="background:rgba(212,168,83,0.12);border:1px solid rgba(212,168,83,0.35);color:var(--gold2)">⭐ Featured</span>`,
+    profile.featured     && `<span class="jd-chip" style="background:rgba(200,155,60,0.12);border:1px solid rgba(200,155,60,0.35);color:var(--gold2)">⭐ Featured</span>`,
     profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">⚡ ${tbEsc(profile.availability)}</span>`,
     profile.job_type     && `<span class="jd-chip jd-chip-type">💼 ${tbEsc(profile.job_type)}</span>`,
     profile.salary       && `<span class="jd-chip jd-chip-salary">💰 ${tbEsc(profile.salary)}</span>`,
@@ -773,7 +773,7 @@ function tbCharCount(inputId, countId, max) {
   const el  = document.getElementById(countId);
   if (el) {
     el.textContent = `${val.length} / ${max}`;
-    el.style.color = val.length > max * 0.9 ? '#f87171' : 'var(--muted)';
+    el.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
   }
 }
 
@@ -1171,7 +1171,7 @@ function tbShowFeaturedProfileWhatsAppScreen(profile) {
     'background:linear-gradient(160deg,#0d1117 0%,#0a1a0f 60%,#0d1117 100%);' +
     'display:flex;align-items:center;justify-content:center;' +
     'padding:24px;flex-direction:column;text-align:center;' +
-    'font-family:Outfit,sans-serif;overflow-y:auto;';
+    'font-family:Inter,sans-serif;overflow-y:auto;';
 
   var card = document.createElement('div');
   card.style.cssText = 'max-width:460px;width:100%;';
@@ -1184,10 +1184,10 @@ function tbShowFeaturedProfileWhatsAppScreen(profile) {
   badge.textContent = '⭐ Featured Profile — Payment Confirmed';
   badge.style.cssText =
     'display:inline-flex;align-items:center;' +
-    'background:rgba(212,168,83,0.12);' +
-    'border:1px solid rgba(212,168,83,0.3);' +
+    'background:rgba(200,155,60,0.12);' +
+    'border:1px solid rgba(200,155,60,0.3);' +
     'border-radius:100px;padding:6px 16px;' +
-    'font-size:12px;font-weight:700;color:#f0c97a;' +
+    'font-size:12px;font-weight:700;color:#E5B64A;' +
     'letter-spacing:0.08em;text-transform:uppercase;' +
     'margin-bottom:20px;';
 
@@ -1222,7 +1222,7 @@ function tbShowFeaturedProfileWhatsAppScreen(profile) {
     'display:flex;align-items:center;justify-content:center;gap:10px;' +
     'width:100%;padding:18px 24px;' +
     'background:linear-gradient(135deg,#25D366 0%,#128C7E 100%);' +
-    'color:#fff;font-family:Outfit,sans-serif;font-size:16px;font-weight:800;' +
+    'color:#fff;font-family:Inter,sans-serif;font-size:16px;font-weight:800;' +
     'border:none;border-radius:14px;cursor:pointer;' +
     'text-decoration:none;letter-spacing:0.02em;' +
     'box-shadow:0 8px 28px rgba(37,211,102,0.4);' +
@@ -1244,7 +1244,7 @@ function tbShowFeaturedProfileWhatsAppScreen(profile) {
     'background:none;border:1px solid rgba(255,255,255,0.12);' +
     'color:rgba(255,255,255,0.4);border-radius:100px;' +
     'padding:10px 20px;font-size:13px;cursor:pointer;' +
-    'font-family:Outfit,sans-serif;';
+    'font-family:Inter,sans-serif;';
   skipBtn.addEventListener('click', function() {
     screen.remove();
   });
