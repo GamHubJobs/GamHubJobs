@@ -31,19 +31,18 @@
    1. THEME TOKENS
    ============================================================ */
 [data-theme="light"] {
-  --bg:      #f7f4ed;
+  --bg:      #F8F9FB;
   --bg2:     #ffffff;
-  --bg3:     #efe9dc;
-  --surface: #ffffff;
-  --border:  rgba(154, 107, 31, 0.28);
+  --bg3:     #F1F2F5;
+  --surface: #FFFFFF;
+  --border:  #E5E7EB;
 
-  /* Darker amber so gold text/icons keep AA contrast on white */
-  --gold:    #9c6b1f;
-  --gold2:   #c08a3e;
+  --gold:    #B8860B;
+  --gold2:   #C89B3C;
 
-  --muted:   #6b6356;
-  --text:    #1c1812;
-  --text2:   #4a4338;
+  --muted:   #6B7280;
+  --text:    #111827;
+  --text2:   #6B7280;
 
   color-scheme: light;
 }
@@ -93,8 +92,8 @@ body,
   margin-right: 6px;
 }
 .theme-toggle-btn:hover {
-  background: rgba(212,168,83,0.12);
-  border-color: rgba(212,168,83,0.35);
+  background: rgba(200,155,60,0.12);
+  border-color: rgba(200,155,60,0.35);
 }
 .theme-toggle-btn:focus-visible {
   outline: 2px solid var(--gold);
@@ -113,12 +112,12 @@ body,
 [data-theme="light"] .theme-icon-moon { opacity: 1; transform: scale(1) rotate(0deg); }
 
 [data-theme="light"] .theme-toggle-btn {
-  background: rgba(20,16,8,0.05);
-  border-color: rgba(20,16,8,0.14);
+  background: rgba(17,24,39,0.05);
+  border-color: rgba(17,24,39,0.14);
 }
 [data-theme="light"] .theme-toggle-btn:hover {
-  background: rgba(154,107,31,0.12);
-  border-color: rgba(154,107,31,0.4);
+  background: rgba(184,134,11,0.12);
+  border-color: rgba(184,134,11,0.4);
 }
 
 /* Mobile drawer row */
@@ -147,10 +146,10 @@ body,
 
 /* Navigation */
 [data-theme="light"] #navbar { background: rgba(255,255,255,0.86); }
-[data-theme="light"] #navbar.scrolled { box-shadow: 0 1px 0 rgba(20,16,8,0.05); }
+[data-theme="light"] #navbar.scrolled { box-shadow: 0 1px 0 rgba(17,24,39,0.05); }
 [data-theme="light"] .hamburger {
-  background: rgba(20,16,8,0.05);
-  border-color: rgba(20,16,8,0.14);
+  background: rgba(17,24,39,0.05);
+  border-color: rgba(17,24,39,0.14);
 }
 [data-theme="light"] .hamburger span { background: var(--text2); }
 [data-theme="light"] .hamburger:hover span,
@@ -166,42 +165,42 @@ body,
 
 /* Buttons */
 [data-theme="light"] .btn-ghost {
-  background: rgba(20,16,8,0.05);
-  border-color: rgba(20,16,8,0.12);
+  background: rgba(17,24,39,0.05);
+  border-color: rgba(17,24,39,0.12);
   color: var(--text);
 }
-[data-theme="light"] .btn-ghost:hover { background: rgba(20,16,8,0.09); }
+[data-theme="light"] .btn-ghost:hover { background: rgba(17,24,39,0.09); }
 
 /* Forms */
 [data-theme="light"] .form-control {
-  background: rgba(20,16,8,0.03);
-  border-color: rgba(20,16,8,0.15);
+  background: rgba(17,24,39,0.03);
+  border-color: rgba(17,24,39,0.15);
   color: var(--text);
 }
 [data-theme="light"] .form-control:focus {
-  background: rgba(154,107,31,0.05);
+  background: rgba(184,134,11,0.05);
   border-color: var(--gold);
 }
-[data-theme="light"] .form-control::placeholder { color: #9a9285; }
+[data-theme="light"] .form-control::placeholder { color: #9CA3AF; }
 
 /* Cards / dynamic list items / pills / chips */
 [data-theme="light"] .dynamic-item {
-  background: rgba(20,16,8,0.025);
-  border-color: rgba(20,16,8,0.1);
+  background: rgba(17,24,39,0.025);
+  border-color: rgba(17,24,39,0.1);
 }
 [data-theme="light"] .type-pill {
-  background: rgba(20,16,8,0.03);
-  border-color: rgba(20,16,8,0.12);
+  background: rgba(17,24,39,0.03);
+  border-color: rgba(17,24,39,0.12);
   color: var(--text2);
 }
 [data-theme="light"] .type-pill.selected {
   border-color: var(--gold);
-  background: rgba(154,107,31,0.1);
+  background: rgba(184,134,11,0.1);
   color: var(--gold);
 }
 [data-theme="light"] .perk-chip {
-  background: rgba(20,16,8,0.03);
-  border-color: rgba(20,16,8,0.1);
+  background: rgba(17,24,39,0.03);
+  border-color: rgba(17,24,39,0.1);
 }
 [data-theme="light"] .context-badge,
 [data-theme="light"] .bp-step,
@@ -210,8 +209,8 @@ body,
 [data-theme="light"] .job-card-logo-placeholder,
 [data-theme="light"] .js-badge-cat,
 [data-theme="light"] .sidebar-stat {
-  background: rgba(20,16,8,0.035);
-  border-color: rgba(20,16,8,0.1);
+  background: rgba(17,24,39,0.035);
+  border-color: rgba(17,24,39,0.1);
 }
 
 /* ============================================================
@@ -229,10 +228,10 @@ body,
   background-image:
     linear-gradient(
       135deg,
-      rgba(247, 244, 237, 0.93) 0%,
-      rgba(247, 244, 237, 0.84) 40%,
-      rgba(239, 233, 216, 0.74) 70%,
-      rgba(247, 244, 237, 0.89) 100%
+      rgba(248, 249, 251, 0.93) 0%,
+      rgba(248, 249, 251, 0.84) 40%,
+      rgba(241, 242, 245, 0.74) 70%,
+      rgba(248, 249, 251, 0.89) 100%
     ),
     radial-gradient(
       ellipse at 70% 50%,
@@ -251,9 +250,9 @@ body,
   background-image:
     linear-gradient(
       180deg,
-      rgba(247, 244, 237, 0.95) 0%,
-      rgba(247, 244, 237, 0.88) 50%,
-      rgba(247, 244, 237, 0.95) 100%
+      rgba(248, 249, 251, 0.95) 0%,
+      rgba(248, 249, 251, 0.88) 50%,
+      rgba(248, 249, 251, 0.95) 100%
     ),
     url('https://news.westbranch.org/wp-content/uploads/2023/01/Job-Tips-for-Student-Workers.jpg');
   background-size: cover, cover;
@@ -265,9 +264,9 @@ body,
   background-image:
     linear-gradient(
       135deg,
-      rgba(247, 244, 237, 0.87) 0%,
-      rgba(239, 230, 210, 0.78) 50%,
-      rgba(247, 244, 237, 0.87) 100%
+      rgba(248, 249, 251, 0.87) 0%,
+      rgba(241, 242, 245, 0.78) 50%,
+      rgba(248, 249, 251, 0.87) 100%
     ),
     radial-gradient(
       ellipse at 50% 60%,
@@ -285,7 +284,7 @@ body,
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.95) 0%,
-      rgba(247, 244, 237, 0.9) 100%
+      rgba(248, 249, 251, 0.9) 100%
     ),
     radial-gradient(
       ellipse at 100% 50%,
@@ -303,7 +302,7 @@ body,
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.95) 0%,
-      rgba(247, 244, 237, 0.88) 60%,
+      rgba(248, 249, 251, 0.88) 60%,
       rgba(255, 255, 255, 0.95) 100%
     ),
     radial-gradient(
@@ -322,7 +321,7 @@ body,
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.96) 0%,
-      rgba(247, 244, 237, 0.94) 100%
+      rgba(248, 249, 251, 0.94) 100%
     ),
     url('https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1200&q=70&auto=format&fit=crop');
   background-size: cover, cover;
@@ -342,8 +341,8 @@ body,
 [data-theme="light"] #view-privacy,
 [data-theme="light"] #view-terms {
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(247, 244, 237, 0.97) 100%),
-    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='rgba(154,107,31,0.06)' stroke-width='0.5'%3E%3Cpath d='M0 30h60M30 0v60'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(248, 249, 251, 0.97) 100%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='rgba(184,134,11,0.06)' stroke-width='0.5'%3E%3Cpath d='M0 30h60M30 0v60'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-size: cover, 60px 60px;
   background-repeat: no-repeat, repeat;
 }
@@ -355,7 +354,7 @@ body,
 /* Q&A helper progress dots (inline-styled in markup, need !important) */
 [data-theme="light"] #qa-d1, [data-theme="light"] #qa-d2, [data-theme="light"] #qa-d3,
 [data-theme="light"] #tb-qa-d1, [data-theme="light"] #tb-qa-d2, [data-theme="light"] #tb-qa-d3 {
-  background: rgba(20,16,8,0.14) !important;
+  background: rgba(17,24,39,0.14) !important;
 }
 
 /* Cover-letter / CV "paper" stays neutral white always — intentional, do not theme */
