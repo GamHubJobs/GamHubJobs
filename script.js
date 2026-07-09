@@ -168,6 +168,8 @@ function showView(id) {
     .replace(/\bview-\S+/g, '').trim();
   document.body.classList.add('view-' + id);
 
+  updateActiveNavLink(id);
+
   if (id === 'builder')     setupBuilderContext();
   if (id === 'preview')     renderCV();
   if (id === 'employer')    initEmployerPortal();
@@ -176,6 +178,25 @@ function showView(id) {
 
   /* ── fire tour hints for every view ── */
   if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
+}
+
+/* Highlight the nav link matching the current view (and any of its
+   sub-views, e.g. job-details belongs under Job Search) */
+const NAV_GROUP_MAP = {
+  'smart-search':   'smart-search',
+  'coverletter':    'coverletter',
+  'job-search':     'job-search',
+  'job-details':    'job-search',
+  'talent-board':   'talent-board',
+  'talent-post':    'talent-board',
+  'talent-profile': 'talent-board',
+  'employer':       'employer'
+};
+function updateActiveNavLink(id) {
+  const activeGroup = NAV_GROUP_MAP[id] || null;
+  document.querySelectorAll('.nav-links a[data-view], #mobile-drawer a[data-view]').forEach(a => {
+    a.classList.toggle('active-nav-link', !!activeGroup && a.dataset.view === activeGroup);
+  });
 }
 
 window.addEventListener('scroll', () => {
@@ -1290,7 +1311,7 @@ function showDownloadPaymentModal(type) {
   }
 
   var card2 = document.createElement('div');
-  card2.style.cssText = 'background:var(--surface);border:2px solid rgba(212,168,83,0.4);border-radius:var(--radius-lg);padding:16px;cursor:pointer;';
+  card2.style.cssText = 'background:var(--surface);border:2px solid rgba(200,155,60,0.4);border-radius:var(--radius-lg);padding:16px;cursor:pointer;';
   card2.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;margin-bottom:3px">✦ CV + Cover Letter Bundle</div><div style="font-size:12px;color:var(--text2)">Best value — both documents</div></div><div style="font-family:var(--font-mono);font-size:16px;color:var(--gold);font-weight:700">GMD ' + prices.bundle + '</div></div>';
   card2.addEventListener('click', function() {
     document.getElementById('download-payment-overlay').remove();
@@ -1786,7 +1807,7 @@ if (logoWrap) {
 function updateCharCount(inputId, countId, max) {
   const val = document.getElementById(inputId)?.value || '';
   document.getElementById(countId).textContent = `${val.length} / ${max}`;
-  document.getElementById(countId).style.color = val.length > max * 0.9 ? '#f87171' : 'var(--muted)';
+  document.getElementById(countId).style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
 }
 
 function selectPill(radio) {
@@ -2234,7 +2255,7 @@ function showPaidJobWhatsAppScreen(jobPayload, plan) {
     'background:linear-gradient(160deg,#0d1117 0%,#0a1a0f 60%,#0d1117 100%);' +
     'display:flex;align-items:center;justify-content:center;' +
     'padding:24px;flex-direction:column;text-align:center;' +
-    'font-family:Outfit,sans-serif;overflow-y:auto;';
+    'font-family:Inter,sans-serif;overflow-y:auto;';
 
   var card = document.createElement('div');
   card.style.cssText = 'max-width:460px;width:100%;';
@@ -2250,7 +2271,7 @@ function showPaidJobWhatsAppScreen(jobPayload, plan) {
     'background:rgba(37,211,102,0.12);' +
     'border:1px solid rgba(37,211,102,0.3);' +
     'border-radius:100px;padding:6px 16px;' +
-    'font-size:12px;font-weight:700;color:#4ade80;' +
+    'font-size:12px;font-weight:700;color:#22C55E;' +
     'letter-spacing:0.08em;text-transform:uppercase;' +
     'margin-bottom:20px;';
 
@@ -2277,7 +2298,7 @@ function showPaidJobWhatsAppScreen(jobPayload, plan) {
     'display:flex;align-items:center;justify-content:center;gap:10px;' +
     'width:100%;padding:18px 24px;' +
     'background:linear-gradient(135deg,#25D366 0%,#128C7E 100%);' +
-    'color:#fff;font-family:Outfit,sans-serif;font-size:16px;font-weight:800;' +
+    'color:#fff;font-family:Inter,sans-serif;font-size:16px;font-weight:800;' +
     'border:none;border-radius:14px;cursor:pointer;' +
     'text-decoration:none;letter-spacing:0.02em;' +
     'box-shadow:0 8px 28px rgba(37,211,102,0.4);' +
@@ -2301,7 +2322,7 @@ function showPaidJobWhatsAppScreen(jobPayload, plan) {
     'background:none;border:1px solid rgba(255,255,255,0.12);' +
     'color:rgba(255,255,255,0.4);border-radius:100px;' +
     'padding:10px 20px;font-size:13px;cursor:pointer;' +
-    'font-family:Outfit,sans-serif;';
+    'font-family:Inter,sans-serif;';
   skipBtn.addEventListener('click', function() {
     screen.remove();
     var s = document.getElementById('submission-success');
@@ -2457,9 +2478,9 @@ function renderManageJobs() {
   if (!jobs.length) {
     container.innerHTML = `
       <div class="manage-empty">
-        <div style="font-size:48px;margin-bottom:16px">📋</div>
+        <div class="manage-empty-icon">📋</div>
         <h3>No listings yet</h3>
-        <p style="margin-bottom:20px">Your submitted job posts will appear here.</p>
+        <p>Your submitted job posts will appear here.</p>
         <button class="btn btn-gold" onclick="switchPortalTab('post', document.querySelector('.portal-tab'))">Post Your First Job</button>
       </div>`;
     return;
@@ -2485,7 +2506,7 @@ function renderManageJobs() {
           ${perks.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${perks.map(p=>`<span style="font-size:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:100px;padding:2px 8px;color:var(--text2)">${h(p)}</span>`).join('')}</div>` : ''}
           <div style="font-size:11px;color:var(--muted);margin-top:10px">
             Submitted: ${new Date(job.submitted_at||Date.now()).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
-            ${job._local ? ' · <span style="color:var(--gold)">Stored locally</span>' : ' · <span style="color:#4ade80">In database</span>'}
+            ${job._local ? ' · <span style="color:var(--gold)">Stored locally</span>' : ' · <span style="color:#22C55E">In database</span>'}
           </div>
         </div>
         <div class="manage-job-actions">
@@ -2524,7 +2545,7 @@ async function checkAdminAccess() {
 
   if (!currentUser) {
     if (statusEl) statusEl.innerHTML =
-      '<span style="color:#f87171">You must be logged in to access admin.</span>' +
+      '<span style="color:#EF4444">You must be logged in to access admin.</span>' +
       ' <button class="btn btn-gold btn-sm" style="margin-top:10px" onclick="showAuthModal(checkAdminAccess)">Log In →</button>';
     return;
   }
@@ -2550,7 +2571,7 @@ async function checkAdminAccess() {
     } else {
       const role = (data && data.role) ? data.role : 'user';
       if (statusEl) statusEl.innerHTML =
-        '<span style="color:#f87171">Access denied.</span> Your role is <code style="color:var(--gold)">' +
+        '<span style="color:#EF4444">Access denied.</span> Your role is <code style="color:var(--gold)">' +
         h(role) + '</code>. ' +
         'To become an admin, set <code style="color:var(--gold)">role = admin</code> ' +
         'in the Supabase profiles table for your user ID: ' +
@@ -2560,7 +2581,7 @@ async function checkAdminAccess() {
   } catch(err) {
     const msg = err.message || 'Could not verify role';
     if (statusEl) statusEl.innerHTML =
-      '<span style="color:#f87171">Error: ' + h(msg) + '</span><br>' +
+      '<span style="color:#EF4444">Error: ' + h(msg) + '</span><br>' +
       '<span style="font-size:12px;color:var(--muted)">Make sure the <code>profiles</code> table exists ' +
       'in your Supabase project with a <code>role</code> column.</span>';
     toast('Configuration error — please contact support', 'error', 6000);
@@ -2597,7 +2618,7 @@ async function renderAdminPanel() {
     if (error) {
       if (error.message.includes('Access denied')) {
         container.innerHTML = `
-          <div style="text-align:center;padding:40px;color:#f87171">
+          <div style="text-align:center;padding:40px;color:#EF4444">
             ⛔ Access denied — your account does not have admin role in the database.
           </div>`;
         adminLoggedIn = false;
@@ -2622,7 +2643,7 @@ async function renderAdminPanel() {
   if (!pending.length) {
     container.innerHTML = `
       <div class="manage-empty">
-        <div style="font-size:40px;margin-bottom:12px">✅</div>
+        <div class="manage-empty-icon">✅</div>
         <h3>All clear!</h3>
         <p>No jobs pending review right now.</p>
       </div>`;
@@ -2639,7 +2660,7 @@ async function renderAdminPanel() {
         </p>
         <p style="margin-top:6px;font-size:11px;color:var(--muted)">
           Contact: ${h(job.email)}
-          ${job._local ? '· <span style="color:var(--gold)">Local only</span>' : '· <span style="color:#4ade80">In database</span>'}
+          ${job._local ? '· <span style="color:var(--gold)">Local only</span>' : '· <span style="color:#22C55E">In database</span>'}
         </p>
       </div>
       <div class="admin-approve-btns">
@@ -3059,18 +3080,24 @@ function createJobCard(job, idx) {
   const shareBtnId = `js-sharebtn-${idx}`;
   const dropId     = `js-drop-${idx}`;
 
+  const isFeatured = job.plan === 'premium' || job.plan === 'featured';
+  const posted     = timeAgo(job.created_at);
+
   card.innerHTML = `
+    ${isFeatured ? '<span class="js-featured-tag">★ Featured</span>' : ''}
     <div class="js-card-head">
       ${logoHTML}
       <div class="js-card-title-wrap">
         <h3 class="js-card-title">${escHtml(job.title)}</h3>
         <p class="js-card-company">${escHtml(job.company)}</p>
       </div>
+      ${job.salary ? `<div class="js-card-salary">${escHtml(job.salary)}</div>` : ''}
     </div>
     <div class="js-card-badges">
       <span class="js-badge js-badge-type ${typeClass}">${escHtml(job.type)}</span>
       <span class="js-badge js-badge-cat">${escHtml(job.category)}</span>
       <span class="js-badge js-badge-loc">${escHtml(job.location)}</span>
+      ${posted ? `<span class="js-badge js-badge-posted">${posted}</span>` : ''}
     </div>
     <p class="js-card-desc" id="${descId}" aria-expanded="false">${escHtml(job.description)}</p>
     <div class="js-card-actions">
@@ -3488,6 +3515,24 @@ function escHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+/* Relative "posted X ago" label — returns '' if the date is missing/invalid
+   so callers can safely skip rendering the chip. */
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const then = new Date(dateStr).getTime();
+  if (isNaN(then)) return '';
+  const diffMs = Date.now() - then;
+  if (diffMs < 0) return '';
+  const mins  = Math.floor(diffMs / 60000);
+  const hrs   = Math.floor(mins / 60);
+  const days  = Math.floor(hrs / 24);
+  if (mins < 60)  return mins <= 1 ? 'Just posted' : `${mins}m ago`;
+  if (hrs  < 24)  return `${hrs}h ago`;
+  if (days < 7)   return `${days}d ago`;
+  if (days < 30)  return `${Math.floor(days / 7)}w ago`;
+  return `${Math.floor(days / 30)}mo ago`;
+}
+
 /* ============================================================
    SCROLL REVEALS
    ============================================================ */
@@ -3746,7 +3791,7 @@ async function aiWriteParagraph(type) {
   btn.textContent = '⏳';
   textarea.value = '';
   textarea.placeholder = 'Writing…';
-  textarea.style.background = 'rgba(212,168,83,0.04)';
+  textarea.style.background = 'rgba(200,155,60,0.04)';
 
   await new Promise(r => setTimeout(r, 700 + Math.random() * 400));
 
@@ -4661,5 +4706,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  console.log('%c✦ GamHub Jobs — Gambia\'s Professional Job Platform', 'color:#d4a853;font-size:14px;font-weight:bold');
+  console.log('%c✦ GamHub Jobs — Gambia\'s Professional Job Platform', 'color:#C89B3C;font-size:14px;font-weight:bold');
 });
