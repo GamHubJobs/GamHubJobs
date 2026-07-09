@@ -33,7 +33,7 @@
   z-index: 9150;
   pointer-events: none;   /* never intercepts taps */
   box-shadow:
-    0 0 0 2.5px #C89B3C,
+    0 0 0 2.5px #d4a853,
     0 0 0 5px rgba(212, 168, 83, 0.22);
   opacity: 0;
   transition:
@@ -53,8 +53,8 @@
   animation: none;
 }
 @keyframes ghjRingPulse {
-  0%,  100% { box-shadow: 0 0 0 2.5px #C89B3C, 0 0 0 5px  rgba(200,155,60,0.22); }
-  50%        { box-shadow: 0 0 0 2.5px #E5B64A, 0 0 0 11px rgba(200,155,60,0.06); }
+  0%,  100% { box-shadow: 0 0 0 2.5px #d4a853, 0 0 0 5px  rgba(212,168,83,0.22); }
+  50%        { box-shadow: 0 0 0 2.5px #f0c97a, 0 0 0 11px rgba(212,168,83,0.06); }
 }
 
 /* ── Popover card ───────────────────────────────────────── */
@@ -70,7 +70,7 @@
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.18),
     0 2px 8px  rgba(0, 0, 0, 0.10);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Outfit', sans-serif;
   /*
     Popovers ARE interactive so their dismiss
     button (✕) can be tapped.
@@ -155,7 +155,7 @@
   background: #ccc;
   transition: background 0.2s;
 }
-.ghj-tour-dot.active { background: #C89B3C; }
+.ghj-tour-dot.active { background: #d4a853; }
 
 /* ── Directional arrow SVG ──────────────────────────────── */
 .ghj-tour-arrow {
