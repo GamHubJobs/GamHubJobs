@@ -18,7 +18,7 @@
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@300;400;500;600&family=Roboto+Slab:wght@300;400;600&family=Pacifico&family=Baloo+2:wght@400;600&family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@300;400;500;600&family=Roboto+Slab:wght@300;400;600&family=Pacifico&family=Baloo+2:wght@400;600&family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
 
 <!-- html2pdf -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -76,11 +76,11 @@
     GamHub Jobs
   </div>
   <div class="nav-links">
-    <a href="#" onclick="showView('smart-search')" style="color:var(--gold)">🤖 Smart AI Search</a>
-    <a href="#" onclick="showView('coverletter')" style="color:var(--gold2)">Cover Letter</a>
-    <a href="#" onclick="showView('job-search')" style="color:var(--gold)">🔍 Job Search</a>
-    <a href="#" onclick="showView('talent-board')" style="color:var(--gold)">🌟 Talent Board</a>
-    <a href="#" onclick="showView('employer')" style="color:var(--gold)">Post a Job</a>
+    <a href="#" data-view="smart-search" onclick="showView('smart-search')"><span class="nav-link-icon">🤖</span> Smart AI Search</a>
+    <a href="#" data-view="coverletter" onclick="showView('coverletter')">Cover Letter</a>
+    <a href="#" data-view="job-search" onclick="showView('job-search')"><span class="nav-link-icon">🔍</span> Job Search</a>
+    <a href="#" data-view="talent-board" onclick="showView('talent-board')"><span class="nav-link-icon">🌟</span> Talent Board</a>
+    <a href="#" data-view="employer" onclick="showView('employer')">Post a Job</a>
   </div>
   <div class="nav-actions">
     <div class="nav-user-pill" id="nav-user-pill">
@@ -112,14 +112,14 @@
 <div id="mobile-drawer">
   <div class="drawer-auth-row" id="drawer-auth-row" style="display:none">
     <div class="drawer-auth-email" id="drawer-auth-email"></div>
-    <button class="btn btn-ghost btn-sm" onclick="authSignOut();closeMobileNav()" style="font-size:12px;color:#f87171;">Log out</button>
+    <button class="btn btn-ghost btn-sm" onclick="authSignOut();closeMobileNav()" style="font-size:12px;color:#EF4444;">Log out</button>
   </div>
   
-  <a href="#" onclick="showView('smart-search');closeMobileNav()">🤖 Smart AI Search</a>
-  <a href="#" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
-  <a href="#" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
-  <a href="#" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
-  <a href="#" onclick="showView('employer');closeMobileNav()">🏢 Post a Job</a>
+  <a href="#" data-view="smart-search" onclick="showView('smart-search');closeMobileNav()">🤖 Smart AI Search</a>
+  <a href="#" data-view="coverletter" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
+  <a href="#" data-view="job-search" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
+  <a href="#" data-view="talent-board" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
+  <a href="#" data-view="employer" onclick="showView('employer');closeMobileNav()">🏢 Post a Job</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
       <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -260,13 +260,13 @@
         <h3>Choose Fonts</h3>
         <p>Pick typography that sets the right professional tone.</p>
       </div>
-      <div class="how-step" style="background: rgba(212,168,83,0.06); border-color: rgba(212,168,83,0.25);">
+      <div class="how-step" style="background: rgba(200,155,60,0.06); border-color: rgba(200,155,60,0.25);">
         <div class="how-step-num" style="color: var(--gold2)">01–06 — BUILDER</div>
         <h3>Build Your CV</h3>
         <p>Fill in Personal, Skills, Experience, Education, Achievements, and Contact.</p>
       </div>
       <div class="how-step" style="background: rgba(100,200,100,0.04); border-color: rgba(100,200,100,0.2);">
-        <div class="how-step-num" style="color: #4ade80">✦ — APPLY</div>
+        <div class="how-step-num" style="color: #22C55E">✦ — APPLY</div>
         <h3>Search &amp; Apply to Jobs</h3>
         <p>Browse listings, write a cover letter, and apply to jobs across The Gambia — all from one platform.</p>
       </div>
@@ -1042,7 +1042,7 @@
             <div class="form-group">
   <label>Company Logo <span style="color:var(--muted);font-weight:400">(optional — attach image directly in WhatsApp after submitting)</span></label>
   <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-    📎 After submitting, you'll be redirected to WhatsApp with your job details pre-filled. Simply <strong style="color:#4ade80">attach your company logo image</strong> to that WhatsApp message before sending — no upload link needed.
+    📎 After submitting, you'll be redirected to WhatsApp with your job details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that WhatsApp message before sending — no upload link needed.
   </div>
 </div>
 
