@@ -57,11 +57,11 @@ function ghjPwStrength(pw) {
   if (/[^A-Za-z0-9]/.test(pw)) score++;
   const levels = [
     { label: '',          color: '' },
-    { label: 'Weak',      color: '#f87171' },
-    { label: 'Fair',      color: '#fb923c' },
-    { label: 'Good',      color: '#facc15' },
-    { label: 'Strong',    color: '#4ade80' },
-    { label: 'Very Strong', color: '#4ade80' },
+    { label: 'Weak',      color: '#EF4444' },
+    { label: 'Fair',      color: '#F59E0B' },
+    { label: 'Good',      color: '#C89B3C' },
+    { label: 'Strong',    color: '#22C55E' },
+    { label: 'Very Strong', color: '#22C55E' },
   ];
   return { score, ...levels[Math.min(score, 5)] };
 }
