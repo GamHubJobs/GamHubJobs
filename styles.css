@@ -1525,7 +1525,7 @@ footer {
   background: var(--surface);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -2781,7 +2781,7 @@ footer {
 }
 .cl-para-item textarea {
   width: 100%; background: transparent; border: none;
-  color: var(--text); font-size: 13px; font-family: var(--font-body);
+  color: var(--text); font-size: 16px; font-family: var(--font-body);
   line-height: 1.7; resize: vertical; min-height: 80px; outline: none;
 }
 .cl-para-item textarea::placeholder { color: var(--muted); }
