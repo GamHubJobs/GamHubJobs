@@ -3999,6 +3999,7 @@ function updateAuthUI() {
   var drawerEmail  = document.getElementById('drawer-auth-email');
   var drawerLogin  = document.getElementById('drawer-login-btn');
   var drawerDl     = document.getElementById('drawer-download-btn');
+  var drawerAccount = document.getElementById('drawer-account-btn');
 
   if (currentUser) {
     if (pill)       { pill.style.display = 'flex'; }
@@ -4010,6 +4011,7 @@ function updateAuthUI() {
     if (drawerEmail) { drawerEmail.textContent = currentUser.email || 'Signed in'; }
     if (drawerLogin) { drawerLogin.style.display = 'none'; }
     if (drawerDl)    { drawerDl.style.display = ''; }
+    if (drawerAccount) { drawerAccount.style.display = ''; }
   } else {
     if (pill)       { pill.style.display = 'none'; }
     if (loginBtn)   { loginBtn.style.display = ''; }
@@ -4017,6 +4019,7 @@ function updateAuthUI() {
     if (drawerRow)   { drawerRow.style.display = 'none'; }
     if (drawerLogin) { drawerLogin.style.display = ''; }
     if (drawerDl)    { drawerDl.style.display = 'none'; }
+    if (drawerAccount) { drawerAccount.style.display = 'none'; }
   }
 }
 
