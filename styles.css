@@ -3115,6 +3115,7 @@ footer {
   .nav-actions .btn-gold    { display: none; }
   .nav-actions .nav-user-pill { display: none !important; }
   .nav-actions #nav-login-btn { display: none !important; }
+  .nav-actions #nav-account-btn { display: none !important; }
   .hamburger { display: flex; }
   #navbar { padding: 0 16px; }
   .btn { min-height: 44px; }
