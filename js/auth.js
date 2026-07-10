@@ -109,6 +109,38 @@ function ghjSetLoading(btnId, spinId, loading) {
   if (spin) spin.className = 'ghj-spin' + (loading ? ' show' : '');
 }
 
+/* Every submit button + spinner pair in the auth modal — used to
+   guarantee no button is ever left stuck mid-"loading" once the
+   modal is reopened or the user signs out. */
+const GHJ_LOADING_PAIRS = [
+  ['ghj-li-btn',    'ghj-li-spin'],
+  ['ghj-su-btn',    'ghj-su-spin'],
+  ['ghj-fp-btn',    'ghj-fp-spin'],
+  ['ghj-rp-btn',    'ghj-rp-spin'],
+  ['ghj-magic-btn', null],
+];
+function ghjResetAllLoading() {
+  GHJ_LOADING_PAIRS.forEach(([btnId, spinId]) => ghjSetLoading(btnId, spinId, false));
+}
+
+/* Every credential field in the auth modal — cleared whenever the
+   modal is opened, closed, or the user signs out, so a previous
+   session's email/password never lingers in the DOM. "Remember me"
+   only controls session persistence (see ghjSignIn), not whether
+   credentials stay typed into the form. */
+const GHJ_AUTH_FIELD_IDS = [
+  'ghj-li-email', 'ghj-li-pw',
+  'ghj-su-email', 'ghj-su-pw', 'ghj-su-pw-conf',
+  'ghj-fp-email',
+  'ghj-rp-pw', 'ghj-rp-pw-conf',
+];
+function ghjClearFormValues() {
+  GHJ_AUTH_FIELD_IDS.forEach(id => {
+    const el = $id(id);
+    if (el) el.value = '';
+  });
+}
+
 /* ── Panel navigation ───────────────────────────────────────── */
 const AUTH_PANELS = ['login', 'signup', 'forgot', 'reset', 'sent'];
 
@@ -146,6 +178,8 @@ function ghjClearAll() {
   document.querySelectorAll('.ghj-auth-input').forEach(el => {
     el.classList.remove('valid', 'invalid');
   });
+  ghjResetAllLoading();
+  ghjClearFormValues();
 }
 
 /* ============================================================
@@ -169,6 +203,14 @@ function showAuthModal(afterLoginAction) {
 
 function closeAuthModal() {
   const overlay = $id('ghj-auth-overlay');
+  /* Blur whatever input was focused (e.g. the field the user just typed
+     a password into) before hiding the modal. On iOS Safari, an input
+     with a sub-16px font triggers an auto-zoom on focus that only
+     reverts on a proper blur — closing the modal while the input still
+     has focus is what leaves the page looking "zoomed in" afterward. */
+  if (document.activeElement && overlay && overlay.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
   if (overlay) overlay.classList.remove('open');
   document.body.classList.remove('modal-open');
   ghjClearAll();
@@ -328,6 +370,7 @@ async function ghjSignIn() {
 
   } catch (err) {
     ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
+  } finally {
     ghjSetLoading('ghj-li-btn', 'ghj-li-spin', false);
   }
 }
@@ -340,6 +383,7 @@ async function authSignOut() {
   await supabaseClient.auth.signOut();
   currentUser = null;
   sessionStorage.removeItem('ghj_ephemeral_session');
+  ghjClearAll();
   updateAuthUI();
   /* If currently on account view, go back to landing */
   if (typeof currentView !== 'undefined' && currentView === 'account') {
