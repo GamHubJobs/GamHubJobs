@@ -149,8 +149,22 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper'];
 let currentView = 'landing';
+
+/* ── Dedicated-page QA helpers: hash routes + back/forward support ──
+   These three views are reached via buttons (never modals) and get
+   their own URL so the browser Back button and deep-linking work. */
+const QA_HELPER_ROUTES = {
+  'summary-helper':  '#/talent-board/summary-assistant',
+  'job-desc-helper': '#/post-job/description-assistant',
+  'job-req-helper':  '#/post-job/requirements-assistant',
+};
+const QA_HELPER_FIRST_FIELD = {
+  'summary-helper':  'tb-qa-jobtitle',
+  'job-desc-helper': 'jd-qa-purpose',
+  'job-req-helper':  'jr-qa-education',
+};
 
 function showView(id) {
   VIEWS.forEach(v => {
@@ -176,9 +190,37 @@ function showView(id) {
   if (id === 'coverletter') initCoverLetter();
   if (id === 'job-search')  initJobSearchView();
 
+  /* ── QA helper dedicated pages: own URL + focus management ── */
+  if (QA_HELPER_ROUTES[id]) {
+    if (location.hash !== QA_HELPER_ROUTES[id]) {
+      history.pushState({ qaHelper: id }, '', QA_HELPER_ROUTES[id]);
+    }
+    const firstField = document.getElementById(QA_HELPER_FIRST_FIELD[id]);
+    if (firstField) setTimeout(() => firstField.focus(), 350);
+  } else if (Object.values(QA_HELPER_ROUTES).includes(location.hash)) {
+    // Navigated away from a helper page without going through its
+    // own back button (e.g. clicked a nav link) — clear the route.
+    history.pushState(null, '', location.pathname + location.search);
+  }
+
   /* ── fire tour hints for every view ── */
   if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
 }
+
+/* Browser Back/Forward support for the QA helper dedicated pages */
+window.addEventListener('popstate', (e) => {
+  const hash = location.hash;
+  const matchedId = Object.keys(QA_HELPER_ROUTES).find(k => QA_HELPER_ROUTES[k] === hash);
+  if (matchedId) {
+    showView(matchedId);
+    return;
+  }
+  // Left a helper page via Back — return to its parent page.
+  if (QA_HELPER_ROUTES[currentView]) {
+    const parent = currentView === 'summary-helper' ? 'talent-post' : 'employer';
+    showView(parent);
+  }
+});
 
 /* Highlight the nav link matching the current view (and any of its
    sub-views, e.g. job-details belongs under Job Search) */
@@ -190,7 +232,10 @@ const NAV_GROUP_MAP = {
   'talent-board':   'talent-board',
   'talent-post':    'talent-board',
   'talent-profile': 'talent-board',
-  'employer':       'employer'
+  'summary-helper': 'talent-board',
+  'employer':       'employer',
+  'job-desc-helper': 'employer',
+  'job-req-helper':  'employer'
 };
 function updateActiveNavLink(id) {
   const activeGroup = NAV_GROUP_MAP[id] || null;
