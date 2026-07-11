@@ -996,14 +996,12 @@ function tbOpenSummaryHelper() {
   const toneEl = document.getElementById('tb-qa-tone');
   if (toneEl) toneEl.selectedIndex = 0;
 
+  showView('summary-helper');
   tbQaGoTo(1);
-  const overlay = document.getElementById('tb-qa-overlay');
-  if (overlay) overlay.style.display = 'flex';
 }
 
 function tbCloseQA() {
-  const overlay = document.getElementById('tb-qa-overlay');
-  if (overlay) overlay.style.display = 'none';
+  showView('talent-post');
 }
 
 function tbQaGoTo(step) {
@@ -1014,7 +1012,7 @@ function tbQaGoTo(step) {
   ['tb-qa-d1','tb-qa-d2','tb-qa-d3'].forEach((id, i) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.style.background = (i + 1) <= step ? 'var(--gold)' : 'rgba(255,255,255,0.1)';
+    el.classList.toggle('done', (i + 1) <= step);
   });
   const labels = [
     'Step 1 of 3 — Who you are',
@@ -1023,6 +1021,9 @@ function tbQaGoTo(step) {
   ];
   const labelEl = document.getElementById('tb-qa-step-label');
   if (labelEl) labelEl.textContent = labels[step - 1] || '';
+
+  const firstInput = document.querySelector('#tb-qa-step' + step + ' input, #tb-qa-step' + step + ' select');
+  if (firstInput) setTimeout(() => firstInput.focus(), 50);
 }
 
 const TB_QA_TONES = {
@@ -1070,7 +1071,7 @@ function tbQaBuildSummary() {
 
 async function tbQaGenerate() {
   const text = tbQaBuildSummary();
-  tbCloseQA();
+  showView('talent-post');
 
   const ta = document.getElementById('tpp-summary');
   if (!ta) return;
