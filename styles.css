@@ -103,6 +103,53 @@ input, textarea, select { font-family: var(--font-body); }
 }
 
 /* ============================================================
+   QA WIZARD — dedicated full-page helper (AI-assisted Q&A)
+   Used by Job Description / Requirements / Summary helpers.
+   ============================================================ */
+.qa-page-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+.qa-progress-wrap { margin-bottom: 28px; }
+.qa-progress-dots { display: flex; gap: 8px; margin-bottom: 10px; }
+.qa-progress-dot {
+  height: 3px;
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.1);
+  transition: background 0.3s;
+}
+.qa-progress-dot.done { background: var(--gold); }
+.qa-step-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.qa-step { animation: fadeUp 0.35s var(--ease); }
+.qa-step-title { font-size: 22px; margin-bottom: 6px; }
+.qa-step-sub { font-size: 13px; color: var(--text2); margin-bottom: 22px; }
+.qa-nav-row { display: flex; gap: 10px; margin-top: 24px; }
+.qa-nav-row .btn { flex: 1; }
+.qa-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.qa-back-link:hover { color: var(--gold); }
+@media (max-width: 640px) {
+  .qa-page-wrap { padding: 24px 16px 64px; }
+  .qa-step-title { font-size: 19px; }
+}
+
+/* ============================================================
    TYPOGRAPHY UTILITIES
    ============================================================ */
 .display { font-family: var(--font-display); }
