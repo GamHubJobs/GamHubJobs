@@ -1098,6 +1098,11 @@
                 placeholder="Describe the role, responsibilities, what a typical day looks like, and what makes this opportunity exciting..."
                 oninput="updateJobPreview();updateCharCount('pj-description','pj-desc-count',2000)"></textarea>
               <span class="char-counter" id="pj-desc-count">0 / 2000</span>
+              <button type="button" class="btn btn-outline btn-sm"
+                style="margin-top:10px;width:100%;text-align:left"
+                onclick="jdOpenQA()">
+                ✨ Tap here to answer questions to generate job description
+              </button>
             </div>
 
             <div class="form-group form-group-counted">
@@ -1106,6 +1111,11 @@
                 placeholder="List the qualifications, technical skills, and experience needed for this role..."
                 oninput="updateCharCount('pj-requirements','pj-req-count',1000)"></textarea>
               <span class="char-counter" id="pj-req-count">0 / 1000</span>
+              <button type="button" class="btn btn-outline btn-sm"
+                style="margin-top:10px;width:100%;text-align:left"
+                onclick="jrOpenQA()">
+                ✨ Tap here to answer questions to generate requirements
+              </button>
             </div>
 
             <div class="form-group">
@@ -1914,7 +1924,9 @@
 
       <!-- Form -->
       <div class="tb-post-form" id="tb-post-form">
-        
+        <p class="tb-post-subtitle">
+          Let employers find you. Free to post — same share-to-unlock mechanism as job listings.
+        </p>
 
       </div><!-- /tb-post-form -->
 
@@ -2190,149 +2202,394 @@
 
   </div>
 
-  <!-- TB Summary QA Modal -->
-  <div id="tb-qa-overlay"
-  style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;
-  background:rgba(0,0,0,0.82);z-index:9500;align-items:center;
-  justify-content:center;padding:20px;overflow-y:auto;
-  -webkit-overflow-scrolling:touch;">
-    <div style="background:var(--bg2);border:1px solid var(--border);
-  border-radius:var(--radius-xl);padding:28px 24px;max-width:520px;width:100%;
-  max-height:80dvh;overflow-y:auto;position:relative;
-  animation:fadeUp 0.3s var(--ease);
-  margin:auto;
-  box-sizing:border-box;">
+</div><!-- /view-talent-post -->
 
-      <button onclick="tbCloseQA()"
-        style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.07);
-        border:1px solid var(--border);color:var(--muted);width:30px;height:30px;
-        border-radius:50%;cursor:pointer;font-size:13px;display:flex;
-        align-items:center;justify-content:center">✕</button>
+<!-- ============================================================
+     VIEW — PROFESSIONAL SUMMARY ASSISTANT (dedicated page)
+     Reached from the Talent Board "Post My Profile" page.
+     ============================================================ -->
+<div id="view-summary-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✦ Summary Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft your professional summary</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="tbCloseQA()">← Back to Profile</button>
+      </div>
+    </div>
+  </div>
 
-      <!-- Progress bar -->
-      <div style="margin-bottom:24px" id="tb-qa-progress-wrap">
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          <div id="tb-qa-d1" style="height:3px;flex:1;border-radius:2px;background:var(--gold);transition:background 0.3s"></div>
-          <div id="tb-qa-d2" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
-          <div id="tb-qa-d3" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
+  <main class="qa-page-wrap">
+    <div class="qa-progress-wrap" id="tb-qa-progress-wrap">
+      <div class="qa-progress-dots">
+        <div id="tb-qa-d1" class="qa-progress-dot done"></div>
+        <div id="tb-qa-d2" class="qa-progress-dot"></div>
+        <div id="tb-qa-d3" class="qa-progress-dot"></div>
+      </div>
+      <div id="tb-qa-step-label" class="qa-step-label">Step 1 of 3 — Who you are</div>
+    </div>
+
+    <!-- Step 1: Who you are -->
+    <section id="tb-qa-step1" class="qa-step" aria-labelledby="tb-qa-step1-h">
+      <h3 id="tb-qa-step1-h" class="qa-step-title">Who you are</h3>
+
+      <div class="form-group">
+        <label for="tb-qa-jobtitle">What is your current job title or profession?</label>
+        <div class="builder-tip">e.g. Accountant · Software Developer · NGO Programme Officer</div>
+        <input type="text" class="form-control" id="tb-qa-jobtitle" placeholder="Your answer…">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="form-group">
+          <label for="tb-qa-years">How many years of experience do you have?</label>
+          <div class="builder-tip">e.g. 2 years · 5+ years</div>
+          <input type="text" class="form-control" id="tb-qa-years" placeholder="e.g. 4 years">
         </div>
-        <div id="tb-qa-step-label"
-          style="font-size:12px;color:var(--muted);font-family:var(--font-mono)">
-          Step 1 of 3 — Who you are
+        <div class="form-group">
+          <label for="tb-qa-industry">What industry or sector?</label>
+          <div class="builder-tip">e.g. Finance · Healthcare · Tech</div>
+          <input type="text" class="form-control" id="tb-qa-industry" placeholder="e.g. Banking">
         </div>
       </div>
 
-      <!-- Step 1: Who you are -->
-      <div id="tb-qa-step1">
-        <h3 style="font-size:20px;margin-bottom:20px">Who you are</h3>
-
-        <div class="form-group">
-          <label>What is your current job title or profession?</label>
-          <div class="builder-tip">e.g. Accountant · Software Developer · NGO Programme Officer</div>
-          <input type="text" class="form-control" id="tb-qa-jobtitle"
-            placeholder="Your answer…">
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div class="form-group">
-            <label>How many years of experience do you have?</label>
-            <div class="builder-tip">e.g. 2 years · 5+ years</div>
-            <input type="text" class="form-control" id="tb-qa-years"
-              placeholder="e.g. 4 years">
-          </div>
-          <div class="form-group">
-            <label>What industry or sector?</label>
-            <div class="builder-tip">e.g. Finance · Healthcare · Tech</div>
-            <input type="text" class="form-control" id="tb-qa-industry"
-              placeholder="e.g. Banking">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>What type of role are you looking for?</label>
-          <div class="builder-tip">e.g. full-time position · remote contract · NGO role in Banjul</div>
-          <input type="text" class="form-control" id="tb-qa-rolelooking"
-            placeholder="e.g. a full-time marketing role in Banjul">
-        </div>
-
-        <button class="btn btn-gold btn-full" style="margin-top:8px"
-          onclick="tbQaGoTo(2)">Continue →</button>
+      <div class="form-group">
+        <label for="tb-qa-rolelooking">What type of role are you looking for?</label>
+        <div class="builder-tip">e.g. full-time position · remote contract · NGO role in Banjul</div>
+        <input type="text" class="form-control" id="tb-qa-rolelooking" placeholder="e.g. a full-time marketing role in Banjul">
       </div>
 
-      <!-- Step 2: Your strengths -->
-      <div id="tb-qa-step2" style="display:none">
-        <h3 style="font-size:20px;margin-bottom:20px">Your strengths</h3>
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbCloseQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="tbQaGoTo(2)">Next →</button>
+      </div>
+    </section>
 
+    <!-- Step 2: Your strengths -->
+    <section id="tb-qa-step2" class="qa-step" style="display:none" aria-labelledby="tb-qa-step2-h">
+      <h3 id="tb-qa-step2-h" class="qa-step-title">Your strengths</h3>
+
+      <div class="form-group">
+        <label for="tb-qa-skills">What are your top 2–3 skills or specialisations?</label>
+        <div class="builder-tip">e.g. financial reporting · project coordination · UI design</div>
+        <input type="text" class="form-control" id="tb-qa-skills" placeholder="e.g. digital marketing, Google Ads, data analytics">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-qa-orgtypes">What types of organisations have you worked for?</label>
+        <div class="builder-tip">e.g. banks · NGOs · government · startups · schools</div>
+        <input type="text" class="form-control" id="tb-qa-orgtypes" placeholder="e.g. international NGOs and local banks">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-qa-strength">What is your biggest professional strength?</label>
+        <div class="builder-tip">e.g. problem-solving · stakeholder management · creative thinking</div>
+        <input type="text" class="form-control" id="tb-qa-strength" placeholder="e.g. building strong client relationships">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbQaGoTo(3)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: What you bring -->
+    <section id="tb-qa-step3" class="qa-step" style="display:none" aria-labelledby="tb-qa-step3-h">
+      <h3 id="tb-qa-step3-h" class="qa-step-title">What you bring</h3>
+
+      <div class="form-group">
+        <label for="tb-qa-achievement">Describe one achievement or result you are proud of</label>
+        <div class="builder-tip">e.g. managed a GMD 2M budget · grew a team from 3 to 12 · launched a new product</div>
+        <input type="text" class="form-control" id="tb-qa-achievement" placeholder="e.g. successfully managed a donor-funded project worth $50,000">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-qa-tone">What tone best describes you as a professional?</label>
+        <select class="form-control" id="tb-qa-tone">
+          <option value="confident">Confident and results-driven</option>
+          <option value="warm">Collaborative and people-focused</option>
+          <option value="precise">Analytical and detail-oriented</option>
+          <option value="dynamic">Proactive and high-impact</option>
+          <option value="seasoned">Experienced and dependable</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="tb-qa-certs">Any certifications or qualifications worth mentioning?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. ACCA Part 2 · PMP · Google Analytics · CompTIA A+</div>
+        <input type="text" class="form-control" id="tb-qa-certs" placeholder="e.g. ACCA Part 2, Google Analytics Certified">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbQaGoTo(2)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-summary-helper -->
+
+<!-- ============================================================
+     VIEW — JOB DESCRIPTION ASSISTANT (dedicated page)
+     Reached from the Post a Job form.
+     ============================================================ -->
+<div id="view-job-desc-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✨ Job Description Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft the job description for you</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="jdCloseQA()">← Back to Job Post</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="qa-page-wrap">
+    <div class="qa-progress-wrap">
+      <div class="qa-progress-dots">
+        <div id="jd-qa-d1" class="qa-progress-dot done"></div>
+        <div id="jd-qa-d2" class="qa-progress-dot"></div>
+        <div id="jd-qa-d3" class="qa-progress-dot"></div>
+      </div>
+      <div id="jd-qa-step-label" class="qa-step-label">Step 1 of 3 — The role</div>
+    </div>
+
+    <!-- Step 1: The role -->
+    <section id="jd-qa-step1" class="qa-step" aria-labelledby="jd-qa-step1-h">
+      <h3 id="jd-qa-step1-h" class="qa-step-title">The role</h3>
+
+      <div class="form-group">
+        <label for="jd-qa-purpose">What is the core purpose of this role?</label>
+        <div class="builder-tip">e.g. Drive digital marketing strategy and grow our online presence</div>
+        <input type="text" class="form-control" id="jd-qa-purpose" placeholder="Your answer…">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
         <div class="form-group">
-          <label>What are your top 2–3 skills or specialisations?</label>
-          <div class="builder-tip">e.g. financial reporting · project coordination · UI design</div>
-          <input type="text" class="form-control" id="tb-qa-skills"
-            placeholder="e.g. digital marketing, Google Ads, data analytics">
+          <label for="jd-qa-department">Which team or department will they join?</label>
+          <input type="text" class="form-control" id="jd-qa-department" placeholder="e.g. Marketing Department">
         </div>
-
         <div class="form-group">
-          <label>What types of organisations have you worked for?</label>
-          <div class="builder-tip">e.g. banks · NGOs · government · startups · schools</div>
-          <input type="text" class="form-control" id="tb-qa-orgtypes"
-            placeholder="e.g. international NGOs and local banks">
-        </div>
-
-        <div class="form-group">
-          <label>What is your biggest professional strength?</label>
-          <div class="builder-tip">e.g. problem-solving · stakeholder management · creative thinking</div>
-          <input type="text" class="form-control" id="tb-qa-strength"
-            placeholder="e.g. building strong client relationships">
-        </div>
-
-        <div style="display:flex;gap:10px;margin-top:8px">
-          <button class="btn btn-ghost" onclick="tbQaGoTo(1)">← Back</button>
-          <button class="btn btn-gold" style="flex:1"
-            onclick="tbQaGoTo(3)">Continue →</button>
+          <label for="jd-qa-manager">Who will they report to?</label>
+          <input type="text" class="form-control" id="jd-qa-manager" placeholder="e.g. Head of Marketing">
         </div>
       </div>
 
-      <!-- Step 3: What you bring -->
-      <div id="tb-qa-step3" style="display:none">
-        <h3 style="font-size:20px;margin-bottom:20px">What you bring</h3>
-
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
         <div class="form-group">
-          <label>Describe one achievement or result you are proud of</label>
-          <div class="builder-tip">e.g. managed a GMD 2M budget · grew a team from 3 to 12 · launched a new product</div>
-          <input type="text" class="form-control" id="tb-qa-achievement"
-            placeholder="e.g. successfully managed a donor-funded project worth $50,000">
-        </div>
-
-        <div class="form-group">
-          <label>What tone best describes you as a professional?</label>
-          <select class="form-control" id="tb-qa-tone">
-            <option value="confident">Confident and results-driven</option>
-            <option value="warm">Collaborative and people-focused</option>
-            <option value="precise">Analytical and detail-oriented</option>
-            <option value="dynamic">Proactive and high-impact</option>
-            <option value="seasoned">Experienced and dependable</option>
+          <label for="jd-qa-environment">Work environment</label>
+          <select class="form-control" id="jd-qa-environment">
+            <option value="on-site">On-site</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
           </select>
         </div>
-
         <div class="form-group">
-          <label>Any certifications or qualifications worth mentioning?
-            <span style="color:var(--muted);font-weight:400">(optional)</span>
-          </label>
-          <div class="builder-tip">e.g. ACCA Part 2 · PMP · Google Analytics · CompTIA A+</div>
-          <input type="text" class="form-control" id="tb-qa-certs"
-            placeholder="e.g. ACCA Part 2, Google Analytics Certified">
-        </div>
-
-        <div style="display:flex;gap:10px;margin-top:8px">
-          <button class="btn btn-ghost" onclick="tbQaGoTo(2)">← Back</button>
-          <button class="btn btn-gold" style="flex:1"
-            onclick="tbQaGenerate()">✦ Generate My Summary</button>
+          <label for="jd-qa-employment">Employment type</label>
+          <select class="form-control" id="jd-qa-employment">
+            <option>Full Time</option>
+            <option>Part Time</option>
+            <option>Contract</option>
+            <option>Freelance</option>
+            <option>Internship</option>
+          </select>
         </div>
       </div>
 
-    </div>
-  </div><!-- /tb-qa-overlay -->
+      <div class="form-group">
+        <label for="jd-qa-schedule">What's the typical work schedule?</label>
+        <div class="builder-tip">e.g. Monday–Friday, 9am–5pm</div>
+        <input type="text" class="form-control" id="jd-qa-schedule" placeholder="e.g. Monday–Friday, 9am–5pm">
+      </div>
 
-</div><!-- /view-talent-post -->
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="jdCloseQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="jdQaGoTo(2)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Day to day -->
+    <section id="jd-qa-step2" class="qa-step" style="display:none" aria-labelledby="jd-qa-step2-h">
+      <h3 id="jd-qa-step2-h" class="qa-step-title">Day to day</h3>
+
+      <div class="form-group">
+        <label for="jd-qa-responsibilities">What are the main responsibilities? <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
+        <div class="builder-tip">e.g. Manage social media accounts, run ad campaigns, report on KPIs</div>
+        <textarea class="form-control" id="jd-qa-responsibilities" rows="3" placeholder="e.g. Manage social media accounts, run ad campaigns, analyse performance"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="jd-qa-tasks">What does a typical day look like?</label>
+        <textarea class="form-control" id="jd-qa-tasks" rows="3" placeholder="e.g. Reviewing campaign performance, coordinating with the design team, meeting clients"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="jdCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="jdQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="jdQaGoTo(3)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Why join -->
+    <section id="jd-qa-step3" class="qa-step" style="display:none" aria-labelledby="jd-qa-step3-h">
+      <h3 id="jd-qa-step3-h" class="qa-step-title">Why join</h3>
+
+      <div class="form-group">
+        <label for="jd-qa-growth">What career growth opportunities are available?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <input type="text" class="form-control" id="jd-qa-growth" placeholder="e.g. Clear path to Senior Manager within 2 years">
+      </div>
+
+      <div class="form-group">
+        <label for="jd-qa-whyjoin">Why should someone join your company?</label>
+        <textarea class="form-control" id="jd-qa-whyjoin" rows="3" placeholder="e.g. Fast-growing company, supportive team, real impact in the community"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="jd-qa-additional">Anything else applicants should know?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <textarea class="form-control" id="jd-qa-additional" rows="2" placeholder="Any additional information…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="jdCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="jdQaGoTo(2)">← Previous</button>
+        <button class="btn btn-gold" onclick="jdQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-job-desc-helper -->
+
+<!-- ============================================================
+     VIEW — REQUIREMENTS ASSISTANT (dedicated page)
+     Reached from the Post a Job form.
+     ============================================================ -->
+<div id="view-job-req-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✨ Requirements Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft the requirements for you</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="jrCloseQA()">← Back to Job Post</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="qa-page-wrap">
+    <div class="qa-progress-wrap">
+      <div class="qa-progress-dots">
+        <div id="jr-qa-d1" class="qa-progress-dot done"></div>
+        <div id="jr-qa-d2" class="qa-progress-dot"></div>
+        <div id="jr-qa-d3" class="qa-progress-dot"></div>
+      </div>
+      <div id="jr-qa-step-label" class="qa-step-label">Step 1 of 3 — Education &amp; experience</div>
+    </div>
+
+    <!-- Step 1: Education & experience -->
+    <section id="jr-qa-step1" class="qa-step" aria-labelledby="jr-qa-step1-h">
+      <h3 id="jr-qa-step1-h" class="qa-step-title">Education &amp; experience</h3>
+
+      <div class="form-group">
+        <label for="jr-qa-education">Minimum education</label>
+        <select class="form-control" id="jr-qa-education">
+          <option value="">No formal requirement</option>
+          <option>High School Diploma</option>
+          <option>Diploma / Certificate</option>
+          <option>Bachelor's Degree</option>
+          <option>Master's Degree</option>
+          <option>Professional Certification</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="jr-qa-experience">Years of experience required</label>
+        <input type="text" class="form-control" id="jr-qa-experience" placeholder="e.g. 3–5 years">
+      </div>
+
+      <div class="form-group">
+        <label for="jr-qa-qualifications">Industry-specific qualifications
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. ACCA, CIMA, PMP, Bar Certification</div>
+        <input type="text" class="form-control" id="jr-qa-qualifications" placeholder="e.g. ACCA Part 2">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="jrCloseQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="jrQaGoTo(2)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Skills -->
+    <section id="jr-qa-step2" class="qa-step" style="display:none" aria-labelledby="jr-qa-step2-h">
+      <h3 id="jr-qa-step2-h" class="qa-step-title">Skills</h3>
+
+      <div class="form-group">
+        <label for="jr-qa-technical">Required technical skills <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
+        <input type="text" class="form-control" id="jr-qa-technical" placeholder="e.g. Microsoft Excel, Sage, Financial Reporting">
+      </div>
+
+      <div class="form-group">
+        <label for="jr-qa-soft">Soft skills <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
+        <input type="text" class="form-control" id="jr-qa-soft" placeholder="e.g. Communication, Teamwork, Problem-solving">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="form-group">
+          <label for="jr-qa-certs">Certifications <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="jr-qa-certs" placeholder="e.g. CompTIA A+">
+        </div>
+        <div class="form-group">
+          <label for="jr-qa-languages">Languages required</label>
+          <input type="text" class="form-control" id="jr-qa-languages" placeholder="e.g. English, French">
+        </div>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="jrCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="jrQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="jrQaGoTo(3)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Additional -->
+    <section id="jr-qa-step3" class="qa-step" style="display:none" aria-labelledby="jr-qa-step3-h">
+      <h3 id="jr-qa-step3-h" class="qa-step-title">Additional requirements</h3>
+
+      <div class="form-group">
+        <label for="jr-qa-nice">Nice-to-have skills <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <input type="text" class="form-control" id="jr-qa-nice" placeholder="e.g. Google Ads certification">
+      </div>
+
+      <div class="form-group">
+        <label for="jr-qa-physical">Physical requirements <span style="color:var(--muted);font-weight:400">(optional, if applicable)</span></label>
+        <input type="text" class="form-control" id="jr-qa-physical" placeholder="e.g. Able to lift 20kg, willing to travel">
+      </div>
+
+      <div class="form-group">
+        <label for="jr-qa-other">Other hiring requirements <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <textarea class="form-control" id="jr-qa-other" rows="2" placeholder="Any other requirements…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="jrCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="jrQaGoTo(2)">← Previous</button>
+        <button class="btn btn-gold" onclick="jrQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-job-req-helper -->
 <!-- ============================================================
      VIEW — TALENT PROFILE (dedicated full page)
      ============================================================ -->
@@ -2885,6 +3142,7 @@
 <script src="tour-system.js" defer></script>
 <script src="unlock-share-feature.js" defer></script>
 <script src="talent-board.js" defer></script>
+<script src="job-post-helpers.js" defer></script>
 <script src="smart-search.js" defer></script>
 <script src="theme-toggle.js" defer></script>
 </body>
