@@ -949,7 +949,7 @@
 <div id="view-employer" class="view">
 
   <div class="employer-topbar">
-    <h2>Employer Portal <span class="employer-topbar-badge"></span></h2>
+    <h2>🏢 Employer Portal <span class="employer-topbar-badge">For Businesses</span></h2>
     <div style="display:flex;gap:10px;align-items:center;">
       <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
     </div>
@@ -957,11 +957,28 @@
 
   <div class="employer-body">
 
-    
+    <div class="employer-stats-bar">
+      <div class="employer-stat">
+        <div class="employer-stat-num" id="stat-total">0</div>
+        <div class="employer-stat-label">Jobs Posted</div>
+      </div>
+      <div class="employer-stat">
+        <div class="employer-stat-num" id="stat-active">0</div>
+        <div class="employer-stat-label">Active Listings</div>
+      </div>
+      <div class="employer-stat">
+        <div class="employer-stat-num" id="stat-pending">0</div>
+        <div class="employer-stat-label">Awaiting Review</div>
+      </div>
+      <div class="employer-stat">
+        <div class="employer-stat-num">GMD 0</div>
+        <div class="employer-stat-label">Total Spend</div>
+      </div>
+    </div>
 
     <div class="portal-tabs">
       <button class="portal-tab active" onclick="switchPortalTab('post', this)">📝 Post a Job</button>
-      
+      <button class="portal-tab" onclick="switchPortalTab('manage', this)">📋 My Listings</button>
     </div>
 
     <!-- TAB 1: Post a Job -->
@@ -1098,6 +1115,10 @@
                 placeholder="Describe the role, responsibilities, what a typical day looks like, and what makes this opportunity exciting..."
                 oninput="updateJobPreview();updateCharCount('pj-description','pj-desc-count',2000)"></textarea>
               <span class="char-counter" id="pj-desc-count">0 / 2000</span>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
+                onclick="pjdOpenQA()">
+                ✦ Tap here to answer questions to generate job description
+              </button>
             </div>
 
             <div class="form-group form-group-counted">
@@ -1106,6 +1127,10 @@
                 placeholder="List the qualifications, technical skills, and experience needed for this role..."
                 oninput="updateCharCount('pj-requirements','pj-req-count',1000)"></textarea>
               <span class="char-counter" id="pj-req-count">0 / 1000</span>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
+                onclick="pjrOpenQA()">
+                ✦ Tap here to answer questions to generate requirements
+              </button>
             </div>
 
             <div class="form-group">
@@ -1233,7 +1258,14 @@
       </div><!-- /post-job-layout -->
     </div><!-- /panel-post -->
 
-    
+    <!-- TAB 2: My Listings -->
+    <div class="portal-panel" id="panel-manage">
+      <div class="manage-jobs-header">
+        <h3>My Job Listings</h3>
+        <button class="btn btn-gold btn-sm" onclick="switchPortalTab('post', document.querySelector('.portal-tab'))">+ Post New Job</button>
+      </div>
+      <div id="manage-jobs-list"></div>
+    </div>
 
   </div><!-- /employer-body -->
 </div><!-- /view-employer -->
@@ -2519,6 +2551,309 @@
 
     </div>
   </div><!-- /tb-qa-overlay -->
+
+  <!-- ============================================================
+       POST-A-JOB — JOB DESCRIPTION QA HELPER (4-step modal)
+       Mirrors #tb-qa-overlay's structure/styling exactly.
+       ============================================================ -->
+  <div id="pjd-qa-overlay"
+  style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.82);z-index:9500;align-items:center;
+  justify-content:center;padding:20px;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;">
+    <div style="background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-xl);padding:28px 24px;max-width:560px;width:100%;
+  max-height:80dvh;overflow-y:auto;position:relative;
+  animation:fadeUp 0.3s var(--ease);
+  margin:auto;
+  box-sizing:border-box;">
+
+      <button onclick="pjdCloseQA()"
+        style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.07);
+        border:1px solid var(--border);color:var(--muted);width:30px;height:30px;
+        border-radius:50%;cursor:pointer;font-size:13px;display:flex;
+        align-items:center;justify-content:center">✕</button>
+
+      <!-- Progress bar -->
+      <div style="margin-bottom:24px">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <div id="pjd-qa-d1" style="height:3px;flex:1;border-radius:2px;background:var(--gold);transition:background 0.3s"></div>
+          <div id="pjd-qa-d2" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
+          <div id="pjd-qa-d3" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
+          <div id="pjd-qa-d4" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
+        </div>
+        <div id="pjd-qa-step-label"
+          style="font-size:12px;color:var(--muted);font-family:var(--font-mono)">
+          Step 1 of 4 — The Role
+        </div>
+      </div>
+
+      <!-- Step 1: The Role -->
+      <div id="pjd-qa-step1">
+        <h3 style="font-size:20px;margin-bottom:20px">The role</h3>
+
+        <div class="form-group">
+          <label>What is this role responsible for?</label>
+          <div class="builder-tip">One or two sentences on the purpose of the role</div>
+          <textarea class="form-control" id="pjd-qa-purpose" rows="3"
+            placeholder="e.g. Manage day-to-day accounting operations and ensure accurate financial reporting"></textarea>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label>Team / Department</label>
+            <input type="text" class="form-control" id="pjd-qa-team"
+              placeholder="e.g. Finance Team">
+          </div>
+          <div class="form-group">
+            <label>Reports to</label>
+            <input type="text" class="form-control" id="pjd-qa-manager"
+              placeholder="e.g. Finance Manager">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjdCloseQA()">Cancel</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjdQaGoTo(2)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Day to Day -->
+      <div id="pjd-qa-step2" style="display:none">
+        <h3 style="font-size:20px;margin-bottom:20px">Day to day</h3>
+
+        <div class="form-group">
+          <label>Main responsibilities</label>
+          <div class="builder-tip">List a few, separated by commas</div>
+          <textarea class="form-control" id="pjd-qa-responsibilities" rows="3"
+            placeholder="e.g. preparing financial reports, managing invoices, reconciling accounts"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>What does a typical day look like?</label>
+          <div class="builder-tip">Walk through a normal day's tasks, separated by commas</div>
+          <textarea class="form-control" id="pjd-qa-tasks" rows="3"
+            placeholder="e.g. reviewing transactions, updating spreadsheets, coordinating with vendors"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjdCloseQA()">Cancel</button>
+          <button class="btn btn-ghost" onclick="pjdQaGoTo(1)">← Back</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjdQaGoTo(3)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Work Setup -->
+      <div id="pjd-qa-step3" style="display:none">
+        <h3 style="font-size:20px;margin-bottom:20px">Work setup</h3>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label>Work environment</label>
+            <select class="form-control" id="pjd-qa-environment">
+              <option value="">Select…</option>
+              <option value="an office-based">Office-based</option>
+              <option value="a remote">Remote</option>
+              <option value="a hybrid office/remote">Hybrid</option>
+              <option value="a field-based">Field-based</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Employment type</label>
+            <select class="form-control" id="pjd-qa-emptype">
+              <option value="Full Time">Full Time</option>
+              <option value="Part Time">Part Time</option>
+              <option value="Contract">Contract</option>
+              <option value="Freelance">Freelance</option>
+              <option value="Internship">Internship</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Work schedule <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="pjd-qa-schedule"
+            placeholder="e.g. Monday–Friday, 9am–5pm">
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjdCloseQA()">Cancel</button>
+          <button class="btn btn-ghost" onclick="pjdQaGoTo(2)">← Back</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjdQaGoTo(4)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Why Join -->
+      <div id="pjd-qa-step4" style="display:none">
+        <h3 style="font-size:20px;margin-bottom:20px">Why join</h3>
+
+        <div class="form-group">
+          <label>Career growth opportunities <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="pjd-qa-growth"
+            placeholder="e.g. clear path to Senior Accountant within 2 years">
+        </div>
+
+        <div class="form-group">
+          <label>Why should someone want to join?</label>
+          <div class="builder-tip">Culture, mission, benefits — what makes this opportunity exciting</div>
+          <textarea class="form-control" id="pjd-qa-whyjoin" rows="3"
+            placeholder="e.g. a fast-growing, well-respected company with a supportive team culture"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Anything else to include? <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <textarea class="form-control" id="pjd-qa-extra" rows="2"
+            placeholder="Any other details worth mentioning"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjdCloseQA()">Cancel</button>
+          <button class="btn btn-ghost" onclick="pjdQaGoTo(3)">← Back</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjdQaGenerate()">✦ Generate Job Description</button>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /pjd-qa-overlay -->
+
+  <!-- ============================================================
+       POST-A-JOB — REQUIREMENTS QA HELPER (3-step modal)
+       Mirrors #tb-qa-overlay's structure/styling exactly.
+       ============================================================ -->
+  <div id="pjr-qa-overlay"
+  style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.82);z-index:9500;align-items:center;
+  justify-content:center;padding:20px;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;">
+    <div style="background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-xl);padding:28px 24px;max-width:560px;width:100%;
+  max-height:80dvh;overflow-y:auto;position:relative;
+  animation:fadeUp 0.3s var(--ease);
+  margin:auto;
+  box-sizing:border-box;">
+
+      <button onclick="pjrCloseQA()"
+        style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.07);
+        border:1px solid var(--border);color:var(--muted);width:30px;height:30px;
+        border-radius:50%;cursor:pointer;font-size:13px;display:flex;
+        align-items:center;justify-content:center">✕</button>
+
+      <!-- Progress bar -->
+      <div style="margin-bottom:24px">
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <div id="pjr-qa-d1" style="height:3px;flex:1;border-radius:2px;background:var(--gold);transition:background 0.3s"></div>
+          <div id="pjr-qa-d2" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
+          <div id="pjr-qa-d3" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
+        </div>
+        <div id="pjr-qa-step-label"
+          style="font-size:12px;color:var(--muted);font-family:var(--font-mono)">
+          Step 1 of 3 — The Basics
+        </div>
+      </div>
+
+      <!-- Step 1: The Basics -->
+      <div id="pjr-qa-step1">
+        <h3 style="font-size:20px;margin-bottom:20px">The basics</h3>
+
+        <div class="form-group">
+          <label>Minimum education</label>
+          <select class="form-control" id="pjr-qa-education">
+            <option value="">Not specified</option>
+            <option value="a high school diploma">High School Diploma</option>
+            <option value="a diploma or associate degree">Diploma / Associate Degree</option>
+            <option value="a bachelor's degree">Bachelor's Degree</option>
+            <option value="a master's degree">Master's Degree</option>
+            <option value="a relevant professional certification">Professional Certification</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Years of experience required</label>
+          <input type="text" class="form-control" id="pjr-qa-experience"
+            placeholder="e.g. 2+ years">
+        </div>
+
+        <div class="form-group">
+          <label>Required technical skills</label>
+          <div class="builder-tip">Separate with commas</div>
+          <input type="text" class="form-control" id="pjr-qa-techskills"
+            placeholder="e.g. Excel, QuickBooks, financial reporting">
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjrCloseQA()">Cancel</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjrQaGoTo(2)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Skills & Language -->
+      <div id="pjr-qa-step2" style="display:none">
+        <h3 style="font-size:20px;margin-bottom:20px">Skills &amp; languages</h3>
+
+        <div class="form-group">
+          <label>Soft skills</label>
+          <div class="builder-tip">Separate with commas</div>
+          <input type="text" class="form-control" id="pjr-qa-softskills"
+            placeholder="e.g. communication, teamwork, attention to detail">
+        </div>
+
+        <div class="form-group">
+          <label>Certifications <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="pjr-qa-certs"
+            placeholder="e.g. ACCA, PMP, valid driver's license">
+        </div>
+
+        <div class="form-group">
+          <label>Languages <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="pjr-qa-languages"
+            placeholder="e.g. English, French">
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjrCloseQA()">Cancel</button>
+          <button class="btn btn-ghost" onclick="pjrQaGoTo(1)">← Back</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjrQaGoTo(3)">Next →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Extra -->
+      <div id="pjr-qa-step3" style="display:none">
+        <h3 style="font-size:20px;margin-bottom:20px">Anything else</h3>
+
+        <div class="form-group">
+          <label>Physical requirements <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="pjr-qa-physical"
+            placeholder="e.g. able to lift 20kg, standing for long periods">
+        </div>
+
+        <div class="form-group">
+          <label>Industry-specific qualifications <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="pjr-qa-industryquals"
+            placeholder="e.g. food handling certificate, NAWEC clearance">
+        </div>
+
+        <div class="form-group">
+          <label>Nice-to-have skills <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <div class="builder-tip">Separate with commas</div>
+          <input type="text" class="form-control" id="pjr-qa-nicetohave"
+            placeholder="e.g. graphic design, second language">
+        </div>
+
+        <div class="form-group">
+          <label>Other hiring requirements <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <textarea class="form-control" id="pjr-qa-other" rows="2"
+            placeholder="Anything else applicants need to know"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-ghost" onclick="pjrCloseQA()">Cancel</button>
+          <button class="btn btn-ghost" onclick="pjrQaGoTo(2)">← Back</button>
+          <button class="btn btn-gold" style="flex:1" onclick="pjrQaGenerate()">✦ Generate Requirements</button>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /pjr-qa-overlay -->
 
 </div><!-- /view-talent-post -->
 <!-- ============================================================
