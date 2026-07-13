@@ -329,11 +329,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+  transition: border-color 0.3s, background 0.3s, box-shadow 0.3s, transform 0.35s var(--ease);
+  will-change: transform;
 }
 #navbar.scrolled {
   border-bottom-color: var(--border);
   box-shadow: var(--shadow-sm);
+}
+/* Auto-hide on scroll (mobile only — see JS, gated to <=768px) */
+#navbar.nav-hidden {
+  transform: translateY(-100%);
 }
 
 .nav-logo {
