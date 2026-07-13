@@ -167,6 +167,11 @@ const QA_HELPER_FIRST_FIELD = {
 };
 
 function showView(id) {
+  // Always close the mobile drawer on navigation — guaranteed, even if
+  // something later in this function throws, so "Post a Job" (and every
+  // other drawer link) never leaves the menu open over the new page.
+  closeMobileNav();
+
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (!el) return;
@@ -244,19 +249,82 @@ function updateActiveNavLink(id) {
   });
 }
 
-window.addEventListener('scroll', () => {
-  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
-});
+/* ── Navbar: background/shadow on scroll (all breakpoints) + ──
+   auto-hide on scroll-down / reveal on scroll-up (mobile only) ── */
+(function () {
+  const navbar = document.getElementById('navbar');
+  if (!navbar) return;
+
+  const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
+  const REVEAL_THRESHOLD = 72;   // px scrolled past top before we ever hide
+  const DIRECTION_BUFFER = 6;    // ignore tiny scroll jitters
+
+  let lastY = window.scrollY;
+  let ticking = false;
+  let drawerOpen = false;
+
+  function applyScrollState() {
+    const y = Math.max(window.scrollY, 0);
+    navbar.classList.toggle('scrolled', y > 20);
+
+    if (!MOBILE_QUERY.matches || drawerOpen) {
+      navbar.classList.remove('nav-hidden');
+      lastY = y;
+      ticking = false;
+      return;
+    }
+
+    const delta = y - lastY;
+
+    if (y <= REVEAL_THRESHOLD) {
+      navbar.classList.remove('nav-hidden');
+    } else if (delta > DIRECTION_BUFFER) {
+      navbar.classList.add('nav-hidden');       // scrolling down → hide
+    } else if (delta < -DIRECTION_BUFFER) {
+      navbar.classList.remove('nav-hidden');    // scrolling up → reveal
+    }
+
+    lastY = y;
+    ticking = false;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(applyScrollState);
+      ticking = true;
+    }
+  }, { passive: true });
+
+  // If the viewport crosses the mobile breakpoint, don't leave the
+  // navbar stuck hidden on desktop widths.
+  MOBILE_QUERY.addEventListener('change', () => {
+    navbar.classList.remove('nav-hidden');
+    lastY = window.scrollY;
+  });
+
+  // Exposed so toggleMobileNav()/closeMobileNav() can keep the navbar
+  // visible (and pinned) while the mobile drawer is open.
+  window.__setNavDrawerOpen = function (isOpen) {
+    drawerOpen = isOpen;
+    if (isOpen) navbar.classList.remove('nav-hidden');
+  };
+})();
 
 function toggleMobileNav() {
   const drawer = document.getElementById('mobile-drawer');
   const burger = document.getElementById('hamburger');
   drawer.classList.toggle('open');
   burger.classList.toggle('open');
+  if (typeof window.__setNavDrawerOpen === 'function') {
+    window.__setNavDrawerOpen(drawer.classList.contains('open'));
+  }
 }
 function closeMobileNav() {
   document.getElementById('mobile-drawer').classList.remove('open');
   document.getElementById('hamburger').classList.remove('open');
+  if (typeof window.__setNavDrawerOpen === 'function') {
+    window.__setNavDrawerOpen(false);
+  }
 }
 function scrollToFeatures() { showView('landing'); setTimeout(()=>document.getElementById('features')?.scrollIntoView({behavior:'smooth'}),100); }
 function scrollToHow()      { showView('landing'); setTimeout(()=>document.getElementById('how')?.scrollIntoView({behavior:'smooth'}),100); }
