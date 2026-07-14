@@ -679,7 +679,6 @@ function wizardPrev() {
    ============================================================ */
 let builderStep = 1;
 let autoSaveTimer = null;
-let photoDataURL = null;
 
 const BUILDER_TIPS = {
   personal: {
@@ -750,7 +749,6 @@ function loadBuilderData() {
   if (d.email)     document.getElementById('b-email').value     = d.email;
   if (d.phone)     document.getElementById('b-phone').value     = d.phone;
   if (d.linkedin)  document.getElementById('b-linkedin').value  = d.linkedin;
-  if (d.photo)     { photoDataURL = d.photo; updatePhotoPreview(d.photo); }
 
   const langList = document.getElementById('languages-list');
   langList.innerHTML = '';
@@ -864,7 +862,6 @@ function collectBuilderData() {
     title:     document.getElementById('b-title')?.value     || '',
     location:  document.getElementById('b-location')?.value  || '',
     summary:   document.getElementById('b-summary')?.value   || '',
-    photo:     photoDataURL,
     email:     document.getElementById('b-email')?.value     || '',
     phone:     document.getElementById('b-phone')?.value     || '',
     linkedin:  document.getElementById('b-linkedin')?.value  || '',
@@ -1092,34 +1089,83 @@ function addReference(d={}) {
   list.appendChild(div);
 }
 
-function handlePhotoUpload(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  if (file.size > 2 * 1024 * 1024) { toast('Photo too large (max 2MB)', 'error'); return; }
-  const reader = new FileReader();
-  reader.onload = e => {
-    photoDataURL = e.target.result;
-    updatePhotoPreview(photoDataURL);
-  };
-  reader.readAsDataURL(file);
-}
-
-function updatePhotoPreview(src) {
-  const el = document.getElementById('photo-preview');
-  el.innerHTML = `<img src="${src}" alt="Photo preview">`;
-}
+let isGeneratingCV = false;
 
 function generateCV() {
   if (!currentUser) {
     showAuthModal(function() { generateCV(); });
     return;
   }
+
+  // Prevent duplicate submissions if the button is clicked again
+  // while a generation is already in progress.
+  if (isGeneratingCV) return;
+
   autoSave();
-  const data = loadData('cvData');
-  if (!data || !data.fullname.trim()) { toast('Please enter your full name before generating', 'error'); return; }
-  trackCVGenerated(wiz.profession); // ← ADD THIS LINE
-  toast('CV generated! ✦', 'gold');
-  showView('preview');
+  const data = loadData('cvData') || {};
+
+  // ── Validate required fields, matching the * markers in the form ──
+  const REQUIRED_FIELDS = [
+    { key: 'fullname', label: 'Full Name',           step: 1, elId: 'b-fullname' },
+    { key: 'title',    label: 'Professional Title',  step: 1, elId: 'b-title'    },
+    { key: 'email',    label: 'Email',                step: 6, elId: 'b-email'   },
+  ];
+
+  const missing = REQUIRED_FIELDS.filter(f => !data[f.key] || !String(data[f.key]).trim());
+
+  // Clear any previous error highlighting before re-checking.
+  document.querySelectorAll('.form-control.invalid').forEach(el => el.classList.remove('invalid'));
+
+  if (missing.length) {
+    const first = missing[0];
+    goToBuilderStep(first.step);
+    missing.forEach(f => {
+      const el = document.getElementById(f.elId);
+      if (el) el.classList.add('invalid');
+    });
+    const firstEl = document.getElementById(first.elId);
+    if (firstEl) firstEl.focus();
+    const names = missing.map(f => f.label).join(', ');
+    toast(`Please fill in the required field${missing.length > 1 ? 's' : ''}: ${names}`, 'error');
+    return;
+  }
+
+  if (data.email && !sanitizeEmail(data.email)) {
+    goToBuilderStep(6);
+    const el = document.getElementById('b-email');
+    if (el) { el.classList.add('invalid'); el.focus(); }
+    toast('Please enter a valid email address', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('generate-cv-btn');
+  const originalLabel = btn ? btn.innerHTML : '';
+  isGeneratingCV = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> Generating…';
+  }
+
+  // A tiny delay lets the disabled/loading state actually paint before
+  // the (synchronous) render work runs, and gives us a single place to
+  // reset state whether generation succeeds or throws.
+  setTimeout(() => {
+    try {
+      const wiz = loadData('wizard') || {};
+      trackCVGenerated(wiz.profession);
+      toast('CV generated! ✦', 'gold');
+      showView('preview');
+    } catch (err) {
+      console.error('[generateCV] failed:', err);
+      toast('Something went wrong generating your CV. Please try again.', 'error');
+    } finally {
+      isGeneratingCV = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalLabel;
+      }
+    }
+  }, 150);
 }
 
 /* ============================================================
@@ -1145,12 +1191,6 @@ function renderCV() {
 }
 
 function buildCVHTML(d) {
-  const safePhoto = d.photo && /^data:image\/(jpeg|png|webp|gif);base64,/.test(d.photo)
-    ? d.photo : null;
-  const photoHTML = safePhoto
-    ? '<img src="' + safePhoto + '" class="cv-photo" alt="Profile photo" crossorigin="anonymous">'
-    : '<div class="cv-photo">👤</div>';
-
   const langs = (d.languages || []).filter(l => l.lang && l.lang.trim());
   const certs = (d.certifications || []).filter(c => c.name && c.name.trim());
   const refs = (d.references || []).filter(r => r.name && r.name.trim());
@@ -1222,11 +1262,8 @@ function buildCVHTML(d) {
   return `
     <div class="cv-header">
       <div class="cv-header-inner">
-        ${photoHTML}
-        <div>
-          <div class="cv-name">${h(d.fullname||'Your Name')}</div>
-          <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
-        </div>
+        <div class="cv-name">${h(d.fullname||'Your Name')}</div>
+        <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
       </div>
       ${contactItems ? `<div class="cv-contact-row">${contactItems}</div>` : ''}
     </div>
@@ -1651,8 +1688,9 @@ function executePDFDownload(type) {
     '#ghj-pdf-export-shell .cv-header{width:100%!important;display:block!important;box-sizing:border-box!important;}' +
     '#ghj-pdf-export-shell .cv-section,' +
     '#ghj-pdf-export-shell .cl-letter-para,' +
+    '#ghj-pdf-export-shell .cl-letter-closing,' +
     '#ghj-pdf-export-shell p{page-break-inside:avoid!important;break-inside:avoid!important;}' +
-    '#ghj-pdf-export-shell p,#ghj-pdf-export-shell .cl-letter-para{line-height:1.6!important;orphans:3!important;widows:3!important;}' +
+    '#ghj-pdf-export-shell p,#ghj-pdf-export-shell .cl-letter-para{orphans:3!important;widows:3!important;}' +
     '#ghj-pdf-export-shell .cl-letter-sig{font-family:"Cormorant Garamond",Georgia,serif!important;font-style:italic!important;text-decoration:none!important;}' +
     '#ghj-pdf-export-shell .cv-name{font-family:"Cormorant Garamond",Georgia,serif!important;text-decoration:none!important;}';
 
@@ -1686,6 +1724,11 @@ function executePDFDownload(type) {
   fontWait.then(() => {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        // Cover letters should always fit a single A4 page — shrink
+        // typography/spacing just enough to make that true before we
+        // measure and lock in the export height.
+        if (isCL) fitCoverLetterToOnePage(exportRoot, 1123);
+
         const exportH = Math.max(exportRoot.scrollHeight, 1123);
         exportRoot.style.minHeight = exportH + 'px';
         exportRoot.style.height = 'auto';
@@ -1711,7 +1754,7 @@ function executePDFDownload(type) {
               orientation: 'portrait',
               compress:    true,
             },
-            pagebreak: { mode: ['css', 'legacy'], avoid: ['.cv-section', '.cl-letter-para', 'p'] },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['.cv-section', '.cl-letter-para', '.cl-letter-closing', 'p'] },
           })
           .from(exportRoot)
           .save()
@@ -1728,6 +1771,56 @@ function executePDFDownload(type) {
       });
     });
   });
+}
+
+/* ============================================================
+   Shrink a cloned cover letter (in the off-screen export shell)
+   just enough that its natural content height fits within a single
+   A4 page (1123px at the 794×1123 export scale used above), rather
+   than letting it spill onto a second page. Only ever shrinks —
+   never stretches — and only touches the export CLONE, never the
+   live editor. Stops at a readable floor so text never becomes
+   illegibly small; if content still doesn't fit at that floor (an
+   exceptionally long letter), it's left as-is and the existing
+   page-break-avoid rules keep paragraphs and the signature block
+   from being awkwardly split across the resulting second page.
+   ============================================================ */
+function fitCoverLetterToOnePage(root, targetHeight) {
+  const MIN_SCALE = 0.72;
+  const STEP      = 0.04;
+
+  const BASE = {
+    headerPadT: 26, headerPadX: 44, headerPadB: 20,
+    bodyPadT:   26, bodyPadX:   44, bodyPadB:   40,
+    fontSize:   12.5, lineHeight: 1.7, paraGap: 12,
+    closingMt:  20, closingMb: 24,
+  };
+
+  function applyScale(scale) {
+    root.style.setProperty('--cl-header-pad-t', (BASE.headerPadT * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-header-pad-x', (BASE.headerPadX * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-header-pad-b', (BASE.headerPadB * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-body-pad-t',   (BASE.bodyPadT   * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-body-pad-x',   (BASE.bodyPadX   * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-body-pad-b',   (BASE.bodyPadB   * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-font-size',    (BASE.fontSize   * scale).toFixed(2) + 'px');
+    // Line-height shrinks a little faster than font-size so long
+    // letters gain real page-space, while short ones barely change.
+    root.style.setProperty('--cl-line-height',  Math.max(1.35, BASE.lineHeight - (1 - scale) * 0.9).toFixed(2));
+    root.style.setProperty('--cl-para-gap',     Math.round(BASE.paraGap    * scale) + 'px');
+    root.style.setProperty('--cl-closing-mt',   Math.round(BASE.closingMt * scale) + 'px');
+    root.style.setProperty('--cl-closing-mb',   Math.round(BASE.closingMb * scale) + 'px');
+  }
+
+  applyScale(1);
+  void root.offsetHeight; // force layout before the first measurement
+
+  let scale = 1;
+  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
+    scale = Math.max(MIN_SCALE, scale - STEP);
+    applyScale(scale);
+    void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
+  }
 }
 
 /* ============================================================
@@ -3271,9 +3364,7 @@ function createJobCard(job, idx) {
     const isOpen = drop.classList.contains('open');
     closeAllShareDropdowns();
     if (!isOpen) {
-      positionShareDropdown(shareBtn, drop);
-      drop.classList.add('open');
-      shareBtn.setAttribute('aria-expanded', 'true');
+      openShareDropdown(shareBtn, drop);
       drop.querySelector('.js-share-item')?.focus();
     }
   });
@@ -3291,17 +3382,13 @@ function createJobCard(job, idx) {
       if (action === 'linkedin') shareLinkedIn(job, jobUrl);
       if (action === 'twitter')  shareTwitter(job, jobUrl, jobText);
 
-      if (action !== 'copy') {
-        drop.classList.remove('open');
-        shareBtn.setAttribute('aria-expanded', 'false');
-      }
+      if (action !== 'copy') closeShareDropdown(drop);
     });
   });
 
   drop.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      drop.classList.remove('open');
-      shareBtn.setAttribute('aria-expanded', 'false');
+      closeShareDropdown(drop);
       shareBtn.focus();
     }
   });
@@ -3312,26 +3399,43 @@ function createJobCard(job, idx) {
 /* ============================================================
    SHARE DROPDOWN — intelligent viewport-aware positioning
    Used by both job cards (this file) and Talent Board cards
-   (talent-board.js). Switches the dropdown to position:fixed
-   and computes its coordinates from the trigger button's actual
-   position, so it can never be clipped by a card's rounded-corner
-   overflow, and always stays fully inside the viewport — flipping
-   left/right and up/down as needed instead of relying on a fixed
-   breakpoint guess.
+   (talent-board.js).
+
+   Two problems can clip/mis-position a `position:fixed` dropdown
+   even though "fixed" is supposed to mean viewport-relative:
+     1. Any ancestor with `overflow:hidden` (a rounded-corner card)
+        will visually clip a child that overflows its box UNLESS
+        that child has escaped the box entirely.
+     2. Any ancestor with a CSS `transform` (e.g. the card's hover
+        lift/scale effect — which mobile Safari/Chrome can leave
+        "stuck" after a tap) creates a new containing block, so a
+        `position:fixed` descendant is no longer positioned against
+        the viewport at all, but against that transformed ancestor.
+        That silently breaks all of the viewport-clamping math below
+        and is exactly what causes a share menu to render partially
+        off-screen on mobile.
+
+   The fix for both is to temporarily reparent the dropdown to be a
+   direct child of <body> while it's open, guaranteeing it is never
+   inside a clipping or transformed ancestor, then move it back to
+   its original spot in the card once it's closed.
    ============================================================ */
 function positionShareDropdown(triggerEl, dropdownEl) {
   const margin = 10;
 
-  // Escape any ancestor's overflow:hidden / stacking context.
   dropdownEl.style.position = 'fixed';
   dropdownEl.style.bottom = 'auto';
   dropdownEl.style.right  = 'auto';
 
   const btnRect = triggerEl.getBoundingClientRect();
-  const dw = dropdownEl.offsetWidth;
-  const dh = dropdownEl.offsetHeight;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+
+  // Clamp the dropdown's own width so it can never exceed the
+  // viewport on very narrow phones, then measure it.
+  dropdownEl.style.maxWidth = (vw - margin * 2) + 'px';
+  const dw = dropdownEl.offsetWidth;
+  const dh = dropdownEl.offsetHeight;
 
   // Horizontal: prefer right-aligned to the button (existing design),
   // fall back to left-aligned, then clamp fully inside the viewport.
@@ -3359,16 +3463,54 @@ function positionShareDropdown(triggerEl, dropdownEl) {
   dropdownEl.style.transformOrigin = alignVert + ' ' + alignSide;
 }
 
+// Move the dropdown out to <body> (escaping any clipping/transformed
+// ancestor), position it, then reveal it.
+function openShareDropdown(triggerEl, dropdownEl) {
+  if (!dropdownEl._shareHomeParent) {
+    dropdownEl._shareHomeParent = dropdownEl.parentNode;
+    dropdownEl._shareHomeNextSibling = dropdownEl.nextSibling;
+  }
+  document.body.appendChild(dropdownEl);
+  positionShareDropdown(triggerEl, dropdownEl);
+  dropdownEl.classList.add('open');
+  triggerEl.setAttribute('aria-expanded', 'true');
+}
+
+// Hide the dropdown, then — once its closing transition has finished
+// — move it back to its original place in the card's DOM so the card
+// markup is clean if it's ever re-rendered or removed from the list.
+function closeShareDropdown(dropdownEl) {
+  if (!dropdownEl.classList.contains('open')) return;
+  dropdownEl.classList.remove('open');
+  const btn = document.querySelector(`[aria-controls="${dropdownEl.id}"]`);
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+
+  const restoreHome = () => {
+    // If it was reopened before this fired, leave it where it is.
+    if (dropdownEl.classList.contains('open')) return;
+    if (dropdownEl._shareHomeParent && dropdownEl._shareHomeParent.isConnected) {
+      dropdownEl._shareHomeParent.insertBefore(dropdownEl, dropdownEl._shareHomeNextSibling || null);
+    }
+  };
+  let restored = false;
+  const onEnd = () => {
+    if (restored) return;
+    restored = true;
+    dropdownEl.removeEventListener('transitionend', onEnd);
+    restoreHome();
+  };
+  dropdownEl.addEventListener('transitionend', onEnd);
+  // Fallback in case transitionend doesn't fire (e.g. reduced motion).
+  setTimeout(onEnd, 250);
+}
+
 // A fixed-position dropdown would visually detach from its button
 // while the page scrolls underneath it — close it instead.
 window.addEventListener('scroll', () => closeAllShareDropdowns(), { passive: true, capture: true });
+window.addEventListener('resize', () => closeAllShareDropdowns(), { passive: true });
 
 function closeAllShareDropdowns() {
-  document.querySelectorAll('.js-share-dropdown.open').forEach(d => {
-    d.classList.remove('open');
-    const btn = document.querySelector(`[aria-controls="${d.id}"]`);
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  });
+  document.querySelectorAll('.js-share-dropdown.open').forEach(d => closeShareDropdown(d));
 }
 
 document.addEventListener('click', () => closeAllShareDropdowns());
