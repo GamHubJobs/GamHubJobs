@@ -48,6 +48,13 @@
   /* Transitions */
   --ease: cubic-bezier(0.4,0,0.2,1);
   --ease-spring: cubic-bezier(0.34,1.56,0.64,1);
+
+  /* WhatsApp floating widget footprint (used to keep scrollable
+     content, like the CV Builder's Generate button, from ever
+     rendering underneath the fixed widget on mobile) */
+  --wa-widget-size: 52px;
+  --wa-builder-offset-mobile: 90px;
+  --wa-mobile-clearance: calc(var(--wa-builder-offset-mobile) + var(--wa-widget-size) + 34px);
 }
 
 /* ============================================================
@@ -1648,13 +1655,13 @@ footer {
   gap: 14px;
   transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.2s var(--ease);
   position: relative;
-  overflow: hidden;
 }
 .js-card::before {
   content: '';
   position: absolute;
   top: 0; left: 0; right: 0;
   height: 2px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: linear-gradient(90deg, var(--gold), var(--gold2));
   opacity: 0;
   transition: opacity 0.25s;
@@ -2263,11 +2270,6 @@ footer {
 }
 
 @media (max-width: 480px) {
-  .js-share-dropdown {
-    right: auto;
-    left: 0;
-    transform-origin: bottom left;
-  }
   .js-card-head { flex-wrap: wrap; }
   .js-card-salary { padding-top: 0; margin-left: 70px; }
   .js-featured-tag { position: static; display: inline-block; margin-bottom: 8px; }
@@ -3182,7 +3184,7 @@ footer {
   .wizard-header, .wizard-nav { padding: 0 24px; }
   .wizard-nav { padding: 16px 24px; }
   .wizard-body { padding: 32px 24px; }
-  .builder-body { padding: 32px 24px 120px; }
+  .builder-body { padding: 32px 24px var(--wa-mobile-clearance, 120px); }
   .builder-nav { padding: 16px 24px; }
   .profession-grid { grid-template-columns: repeat(3, 1fr); }
   .palette-grid { grid-template-columns: repeat(2, 1fr); }
@@ -3680,8 +3682,8 @@ footer {
 }
 
 .wa-btn {
-  width: 52px;
-  height: 52px;
+  width: var(--wa-widget-size);
+  height: var(--wa-widget-size);
   background: #25D366;
   border-radius: 50%;
   display: flex;
@@ -3723,9 +3725,9 @@ footer {
   .wa-widget { right: 14px; }
 }
 
-body.view-builder   .wa-widget { bottom: 90px; }
-body.view-wizard    .wa-widget { bottom: 90px; }
-body.view-coverletter .wa-widget { bottom: 90px; }
+body.view-builder   .wa-widget { bottom: var(--wa-builder-offset-mobile); }
+body.view-wizard    .wa-widget { bottom: var(--wa-builder-offset-mobile); }
+body.view-coverletter .wa-widget { bottom: var(--wa-builder-offset-mobile); }
 
 @media (min-width: 769px) {
   body.view-builder   .wa-widget,
