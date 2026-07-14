@@ -494,16 +494,12 @@ function tbCreateCard(profile) {
     tbShareBtn.addEventListener('click', e => {
       e.stopPropagation();
       const isOpen = tbDrop.classList.contains('open');
-      // Close all other open share dropdowns first
-      document.querySelectorAll('.js-share-dropdown.open').forEach(d => {
-        d.classList.remove('open');
-        const btn = document.querySelector(`[aria-controls="${d.id}"]`);
-        if (btn) btn.setAttribute('aria-expanded', 'false');
-      });
+      // Close all other open share dropdowns first (also restores
+      // them to their original spot in the DOM — see closeAllShareDropdowns
+      // / openShareDropdown in script.js).
+      closeAllShareDropdowns();
       if (!isOpen) {
-        positionShareDropdown(tbShareBtn, tbDrop);
-        tbDrop.classList.add('open');
-        tbShareBtn.setAttribute('aria-expanded', 'true');
+        openShareDropdown(tbShareBtn, tbDrop);
       }
     });
 
@@ -518,17 +514,13 @@ function tbCreateCard(profile) {
         if (action === 'copy')     tbCopyProfileLink(profileUrl, item);
         if (action === 'email')    tbShareProfileEmail(profile, profileUrl, shareText);
 
-        if (action !== 'copy') {
-          tbDrop.classList.remove('open');
-          tbShareBtn.setAttribute('aria-expanded', 'false');
-        }
+        if (action !== 'copy') closeShareDropdown(tbDrop);
       });
     });
 
     tbDrop.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        tbDrop.classList.remove('open');
-        tbShareBtn.setAttribute('aria-expanded', 'false');
+        closeShareDropdown(tbDrop);
         tbShareBtn.focus();
       }
     });
