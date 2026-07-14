@@ -4062,10 +4062,50 @@ function printCoverLetter() {
 /* ============================================================
    SUPABASE AUTH
    ============================================================ */
-const supabaseClient = window.supabase.createClient(
-  APP_CONFIG.SUPABASE_URL,
-  APP_CONFIG.SUPABASE_ANON_KEY
-);
+/* Guard against the Supabase CDN failing to load (network issue,
+   ad-blocker, offline, etc). Previously, if window.supabase was
+   undefined here, this top-level statement threw and silently
+   aborted the rest of script.js — meaning `currentUser` and every
+   function declared after this point never finished initializing,
+   which broke unrelated features like the "Generate My CV" button. */
+let supabaseClient;
+try {
+  if (!window.supabase) throw new Error('Supabase SDK failed to load from CDN');
+  supabaseClient = window.supabase.createClient(
+    APP_CONFIG.SUPABASE_URL,
+    APP_CONFIG.SUPABASE_ANON_KEY
+  );
+} catch (err) {
+  console.error('Supabase init failed — auth/cloud features are unavailable this session:', err);
+  const offlineError = () => Promise.resolve({ data: null, error: { message: 'Service unavailable — check your connection and reload.' } });
+  // Chainable stub for `.from('table').select().eq().upsert()` etc:
+  // every property access returns a function that returns the same
+  // chainable object, and the object itself resolves like a failed
+  // query if awaited or .then()'d.
+  const makeChain = () => new Proxy(function () {}, {
+    get(target, prop) {
+      if (prop === 'then') return (resolve) => resolve(offlineError());
+      if (prop === 'catch' || prop === 'finally') return () => makeChain();
+      return () => makeChain();
+    },
+    apply() { return makeChain(); },
+  });
+  supabaseClient = {
+    auth: {
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }),
+      getSession: () => Promise.resolve({ data: { session: null }, error: null }),
+      getUser: () => Promise.resolve({ data: { user: null }, error: null }),
+      signInWithPassword: offlineError,
+      signInWithOtp: offlineError,
+      signUp: offlineError,
+      signOut: () => Promise.resolve({ error: null }),
+      resetPasswordForEmail: offlineError,
+      updateUser: offlineError,
+    },
+    from: () => makeChain(),
+    rpc: offlineError,
+  };
+}
 
 let currentUser = null;
 let pendingAuthAction = null;
