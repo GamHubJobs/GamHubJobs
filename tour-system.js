@@ -112,7 +112,7 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'builder',
       groupIndex: 1,
-      groupTotal: 3,
+      groupTotal: 2,
     },
     {
       id: 'builder-summary-helper',
@@ -125,20 +125,7 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'builder',
       groupIndex: 2,
-      groupTotal: 3,
-    },
-    {
-      id: 'builder-photo',
-      targetId: 'photo-preview',
-      text: 'Tap the <em>📷 circle</em> to upload your profile photo — it appears on the finished CV',
-      side: 'right',
-      view: 'builder',
-      trigger: 'scroll',
-      threshold: 0.6,
-      noOverlay: true,
-      group: 'builder',
-      groupIndex: 3,
-      groupTotal: 3,
+      groupTotal: 2,
     },
 
     /* ══════════════════════════════════════════════════════
