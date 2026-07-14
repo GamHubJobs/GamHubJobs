@@ -501,6 +501,7 @@ function tbCreateCard(profile) {
         if (btn) btn.setAttribute('aria-expanded', 'false');
       });
       if (!isOpen) {
+        positionShareDropdown(tbShareBtn, tbDrop);
         tbDrop.classList.add('open');
         tbShareBtn.setAttribute('aria-expanded', 'true');
       }
