@@ -3271,6 +3271,7 @@ function createJobCard(job, idx) {
     const isOpen = drop.classList.contains('open');
     closeAllShareDropdowns();
     if (!isOpen) {
+      positionShareDropdown(shareBtn, drop);
       drop.classList.add('open');
       shareBtn.setAttribute('aria-expanded', 'true');
       drop.querySelector('.js-share-item')?.focus();
@@ -3307,6 +3308,60 @@ function createJobCard(job, idx) {
 
   return card;
 }
+
+/* ============================================================
+   SHARE DROPDOWN — intelligent viewport-aware positioning
+   Used by both job cards (this file) and Talent Board cards
+   (talent-board.js). Switches the dropdown to position:fixed
+   and computes its coordinates from the trigger button's actual
+   position, so it can never be clipped by a card's rounded-corner
+   overflow, and always stays fully inside the viewport — flipping
+   left/right and up/down as needed instead of relying on a fixed
+   breakpoint guess.
+   ============================================================ */
+function positionShareDropdown(triggerEl, dropdownEl) {
+  const margin = 10;
+
+  // Escape any ancestor's overflow:hidden / stacking context.
+  dropdownEl.style.position = 'fixed';
+  dropdownEl.style.bottom = 'auto';
+  dropdownEl.style.right  = 'auto';
+
+  const btnRect = triggerEl.getBoundingClientRect();
+  const dw = dropdownEl.offsetWidth;
+  const dh = dropdownEl.offsetHeight;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // Horizontal: prefer right-aligned to the button (existing design),
+  // fall back to left-aligned, then clamp fully inside the viewport.
+  let left = btnRect.right - dw;
+  let alignSide = 'right';
+  if (left < margin) { left = btnRect.left; alignSide = 'left'; }
+  if (left + dw > vw - margin) left = vw - dw - margin;
+  if (left < margin) left = margin;
+
+  // Vertical: prefer opening upward (existing animation), fall back
+  // to opening downward when there isn't enough room above.
+  const spaceAbove = btnRect.top;
+  const spaceBelow = vh - btnRect.bottom;
+  let top, alignVert;
+  if (spaceAbove >= dh + margin || spaceAbove >= spaceBelow) {
+    top = Math.max(margin, btnRect.top - dh - 8);
+    alignVert = 'bottom';
+  } else {
+    top = Math.min(vh - dh - margin, btnRect.bottom + 8);
+    alignVert = 'top';
+  }
+
+  dropdownEl.style.left = left + 'px';
+  dropdownEl.style.top  = top + 'px';
+  dropdownEl.style.transformOrigin = alignVert + ' ' + alignSide;
+}
+
+// A fixed-position dropdown would visually detach from its button
+// while the page scrolls underneath it — close it instead.
+window.addEventListener('scroll', () => closeAllShareDropdowns(), { passive: true, capture: true });
 
 function closeAllShareDropdowns() {
   document.querySelectorAll('.js-share-dropdown.open').forEach(d => {
