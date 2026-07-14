@@ -1149,25 +1149,6 @@ footer {
 }
 .builder-step-desc { font-size: 14px; color: var(--muted); margin-bottom: 32px; }
 
-/* Photo upload */
-.photo-upload-area {
-  display: flex; align-items: center; gap: 24px; margin-bottom: 24px;
-}
-.photo-circle {
-  width: 90px; height: 90px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.04);
-  border: 2px dashed var(--border);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 28px; color: var(--muted);
-  overflow: hidden;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: border-color 0.2s;
-}
-.photo-circle:hover { border-color: var(--gold); }
-.photo-circle img { width: 100%; height: 100%; object-fit: cover; }
-
 /* Dynamic list items */
 .dynamic-list { display: flex; flex-direction: column; gap: 16px; }
 .dynamic-item {
@@ -1358,19 +1339,10 @@ footer {
   position: relative;
 }
 .cv-header-inner {
-  display: flex; align-items: flex-start; gap: 24px;
+  display: flex;
+  flex-direction: column;
 }
-.cv-photo {
-  width: 88px; height: 88px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid rgba(255,255,255,0.3);
-  flex-shrink: 0;
-  background: rgba(255,255,255,0.15);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 32px; color: rgba(255,255,255,0.4);
-}
-.cv-name { font-size: 30px; font-weight: 700; margin-bottom: 4px; font-family: var(--dw-font-display, 'Cormorant Garamond', serif); }
+.cv-name { font-size: 32px; font-weight: 700; margin-bottom: 5px; font-family: var(--dw-font-display, 'Cormorant Garamond', serif); letter-spacing: 0.01em; }
 .cv-jobtitle { font-size: 15px; opacity: 0.85; }
 .cv-contact-row {
   display: flex; gap: 20px; flex-wrap: wrap;
@@ -2583,6 +2555,17 @@ footer {
 .btn-submitting .submit-spinner { display: block; }
 .btn-submitting .submit-text { opacity: 0.6; }
 
+.btn-spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  margin-right: 2px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: -2px;
+}
+
 .submission-success {
   text-align: center; padding: 60px 40px;
   display: none;
@@ -2976,6 +2959,7 @@ footer {
 .cv-section,
 .cl-letter-section,
 .cl-letter-para,
+.cl-letter-closing,
 .cv-main > *,
 .cv-side > * {
   page-break-inside: avoid;
@@ -3026,8 +3010,28 @@ footer {
 }
 .cl-paper.clt-minimal::before { display: none; }
 
+/* ── Tunable typography/spacing custom properties ──
+   Defaults keep the original on-screen design. During PDF export,
+   fitCoverLetterToOnePage() (script.js) overrides these on the
+   exported clone — never on the live editor — to shrink the letter
+   just enough to keep it to a single A4 page. */
+.cl-paper {
+  --cl-header-pad-t: 26px;
+  --cl-header-pad-x: 44px;
+  --cl-header-pad-b: 20px;
+  --cl-body-pad-t: 26px;
+  --cl-body-pad-x: 44px;
+  --cl-body-pad-b: 40px;
+  --cl-font-size: 12.5px;
+  --cl-line-height: 1.7;
+  --cl-para-gap: 12px;
+  --cl-closing-mt: 20px;
+  --cl-closing-mb: 24px;
+}
+
 .cl-letter-header {
-  background: var(--cl-bar); padding: 30px 44px 24px;
+  background: var(--cl-bar);
+  padding: var(--cl-header-pad-t) var(--cl-header-pad-x) var(--cl-header-pad-b);
   color: var(--cl-bar-text);
 }
 .cl-letter-name {
@@ -3041,26 +3045,26 @@ footer {
 .cl-letter-contacts span { display: flex; align-items: center; gap: 4px; }
 
 .cl-letter-body {
-  padding: 32px 44px 60px;
+  padding: var(--cl-body-pad-t) var(--cl-body-pad-x) var(--cl-body-pad-b);
 }
-.cl-letter-date { font-size: 12px; color: #777; margin-bottom: 20px; }
-.cl-letter-recipient { margin-bottom: 20px; }
+.cl-letter-date { font-size: 12px; color: #777; margin-bottom: 16px; }
+.cl-letter-recipient { margin-bottom: 16px; }
 .cl-letter-recipient-name { font-size: 13px; font-weight: 700; color: #111; }
 .cl-letter-recipient-sub  { font-size: 12px; color: #555; line-height: 1.6; }
 .cl-letter-subject {
   font-size: 13px; font-weight: 700; color: var(--cl-accent);
   border-bottom: 2px solid var(--cl-accent);
-  padding-bottom: 5px; margin-bottom: 18px; display: inline-block;
+  padding-bottom: 5px; margin-bottom: 16px; display: inline-block;
 }
 .cl-letter-salutation { font-size: 13px; color: #333; margin-bottom: 12px; }
 .cl-letter-paragraphs {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--cl-para-gap);
 }
 .cl-letter-para {
-  font-size: 13px;
-  line-height: 1.9;
+  font-size: var(--cl-font-size);
+  line-height: var(--cl-line-height);
   color: #333;
   text-align: justify;
   margin-bottom: 0;
@@ -3068,8 +3072,17 @@ footer {
   overflow-wrap: break-word;
 }
 
-.cl-letter-closing { margin-top: 24px; font-size: 13px; color: #333; }
-.cl-letter-closing-line { margin-bottom: 32px; }
+/* The closing line, signature, and title are kept as one unit so a
+   page break can never fall between "Yours sincerely," and the name,
+   or split the signature block itself across two pages. */
+.cl-letter-closing {
+  margin-top: var(--cl-closing-mt);
+  font-size: 13px;
+  color: #333;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.cl-letter-closing-line { margin-bottom: var(--cl-closing-mb); }
 .cl-letter-sig {
   font-family: var(--dw-font-display,'Cormorant Garamond',serif);
   font-size: 20px;
@@ -3143,7 +3156,8 @@ footer {
     overflow: visible !important;
   }
   .cl-letter-header, .cl-letter-body { box-sizing: border-box; }
-  .cl-letter-para { page-break-inside: avoid; break-inside: avoid; }
+  .cl-letter-para, .cl-letter-closing { page-break-inside: avoid; break-inside: avoid; }
+  .cl-letter-closing { page-break-before: avoid; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   #cookie-banner, .wa-widget, .wa-channel-overlay,
   .tour-overlay, .ghj-tour-popover, .ghj-tour-ring { display: none !important; }
