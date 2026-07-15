@@ -60,6 +60,15 @@ function sanitizeNumber(val, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
+function sanitizeCVPhoto(val) {
+  const s = String(val || '');
+  // Only accept small base64 JPEG/PNG data URLs (as produced by the photo
+  // upload flow itself) — anything else is dropped rather than persisted.
+  if (!/^data:image\/(jpe?g|png);base64,[a-z0-9+/=]+$/i.test(s)) return '';
+  if (s.length > 700000) return ''; // safety ceiling, ~500KB decoded
+  return s;
+}
+
 function sanitizeJobPayload(payload) {
   return {
     title:        sanitizeText(payload.title,        120),
@@ -740,8 +749,103 @@ function setupBuilderContext() {
   goToBuilderStep(builderStep);
 }
 
+/* ============================================================
+   CV BUILDER — PROFILE PHOTO
+   ============================================================ */
+let cvPhotoDataUrl = null;
+const CV_PHOTO_MAX_BYTES  = 2 * 1024 * 1024; // 2MB, matches the on-screen "max 2MB" hint
+const CV_PHOTO_OUTPUT_SIZE = 360;            // exported square size — small enough for autosave/localStorage and fast PDF export
+
+function handleProfilePhotoUpload(event) {
+  const input = event.target;
+  const file  = input.files && input.files[0];
+  input.value = ''; // reset so re-selecting the same file still fires 'change'
+  if (!file) return;
+
+  if (!/^image\/(jpe?g|png)$/i.test(file.type)) {
+    toast('Please upload a JPG or PNG image.', 'error');
+    return;
+  }
+  if (file.size > CV_PHOTO_MAX_BYTES) {
+    toast('That photo is too large — please choose an image under 2MB.', 'error');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = () => toast('Could not read that image. Please try another file.', 'error');
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onerror = () => toast('Could not load that image. Please try another file.', 'error');
+    img.onload = () => {
+      try {
+        const dataUrl = cropPhotoToSquareDataUrl(img);
+        setProfilePhoto(dataUrl);
+        autoSave();
+        toast('Profile photo updated ✦', 'gold', 2500);
+      } catch (err) {
+        console.error('[Photo]', err);
+        toast('Could not process that image. Please try another file.', 'error');
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Centre-crops the uploaded image to a square and re-encodes it at a
+// modest, fixed resolution — keeps the circular preview sharp while
+// keeping autosave payloads and PDF exports small and fast.
+function cropPhotoToSquareDataUrl(img) {
+  const size   = CV_PHOTO_OUTPUT_SIZE;
+  const canvas = document.createElement('canvas');
+  canvas.width  = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+
+  const iw = img.naturalWidth  || img.width;
+  const ih = img.naturalHeight || img.height;
+  const srcSize = Math.min(iw, ih);
+  const sx = (iw - srcSize) / 2;
+  const sy = (ih - srcSize) / 2;
+  ctx.drawImage(img, sx, sy, srcSize, srcSize, 0, 0, size, size);
+
+  return canvas.toDataURL('image/jpeg', 0.87);
+}
+
+function setProfilePhoto(dataUrl) {
+  cvPhotoDataUrl = dataUrl || null;
+  const img         = document.getElementById('photo-preview-img');
+  const placeholder = document.getElementById('photo-preview-placeholder');
+  const uploadBtn   = document.getElementById('photo-upload-btn');
+  const removeBtn   = document.getElementById('photo-remove-btn');
+  if (!img) return;
+
+  if (cvPhotoDataUrl) {
+    img.src = cvPhotoDataUrl;
+    img.style.display = 'block';
+    if (placeholder) placeholder.style.display = 'none';
+    if (uploadBtn) uploadBtn.textContent = 'Replace Photo';
+    if (removeBtn) removeBtn.style.display = '';
+  } else {
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    if (placeholder) placeholder.style.display = '';
+    if (uploadBtn) uploadBtn.textContent = 'Upload Photo';
+    if (removeBtn) removeBtn.style.display = 'none';
+  }
+}
+
+function removeProfilePhoto() {
+  setProfilePhoto(null);
+  autoSave();
+  toast('Profile photo removed', 'default', 2000);
+}
+
 function loadBuilderData() {
   const d = loadData('cvData') || {};
+  setProfilePhoto(d.photo || null);
   if (d.fullname)  document.getElementById('b-fullname').value  = d.fullname;
   if (d.title)     document.getElementById('b-title').value     = d.title;
   if (d.location)  document.getElementById('b-location').value  = d.location;
@@ -865,6 +969,7 @@ function collectBuilderData() {
     email:     document.getElementById('b-email')?.value     || '',
     phone:     document.getElementById('b-phone')?.value     || '',
     linkedin:  document.getElementById('b-linkedin')?.value  || '',
+    photo:     cvPhotoDataUrl || '',
     languages,
     certifications,
     references,
@@ -893,6 +998,7 @@ function sanitizeCVData(d) {
     location:  sanitizeText(d.location,   100),
     linkedin:  sanitizeUrl(d.linkedin),
     summary:   sanitizeText(d.summary,   1000),
+    photo:     sanitizeCVPhoto(d.photo),
     languages: (d.languages || []).map(l => ({
       lang:  sanitizeText(l.lang,  80),
       level: sanitizeText(l.level, 40),
@@ -1262,8 +1368,11 @@ function buildCVHTML(d) {
   return `
     <div class="cv-header">
       <div class="cv-header-inner">
-        <div class="cv-name">${h(d.fullname||'Your Name')}</div>
-        <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
+        ${d.photo ? `<img class="cv-photo" src="${h(d.photo)}" alt="${h(d.fullname || 'Profile photo')}">` : ''}
+        <div class="cv-header-text">
+          <div class="cv-name">${h(d.fullname||'Your Name')}</div>
+          <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
+        </div>
       </div>
       ${contactItems ? `<div class="cv-contact-row">${contactItems}</div>` : ''}
     </div>
@@ -1728,6 +1837,7 @@ function executePDFDownload(type) {
         // typography/spacing just enough to make that true before we
         // measure and lock in the export height.
         if (isCL) fitCoverLetterToOnePage(exportRoot, 1123);
+        else       fitCVToOnePage(exportRoot, 1123);
 
         const exportH = Math.max(exportRoot.scrollHeight, 1123);
         exportRoot.style.minHeight = exportH + 'px';
@@ -1819,6 +1929,34 @@ function fitCoverLetterToOnePage(root, targetHeight) {
   while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
     scale = Math.max(MIN_SCALE, scale - STEP);
     applyScale(scale);
+    void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
+  }
+}
+
+/* ============================================================
+   Shrink a cloned CV (in the off-screen export shell) just enough
+   that its natural content height fits within a single A4 page
+   (1123px at the 794×1123 export scale used above). Uses a single
+   --cv-scale custom property that every CV template rule (header
+   padding, section spacing, font sizes, line-height) is wired to via
+   calc(), so the whole document scales down as one coherent unit
+   rather than individual pieces drifting out of proportion. Only
+   ever shrinks — never stretches — and stops at a readable floor;
+   CVs with an unusually large amount of content are left at that
+   floor and the existing page-break-avoid rules on .cv-section keep
+   whole sections from being awkwardly split across a second page.
+   ============================================================ */
+function fitCVToOnePage(root, targetHeight) {
+  const MIN_SCALE = 0.8;
+  const STEP      = 0.02;
+
+  root.style.setProperty('--cv-scale', '1');
+  void root.offsetHeight; // force layout before the first measurement
+
+  let scale = 1;
+  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
+    scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2));
+    root.style.setProperty('--cv-scale', String(scale));
     void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
   }
 }
