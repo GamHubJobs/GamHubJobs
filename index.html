@@ -398,6 +398,28 @@
       <p class="builder-step-desc">Start with the basics. This appears at the top of your CV.</p>
       <div class="builder-tip" id="tip-personal"></div>
 
+      <div class="form-group photo-upload-group">
+        <label>Profile Photo</label>
+        <div class="photo-upload-row">
+          <div class="photo-preview-wrap" id="photo-preview-wrap" onclick="document.getElementById('b-photo-input').click()" title="Click to upload">
+            <img id="photo-preview-img" class="photo-preview-img" alt="Profile photo preview">
+            <span class="photo-preview-placeholder" id="photo-preview-placeholder">📷</span>
+          </div>
+          <div class="photo-upload-actions">
+            <div class="photo-upload-title">Profile Photo</div>
+            <div class="photo-upload-hint">Click to upload. JPG or PNG, max 2MB.</div>
+            <div class="photo-upload-btns">
+              <button type="button" class="btn btn-outline btn-sm" id="photo-upload-btn"
+                onclick="document.getElementById('b-photo-input').click()">Upload Photo</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="photo-remove-btn"
+                style="display:none" onclick="removeProfilePhoto()">Remove</button>
+            </div>
+          </div>
+          <input type="file" id="b-photo-input" accept="image/jpeg,image/jpg,image/png"
+            style="display:none" onchange="handleProfilePhotoUpload(event)">
+        </div>
+      </div>
+
       <div class="form-group">
         <label>Full Name *</label>
         <input type="text" class="form-control" id="b-fullname" placeholder="e.g. Fatou Jallow">
