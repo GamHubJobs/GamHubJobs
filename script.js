@@ -1273,8 +1273,10 @@ async function downloadPDF() {
     setTimeout(() => downloadPDF(), 600);
     return;
   }
-  trackCVDownload();
-  executePDFDownload('cv');
+  showUnlockModal('cv', () => {
+    trackCVDownload();
+    executePDFDownload('cv');
+  });
 }
 
 async function downloadCoverLetter() {
@@ -1287,7 +1289,9 @@ async function downloadCoverLetter() {
     setTimeout(() => downloadCoverLetter(), 600);
     return;
   }
-  executePDFDownload('coverletter');
+  showUnlockModal('coverletter', () => {
+    executePDFDownload('coverletter');
+  });
 }
 
 async function downloadBundle() {
@@ -1300,9 +1304,115 @@ async function downloadBundle() {
     setTimeout(() => downloadBundle(), 600);
     return;
   }
-  toast('Preparing your CV + Cover Letter bundle…', 'gold', 4000);
-  if (typeof trackCVDownload === 'function') trackCVDownload();
-  executePDFDownload('bundle');
+  showUnlockModal('bundle', () => {
+    toast('Preparing your CV + Cover Letter bundle…', 'gold', 4000);
+    if (typeof trackCVDownload === 'function') trackCVDownload();
+    executePDFDownload('bundle');
+  });
+}
+
+/* ============================================================
+   SHARE TO UNLOCK — free features only, no payment involved.
+   Sharing GamHub Jobs unlocks a feature for that single access
+   only. Nothing is remembered — no localStorage flag, no
+   per-session flag — so the prompt appears every single time a
+   user reaches one of these free actions, on every device.
+   ============================================================ */
+const UNLOCK_COPY = {
+  cv:          { title: 'Unlock Your CV Download',       desc: 'Share GamHub Jobs with your network to download your CV — free, forever.' },
+  coverletter: { title: 'Unlock Your Cover Letter',       desc: 'Share GamHub Jobs with your network to download your cover letter — free, forever.' },
+  bundle:      { title: 'Unlock Your CV + Cover Letter',  desc: 'Share GamHub Jobs with your network to download your bundle — free, forever.' },
+  job:         { title: 'Unlock Free Job Posting',        desc: 'Share GamHub Jobs with your network to post your listing — free, forever.' },
+  talent:      { title: 'Unlock Your Talent Profile',     desc: 'Share GamHub Jobs with your network to post your profile — free, forever.' },
+};
+
+function _buildUnlockOverlay() {
+  let overlay = document.getElementById('ghj-unlock-overlay');
+  if (overlay) return overlay;
+
+  overlay = document.createElement('div');
+  overlay.id = 'ghj-unlock-overlay';
+  overlay.innerHTML = `
+    <div class="ghj-unlock-backdrop"></div>
+    <div class="ghj-unlock-modal" role="dialog" aria-modal="true" aria-labelledby="ghj-unlock-title">
+      <button class="ghj-unlock-close" type="button" aria-label="Close">✕</button>
+      <div class="ghj-unlock-icon">🔓</div>
+      <h3 class="ghj-unlock-title" id="ghj-unlock-title"></h3>
+      <p class="ghj-unlock-desc" id="ghj-unlock-desc"></p>
+      <button class="btn btn-gold btn-full ghj-unlock-share-btn" type="button" id="ghj-unlock-share-btn">
+        📱 Share on WhatsApp
+      </button>
+      <button class="btn btn-outline btn-full ghj-unlock-confirm-btn" type="button" id="ghj-unlock-confirm-btn" style="display:none;margin-top:10px">
+        ✓ I've Shared — Unlock Now
+      </button>
+      <p class="ghj-unlock-note">100% free · No payment, ever · Takes 5 seconds</p>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+function hideUnlockModal() {
+  const overlay = document.getElementById('ghj-unlock-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('visible');
+  const onCancel = overlay._onCancel;
+  overlay._onUnlock = null;
+  overlay._onCancel = null;
+  if (typeof onCancel === 'function') onCancel();
+}
+
+function showUnlockModal(type, onUnlock, onCancel) {
+  // No stored "already unlocked" check — this prompt is shown on
+  // every attempt to access a gated free feature, every time.
+  const overlay = _buildUnlockOverlay();
+  const copy = UNLOCK_COPY[type] || UNLOCK_COPY.cv;
+
+  overlay.querySelector('#ghj-unlock-title').textContent = copy.title;
+  overlay.querySelector('#ghj-unlock-desc').textContent  = copy.desc;
+
+  const shareBtn   = overlay.querySelector('#ghj-unlock-share-btn');
+  const confirmBtn = overlay.querySelector('#ghj-unlock-confirm-btn');
+  shareBtn.style.display   = '';
+  confirmBtn.style.display = 'none';
+
+  // Replace nodes to clear any listeners bound for a previous type.
+  const freshShareBtn = shareBtn.cloneNode(true);
+  shareBtn.replaceWith(freshShareBtn);
+  const freshConfirmBtn = confirmBtn.cloneNode(true);
+  confirmBtn.replaceWith(freshConfirmBtn);
+
+  const closeBtn     = overlay.querySelector('.ghj-unlock-close');
+  const backdropEl   = overlay.querySelector('.ghj-unlock-backdrop');
+  const freshClose    = closeBtn.cloneNode(true);
+  closeBtn.replaceWith(freshClose);
+  const freshBackdrop = backdropEl.cloneNode(true);
+  backdropEl.replaceWith(freshBackdrop);
+
+  freshShareBtn.addEventListener('click', () => {
+    const shareMsg = 'Build a professional CV and find jobs in The Gambia — 100% free — on GamHub Jobs: ' + window.location.origin;
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const waUrl = isMobile
+      ? 'https://wa.me/?text=' + encodeURIComponent(shareMsg)
+      : 'https://web.whatsapp.com/send?text=' + encodeURIComponent(shareMsg);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    freshShareBtn.style.display   = 'none';
+    freshConfirmBtn.style.display = '';
+  });
+
+  freshConfirmBtn.addEventListener('click', () => {
+    // Unlocks this one access only — nothing is remembered, so the
+    // next attempt (even seconds later) will show this prompt again.
+    overlay._onCancel = null; // unlocking is not a cancel
+    overlay.classList.remove('visible');
+    onUnlock();
+  });
+
+  freshClose.addEventListener('click', hideUnlockModal);
+  freshBackdrop.addEventListener('click', hideUnlockModal);
+
+  overlay._onCancel = onCancel || null;
+  overlay.classList.add('visible');
 }
 
 function executePDFDownload(type) {
@@ -1898,9 +2008,15 @@ async function submitJobPost() {
   btn.classList.add('btn-submitting');
   btn.disabled = true;
 
-  await saveJobDirectly(jobPayload);
-  btn.classList.remove('btn-submitting');
-  btn.disabled = false;
+  showUnlockModal('job', async () => {
+    await saveJobDirectly(jobPayload);
+    btn.classList.remove('btn-submitting');
+    btn.disabled = false;
+  }, () => {
+    // Modal dismissed without unlocking — restore the button.
+    btn.classList.remove('btn-submitting');
+    btn.disabled = false;
+  });
 }
 
 function resetPostForm() {
