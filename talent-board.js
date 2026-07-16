@@ -738,7 +738,11 @@ function tbSubmitProfile() {
     submitted_at: new Date().toISOString(),
   };
 
-  tbFinaliseProfileSubmit(payload);
+  if (typeof showUnlockModal === 'function') {
+    showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
+  } else {
+    tbFinaliseProfileSubmit(payload);
+  }
 }
 
 /* ============================================================
