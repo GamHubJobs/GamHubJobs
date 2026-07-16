@@ -112,7 +112,20 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'builder',
       groupIndex: 1,
-      groupTotal: 2,
+      groupTotal: 3,
+    },
+    {
+      id: 'builder-photo',
+      targetId: 'photo-preview',
+      text: 'Tap the <em>📷 circle</em> to upload your profile photo — it appears on the finished CV',
+      side: 'right',
+      view: 'builder',
+      trigger: 'scroll',
+      threshold: 0.6,
+      noOverlay: true,
+      group: 'builder',
+      groupIndex: 2,
+      groupTotal: 3,
     },
     {
       id: 'builder-summary-helper',
@@ -124,8 +137,8 @@ const GHJTour = (() => {
       threshold: 0.5,
       noOverlay: true,
       group: 'builder',
-      groupIndex: 2,
-      groupTotal: 2,
+      groupIndex: 3,
+      groupTotal: 3,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -134,7 +147,7 @@ const GHJTour = (() => {
     {
       id: 'preview-download',
       targetId: 'preview-download-btn',
-      text: 'Your <em>first download is free</em> — tap here to save your CV as a PDF',
+      text: 'Downloads are <em>100% free</em> — tap here to save your CV as a PDF',
       side: 'bottom',
       view: 'preview',
       trigger: 'timer',
@@ -277,7 +290,7 @@ const GHJTour = (() => {
     {
       id: 'employer-plan',
       targetId: 'submit-job-btn',
-      text: 'Free listing is reviewed within 24 hours — <em>Featured gets 3× more views</em> from job seekers',
+      text: 'Your listing is 100% free and reviewed within 24 hours — no payment required',
       side: 'top',
       view: 'employer',
       trigger: 'scroll',
@@ -350,7 +363,7 @@ const GHJTour = (() => {
     {
       id: 'talentpost-submit',
       targetId: 'tp-submit-btn',
-      text: 'Posting is <em>free</em> — share GamHub Jobs with 5 contacts on WhatsApp to unlock instantly',
+      text: 'Posting is <em>100% free</em> — no payment, no sharing required, just hit submit',
       side: 'top',
       view: 'talent-post',
       trigger: 'scroll',
