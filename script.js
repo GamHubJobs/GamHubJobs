@@ -1449,6 +1449,22 @@ function executePDFDownload(type) {
 
   toast('Preparing ' + (isCL ? 'cover letter' : 'CV') + ' PDF…', 'default', 6000);
 
+  // The exported document itself is always fixed at 794px (true A4
+  // width) via the !important rules below — but html2canvas renders
+  // that document inside its own virtual "window", and CSS media
+  // queries are evaluated against THAT window's width, not the
+  // document's width. Every responsive/mobile rule in styles.css
+  // (the .cv-body single-column stack at 900px, .cl-layout at
+  // 1000px, etc.) is a plain `@media (max-width: …)` query with no
+  // "screen" qualifier, so it applies during export too. If the
+  // virtual window were sized to the 794px document width, those
+  // rules would match and silently collapse the two-column CV into
+  // the stacked mobile layout — which is exactly the bug being
+  // fixed here. Rendering against a desktop-width virtual window
+  // keeps every responsive breakpoint out of scope, so the desktop
+  // two-column layout is always what gets exported, regardless of
+  // the screen size of the device that requested the download.
+  const EXPORT_VIEWPORT_W = 1600;
   const EXPORT_W = 794;
   const shell = document.createElement('div');
   shell.id = 'ghj-pdf-export-shell';
@@ -1468,9 +1484,10 @@ function executePDFDownload(type) {
     'max-width:100%!important;word-wrap:break-word!important;overflow-wrap:break-word!important;' +
     'word-break:break-word!important;}' +
     '#ghj-pdf-export-shell .cv-body{' +
-    'display:grid!important;grid-template-columns:1fr 260px!important;' +
-    'grid-auto-rows:auto!important;align-items:start!important;' +
+    'display:flex!important;flex-direction:row!important;align-items:stretch!important;' +
     'min-height:0!important;overflow:visible!important;}' +
+    '#ghj-pdf-export-shell .cv-main{flex:1 1 auto!important;min-width:0!important;}' +
+    '#ghj-pdf-export-shell .cv-side{flex:0 0 260px!important;width:260px!important;}' +
     '#ghj-pdf-export-shell .cv-header,' +
     '#ghj-pdf-export-shell .cv-main,' +
     '#ghj-pdf-export-shell .cv-side{' +
@@ -1537,7 +1554,7 @@ function executePDFDownload(type) {
               useCORS:         true,
               allowTaint:      true,
               logging:         false,
-              windowWidth:     EXPORT_W,
+              windowWidth:     EXPORT_VIEWPORT_W,
               scrollX:         0,
               scrollY:         0,
               backgroundColor: '#ffffff',
