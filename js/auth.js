@@ -180,6 +180,7 @@ function ghjClearAll() {
   });
   ghjResetAllLoading();
   ghjClearFormValues();
+  ghjResetStrengthMeters();
 }
 
 /* ============================================================
@@ -251,6 +252,23 @@ function ghjUpdateStrength(inputId, barId, labelId) {
   const pct = inp.value ? Math.max(5, (score / 5) * 100) : 0;
   if (bar)   { bar.style.width = pct + '%'; bar.style.background = color || 'transparent'; }
   if (label) { label.textContent = lbl; label.style.color = color; }
+}
+
+/* Every password-strength bar/label pair rendered inside the auth
+   modal — reset alongside the fields whenever the modal is cleared
+   (opened, closed, or tab-switched) so a previous password's
+   strength never lingers on a now-empty field. */
+const GHJ_STRENGTH_METER_IDS = [
+  ['ghj-su-strength-bar', 'ghj-su-strength-label'],
+  ['ghj-rp-strength-bar', 'ghj-rp-strength-label'],
+];
+function ghjResetStrengthMeters() {
+  GHJ_STRENGTH_METER_IDS.forEach(([barId, labelId]) => {
+    const bar   = $id(barId);
+    const label = $id(labelId);
+    if (bar)   { bar.style.width = '0%'; bar.style.background = 'transparent'; }
+    if (label) { label.textContent = ''; label.style.color = ''; }
+  });
 }
 
 /* ============================================================
