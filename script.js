@@ -4,12 +4,15 @@
 const APP_CONFIG = {
   SUPABASE_URL:      'https://whrlhlssojgpbcwregmf.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndocmxobHNzb2pncGJjd3JlZ21mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NTg4NjUsImV4cCI6MjA4OTIzNDg2NX0.4T2hePXxyJ8KdKjbVpGax7wh2ruPCkd2BxHUlcuedno',
+  MODEMPAY_PUBLIC_KEY: 'pk_live_51ebe3d202c7d2dfd9b31befc1536124a934c826ea02ba062aae2914bf5c2a39',
+  EDGE_FN_URL: 'https://whrlhlssojgpbcwregmf.supabase.co/functions/v1/modempay-charge',
 };
 
 (function validateConfig() {
   const required = [
     ['SUPABASE_URL',      APP_CONFIG.SUPABASE_URL],
     ['SUPABASE_ANON_KEY', APP_CONFIG.SUPABASE_ANON_KEY],
+    ['MODEMPAY_PUBLIC_KEY', APP_CONFIG.MODEMPAY_PUBLIC_KEY],
   ];
   const missing = required.filter(([, val]) =>
     !val || val.includes('REPLACE') || val.trim() === ''
@@ -57,6 +60,15 @@ function sanitizeNumber(val, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
+function sanitizeCVPhoto(val) {
+  const s = String(val || '');
+  // Only accept small base64 JPEG/PNG data URLs (as produced by the photo
+  // upload flow itself) — anything else is dropped rather than persisted.
+  if (!/^data:image\/(jpe?g|png);base64,[a-z0-9+/=]+$/i.test(s)) return '';
+  if (s.length > 700000) return ''; // safety ceiling, ~500KB decoded
+  return s;
+}
+
 function sanitizeJobPayload(payload) {
   return {
     title:        sanitizeText(payload.title,        120),
@@ -74,6 +86,7 @@ function sanitizeJobPayload(payload) {
     apply_url:    sanitizeUrl(payload.apply_url),
     logo_url:     sanitizeUrl(payload.logo_url),
     perks:        sanitizeText(payload.perks,        500),
+    plan:         ['free','featured','premium'].includes(payload.plan) ? payload.plan : 'free',
     approved:     false,
     submitted_at: payload.submitted_at || new Date().toISOString(),
   };
@@ -326,6 +339,102 @@ function scrollToFeatures() { showView('landing'); setTimeout(()=>document.getEl
 function scrollToHow()      { showView('landing'); setTimeout(()=>document.getElementById('how')?.scrollIntoView({behavior:'smooth'}),100); }
 
 /* ============================================================
+   FREE LISTING RATE LIMITER
+   Tracks how many free listings a user has created within a
+   rolling time window. Paid listings are never affected.
+   ============================================================ */
+const FREE_LISTING_RULES = {
+  job:    { max: 1, windowDays: 3000,  label: 'job listing'     },
+  talent: { max: 1, windowDays: 3000,  label: 'talent profile'  },
+};
+
+const FREE_LISTING_KEYS = {
+  job:    'ghj_free_job_timestamps',
+  talent: 'ghj_free_talent_timestamps',
+};
+
+/**
+ * Returns all timestamps within the current window for a given type.
+ * @param {'job'|'talent'} type
+ */
+function freeListingGetTimestamps(type) {
+  const rule = FREE_LISTING_RULES[type];
+  const key  = FREE_LISTING_KEYS[type];
+  const windowMs = rule.windowDays * 24 * 60 * 60 * 1000;
+  const cutoff   = Date.now() - windowMs;
+  let stored = [];
+  try {
+    stored = JSON.parse(localStorage.getItem(key) || '[]');
+  } catch(e) {
+    stored = [];
+  }
+  // Only keep timestamps within the rolling window
+  return stored.filter(ts => ts > cutoff);
+}
+
+/**
+ * Returns how many free listings of this type remain in the current window.
+ * @param {'job'|'talent'} type
+ */
+function freeListingCountRemaining(type) {
+  const rule   = FREE_LISTING_RULES[type];
+  const recent = freeListingGetTimestamps(type);
+  return Math.max(0, rule.max - recent.length);
+}
+
+/**
+ * Records a new free listing timestamp.
+ * Call this only AFTER the listing is confirmed saved.
+ * @param {'job'|'talent'} type
+ */
+function freeListingRecordUsage(type) {
+  const key  = FREE_LISTING_KEYS[type];
+  const rule = FREE_LISTING_RULES[type];
+  const windowMs = rule.windowDays * 24 * 60 * 60 * 1000;
+  const cutoff   = Date.now() - windowMs;
+  let stored = [];
+  try {
+    stored = JSON.parse(localStorage.getItem(key) || '[]');
+  } catch(e) {
+    stored = [];
+  }
+  // Prune old entries, then add the new one
+  stored = stored.filter(ts => ts > cutoff);
+  stored.push(Date.now());
+  try {
+    localStorage.setItem(key, JSON.stringify(stored));
+  } catch(e) {}
+}
+
+/**
+ * Shows a clear "rate limit reached" toast/banner to the user.
+ * @param {'job'|'talent'} type
+ */
+function freeListingShowLimitMessage(type) {
+  const rule        = FREE_LISTING_RULES[type];
+  const recent      = freeListingGetTimestamps(type);
+  const oldestTs    = recent.length > 0 ? Math.min(...recent) : Date.now();
+  const windowMs    = rule.windowDays * 24 * 60 * 60 * 1000;
+  const resetsAt    = new Date(oldestTs + windowMs);
+  const resetsInMs  = resetsAt - Date.now();
+  const resetsInH   = Math.ceil(resetsInMs / (1000 * 60 * 60));
+
+  let resetMsg = '';
+  if (resetsInH <= 24) {
+    resetMsg = `Your limit resets in approximately ${resetsInH} hour${resetsInH === 1 ? '' : 's'}.`;
+  } else {
+    const resetsInDays = Math.ceil(resetsInH / 24);
+    resetMsg = `Your limit resets in approximately ${resetsInDays} day${resetsInDays === 1 ? '' : 's'}.`;
+  }
+
+  toast(
+    `Free ${rule.label} limit reached (${rule.max} per ${rule.windowDays} days). ` +
+    `Upgrade to a paid plan to post immediately. ${resetMsg}`,
+    'error',
+    9000
+  );
+}
+/* ============================================================
    DATA STORES
    ============================================================ */
 const rateLimiter = (() => {
@@ -334,6 +443,7 @@ const rateLimiter = (() => {
     supabase_read:    { maxCalls: 20, windowMs: 60000  },
     supabase_profile: { maxCalls: 10, windowMs: 60000  },
     scraper:          { maxCalls: 2,  windowMs: 120000 },
+    payment:          { maxCalls: 3,  windowMs: 600000 },
     auth:             { maxCalls: 5,  windowMs: 60000  },
   };
   const log = {};
@@ -578,7 +688,6 @@ function wizardPrev() {
    ============================================================ */
 let builderStep = 1;
 let autoSaveTimer = null;
-let photoDataURL = null;
 
 const BUILDER_TIPS = {
   personal: {
@@ -640,8 +749,103 @@ function setupBuilderContext() {
   goToBuilderStep(builderStep);
 }
 
+/* ============================================================
+   CV BUILDER — PROFILE PHOTO
+   ============================================================ */
+let cvPhotoDataUrl = null;
+const CV_PHOTO_MAX_BYTES  = 2 * 1024 * 1024; // 2MB, matches the on-screen "max 2MB" hint
+const CV_PHOTO_OUTPUT_SIZE = 360;            // exported square size — small enough for autosave/localStorage and fast PDF export
+
+function handleProfilePhotoUpload(event) {
+  const input = event.target;
+  const file  = input.files && input.files[0];
+  input.value = ''; // reset so re-selecting the same file still fires 'change'
+  if (!file) return;
+
+  if (!/^image\/(jpe?g|png)$/i.test(file.type)) {
+    toast('Please upload a JPG or PNG image.', 'error');
+    return;
+  }
+  if (file.size > CV_PHOTO_MAX_BYTES) {
+    toast('That photo is too large — please choose an image under 2MB.', 'error');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = () => toast('Could not read that image. Please try another file.', 'error');
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onerror = () => toast('Could not load that image. Please try another file.', 'error');
+    img.onload = () => {
+      try {
+        const dataUrl = cropPhotoToSquareDataUrl(img);
+        setProfilePhoto(dataUrl);
+        autoSave();
+        toast('Profile photo updated ✦', 'gold', 2500);
+      } catch (err) {
+        console.error('[Photo]', err);
+        toast('Could not process that image. Please try another file.', 'error');
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Centre-crops the uploaded image to a square and re-encodes it at a
+// modest, fixed resolution — keeps the circular preview sharp while
+// keeping autosave payloads and PDF exports small and fast.
+function cropPhotoToSquareDataUrl(img) {
+  const size   = CV_PHOTO_OUTPUT_SIZE;
+  const canvas = document.createElement('canvas');
+  canvas.width  = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+
+  const iw = img.naturalWidth  || img.width;
+  const ih = img.naturalHeight || img.height;
+  const srcSize = Math.min(iw, ih);
+  const sx = (iw - srcSize) / 2;
+  const sy = (ih - srcSize) / 2;
+  ctx.drawImage(img, sx, sy, srcSize, srcSize, 0, 0, size, size);
+
+  return canvas.toDataURL('image/jpeg', 0.87);
+}
+
+function setProfilePhoto(dataUrl) {
+  cvPhotoDataUrl = dataUrl || null;
+  const img         = document.getElementById('photo-preview-img');
+  const placeholder = document.getElementById('photo-preview-placeholder');
+  const uploadBtn   = document.getElementById('photo-upload-btn');
+  const removeBtn   = document.getElementById('photo-remove-btn');
+  if (!img) return;
+
+  if (cvPhotoDataUrl) {
+    img.src = cvPhotoDataUrl;
+    img.style.display = 'block';
+    if (placeholder) placeholder.style.display = 'none';
+    if (uploadBtn) uploadBtn.textContent = 'Replace Photo';
+    if (removeBtn) removeBtn.style.display = '';
+  } else {
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    if (placeholder) placeholder.style.display = '';
+    if (uploadBtn) uploadBtn.textContent = 'Upload Photo';
+    if (removeBtn) removeBtn.style.display = 'none';
+  }
+}
+
+function removeProfilePhoto() {
+  setProfilePhoto(null);
+  autoSave();
+  toast('Profile photo removed', 'default', 2000);
+}
+
 function loadBuilderData() {
   const d = loadData('cvData') || {};
+  setProfilePhoto(d.photo || null);
   if (d.fullname)  document.getElementById('b-fullname').value  = d.fullname;
   if (d.title)     document.getElementById('b-title').value     = d.title;
   if (d.location)  document.getElementById('b-location').value  = d.location;
@@ -649,13 +853,6 @@ function loadBuilderData() {
   if (d.email)     document.getElementById('b-email').value     = d.email;
   if (d.phone)     document.getElementById('b-phone').value     = d.phone;
   if (d.linkedin)  document.getElementById('b-linkedin').value  = d.linkedin;
-  photoDataURL = null;
-  if (d.photo && /^data:image\/(jpeg|png);base64,/.test(d.photo)) {
-    photoDataURL = d.photo;
-    updatePhotoPreview(d.photo);
-  } else {
-    updatePhotoPreview(null);
-  }
 
   const langList = document.getElementById('languages-list');
   langList.innerHTML = '';
@@ -769,10 +966,10 @@ function collectBuilderData() {
     title:     document.getElementById('b-title')?.value     || '',
     location:  document.getElementById('b-location')?.value  || '',
     summary:   document.getElementById('b-summary')?.value   || '',
-    photo:     photoDataURL,
     email:     document.getElementById('b-email')?.value     || '',
     phone:     document.getElementById('b-phone')?.value     || '',
     linkedin:  document.getElementById('b-linkedin')?.value  || '',
+    photo:     cvPhotoDataUrl || '',
     languages,
     certifications,
     references,
@@ -801,6 +998,7 @@ function sanitizeCVData(d) {
     location:  sanitizeText(d.location,   100),
     linkedin:  sanitizeUrl(d.linkedin),
     summary:   sanitizeText(d.summary,   1000),
+    photo:     sanitizeCVPhoto(d.photo),
     languages: (d.languages || []).map(l => ({
       lang:  sanitizeText(l.lang,  80),
       level: sanitizeText(l.level, 40),
@@ -997,65 +1195,6 @@ function addReference(d={}) {
   list.appendChild(div);
 }
 
-/* ============================================================
-   PROFILE PHOTO UPLOAD
-   ============================================================ */
-function handlePhotoUpload(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-
-  if (!/^image\/(jpeg|png)$/.test(file.type)) {
-    toast('Please upload a JPG or PNG image', 'error');
-    event.target.value = '';
-    return;
-  }
-  if (file.size > 2 * 1024 * 1024) {
-    toast('Photo too large — max 2MB', 'error');
-    event.target.value = '';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = e => {
-    photoDataURL = e.target.result;
-    updatePhotoPreview(photoDataURL);
-    autoSave();
-  };
-  reader.onerror = () => {
-    toast('Could not read that image — please try another file', 'error');
-  };
-  reader.readAsDataURL(file);
-
-  // Allow re-selecting the same file later (e.g. after removing it)
-  event.target.value = '';
-}
-
-function updatePhotoPreview(src) {
-  const preview = document.getElementById('photo-preview');
-  const actions  = document.getElementById('photo-actions');
-  if (!preview) return;
-
-  if (src) {
-    preview.innerHTML = `<img src="${src}" alt="Profile photo preview">`;
-    preview.classList.add('has-photo');
-    if (actions) actions.style.display = '';
-  } else {
-    preview.innerHTML = '📷';
-    preview.classList.remove('has-photo');
-    if (actions) actions.style.display = 'none';
-  }
-}
-
-function removePhoto(event) {
-  if (event) event.stopPropagation();
-  photoDataURL = null;
-  updatePhotoPreview(null);
-  const input = document.getElementById('photo-input');
-  if (input) input.value = '';
-  autoSave();
-  toast('Photo removed', 'default', 2000);
-}
-
 let isGeneratingCV = false;
 
 function generateCV() {
@@ -1226,16 +1365,10 @@ function buildCVHTML(d) {
     </div>
   `).join('');
 
-  const safePhoto = d.photo && /^data:image\/(jpeg|png|webp);base64,/.test(d.photo)
-    ? d.photo : null;
-  const photoHTML = safePhoto
-    ? `<img src="${safePhoto}" class="cv-photo" alt="Profile photo" crossorigin="anonymous">`
-    : '';
-
   return `
     <div class="cv-header">
       <div class="cv-header-inner">
-        ${photoHTML}
+        ${d.photo ? `<img class="cv-photo" src="${h(d.photo)}" alt="${h(d.fullname || 'Profile photo')}">` : ''}
         <div class="cv-header-text">
           <div class="cv-name">${h(d.fullname||'Your Name')}</div>
           <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
@@ -1261,22 +1394,91 @@ function buildCVHTML(d) {
 }
 
 /* ============================================================
-   PDF DOWNLOADS — 100% free, unlimited, no payment gate
+   PDF DOWNLOAD GATEWAY
    ============================================================ */
+async function getFreeDownloadsLeft() {
+  if (!currentUser) return 0;
+  if (!rateLimiter.check('supabase_profile')) {
+    console.warn('[RateLimit] Profile read blocked');
+    return 0;
+  }
+  try {
+    const { data, error } = await supabaseClient
+      .from('profiles')
+      .select('free_downloads_used')
+      .eq('id', currentUser.id)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') return 1;
+      throw error;
+    }
+
+    const used = data?.free_downloads_used || 0;
+    const FREE_DOWNLOADS = 1;
+    return Math.max(0, FREE_DOWNLOADS - used);
+
+  } catch (err) {
+    console.warn('[Downloads] Could not read counter:', err.message);
+    return 0;
+  }
+}
+
+async function useFreeDownload() {
+  if (!currentUser) return false;
+  if (!rateLimiter.check('supabase_profile')) {
+    console.warn('[RateLimit] Profile write blocked');
+    return false;
+  }
+  try {
+    const { data, error } = await supabaseClient
+      .rpc('increment_downloads', { user_id: currentUser.id });
+
+    if (error) {
+      if (error.message.includes('limit reached')) {
+        console.log('[Downloads] Free limit already reached');
+        return false;
+      }
+      throw error;
+    }
+    console.log('[Downloads] Counter incremented to', data);
+    return true;
+
+  } catch (err) {
+    console.warn('[Downloads] Counter error:', err.message);
+    return false;
+  }
+}
+
 async function downloadPDF() {
   if (!currentUser) {
     showAuthModal(function() { downloadPDF(); });
     return;
   }
+
   if (currentView !== 'preview') {
     showView('preview');
     setTimeout(() => downloadPDF(), 600);
     return;
   }
-  showUnlockModal('cv', () => {
+
+  toast('Checking your download allowance…', 'default', 2000);
+  const freeLeft = await getFreeDownloadsLeft();
+
+  if (freeLeft > 0) {
+    await useFreeDownload();
+    if (freeLeft - 1 === 0) {
+      toast('Free download used ✦ Next download costs GMD ' + MODEMPAY_CONFIG.DOWNLOAD_PRICES.cv + '.', 'gold', 5000);
+    } else {
+      toast('Free download — ' + (freeLeft - 1) + ' remaining.', 'default', 2500);
+    }
+    // ── GA: track CV download ──
     trackCVDownload();
     executePDFDownload('cv');
-  });
+    return;
+  }
+
+  showDownloadPaymentModal('cv');
 }
 
 async function downloadCoverLetter() {
@@ -1284,14 +1486,28 @@ async function downloadCoverLetter() {
     showAuthModal(function() { downloadCoverLetter(); });
     return;
   }
+
   if (currentView !== 'coverletter') {
     showView('coverletter');
     setTimeout(() => downloadCoverLetter(), 600);
     return;
   }
-  showUnlockModal('coverletter', () => {
+
+  toast('Checking your download allowance…', 'default', 2000);
+  const freeLeft = await getFreeDownloadsLeft();
+
+  if (freeLeft > 0) {
+    await useFreeDownload();
+    if (freeLeft - 1 === 0) {
+      toast('Free download used ✦ Next download costs GMD ' + MODEMPAY_CONFIG.DOWNLOAD_PRICES.coverletter + '.', 'gold', 5000);
+    } else {
+      toast('Free download — ' + (freeLeft - 1) + ' remaining.', 'default', 2500);
+    }
     executePDFDownload('coverletter');
-  });
+    return;
+  }
+
+  showDownloadPaymentModal('coverletter');
 }
 
 async function downloadBundle() {
@@ -1299,121 +1515,224 @@ async function downloadBundle() {
     showAuthModal(() => downloadBundle());
     return;
   }
+
+  // Make sure we are on the preview view
   if (currentView !== 'preview') {
     showView('preview');
     setTimeout(() => downloadBundle(), 600);
     return;
   }
-  showUnlockModal('bundle', () => {
-    toast('Preparing your CV + Cover Letter bundle…', 'gold', 4000);
+
+  // Check if user has a free download left
+  toast('Checking your download allowance…', 'default', 2000);
+  const freeLeft = await getFreeDownloadsLeft();
+
+  if (freeLeft > 0) {
+    await useFreeDownload();
+    toast('Free bundle download ✦ Preparing both documents…', 'gold', 5000);
     if (typeof trackCVDownload === 'function') trackCVDownload();
     executePDFDownload('bundle');
-  });
+    return;
+  }
+
+  // No free downloads — show payment modal for bundle
+  showDownloadPaymentModal('bundle');
 }
 
-/* ============================================================
-   SHARE TO UNLOCK — free features only, no payment involved.
-   Sharing GamHub Jobs unlocks a feature for that single access
-   only. Nothing is remembered — no localStorage flag, no
-   per-session flag — so the prompt appears every single time a
-   user reaches one of these free actions, on every device.
-   ============================================================ */
-const UNLOCK_COPY = {
-  cv:          { title: 'Unlock Your CV Download',       desc: 'Share GamHub Jobs with your network to download your CV — free, forever.' },
-  coverletter: { title: 'Unlock Your Cover Letter',       desc: 'Share GamHub Jobs with your network to download your cover letter — free, forever.' },
-  bundle:      { title: 'Unlock Your CV + Cover Letter',  desc: 'Share GamHub Jobs with your network to download your bundle — free, forever.' },
-  job:         { title: 'Unlock Free Job Posting',        desc: 'Share GamHub Jobs with your network to post your listing — free, forever.' },
-  talent:      { title: 'Unlock Your Talent Profile',     desc: 'Share GamHub Jobs with your network to post your profile — free, forever.' },
-};
+function showDownloadPaymentModal(type) {
+  var prices    = MODEMPAY_CONFIG.DOWNLOAD_PRICES;
+  var typeLabel = { cv:'CV', coverletter:'Cover Letter', bundle:'CV + Cover Letter Bundle' };
 
-function _buildUnlockOverlay() {
-  let overlay = document.getElementById('ghj-unlock-overlay');
-  if (overlay) return overlay;
+  var overlay = document.createElement('div');
+  overlay.id = 'download-payment-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px;';
 
-  overlay = document.createElement('div');
-  overlay.id = 'ghj-unlock-overlay';
-  overlay.innerHTML = `
-    <div class="ghj-unlock-backdrop"></div>
-    <div class="ghj-unlock-modal" role="dialog" aria-modal="true" aria-labelledby="ghj-unlock-title">
-      <button class="ghj-unlock-close" type="button" aria-label="Close">✕</button>
-      <div class="ghj-unlock-icon">🔓</div>
-      <h3 class="ghj-unlock-title" id="ghj-unlock-title"></h3>
-      <p class="ghj-unlock-desc" id="ghj-unlock-desc"></p>
-      <button class="btn btn-gold btn-full ghj-unlock-share-btn" type="button" id="ghj-unlock-share-btn">
-        📱 Share on WhatsApp
-      </button>
-      <button class="btn btn-outline btn-full ghj-unlock-confirm-btn" type="button" id="ghj-unlock-confirm-btn" style="display:none;margin-top:10px">
-        ✓ I've Shared — Unlock Now
-      </button>
-      <p class="ghj-unlock-note">100% free · No payment, ever · Takes 5 seconds</p>
-    </div>
-  `;
+  var box = document.createElement('div');
+  box.style.cssText = 'background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-xl);padding:40px;max-width:440px;width:100%;animation:fadeUp 0.3s var(--ease);';
+
+  box.innerHTML = '<div style="font-size:44px;margin-bottom:16px;text-align:center">📄</div>' +
+    '<h3 style="font-size:22px;margin-bottom:8px;text-align:center">Download Your ' + h(typeLabel[type]||'Document') + '</h3>' +
+    '<p style="font-size:14px;color:var(--text2);text-align:center;line-height:1.7;margin-bottom:24px">Your free download has been used.<br>Pay securely via ModemPay — mobile money accepted.</p>' +
+    '<p style="font-size:11px;color:var(--muted);text-align:center;margin-top:12px">🔒 Secured by ModemPay · GMD transactions</p>';
+
+  var opts = document.createElement('div');
+  opts.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin-bottom:20px;';
+
+  if (type !== 'bundle') {
+    var card1 = document.createElement('div');
+    card1.style.cssText = 'background:var(--surface);border:2px solid var(--gold);border-radius:var(--radius-lg);padding:16px;cursor:pointer;';
+    card1.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;margin-bottom:3px">' + h(typeLabel[type]) + ' PDF</div><div style="font-size:12px;color:var(--text2)">A4 PDF · your chosen theme</div></div><div style="font-family:var(--font-mono);font-size:16px;color:var(--gold);font-weight:700">GMD ' + prices[type] + '</div></div>';
+    card1.addEventListener('click', function() {
+      document.getElementById('download-payment-overlay').remove();
+      submitModemPayForm(type);
+    });
+    opts.appendChild(card1);
+  }
+
+  var card2 = document.createElement('div');
+  card2.style.cssText = 'background:var(--surface);border:2px solid rgba(200,155,60,0.4);border-radius:var(--radius-lg);padding:16px;cursor:pointer;';
+  card2.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;margin-bottom:3px">✦ CV + Cover Letter Bundle</div><div style="font-size:12px;color:var(--text2)">Best value — both documents</div></div><div style="font-family:var(--font-mono);font-size:16px;color:var(--gold);font-weight:700">GMD ' + prices.bundle + '</div></div>';
+  card2.addEventListener('click', function() {
+    document.getElementById('download-payment-overlay').remove();
+    submitModemPayForm('bundle');
+  });
+  opts.appendChild(card2);
+
+  var cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-ghost btn-full btn-sm';
+  cancelBtn.textContent = 'Cancel';
+  cancelBtn.addEventListener('click', function() {
+    document.getElementById('download-payment-overlay').remove();
+  });
+
+  box.insertBefore(opts, box.lastElementChild);
+  box.insertBefore(cancelBtn, box.lastElementChild);
+  overlay.appendChild(box);
   document.body.appendChild(overlay);
-  return overlay;
 }
 
-function hideUnlockModal() {
-  const overlay = document.getElementById('ghj-unlock-overlay');
-  if (!overlay) return;
-  overlay.classList.remove('visible');
-  const onCancel = overlay._onCancel;
-  overlay._onUnlock = null;
-  overlay._onCancel = null;
-  if (typeof onCancel === 'function') onCancel();
+function mp(val, max) {
+  return String(val || '').trim().slice(0, max || 255);
 }
 
-function showUnlockModal(type, onUnlock, onCancel) {
-  // No stored "already unlocked" check — this prompt is shown on
-  // every attempt to access a gated free feature, every time.
-  const overlay = _buildUnlockOverlay();
-  const copy = UNLOCK_COPY[type] || UNLOCK_COPY.cv;
+function mpBaseUrl() {
+  return window.location.origin + window.location.pathname;
+}
 
-  overlay.querySelector('#ghj-unlock-title').textContent = copy.title;
-  overlay.querySelector('#ghj-unlock-desc').textContent  = copy.desc;
+function submitModemPayForm(type) {
+  if (!rateLimiter.check('payment')) {
+    const wait = rateLimiter.waitSeconds('payment');
+    toast('Too many payment attempts — please wait ' + wait + ' seconds.', 'error', 5000);
+    return;
+  }
+  const prices    = MODEMPAY_CONFIG.DOWNLOAD_PRICES;
+  const amount    = prices[type];
+  const cvData    = loadData('cvData') || {};
+  const dlToken   = 'dl-' + type + '-' + Date.now();
+  const typeLabel = { cv:'CV PDF', coverletter:'Cover Letter PDF', bundle:'Bundle' };
 
-  const shareBtn   = overlay.querySelector('#ghj-unlock-share-btn');
-  const confirmBtn = overlay.querySelector('#ghj-unlock-confirm-btn');
-  shareBtn.style.display   = '';
-  confirmBtn.style.display = 'none';
+  saveData_raw('folio_pending_download', { type: type, token: dlToken, amount: amount });
 
-  // Replace nodes to clear any listeners bound for a previous type.
-  const freshShareBtn = shareBtn.cloneNode(true);
-  shareBtn.replaceWith(freshShareBtn);
-  const freshConfirmBtn = confirmBtn.cloneNode(true);
-  confirmBtn.replaceWith(freshConfirmBtn);
+  const base      = mpBaseUrl();
+  const returnUrl = base + '?payment_status=success&dl_token=' + dlToken;
+  const cancelUrl = base + '?payment_status=cancelled';
 
-  const closeBtn     = overlay.querySelector('.ghj-unlock-close');
-  const backdropEl   = overlay.querySelector('.ghj-unlock-backdrop');
-  const freshClose    = closeBtn.cloneNode(true);
-  closeBtn.replaceWith(freshClose);
-  const freshBackdrop = backdropEl.cloneNode(true);
-  backdropEl.replaceWith(freshBackdrop);
+  const customerName  = mp(cvData.fullname || 'GamHub Jobs User', 100);
+  const customerEmail = mp(cvData.email    || 'user@gamhubjobs.gm', 100);
+  const customerPhone = mp((cvData.phone || '7000000').replace(/[^0-9]/g, '').slice(-7) || '7000000', 20);
 
-  freshShareBtn.addEventListener('click', () => {
-    const shareMsg = 'Build a professional CV and find jobs in The Gambia — 100% free — on GamHub Jobs: ' + window.location.origin;
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const waUrl = isMobile
-      ? 'https://wa.me/?text=' + encodeURIComponent(shareMsg)
-      : 'https://web.whatsapp.com/send?text=' + encodeURIComponent(shareMsg);
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
-    freshShareBtn.style.display   = 'none';
-    freshConfirmBtn.style.display = '';
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = 'https://checkout.modempay.com/api/pay';
+  form.style.display = 'none';
+
+  const fields = {
+    public_key:     mp(MODEMPAY_PUBLIC_KEY, 255),
+    amount:         mp(String(amount), 20),
+    currency:       'GMD',
+    customer_name:  customerName,
+    customer_email: customerEmail,
+    customer_phone: customerPhone,
+    return_url:     mp(returnUrl, 255),
+    cancel_url:     mp(cancelUrl, 255),
+    'metadata[source]':   'gamhubjobs',
+    'metadata[type]':     mp(typeLabel[type] || type, 50),
+    'metadata[dl_token]': mp(dlToken, 60),
+  };
+
+  Object.entries(fields).forEach(function(entry) {
+    const input = document.createElement('input');
+    input.type  = 'hidden';
+    input.name  = entry[0];
+    input.value = entry[1];
+    form.appendChild(input);
   });
 
-  freshConfirmBtn.addEventListener('click', () => {
-    // Unlocks this one access only — nothing is remembered, so the
-    // next attempt (even seconds later) will show this prompt again.
-    overlay._onCancel = null; // unlocking is not a cancel
-    overlay.classList.remove('visible');
-    onUnlock();
+  document.body.appendChild(form);
+  toast('Redirecting to ModemPay… GMD ' + amount, 'gold', 2000);
+  setTimeout(function() { form.submit(); }, 600);
+}
+
+async function submitJobPaymentForm(jobPayload, plan, amount) {
+  if (!rateLimiter.check('payment')) {
+    var wait = rateLimiter.waitSeconds('payment');
+    toast('Too many payment attempts — please wait ' + wait + ' seconds.', 'error', 5000);
+    return;
+  }
+
+  toast('Saving your listing…', 'default', 2000);
+  var realJobId = null;
+
+  try {
+    if (SB_CONNECTED) {
+      var saved = await sbInsertJob({ ...jobPayload, paid: false });
+      var row   = Array.isArray(saved) ? saved[0] : saved;
+      realJobId = row?.id || null;
+    }
+  } catch(err) {
+    console.warn('[Job] Pre-save failed:', err.message);
+  }
+
+  var jobId = realJobId || ('local-' + Date.now());
+
+  // Save the FULL payload to localStorage before redirect
+  var pendingRecord = Object.assign({}, jobPayload, {
+    _pendingId: jobId,
+    id: jobId,
+    _savedAt: new Date().toISOString()
   });
 
-  freshClose.addEventListener('click', hideUnlockModal);
-  freshBackdrop.addEventListener('click', hideUnlockModal);
+  try {
+    localStorage.setItem('folio_pending_job', JSON.stringify(pendingRecord));
+    // Verify it saved
+    var verify = JSON.parse(localStorage.getItem('folio_pending_job'));
+    if (!verify || !verify.title) {
+      toast('Could not save job data. Please try again.', 'error', 5000);
+      return;
+    }
+  } catch(e) {
+    toast('Storage error. Please try again.', 'error', 5000);
+    return;
+  }
 
-  overlay._onCancel = onCancel || null;
-  overlay.classList.add('visible');
+  var base      = mpBaseUrl();
+  var returnUrl = base + '?payment_status=success&job_id=' + mp(jobId, 80);
+  var cancelUrl = base + '?payment_status=cancelled';
+
+  var form = document.createElement('form');
+  form.method = 'POST';
+  form.action = 'https://checkout.modempay.com/api/pay';
+  form.style.display = 'none';
+
+  var fields = {
+    public_key:     mp(MODEMPAY_PUBLIC_KEY, 255),
+    amount:         mp(String(amount), 20),
+    currency:       'GMD',
+    customer_name:  mp(jobPayload.company || 'Employer', 100),
+    customer_email: mp(jobPayload.email   || 'employer@gamhubjobs.gm', 100),
+    customer_phone: '7000000',
+    return_url:     mp(returnUrl, 255),
+    cancel_url:     mp(cancelUrl, 255),
+    'metadata[source]':     'gamhubjobs-employer',
+    'metadata[plan]':       mp(plan, 20),
+    'metadata[job_title]':  mp(jobPayload.title || '', 100),
+    'metadata[job_id]':     mp(jobId, 80),
+  };
+
+  Object.entries(fields).forEach(function(entry) {
+    var input   = document.createElement('input');
+    input.type  = 'hidden';
+    input.name  = entry[0];
+    input.value = entry[1];
+    form.appendChild(input);
+  });
+  
+  trackPaidJobPost(jobPayload.company, jobPayload.title, plan, amount); // ← ADD THIS LINE
+  document.body.appendChild(form);
+  toast('Redirecting to ModemPay payment… GMD ' + amount, 'gold', 2000);
+  setTimeout(function() { form.submit(); }, 800);
 }
+
 
 function executePDFDownload(type) {
   if (type === 'bundle') {
@@ -1449,22 +1768,6 @@ function executePDFDownload(type) {
 
   toast('Preparing ' + (isCL ? 'cover letter' : 'CV') + ' PDF…', 'default', 6000);
 
-  // The exported document itself is always fixed at 794px (true A4
-  // width) via the !important rules below — but html2canvas renders
-  // that document inside its own virtual "window", and CSS media
-  // queries are evaluated against THAT window's width, not the
-  // document's width. Every responsive/mobile rule in styles.css
-  // (the .cv-body single-column stack at 900px, .cl-layout at
-  // 1000px, etc.) is a plain `@media (max-width: …)` query with no
-  // "screen" qualifier, so it applies during export too. If the
-  // virtual window were sized to the 794px document width, those
-  // rules would match and silently collapse the two-column CV into
-  // the stacked mobile layout — which is exactly the bug being
-  // fixed here. Rendering against a desktop-width virtual window
-  // keeps every responsive breakpoint out of scope, so the desktop
-  // two-column layout is always what gets exported, regardless of
-  // the screen size of the device that requested the download.
-  const EXPORT_VIEWPORT_W = 1600;
   const EXPORT_W = 794;
   const shell = document.createElement('div');
   shell.id = 'ghj-pdf-export-shell';
@@ -1484,18 +1787,15 @@ function executePDFDownload(type) {
     'max-width:100%!important;word-wrap:break-word!important;overflow-wrap:break-word!important;' +
     'word-break:break-word!important;}' +
     '#ghj-pdf-export-shell .cv-body{' +
-    'display:flex!important;flex-direction:row!important;align-items:stretch!important;' +
+    'display:grid!important;grid-template-columns:1fr 260px!important;' +
+    'grid-auto-rows:auto!important;align-items:start!important;' +
     'min-height:0!important;overflow:visible!important;}' +
-    '#ghj-pdf-export-shell .cv-main{flex:1 1 auto!important;min-width:0!important;}' +
-    '#ghj-pdf-export-shell .cv-side{flex:0 0 260px!important;width:260px!important;}' +
     '#ghj-pdf-export-shell .cv-header,' +
     '#ghj-pdf-export-shell .cv-main,' +
     '#ghj-pdf-export-shell .cv-side{' +
     'overflow:visible!important;min-height:0!important;}' +
     '#ghj-pdf-export-shell .cv-header{width:100%!important;display:block!important;box-sizing:border-box!important;}' +
     '#ghj-pdf-export-shell .cv-section,' +
-    '#ghj-pdf-export-shell .cv-exp-item,' +
-    '#ghj-pdf-export-shell .cv-edu-item,' +
     '#ghj-pdf-export-shell .cl-letter-para,' +
     '#ghj-pdf-export-shell .cl-letter-closing,' +
     '#ghj-pdf-export-shell p{page-break-inside:avoid!important;break-inside:avoid!important;}' +
@@ -1533,12 +1833,11 @@ function executePDFDownload(type) {
   fontWait.then(() => {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        // CVs and cover letters should always fit a single A4 page
-        // whenever the content reasonably allows it — shrink
+        // Cover letters should always fit a single A4 page — shrink
         // typography/spacing just enough to make that true before we
         // measure and lock in the export height.
         if (isCL) fitCoverLetterToOnePage(exportRoot, 1123);
-        else      fitCVToOnePage(exportRoot, 1123);
+        else       fitCVToOnePage(exportRoot, 1123);
 
         const exportH = Math.max(exportRoot.scrollHeight, 1123);
         exportRoot.style.minHeight = exportH + 'px';
@@ -1554,7 +1853,7 @@ function executePDFDownload(type) {
               useCORS:         true,
               allowTaint:      true,
               logging:         false,
-              windowWidth:     EXPORT_VIEWPORT_W,
+              windowWidth:     EXPORT_W,
               scrollX:         0,
               scrollY:         0,
               backgroundColor: '#ffffff',
@@ -1565,7 +1864,7 @@ function executePDFDownload(type) {
               orientation: 'portrait',
               compress:    true,
             },
-            pagebreak: { mode: ['css', 'legacy'], avoid: ['.cv-section', '.cv-exp-item', '.cv-edu-item', '.cl-letter-para', '.cl-letter-closing', 'p'] },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['.cv-section', '.cl-letter-para', '.cl-letter-closing', 'p'] },
           })
           .from(exportRoot)
           .save()
@@ -1636,72 +1935,35 @@ function fitCoverLetterToOnePage(root, targetHeight) {
 
 /* ============================================================
    Shrink a cloned CV (in the off-screen export shell) just enough
-   that its natural content height fits within a single A4 page,
-   the same approach used for the cover letter above. Header
-   padding, section spacing, and body typography all scale down
-   together so the whole page stays visually balanced rather than
-   just cramming text. Only ever shrinks — never stretches — and
-   only touches the export CLONE, never the live editor. Stops at a
-   readable floor; if content still overflows at that floor (an
-   exceptionally dense CV), it's left as-is and the existing
-   page-break-avoid rules on sections/experience/education items
-   keep entries from being awkwardly split across the resulting
-   second page.
+   that its natural content height fits within a single A4 page
+   (1123px at the 794×1123 export scale used above). Uses a single
+   --cv-scale custom property that every CV template rule (header
+   padding, section spacing, font sizes, line-height) is wired to via
+   calc(), so the whole document scales down as one coherent unit
+   rather than individual pieces drifting out of proportion. Only
+   ever shrinks — never stretches — and stops at a readable floor;
+   CVs with an unusually large amount of content are left at that
+   floor and the existing page-break-avoid rules on .cv-section keep
+   whole sections from being awkwardly split across a second page.
    ============================================================ */
 function fitCVToOnePage(root, targetHeight) {
-  const MIN_SCALE = 0.74;
-  const STEP      = 0.03;
+  const MIN_SCALE = 0.8;
+  const STEP      = 0.02;
 
-  const BASE = {
-    headerPadT: 36, headerPadX: 40, headerPadB: 30,
-    photoSize:  84, nameSize: 32,   jobtitleSize: 15, contactGap: 16,
-    mainPadY:   32, mainPadX: 36,
-    sidePadY:   32, sidePadX: 28,
-    sectionMb:  28, sectionTitleMb: 16,
-    summarySize: 13, summaryLh: 1.75,
-    expItemMb:  18, expTitleSize: 14, expOrgSize: 13, expDurationMb: 6,
-    expDescSize: 12, expDescLh: 1.65,
-    eduItemMb:  12, skillMb: 8, refMb: 8,
-  };
-
-  function applyScale(scale) {
-    root.style.setProperty('--cv-header-pad-t', Math.round(BASE.headerPadT * scale) + 'px');
-    root.style.setProperty('--cv-header-pad-x', Math.round(BASE.headerPadX * scale) + 'px');
-    root.style.setProperty('--cv-header-pad-b', Math.round(BASE.headerPadB * scale) + 'px');
-    // Photo shrinks more gently than spacing so it stays recognisable.
-    root.style.setProperty('--cv-photo-size',   Math.round(BASE.photoSize * Math.max(scale, 0.85)) + 'px');
-    root.style.setProperty('--cv-name-size',    (BASE.nameSize * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cv-jobtitle-size',(BASE.jobtitleSize * Math.max(scale, 0.9)).toFixed(1) + 'px');
-    root.style.setProperty('--cv-contact-gap',  Math.round(BASE.contactGap * scale) + 'px');
-    root.style.setProperty('--cv-main-pad-y',   Math.round(BASE.mainPadY * scale) + 'px');
-    root.style.setProperty('--cv-main-pad-x',   Math.round(BASE.mainPadX * scale) + 'px');
-    root.style.setProperty('--cv-side-pad-y',   Math.round(BASE.sidePadY * scale) + 'px');
-    root.style.setProperty('--cv-side-pad-x',   Math.round(BASE.sidePadX * scale) + 'px');
-    root.style.setProperty('--cv-section-mb',       Math.round(BASE.sectionMb * scale) + 'px');
-    root.style.setProperty('--cv-section-title-mb', Math.round(BASE.sectionTitleMb * scale) + 'px');
-    root.style.setProperty('--cv-summary-size', (BASE.summarySize * Math.max(scale, 0.88)).toFixed(2) + 'px');
-    root.style.setProperty('--cv-summary-lh',   Math.max(1.35, BASE.summaryLh - (1 - scale) * 0.9).toFixed(2));
-    root.style.setProperty('--cv-exp-item-mb',    Math.round(BASE.expItemMb * scale) + 'px');
-    root.style.setProperty('--cv-exp-title-size', (BASE.expTitleSize * Math.max(scale, 0.9)).toFixed(2) + 'px');
-    root.style.setProperty('--cv-exp-org-size',   (BASE.expOrgSize   * Math.max(scale, 0.88)).toFixed(2) + 'px');
-    root.style.setProperty('--cv-exp-duration-mb',Math.round(BASE.expDurationMb * scale) + 'px');
-    root.style.setProperty('--cv-exp-desc-size',  (BASE.expDescSize * Math.max(scale, 0.85)).toFixed(2) + 'px');
-    root.style.setProperty('--cv-exp-desc-lh',    Math.max(1.3, BASE.expDescLh - (1 - scale) * 0.85).toFixed(2));
-    root.style.setProperty('--cv-edu-item-mb',  Math.round(BASE.eduItemMb * scale) + 'px');
-    root.style.setProperty('--cv-skill-mb',     Math.round(BASE.skillMb * scale) + 'px');
-    root.style.setProperty('--cv-ref-mb',       Math.round(BASE.refMb * scale) + 'px');
-  }
-
-  applyScale(1);
+  root.style.setProperty('--cv-scale', '1');
   void root.offsetHeight; // force layout before the first measurement
 
   let scale = 1;
   while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
-    scale = Math.max(MIN_SCALE, scale - STEP);
-    applyScale(scale);
+    scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2));
+    root.style.setProperty('--cv-scale', String(scale));
     void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
   }
 }
+
+/* ============================================================
+   CUSTOMIZER
+   ============================================================ */
 function toggleCustomizer() {
   document.getElementById('customizer-panel').classList.toggle('open');
   document.getElementById('customizer-overlay').classList.toggle('open');
@@ -1864,6 +2126,15 @@ function updateJobPreview() {
 if (logoWrap) {
   logoWrap.innerHTML = getCompanyLogoHTML(company || 'Company', 32, 'job-card-logo');
 }
+  const plan     = getSelectedPlan ? getSelectedPlan() : 'free';
+  const badgeEl  = document.getElementById('prev-plan-badge');
+  if (badgeEl) {
+    badgeEl.innerHTML = plan === 'premium'
+      ? '<span class="job-plan-badge premium">🏆 Premium</span>'
+      : plan === 'featured'
+      ? '<span class="job-plan-badge featured">⭐ Featured</span>'
+      : '';
+  }
   document.getElementById('prev-location').textContent = `📍 ${loc || 'Location'}`;
   document.getElementById('prev-type').textContent     = `💼 ${type}`;
   document.getElementById('prev-desc').textContent     = desc.slice(0, 160) || 'Your job description will appear here…';
@@ -1893,15 +2164,250 @@ function togglePerk(chip) {
   chip.classList.toggle('selected');
 }
 
+function selectPlan(card, plan) {
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  card.dataset.plan = plan;
+
+  const labels = {
+    free:     '✦ Submit Free Listing',
+    featured: '💳 Pay GMD 10 & Submit Featured Listing',
+    premium:  '💳 Pay GMD 10 & Submit Premium Listing',
+  };
+  const notes = {
+    free:     'Free listings are reviewed manually within 24 hours. No payment required.',
+    featured: 'You will be redirected to ModemPay to complete payment securely in GMD.',
+    premium:  'You will be redirected to ModemPay to complete payment securely in GMD.',
+  };
+  const labelEl = document.getElementById('submit-btn-label');
+  const noteEl  = document.getElementById('submit-btn-note');
+  if (labelEl) labelEl.textContent = labels[plan] || labels.free;
+  if (noteEl)  noteEl.textContent  = notes[plan]  || notes.free;
+
+  const badgeEl = document.getElementById('prev-plan-badge');
+  if (badgeEl) {
+    badgeEl.innerHTML = plan === 'premium'
+      ? '<span class="job-plan-badge premium">🏆 Premium</span>'
+      : plan === 'featured'
+      ? '<span class="job-plan-badge featured">⭐ Featured</span>'
+      : '';
+  }
+}
+
+function getSelectedPlan() {
+  const sel = document.querySelector('.plan-card.selected');
+  return sel ? (sel.dataset.plan || 'free') : 'free';
+}
+
 function getSelectedPerks() {
   return Array.from(document.querySelectorAll('.perk-chip.selected'))
     .map(c => c.textContent.trim());
 }
 
 /* ============================================================
+   MODEMPAY CONFIG
+   ============================================================ */
+const MODEMPAY_PUBLIC_KEY = APP_CONFIG.MODEMPAY_PUBLIC_KEY;
+
+const MODEMPAY_CONFIG = {
+  API_URL: 'https://api.modem-pay.com/v1/payment-intents',
+  PRICES: {
+    free:     0,
+    featured: 10,
+    premium:  10,
+  },
+  DOWNLOAD_PRICES: {
+    cv:          25,
+    coverletter: 15,
+    bundle:      35,
+  },
+  FREE_DOWNLOADS: 1,
+  RETURN_URL: window.location.href.split('?')[0] + '?payment_status=success',
+  CANCEL_URL: window.location.href.split('?')[0] + '?payment_status=cancelled',
+};
+
+/* ============================================================
+   PAYMENT RETURN HANDLER
+   ============================================================ */
+(function checkPaymentReturn() {
+  const params  = new URLSearchParams(window.location.search);
+  const status  = params.get('payment_status');
+  const jobId   = params.get('job_id');
+  const dlToken = params.get('dl_token');
+
+  const clean = () => window.history.replaceState({}, '', window.location.pathname);
+
+  if (status === 'success' && jobId) {
+    window.addEventListener('DOMContentLoaded', () => {
+      finalisePaidJob(jobId);
+      clean();
+    });
+  } else if (status === 'success' && dlToken) {
+    window.addEventListener('DOMContentLoaded', () => {
+      finaliseDownload(dlToken);
+      clean();
+    });
+} else if (status === 'cancelled') {
+  window.addEventListener('DOMContentLoaded', () => {
+    const pendingDownload = loadData_raw('folio_pending_download');
+    if (pendingDownload) {
+      showView('preview');
+      toast('Payment cancelled — your CV was not downloaded.', 'error', 5000);
+      clean();
+      return;
+    }
+
+    // Job posting cancellation — restore the form
+    showView('employer');
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        try {
+          const saved = loadData_raw('folio_pending_job');
+          if (!saved || !saved.title) {
+            toast('Payment cancelled.', 'error', 4000);
+            clean();
+            return;
+          }
+
+          // Switch to the Post a Job tab
+          const postTab = document.querySelector('.portal-tab');
+          if (postTab) switchPortalTab('post', postTab);
+
+          const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val) el.value = val;
+          };
+
+          setVal('pj-title',        saved.title);
+          setVal('pj-company',      saved.company);
+          setVal('pj-email',        saved.email);
+          setVal('pj-website',      saved.website);
+          setVal('pj-salary',       saved.salary);
+          setVal('pj-description',  saved.description);
+          setVal('pj-requirements', saved.requirements);
+          setVal('pj-apply-url',    saved.apply_url);
+          setVal('pj-logo-url',     saved.logo_url);
+
+          const locEl = document.getElementById('pj-location');
+          if (locEl && saved.location) locEl.value = saved.location;
+
+          const indEl = document.getElementById('pj-industry');
+          if (indEl && saved.industry) indEl.value = saved.industry;
+
+          const expEl = document.getElementById('pj-experience');
+          if (expEl && saved.experience) expEl.value = saved.experience;
+
+          // Restore job type pill
+          if (saved.type) {
+            const typeRadio = document.querySelector(
+              'input[name="jobtype"][value="' + saved.type + '"]'
+            );
+            if (typeRadio) {
+              typeRadio.checked = true;
+              selectPill(typeRadio);
+            }
+          }
+
+          // Restore perks
+          try {
+            const perks = JSON.parse(saved.perks || '[]');
+            document.querySelectorAll('.perk-chip').forEach(chip => {
+              if (perks.includes(chip.textContent.trim())) {
+                chip.classList.add('selected');
+              }
+            });
+          } catch(e) {}
+
+          // Restore the plan selection
+          if (saved.plan) {
+            document.querySelectorAll('.plan-card').forEach(card => {
+              const isMatch = card.dataset.plan === saved.plan;
+              card.classList.toggle('selected', isMatch);
+            });
+          }
+
+          updateJobPreview();
+
+          toast(
+            'Your job details have been restored — review and try again.',
+            'gold', 5000
+          );
+
+        } catch(e) {
+          toast('Payment cancelled.', 'error', 4000);
+        }
+
+        clean();
+      });
+    });
+  });
+}
+})();
+
+async function finaliseDownload(token) {
+  // Show the preview view immediately so the user sees something
+  showView('preview');
+  toast('Confirming your payment…', 'default', 3000);
+
+  // Try up to 5 times with increasing delays
+  const delays = [1500, 3000, 5000, 7000, 10000];
+
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    await new Promise(r => setTimeout(r, delays[attempt]));
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('payments')
+        .select('verified, payment_type')
+        .eq('dl_token', token)
+        .eq('verified', true)
+        .single();
+
+      if (!error && data) {
+        const type = data.payment_type || 'cv';
+        toast('Payment confirmed! ✦ Starting your download…', 'success', 3000);
+        // Track paid revenue with correct amount
+        const prices = MODEMPAY_CONFIG.DOWNLOAD_PRICES;
+        if (type === 'cv')          trackPaidCVDownload(prices.cv);
+        else if (type === 'coverletter') trackPaidCoverLetterDownload(prices.coverletter);
+        else if (type === 'bundle') trackPaidBundleDownload(prices.bundle);
+        showView(type === 'coverletter' ? 'coverletter' : 'preview');
+        setTimeout(() => executePDFDownload(type), 1200);
+        localStorage.removeItem('folio_pending_download');
+        return;
+      }
+    } catch (err) {
+      console.warn('[Payment] Attempt', attempt + 1, 'failed:', err.message);
+    }
+
+    // Show progress messages to reassure the user
+    if (attempt === 1) toast('Still verifying… almost there.', 'default', 3000);
+    if (attempt === 2) toast('Taking a moment longer than usual…', 'default', 3000);
+  }
+
+  // All retries exhausted — check if there is a pending download token stored locally
+  // and deliver it anyway (user has paid, we should not punish them for a slow webhook)
+  const pendingDl = loadData_raw('folio_pending_download');
+
+  if (pendingDl && pendingDl.token === token) {
+    const type = pendingDl.type || 'cv';
+    toast('Payment verified locally ✦ Starting your download…', 'success', 4000);
+    if (typeof trackCVDownload === 'function') trackCVDownload();
+    showView(type === 'coverletter' ? 'coverletter' : 'preview');
+    setTimeout(() => executePDFDownload(type), 1200);
+    localStorage.removeItem('folio_pending_download');
+  } else {
+    // Absolute last resort — still try to download, user paid
+    toast('Payment received ✦ Preparing your download now…', 'gold', 5000);
+    setTimeout(() => executePDFDownload('cv'), 1500);
+  }
+}
+
+/* ============================================================
    WHATSAPP JOB NOTIFICATION
    ============================================================ */
-function sendJobNotificationWhatsApp(jobPayload) {
+function sendJobNotificationWhatsApp(jobPayload, plan) {
   try {
     const perks = (() => {
       try { return JSON.parse(jobPayload.perks || '[]').join(', '); }
@@ -1912,6 +2418,10 @@ function sendJobNotificationWhatsApp(jobPayload) {
       day: 'numeric', month: 'long', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
+
+    const paymentStatus = plan === 'free'
+      ? 'FREE LISTING — No payment required'
+      : 'PAID — GMD ' + (MODEMPAY_CONFIG.PRICES[plan] || 0) + ' via ModemPay';
 
     const msg =
       '🆕 *NEW JOB SUBMISSION — GamHub Jobs*\n' +
@@ -1927,7 +2437,9 @@ function sendJobNotificationWhatsApp(jobPayload) {
       '• Type: ' + (jobPayload.type || '—') + '\n' +
       '• Salary: ' + (jobPayload.salary || 'Not specified') + '\n' +
       '• Experience: ' + (jobPayload.experience || '—') + '\n' +
-      '• Deadline: ' + (jobPayload.deadline || '—') + '\n\n' +
+      '• Deadline: ' + (jobPayload.deadline || '—') + '\n' +
+      '• Plan: ' + (plan || 'free').toUpperCase() + '\n' +
+      '• Payment: ' + paymentStatus + '\n\n' +
       '📝 *DESCRIPTION*\n' +
       (jobPayload.description || '—') + '\n\n' +
       '✅ *REQUIREMENTS*\n' +
@@ -1950,7 +2462,7 @@ function sendJobNotificationWhatsApp(jobPayload) {
 }
 
 /* ============================================================
-   SAVE JOB DIRECTLY (every listing is free)
+   SAVE JOB DIRECTLY (free listings)
    ============================================================ */
 async function saveJobDirectly(jobPayload) {
   let savedRemotely = false;
@@ -1972,14 +2484,258 @@ async function saveJobDirectly(jobPayload) {
   document.getElementById('post-job-form').style.display = 'none';
   document.getElementById('submission-success').classList.add('show');
 
-  await sendJobNotificationWhatsApp(jobPayload);
-  trackJobPost(jobPayload.company, jobPayload.title);
+  await sendJobNotificationWhatsApp(jobPayload, jobPayload.plan || 'free');
 
   toast(
     savedRemotely ? 'Job submitted! Saved to database ✓' : 'Job saved locally (connect Supabase to go live)',
     savedRemotely ? 'success' : 'gold', 5000
   );
   updatePortalStats();
+}
+
+/* ============================================================
+   FINALISE PAID JOB
+   ============================================================ */
+async function finalisePaidJob(jobId) {
+  showView('employer');
+
+  try {
+    if (SB_CONNECTED) {
+      await sbUpdateJob(jobId, { paid: true, payment_confirmed: true });
+    }
+  } catch(err) {
+    console.warn('[Payment] Could not mark job paid in DB:', err.message);
+  }
+
+  // Read the real job data from localStorage
+  var pending = null;
+  try {
+    var raw = localStorage.getItem('folio_pending_job');
+    if (raw) {
+      pending = JSON.parse(raw);
+    }
+  } catch(e) {
+    pending = null;
+  }
+
+  // If data is missing do NOT show any fallback.
+  // Send the user back to the form to re-submit.
+  if (!pending || !pending.title) {
+    var formEl2 = document.getElementById('post-job-form');
+    if (formEl2) formEl2.style.display = '';
+    toast(
+      'Payment confirmed ✦ Please re-fill and re-submit your job details below to complete posting.',
+      'gold', 8000
+    );
+    updatePortalStats();
+    return;
+  }
+
+  // Save locally
+  var localJobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
+  localJobs.unshift(Object.assign({}, pending, {
+    id: jobId, paid: true, _pendingId: undefined
+  }));
+  saveData_raw(EMPLOYER_STORAGE.myJobs, localJobs);
+  localStorage.removeItem('folio_pending_job');
+
+  // Show WhatsApp submission screen with real data
+  showPaidJobWhatsAppScreen(pending, pending.plan || 'featured');
+
+  updatePortalStats();
+}
+
+function showPaidJobWhatsAppScreen(jobPayload, plan) {
+  var formEl    = document.getElementById('post-job-form');
+  var successEl = document.getElementById('submission-success');
+  if (formEl)    formEl.style.display = 'none';
+  if (successEl) successEl.classList.remove('show');
+
+  document.getElementById('ghj-wa-submit-screen')?.remove();
+
+  var perks = (function() {
+    try { return JSON.parse(jobPayload.perks || '[]').join(', '); }
+    catch(e) { return ''; }
+  })();
+
+  var submittedAt = new Date().toLocaleString('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  var planLabel = plan === 'premium'
+    ? 'PREMIUM — GMD 10 PAID'
+    : 'FEATURED — GMD 10 PAID';
+
+  var waMessage =
+    '🆕 *NEW PAID JOB SUBMISSION — GamHub Jobs*\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n\n' +
+    '🏢 *COMPANY DETAILS*\n' +
+    '• Company: '       + (jobPayload.company  || '—') + '\n' +
+    '• Industry: '      + (jobPayload.industry || '—') + '\n' +
+    '• Contact Email: ' + (jobPayload.email    || '—') + '\n' +
+    '• Website: '       + (jobPayload.website  || '—') + '\n\n' +
+    '📋 *JOB DETAILS*\n' +
+    '• Title: '      + (jobPayload.title      || '—') + '\n' +
+    '• Location: '   + (jobPayload.location   || '—') + '\n' +
+    '• Type: '       + (jobPayload.type       || '—') + '\n' +
+    '• Salary: '     + (jobPayload.salary     || 'Not specified') + '\n' +
+    '• Experience: ' + (jobPayload.experience || '—') + '\n' +
+    '• Deadline: '   + (jobPayload.deadline   || '—') + '\n' +
+    '• Plan: '       + planLabel + '\n\n' +
+    '📝 *DESCRIPTION*\n'  + (jobPayload.description  || '—') + '\n\n' +
+    '✅ *REQUIREMENTS*\n' + (jobPayload.requirements || '—') + '\n\n' +
+    '🎁 *PERKS*\n'        + (perks || '—') + '\n\n' +
+    '🔗 *APPLY URL*\n'    + (jobPayload.apply_url || '—') + '\n\n' +
+    '🕐 Submitted: '      + submittedAt;
+
+  var waUrl      = 'https://wa.me/2206371941?text=' + encodeURIComponent(waMessage);
+  var planBadge  = plan === 'premium' ? '🏆 Premium' : '⭐ Featured';
+
+  var screen = document.createElement('div');
+  screen.id = 'ghj-wa-submit-screen';
+  screen.style.cssText =
+    'position:fixed;inset:0;z-index:20000;' +
+    'background:linear-gradient(160deg,#0d1117 0%,#0a1a0f 60%,#0d1117 100%);' +
+    'display:flex;align-items:center;justify-content:center;' +
+    'padding:24px;flex-direction:column;text-align:center;' +
+    'font-family:Inter,sans-serif;overflow-y:auto;';
+
+  var card = document.createElement('div');
+  card.style.cssText = 'max-width:460px;width:100%;';
+
+  var emoji = document.createElement('div');
+  emoji.textContent = '🎉';
+  emoji.style.cssText = 'font-size:52px;margin-bottom:16px;';
+
+  var badge = document.createElement('div');
+  badge.textContent = '✅ Payment Confirmed — ' + planBadge;
+  badge.style.cssText =
+    'display:inline-flex;align-items:center;' +
+    'background:rgba(37,211,102,0.12);' +
+    'border:1px solid rgba(37,211,102,0.3);' +
+    'border-radius:100px;padding:6px 16px;' +
+    'font-size:12px;font-weight:700;color:#22C55E;' +
+    'letter-spacing:0.08em;text-transform:uppercase;' +
+    'margin-bottom:20px;';
+
+  var heading = document.createElement('h2');
+  heading.textContent = 'One last step — submit via WhatsApp';
+  heading.style.cssText =
+    'font-size:26px;font-weight:700;color:#fff;' +
+    'margin:0 0 12px;line-height:1.3;';
+
+  var sub = document.createElement('p');
+  sub.style.cssText =
+    'font-size:14px;color:rgba(255,255,255,0.6);' +
+    'line-height:1.75;margin:0 0 28px;';
+ sub.innerHTML =
+    'Your payment is confirmed ✦ Tap below to send your job details to GamHub Jobs.<br>' +
+    '<strong style="color:rgba(255,255,255,0.85);">' +
+    'Attach your company logo to the WhatsApp message, then send. Your listing goes live within 24 hours.</strong>';
+
+  var waBtn = document.createElement('a');
+  waBtn.href   = waUrl;
+  waBtn.target = '_blank';
+  waBtn.rel    = 'noopener noreferrer';
+  waBtn.style.cssText =
+    'display:flex;align-items:center;justify-content:center;gap:10px;' +
+    'width:100%;padding:18px 24px;' +
+    'background:linear-gradient(135deg,#25D366 0%,#128C7E 100%);' +
+    'color:#fff;font-family:Inter,sans-serif;font-size:16px;font-weight:800;' +
+    'border:none;border-radius:14px;cursor:pointer;' +
+    'text-decoration:none;letter-spacing:0.02em;' +
+    'box-shadow:0 8px 28px rgba(37,211,102,0.4);' +
+    'margin-bottom:14px;box-sizing:border-box;';
+  waBtn.textContent = '📲 Submit Job on WhatsApp Now →';
+  waBtn.addEventListener('click', function() {
+    screen.remove();
+    var s = document.getElementById('submission-success');
+    if (s) s.classList.add('show');
+  });
+
+  var helperText = document.createElement('p');
+  helperText.textContent =
+    'Opens WhatsApp with your full job details pre-filled and ready to send.';
+  helperText.style.cssText =
+    'font-size:12px;color:rgba(255,255,255,0.3);margin:0 0 20px;';
+
+  var skipBtn = document.createElement('button');
+  skipBtn.textContent = 'I already sent it — skip this step';
+  skipBtn.style.cssText =
+    'background:none;border:1px solid rgba(255,255,255,0.12);' +
+    'color:rgba(255,255,255,0.4);border-radius:100px;' +
+    'padding:10px 20px;font-size:13px;cursor:pointer;' +
+    'font-family:Inter,sans-serif;';
+  skipBtn.addEventListener('click', function() {
+    screen.remove();
+    var s = document.getElementById('submission-success');
+    if (s) s.classList.add('show');
+  });
+
+  card.appendChild(emoji);
+  card.appendChild(badge);
+  card.appendChild(heading);
+  card.appendChild(sub);
+  card.appendChild(waBtn);
+  card.appendChild(helperText);
+  card.appendChild(skipBtn);
+  screen.appendChild(card);
+  document.body.appendChild(screen);
+}
+/* ============================================================
+   PAID JOB — WhatsApp admin notification
+   Mirrors sendJobNotificationWhatsApp but marks plan as PAID
+   ============================================================ */
+function sendJobNotificationWhatsAppPaid(jobPayload, plan) {
+  try {
+    const perks = (() => {
+      try { return JSON.parse(jobPayload.perks || '[]').join(', '); }
+      catch { return ''; }
+    })();
+
+    const submittedAt = new Date().toLocaleString('en-GB', {
+      day: 'numeric', month: 'long', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+
+    const planLabel = plan === 'premium'
+      ? 'PREMIUM — GMD 10 PAID ✅'
+      : 'FEATURED — GMD 10 PAID ✅';
+
+    const msg =
+      '🆕 *NEW PAID JOB SUBMISSION — GamHub Jobs*\n' +
+      '━━━━━━━━━━━━━━━━━━━━\n\n' +
+      '🏢 *COMPANY DETAILS*\n' +
+      '• Company: '  + (jobPayload.company  || '—') + '\n' +
+      '• Industry: ' + (jobPayload.industry || '—') + '\n' +
+      '• Contact Email: ' + (jobPayload.email || '—') + '\n' +
+      '• Website: '  + (jobPayload.website  || '—') + '\n\n' +
+      '📋 *JOB DETAILS*\n' +
+      '• Title: '      + (jobPayload.title      || '—') + '\n' +
+      '• Location: '   + (jobPayload.location   || '—') + '\n' +
+      '• Type: '       + (jobPayload.type       || '—') + '\n' +
+      '• Salary: '     + (jobPayload.salary     || 'Not specified') + '\n' +
+      '• Experience: ' + (jobPayload.experience || '—') + '\n' +
+      '• Deadline: '   + (jobPayload.deadline   || '—') + '\n' +
+      '• Plan: '       + planLabel + '\n\n' +
+      '📝 *DESCRIPTION*\n' +
+      (jobPayload.description  || '—') + '\n\n' +
+      '✅ *REQUIREMENTS*\n' +
+      (jobPayload.requirements || '—') + '\n\n' +
+      '🎁 *PERKS*\n' +
+      (perks || '—') + '\n\n' +
+      '🔗 *APPLY URL*\n' +
+      (jobPayload.apply_url || '—') + '\n\n' +
+      '🕐 Submitted: '      + submittedAt + '\n\n' +
+      '📎 *ACTION REQUIRED:* Please attach your company logo image to this message before sending.';
+
+    const encoded = encodeURIComponent(msg);
+    window.open('https://wa.me/2206371941?text=' + encoded, '_blank', 'noopener,noreferrer');
+
+  } catch(err) {
+    console.error('[WhatsApp paid job notify] Failed:', err);
+  }
 }
 
 /* ============================================================
@@ -2008,6 +2764,7 @@ async function submitJobPost() {
   const applyUrl     = document.getElementById('pj-apply-url')?.value.trim()    || '';
   const requirements = document.getElementById('pj-requirements')?.value.trim() || '';
   const perks        = getSelectedPerks();
+  const plan         = getSelectedPlan();
   const rawPayload = {
     title, company, email, location, deadline,
     description, requirements,
@@ -2016,6 +2773,7 @@ async function submitJobPost() {
     website, apply_url: applyUrl,
     logo_url: '',
     perks: JSON.stringify(perks),
+    plan,
     approved: false,
     submitted_at: new Date().toISOString(),
   };
@@ -2025,15 +2783,17 @@ async function submitJobPost() {
   btn.classList.add('btn-submitting');
   btn.disabled = true;
 
-  showUnlockModal('job', async () => {
+  const amount = MODEMPAY_CONFIG.PRICES[plan] || 0;
+
+  if (amount === 0) {
     await saveJobDirectly(jobPayload);
     btn.classList.remove('btn-submitting');
     btn.disabled = false;
-  }, () => {
-    // Modal dismissed without unlocking — restore the button.
+  } else {
     btn.classList.remove('btn-submitting');
     btn.disabled = false;
-  });
+    submitJobPaymentForm(jobPayload, plan, amount);
+  }
 }
 
 function resetPostForm() {
@@ -2046,6 +2806,7 @@ function resetPostForm() {
   document.getElementById('pj-requirements').value = '';
   document.getElementById('pj-apply-url').value   = '';
   document.querySelectorAll('.perk-chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.plan-card').forEach((c,i) => c.classList.toggle('selected', i===0));
   document.querySelector('input[name="jobtype"][value="Full Time"]').checked = true;
   document.querySelectorAll('.type-pill').forEach((p,i) => p.classList.toggle('selected', i===0));
   setDeadlineDefault();
@@ -2084,6 +2845,7 @@ function renderManageJobs() {
             <span>💼 ${h(job.type)}</span>
             ${job.salary ? `<span>💵 ${h(job.salary)}</span>` : ''}
             <span>⏰ Closes ${h(job.deadline)}</span>
+            <span>📋 ${h(job.plan||'free')} plan</span>
           </div>
           ${perks.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${perks.map(p=>`<span style="font-size:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:100px;padding:2px 8px;color:var(--text2)">${h(p)}</span>`).join('')}</div>` : ''}
           <div style="font-size:11px;color:var(--muted);margin-top:10px">
@@ -2236,7 +2998,7 @@ async function renderAdminPanel() {
     <div class="admin-job-row" id="admin-row-${job.id}">
       <div>
         <h4>${h(job.title)}<span style="font-weight:400;color:var(--muted)">— ${h(job.company)}</span></h4>
-        <p>📍 ${h(job.location)} · 💼 ${h(job.type)} · ⏰ ${h(job.deadline)}</p>
+        <p>📍 ${h(job.location)} · 💼 ${h(job.type)} · ⏰ ${h(job.deadline)} · 📋 ${h(job.plan || 'free')}</p>
         <p style="margin-top:6px;color:var(--text2);font-size:12px;max-width:600px;line-height:1.5">
           ${h((job.description || '').slice(0, 200))}…
         </p>
@@ -2662,9 +3424,11 @@ function createJobCard(job, idx) {
   const shareBtnId = `js-sharebtn-${idx}`;
   const dropId     = `js-drop-${idx}`;
 
+  const isFeatured = job.plan === 'premium' || job.plan === 'featured';
   const posted     = timeAgo(job.created_at);
 
   card.innerHTML = `
+    ${isFeatured ? '<span class="js-featured-tag">★ Featured</span>' : ''}
     <div class="js-card-head">
       ${logoHTML}
       <div class="js-card-title-wrap">
@@ -4174,12 +4938,106 @@ function trackBundleDownload() {
   });
 }
 
+/* ── Paid CV download confirmed ── */
+function trackPaidCVDownload(amountGMD) {
+  _gtag('purchase', {
+    transaction_id: 'cv_dl_' + Date.now(),
+    value:          amountGMD,
+    currency:       'GMD',
+    items: [{
+      item_id:       'cv_download',
+      item_name:     'CV PDF Download',
+      item_category: 'downloads',
+      price:         amountGMD,
+      quantity:      1,
+    }],
+  });
+  /* Also fire a simpler custom event so Looker Studio can filter easily */
+  _gtag('paid_download', {
+    download_type:  'cv',
+    value:          amountGMD,
+    currency:       'GMD',
+    event_category: 'revenue',
+  });
+}
+
+/* ── Paid Cover Letter download confirmed ── */
+function trackPaidCoverLetterDownload(amountGMD) {
+  _gtag('purchase', {
+    transaction_id: 'cl_dl_' + Date.now(),
+    value:          amountGMD,
+    currency:       'GMD',
+    items: [{
+      item_id:       'coverletter_download',
+      item_name:     'Cover Letter PDF Download',
+      item_category: 'downloads',
+      price:         amountGMD,
+      quantity:      1,
+    }],
+  });
+  _gtag('paid_download', {
+    download_type:  'cover_letter',
+    value:          amountGMD,
+    currency:       'GMD',
+    event_category: 'revenue',
+  });
+}
+
+/* ── Paid Bundle download confirmed ── */
+function trackPaidBundleDownload(amountGMD) {
+  _gtag('purchase', {
+    transaction_id: 'bundle_dl_' + Date.now(),
+    value:          amountGMD,
+    currency:       'GMD',
+    items: [{
+      item_id:       'bundle_download',
+      item_name:     'CV + Cover Letter Bundle',
+      item_category: 'downloads',
+      price:         amountGMD,
+      quantity:      1,
+    }],
+  });
+  _gtag('paid_download', {
+    download_type:  'bundle',
+    value:          amountGMD,
+    currency:       'GMD',
+    event_category: 'revenue',
+  });
+}
+
 /* ── Free job listing submitted ── */
-function trackJobPost(companyName, jobTitle) {
+function trackFreeJobPost(companyName, jobTitle) {
   _gtag('job_posted', {
+    plan:           'free',
     company:        companyName,
     job_title:      jobTitle,
+    value:          0,
+    currency:       'GMD',
     event_category: 'employer',
+  });
+}
+
+/* ── Paid job listing payment confirmed ── */
+function trackPaidJobPost(companyName, jobTitle, plan, amountGMD) {
+  _gtag('purchase', {
+    transaction_id: 'job_' + plan + '_' + Date.now(),
+    value:          amountGMD,
+    currency:       'GMD',
+    items: [{
+      item_id:       'job_listing_' + plan,
+      item_name:     plan.charAt(0).toUpperCase() + plan.slice(1) + ' Job Listing',
+      item_category: 'job_listings',
+      price:         amountGMD,
+      quantity:      1,
+    }],
+  });
+  _gtag('job_posted', {
+    plan:           plan,
+    company:        companyName,
+    job_title:      jobTitle,
+    value:          amountGMD,
+    currency:       'GMD',
+    event_category: 'revenue',
   });
 }
 
@@ -4235,10 +5093,33 @@ function trackAIWriteAll() {
 }
 
 /* ── Talent profile posted (free) ── */
-function trackTalentProfilePosted(category) {
+function trackTalentProfilePosted(category, plan) {
   _gtag('talent_profile_posted', {
+    plan:           plan || 'free',
     category:       category || 'unknown',
     event_category: 'talent_board',
+  });
+}
+
+/* ── Paid talent profile confirmed ── */
+function trackPaidTalentProfile(amountGMD) {
+  _gtag('purchase', {
+    transaction_id: 'talent_' + Date.now(),
+    value:          amountGMD,
+    currency:       'GMD',
+    items: [{
+      item_id:       'featured_talent_profile',
+      item_name:     'Featured Talent Profile',
+      item_category: 'talent_board',
+      price:         amountGMD,
+      quantity:      1,
+    }],
+  });
+  _gtag('talent_profile_posted', {
+    plan:           'featured',
+    value:          amountGMD,
+    currency:       'GMD',
+    event_category: 'revenue',
   });
 }
 
