@@ -1450,12 +1450,12 @@ footer {
 
 /* CV body 2-col */
 .cv-body {
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: 1fr 260px;
   min-height: calc(1123px - 170px);
 }
-.cv-main { flex: 1 1 auto; min-width: 0; padding: var(--cv-main-pad-y) var(--cv-main-pad-x); }
-.cv-side { flex: 0 0 260px; width: 260px; background: var(--cv-bg-side); padding: var(--cv-side-pad-y) var(--cv-side-pad-x); }
+.cv-main { padding: var(--cv-main-pad-y) var(--cv-main-pad-x); }
+.cv-side { background: var(--cv-bg-side); padding: var(--cv-side-pad-y) var(--cv-side-pad-x); }
 
 /* CV sections */
 .cv-section { margin-bottom: var(--cv-section-mb); }
@@ -2982,11 +2982,9 @@ footer {
   left: 0 !important;
 }
 .cv-paper.pdf-export .cv-body {
-  display: flex !important;
-  flex-direction: row !important;
+  display: grid !important;
+  grid-template-columns: 1fr 260px !important;
 }
-.cv-paper.pdf-export .cv-main { flex: 1 1 auto !important; min-width: 0 !important; }
-.cv-paper.pdf-export .cv-side { flex: 0 0 260px !important; width: 260px !important; }
 .cv-paper.pdf-export .cv-header,
 .cv-paper.pdf-export .cv-main,
 .cv-paper.pdf-export .cv-side {
@@ -3186,11 +3184,6 @@ footer {
   .cl-letter-para   { font-size: 13px; line-height: 1.8; }
 }
 
-@page {
-  size: A4;
-  margin: 0;
-}
-
 @media print {
   body > *:not(#view-preview):not(#view-coverletter) { display: none !important; }
   #view-preview { display: block !important; background: none !important; }
@@ -3203,16 +3196,7 @@ footer {
     min-height: 1123px !important;
     overflow: visible !important;
   }
-  /* The site's mobile breakpoint (@media max-width:900px) has no
-     "screen" qualifier, so it also matches during print — A4 width
-     in CSS px is under 900, which would otherwise stack the CV's
-     two-column layout in printed/print-to-PDF output. Force the
-     desktop flex layout unconditionally here. */
-  .cv-body { flex-direction: row !important; }
-  .cv-main { flex: 1 1 auto !important; min-width: 0 !important; }
-  .cv-side { flex: 0 0 260px !important; width: 260px !important; border-top: none !important; }
-  .cv-section, .cv-exp-item, .cv-edu-item, .cv-main > *, .cv-side > * { page-break-inside: avoid; break-inside: avoid; }
-  .cv-section-title { break-after: avoid; page-break-after: avoid; }
+  .cv-section, .cv-main > *, .cv-side > * { page-break-inside: avoid; break-inside: avoid; }
   #view-coverletter { display: block !important; background: none !important; }
   .cl-topbar, .cl-builder, .cl-preview-actions, .cl-theme-switcher { display: none !important; }
   .cl-layout { grid-template-columns: 1fr !important; }
@@ -3242,8 +3226,8 @@ footer {
   .bento-card.col-7 { grid-column: span 6; }
   .bento-card.col-8 { grid-column: span 6; }
   
-  .cv-body { flex-direction: column; }
-  .cv-side { flex: 1 1 auto; width: auto; border-top: 1px solid #eee; }
+  .cv-body { grid-template-columns: 1fr; }
+  .cv-side { border-top: 1px solid #eee; }
 }
 
 @media (max-width: 768px) {
