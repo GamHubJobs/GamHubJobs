@@ -46,8 +46,8 @@ const TB_SAMPLE_PROFILES = [
     cv_link: '',
     job_type: 'Full-Time',
     salary: 'GMD 30,000 – 45,000',
-    plan: 'featured',
-    featured: true,
+    plan: 'free',
+    featured: false,
     approved: true,
     submitted_at: new Date(Date.now() - 86400000 * 1).toISOString(),
   },
@@ -149,11 +149,6 @@ let _tbSelectedProfile = null;   // currently open profile page
 
 const TB_STORAGE_KEY  = 'ghj_talent_profiles';
 const TB_ADMIN_WA_NUM = '2206371941';
-
-const TB_PLAN_PRICES = {
-  free:     0,
-  featured: 10,   /* GMD */
-};
 /* ============================================================
    AVATAR IMAGE HELPER
    Tries .jpg first, then .png, then .webp.
@@ -205,28 +200,7 @@ function tbGetAvatarHTML(profile, size) {
    PLAN HELPERS
    ============================================================ */
 function tbGetSelectedPlan() {
-  return document.querySelector('.tb-plan-card.selected')?.dataset?.plan || 'free';
-}
-
-function tbSelectPlan(card, plan) {
-  document.querySelectorAll('.tb-plan-card').forEach(c => c.classList.remove('selected'));
-  card.classList.add('selected');
-  card.dataset.plan = plan;
-
-  const btn    = document.getElementById('tp-submit-btn');
-  const noteEl = document.getElementById('tp-submit-note');
-
-  const labels = {
-    free:     '✦ Post My Profile Free',
-    featured: '💳 Pay GMD ' + TB_PLAN_PRICES.featured + ' & Post Featured Profile',
-  };
-  const notes = {
-    free:     'Free · Unlocked by sharing with 5 contacts on WhatsApp',
-    featured: 'You will be redirected to ModemPay to complete payment securely in GMD.',
-  };
-
-  if (btn)    btn.textContent    = labels[plan] || labels.free;
-  if (noteEl) noteEl.textContent = notes[plan]  || notes.free;
+  return 'free';
 }
 
 /* ============================================================
@@ -682,10 +656,6 @@ function tbShowPostForm() {
   if (formEl)    formEl.style.display    = '';
   if (successEl) successEl.style.display = 'none';
 
-  /* Reset plan to free */
-  document.querySelectorAll('.tb-plan-card').forEach((c, i) => {
-    c.classList.toggle('selected', i === 0);
-  });
   const btn    = document.getElementById('tp-submit-btn');
   const noteEl = document.getElementById('tp-submit-note');
   if (btn)    btn.textContent    = '✦ Post My Profile Free';
@@ -702,8 +672,7 @@ function tbShowPostForm() {
     const noteEl = document.getElementById('tp-submit-note');
     if (noteEl && typeof freeListingCountRemaining === 'function') {
       const remaining = freeListingCountRemaining('talent');
-      const plan      = tbGetSelectedPlan();
-      if ((TB_PLAN_PRICES[plan] || 0) === 0 && remaining <= 2) {
+      if (remaining <= 2) {
         noteEl.textContent =
           `Free · ${remaining} free profile${remaining === 1 ? '' : 's'} remaining this week`;
       }
@@ -785,23 +754,19 @@ function tbSubmitProfile() {
   if (!category)                      { tbToast('Please select a profession category', 'error');    return; }
   if (!email || !email.includes('@')) { tbToast('Please enter a valid email', 'error');             return; }
   if (summary.length < 80)            { tbToast('Summary must be at least 80 characters', 'error'); return; }
-// ── Rate limit check for free plans ──
-  const _planForRateCheck = tbGetSelectedPlan();
-  const _amountForRateCheck = TB_PLAN_PRICES[_planForRateCheck] || 0;
-  if (_amountForRateCheck === 0) {
-    const talentSlotsLeft = freeListingCountRemaining('talent');
-    if (talentSlotsLeft <= 0) {
-      freeListingShowLimitMessage('talent');
-      return;
-    }
-    if (talentSlotsLeft === 1) {
-      if (typeof toast === 'function') {
-        toast(
-          'Heads up — this is your last free talent profile for the next 7 days.',
-          'gold',
-          5000
-        );
-      }
+// ── Rate limit check ──
+  const talentSlotsLeft = freeListingCountRemaining('talent');
+  if (talentSlotsLeft <= 0) {
+    freeListingShowLimitMessage('talent');
+    return;
+  }
+  if (talentSlotsLeft === 1) {
+    if (typeof toast === 'function') {
+      toast(
+        'Heads up — this is your last free talent profile for the next 7 days.',
+        'gold',
+        5000
+      );
     }
   }
   const plan = tbGetSelectedPlan();
@@ -828,83 +793,16 @@ const payload = {
     job_type:     document.querySelector('input[name="tpp-jobtype"]:checked')?.value || 'Full-Time',
     salary:       tbSanitize(document.getElementById('tpp-salary')?.value.trim()    || '', 80),
     plan:         plan,
-    featured:     plan === 'featured',
+    featured:     false,
     approved:     true,
     submitted_at: new Date().toISOString(),
   };
 
-  const amount = TB_PLAN_PRICES[plan] || 0;
-
-  if (amount > 0) {
-    tbSubmitFeaturedPayment(payload, amount);
+  if (typeof showUnlockModal === 'function') {
+    showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
   } else {
-    if (typeof showUnlockModal === 'function') {
-      showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
-    } else {
-      tbFinaliseProfileSubmit(payload);
-    }
+    tbFinaliseProfileSubmit(payload);
   }
-}
-
-/* ============================================================
-   FEATURED PAYMENT — redirect to ModemPay
-   ============================================================ */
-function tbSubmitFeaturedPayment(payload, amount) {
-  if (typeof rateLimiter !== 'undefined' && !rateLimiter.check('payment')) {
-    var wait = rateLimiter.waitSeconds('payment');
-    tbToast('Too many payment attempts — please wait ' + wait + ' seconds.', 'error', 5000);
-    return;
-  }
-
-  // Save full payload to localStorage NOW, before any redirect
-  try {
-    localStorage.setItem('tb_pending_profile', JSON.stringify(payload));
-    // Verify it saved correctly
-    var verify = JSON.parse(localStorage.getItem('tb_pending_profile'));
-    if (!verify || !verify.name) {
-      tbToast('Could not save profile data. Please try again.', 'error', 5000);
-      return;
-    }
-  } catch(e) {
-    tbToast('Storage error. Please try again.', 'error', 5000);
-    return;
-  }
-
-  var base      = window.location.origin + window.location.pathname;
-  var returnUrl = base + '?tb_payment=success&tb_token=' + encodeURIComponent(payload.id);
-  var cancelUrl = base + '?tb_payment=cancelled';
-  var mpTrim    = function(val, max) { return String(val || '').trim().slice(0, max || 255); };
-
-  var form = document.createElement('form');
-  form.method = 'POST';
-  form.action = 'https://checkout.modempay.com/api/pay';
-  form.style.display = 'none';
-
-  var fields = {
-    public_key:     mpTrim(typeof APP_CONFIG !== 'undefined' ? APP_CONFIG.MODEMPAY_PUBLIC_KEY : '', 255),
-    amount:         mpTrim(String(amount), 20),
-    currency:       'GMD',
-    customer_name:  mpTrim(payload.name  || 'GamHub Jobs User', 100),
-    customer_email: mpTrim(payload.email || 'user@gamhubjobs.gm', 100),
-    customer_phone: '7000000',
-    return_url:     mpTrim(returnUrl, 255),
-    cancel_url:     mpTrim(cancelUrl, 255),
-    'metadata[source]':   'gamhubjobs-talent',
-    'metadata[plan]':     'featured',
-    'metadata[tb_token]': mpTrim(payload.id, 80),
-  };
-
-  Object.entries(fields).forEach(function(entry) {
-    var input   = document.createElement('input');
-    input.type  = 'hidden';
-    input.name  = entry[0];
-    input.value = entry[1];
-    form.appendChild(input);
-  });
-
-  document.body.appendChild(form);
-  tbToast('Redirecting to ModemPay… GMD ' + amount, 'gold', 2000);
-  setTimeout(function() { form.submit(); }, 600);
 }
 
 /* ============================================================
@@ -942,9 +840,7 @@ function tbSendAdminNotification(profile) {
       day: 'numeric', month: 'long', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     });
-    const planLabel = profile.featured
-      ? 'FEATURED (GMD ' + TB_PLAN_PRICES.featured + ' — paid)'
-      : 'FREE (share-to-unlock)';
+    const planLabel = 'FREE (share-to-unlock)';
 
     const msg =
       '🌟 *NEW TALENT PROFILE — GamHub Jobs*\n' +
@@ -1082,191 +978,8 @@ async function tbQaGenerate() {
   }
 }
 /* ============================================================
-   FEATURED PROFILE — WhatsApp admin notification
-   Mirrors tbSendAdminNotification but marks plan as FEATURED PAID
+   PAYMENT RETURN HANDLER — removed (no paid tiers remain)
    ============================================================ */
-function tbSendAdminNotificationFeatured(profile) {
-  try {
-    const submittedAt = new Date().toLocaleString('en-GB', {
-      day: 'numeric', month: 'long', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-
-    const msg =
-      '🌟 *NEW FEATURED TALENT PROFILE — GamHub Jobs*\n' +
-      '━━━━━━━━━━━━━━━━━━━━\n\n' +
-      '👤 *CANDIDATE DETAILS*\n' +
-      '• Name: '         + (profile.name         || '—') + '\n' +
-      '• Title: '        + (profile.title        || '—') + '\n' +
-      '• Category: '     + (profile.category     || '—') + '\n' +
-      '• Experience: '   + (profile.experience   || '—') + '\n' +
-      '• Location: '     + (profile.location     || '—') + '\n' +
-      '• Availability: ' + (profile.availability || '—') + '\n' +
-      '• Job Type: '     + (profile.job_type     || '—') + '\n' +
-      '• Salary Exp: '   + (profile.salary       || '—') + '\n' +
-      '• Plan: FEATURED (GMD 10 — PAID ✅)\n\n' +
-      '📧 *CONTACT*\n' +
-      '• Email: '        + (profile.email        || '—') + '\n' +
-      '• Phone: '        + (profile.phone        || '—') + '\n' +
-      '• Link: '         + (profile.link         || '—') + '\n\n' +
-      '📝 *SUMMARY*\n'  + (profile.summary       || '—') + '\n\n' +
-      '🛠 *SKILLS*\n'   + (profile.skills        || '—') + '\n\n' +
-      '🎓 *EDUCATION*\n'+ (profile.education     || '—') + '\n\n' +
-      '🕐 Submitted: '  + submittedAt;
-
-    const encoded = encodeURIComponent(msg);
-    window.open('https://wa.me/2206371941?text=' + encoded, '_blank', 'noopener,noreferrer');
-  } catch(e) {
-    console.warn('[TalentBoard] Featured notification failed:', e);
-  }
-}
-
-/* ============================================================
-   FEATURED PROFILE — WhatsApp submission screen
-   Shows after payment redirect. User taps to open WhatsApp.
-   ============================================================ */
-function tbShowFeaturedProfileWhatsAppScreen(profile) {
-  document.getElementById('ghj-tb-wa-screen')?.remove();
-
-  var submittedAt = new Date().toLocaleString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-
-  var waMessage =
-    '🌟 *NEW FEATURED TALENT PROFILE — GamHub Jobs*\n' +
-    '━━━━━━━━━━━━━━━━━━━━\n\n' +
-    '👤 *CANDIDATE DETAILS*\n' +
-    '• Name: '         + (profile.name         || '—') + '\n' +
-    '• Title: '        + (profile.title        || '—') + '\n' +
-    '• Category: '     + (profile.category     || '—') + '\n' +
-    '• Experience: '   + (profile.experience   || '—') + '\n' +
-    '• Location: '     + (profile.location     || '—') + '\n' +
-    '• Availability: ' + (profile.availability || '—') + '\n' +
-    '• Job Type: '     + (profile.job_type     || '—') + '\n' +
-    '• Salary Exp: '   + (profile.salary       || '—') + '\n' +
-    '• Plan: FEATURED (GMD 10 — PAID)\n\n' +
-    '📧 *CONTACT*\n' +
-    '• Email: '  + (profile.email || '—') + '\n' +
-    '• Phone: '  + (profile.phone || '—') + '\n' +
-    '• Link: '   + (profile.link  || '—') + '\n\n' +
-    '📝 *SUMMARY*\n'   + (profile.summary   || '—') + '\n\n' +
-    '🛠 *SKILLS*\n'    + (profile.skills    || '—') + '\n\n' +
-    '🎓 *EDUCATION*\n' + (profile.education || '—') + '\n\n' +
-    '🕐 Submitted: '   + submittedAt;
-
-  var waUrl         = 'https://wa.me/2206371941?text=' + encodeURIComponent(waMessage);
-  var candidateName = profile.name;
-
-  var screen = document.createElement('div');
-  screen.id = 'ghj-tb-wa-screen';
-  screen.style.cssText =
-    'position:fixed;inset:0;z-index:20000;' +
-    'background:linear-gradient(160deg,#0d1117 0%,#0a1a0f 60%,#0d1117 100%);' +
-    'display:flex;align-items:center;justify-content:center;' +
-    'padding:24px;flex-direction:column;text-align:center;' +
-    'font-family:Inter,sans-serif;overflow-y:auto;';
-
-  var card = document.createElement('div');
-  card.style.cssText = 'max-width:460px;width:100%;';
-
-  var emoji = document.createElement('div');
-  emoji.textContent = '🌟';
-  emoji.style.cssText = 'font-size:52px;margin-bottom:16px;';
-
-  var badge = document.createElement('div');
-  badge.textContent = '⭐ Featured Profile — Payment Confirmed';
-  badge.style.cssText =
-    'display:inline-flex;align-items:center;' +
-    'background:rgba(200,155,60,0.12);' +
-    'border:1px solid rgba(200,155,60,0.3);' +
-    'border-radius:100px;padding:6px 16px;' +
-    'font-size:12px;font-weight:700;color:#E5B64A;' +
-    'letter-spacing:0.08em;text-transform:uppercase;' +
-    'margin-bottom:20px;';
-
-  var heading = document.createElement('h2');
-  heading.textContent = 'One last step — submit via WhatsApp';
-  heading.style.cssText =
-    'font-size:26px;font-weight:700;color:#fff;' +
-    'margin:0 0 12px;line-height:1.3;';
-
-  var sub1 = document.createElement('p');
-  sub1.style.cssText =
-    'font-size:14px;color:rgba(255,255,255,0.6);' +
-    'line-height:1.75;margin:0 0 10px;';
-  sub1.innerHTML =
-    'Payment confirmed for <strong style="color:#fff">' +
-    candidateName + '</strong> ✦';
-
-  var sub2 = document.createElement('p');
-  sub2.style.cssText =
-    'font-size:14px;color:rgba(255,255,255,0.6);' +
-    'line-height:1.75;margin:0 0 28px;';
-  sub2.innerHTML =
-    'Tap the button below to send your profile details to GamHub Jobs.<br>' +
-    '<strong style="color:rgba(255,255,255,0.85);">' +
-    'Your featured profile goes live within 24 hours.</strong>';
-
-  var waBtn = document.createElement('a');
-  waBtn.href   = waUrl;
-  waBtn.target = '_blank';
-  waBtn.rel    = 'noopener noreferrer';
-  waBtn.style.cssText =
-    'display:flex;align-items:center;justify-content:center;gap:10px;' +
-    'width:100%;padding:18px 24px;' +
-    'background:linear-gradient(135deg,#25D366 0%,#128C7E 100%);' +
-    'color:#fff;font-family:Inter,sans-serif;font-size:16px;font-weight:800;' +
-    'border:none;border-radius:14px;cursor:pointer;' +
-    'text-decoration:none;letter-spacing:0.02em;' +
-    'box-shadow:0 8px 28px rgba(37,211,102,0.4);' +
-    'margin-bottom:14px;box-sizing:border-box;';
-  waBtn.textContent = '📲 Submit Profile on WhatsApp Now →';
-  waBtn.addEventListener('click', function() {
-    screen.remove();
-  });
-
-  var helperText = document.createElement('p');
-  helperText.textContent =
-    'Opens WhatsApp with your full profile pre-filled and ready to send.';
-  helperText.style.cssText =
-    'font-size:12px;color:rgba(255,255,255,0.3);margin:0 0 20px;';
-
-  var skipBtn = document.createElement('button');
-  skipBtn.textContent = 'I already sent it — skip this step';
-  skipBtn.style.cssText =
-    'background:none;border:1px solid rgba(255,255,255,0.12);' +
-    'color:rgba(255,255,255,0.4);border-radius:100px;' +
-    'padding:10px 20px;font-size:13px;cursor:pointer;' +
-    'font-family:Inter,sans-serif;';
-  skipBtn.addEventListener('click', function() {
-    screen.remove();
-  });
-
-  card.appendChild(emoji);
-  card.appendChild(badge);
-  card.appendChild(heading);
-  card.appendChild(sub1);
-  card.appendChild(sub2);
-  card.appendChild(waBtn);
-  card.appendChild(helperText);
-  card.appendChild(skipBtn);
-  screen.appendChild(card);
-  document.body.appendChild(screen);
-}
-/* ============================================================
-   PAYMENT RETURN HANDLER
-   ============================================================ */
-(function tbCheckPaymentReturn() {
-  var params = new URLSearchParams(window.location.search);
-  var status = params.get('tb_payment');
-  if (!status) return;
-
-  // Use a flag so the main DOMContentLoaded hook at the bottom
-  // of this file can trigger the handler AFTER showView is ready
-  window._tbPaymentStatus = status;
-  window.history.replaceState({}, '', window.location.pathname);
-})();
 
 /* ============================================================
    UTILITIES
@@ -1428,137 +1141,5 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   })();
-  /* ── Handle payment return — runs here so showView is guaranteed ready ── */
-  const status = window._tbPaymentStatus;
-  if (!status) return;
-
-  if (status === 'success') {
-
-    var pending = null;
-    try {
-      var raw = localStorage.getItem('tb_pending_profile');
-      if (raw) pending = JSON.parse(raw);
-    } catch(e) {
-      pending = null;
-    }
-
-    if (!pending || !pending.name) {
-      // Data genuinely missing — send user back to form
-      if (typeof showView === 'function') showView('talent-post');
-      if (typeof toast === 'function') {
-        toast(
-          'Payment confirmed ✦ Please re-submit your profile details below to complete posting.',
-          'gold', 8000
-        );
-      }
-      return;
-    }
-
-    // Mark as featured with real data
-    pending.featured     = true;
-    pending.plan         = 'featured';
-    pending.approved     = true;
-    pending.submitted_at = pending.submitted_at || new Date().toISOString();
-
-    localStorage.removeItem('tb_pending_profile');
-
-    tbSaveLocalProfile(pending);
-    tbLoadLocalProfiles();
-    trackPaidTalentProfile(TB_PLAN_PRICES.featured); // ← ADD THIS LINE
-
-    // Navigate to talent board first
-    if (typeof showView === 'function') showView('talent-board');
-
-    // Wait for the view to render, then show the WhatsApp screen
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        if (typeof tbRenderProfiles === 'function') tbRenderProfiles(TB_PROFILES);
-        tbShowFeaturedProfileWhatsAppScreen(pending);
-      });
-    });
-
-  } else if (status === 'cancelled') {
-
-    if (typeof showView === 'function') showView('talent-post');
-
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        try {
-          var raw = localStorage.getItem('tb_pending_profile');
-          if (!raw) return;
-          var saved = JSON.parse(raw);
-          if (!saved) return;
-
-          var setVal = function(id, val) {
-            var el = document.getElementById(id);
-            if (el && val) el.value = val;
-          };
-
-          setVal('tpp-name',      saved.name);
-          setVal('tpp-title',     saved.title);
-          setVal('tpp-email',     saved.email);
-          setVal('tpp-phone',     saved.phone);
-          setVal('tpp-summary',   saved.summary);
-          setVal('tpp-education', saved.education);
-          setVal('tpp-link',      saved.link);
-          setVal('tpp-cv-link',   saved.cv_link);
-          setVal('tpp-salary',    saved.salary);
-
-          var catEl = document.getElementById('tpp-category');
-          if (catEl && saved.category) catEl.value = saved.category;
-
-          var expEl = document.getElementById('tpp-experience');
-          if (expEl && saved.experience) expEl.value = saved.experience;
-
-          var locEl = document.getElementById('tpp-location');
-          if (locEl && saved.location) locEl.value = saved.location;
-
-          if (saved.availability) {
-            var availRadio = document.querySelector(
-              'input[name="tpp-avail"][value="' + saved.availability + '"]'
-            );
-            if (availRadio) {
-              availRadio.checked = true;
-              tbSelectPill(availRadio);
-            }
-          }
-
-          if (saved.job_type) {
-            var typeRadio = document.querySelector(
-              'input[name="tpp-jobtype"][value="' + saved.job_type + '"]'
-            );
-            if (typeRadio) {
-              typeRadio.checked = true;
-              tbSelectPill(typeRadio);
-            }
-          }
-
-          if (saved.skills) {
-            var skillList = document.getElementById('tpp-skills-list');
-            if (skillList) {
-              skillList.innerHTML = '';
-              saved.skills.split(',').map(function(s) {
-                return s.trim();
-              }).filter(Boolean).forEach(function(skillName) {
-                tbAddSkill(skillName);
-              });
-            }
-          }
-
-          if (typeof toast === 'function') {
-            toast(
-              'Your details have been restored — review and try again.',
-              'gold', 5000
-            );
-          }
-
-        } catch(e) {
-          if (typeof toast === 'function') {
-            toast('Payment cancelled.', 'error', 4000);
-          }
-        }
-      });
-    });
-  }
 
 });
