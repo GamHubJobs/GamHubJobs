@@ -1507,6 +1507,14 @@ function executePDFDownload(type) {
         const CV_MARGIN_V = 28;
         const fitTarget   = isCL ? PAGE_H : (PAGE_H - CV_MARGIN_V * 2);
 
+        // .cv-paper/.cl-paper both carry a CSS min-height:1123px floor
+        // (so the live editor and single-entry CVs still look like a
+        // full page). That floor would otherwise mask the true content
+        // height during measurement below, so it's cleared here and
+        // restored to a real value once the fit is determined.
+        exportRoot.style.minHeight = '0';
+        void exportRoot.offsetHeight;
+
         // Cover letters should always fit a single A4 page — shrink
         // typography/spacing just enough to make that true before we
         // measure and lock in the export height.
@@ -1617,30 +1625,60 @@ function fitCoverLetterToOnePage(root, targetHeight) {
 /* ============================================================
    Shrink a cloned CV (in the off-screen export shell) just enough
    that its natural content height fits within a single A4 page
-   (1123px at the 794×1123 export scale used above). Uses a single
-   --cv-scale custom property that every CV template rule (header
-   padding, section spacing, font sizes, line-height) is wired to via
-   calc(), so the whole document scales down as one coherent unit
-   rather than individual pieces drifting out of proportion. Only
-   ever shrinks — never stretches — and stops at a readable floor;
-   CVs with an unusually large amount of content are left at that
-   floor and spill onto additional pages — the page-break-avoid rules
-   on each entry (job, education, achievement, certification,
-   reference, skill, language) keep those entries from being
-   awkwardly split across the resulting page break.
+   (the usable single-page height passed in as targetHeight). Uses
+   two independent --cv-scale (typography) / --cv-space-scale
+   (padding/margin/gap) custom properties that every CV template
+   rule is wired to via calc(), so the whole document scales down as
+   one coherent unit rather than individual pieces drifting out of
+   proportion.
+
+   Two-stage strategy:
+     1. Compress spacing first (padding, margins, gaps) — whitespace
+        has far less impact on readability than font size, so it is
+        squeezed as far as it will go (down to 50% of its original
+        value) before typography is touched at all.
+     2. Only if spacing alone isn't enough does font size start
+        shrinking too, down to a floor of 80% — small enough to
+        recover real space, never so small that text becomes hard to
+        read or ATS parsing suffers.
+
+   Only ever shrinks — never stretches — and never removes or hides
+   any user content. CVs with an exceptional amount of content are
+   left at the readable floor; the page-break-avoid rules on each
+   entry (job, education, achievement, certification, reference,
+   skill, language) keep any remaining spillover clean rather than
+   splitting content mid-entry.
    ============================================================ */
 function fitCVToOnePage(root, targetHeight) {
-  const MIN_SCALE = 0.8;
-  const STEP      = 0.02;
+  const SPACE_MIN  = 0.5;
+  const SPACE_STEP = 0.02;
+  const FONT_MIN   = 0.8;
+  const FONT_STEP  = 0.02;
 
   root.style.setProperty('--cv-scale', '1');
+  root.style.setProperty('--cv-space-scale', '1');
   void root.offsetHeight; // force layout before the first measurement
 
-  let scale = 1;
-  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
-    scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2));
-    root.style.setProperty('--cv-scale', String(scale));
+  if (root.scrollHeight <= targetHeight) return;
+
+  // Stage 1 — compress spacing only.
+  let space = 1;
+  while (root.scrollHeight > targetHeight && space > SPACE_MIN) {
+    space = Math.max(SPACE_MIN, +(space - SPACE_STEP).toFixed(2));
+    root.style.setProperty('--cv-space-scale', String(space));
     void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
+  }
+
+  if (root.scrollHeight <= targetHeight) return;
+
+  // Stage 2 — spacing is already at its floor and still not enough;
+  // start shrinking typography too, in fine steps, down to a
+  // readable floor.
+  let font = 1;
+  while (root.scrollHeight > targetHeight && font > FONT_MIN) {
+    font = Math.max(FONT_MIN, +(font - FONT_STEP).toFixed(2));
+    root.style.setProperty('--cv-scale', String(font));
+    void root.offsetHeight;
   }
 }
 
