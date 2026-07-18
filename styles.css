@@ -1353,7 +1353,8 @@ footer {
 }
 
 .cv-paper {
-  --cv-scale: 1; /* tuned by fitCVToOnePage() during PDF export to keep the CV to a single A4 page — never touched on the live editor */
+  --cv-scale: 1;       /* typography (font-size/line-height) — tuned by fitCVToOnePage() during PDF export */
+  --cv-space-scale: 1; /* spacing (padding/margin/gap) — tuned by fitCVToOnePage() during PDF export; compressed first, and further, since whitespace shrinks with far less readability cost than text */
   width: 100%;
   max-width: 794px;
   min-height: 1123px;
@@ -1373,19 +1374,19 @@ footer {
 
 .cv-header {
   background: var(--cv-accent);
-  padding: calc(36px * var(--cv-scale)) calc(40px * var(--cv-scale)) calc(30px * var(--cv-scale));
+  padding: calc(36px * var(--cv-space-scale)) calc(40px * var(--cv-space-scale)) calc(30px * var(--cv-space-scale));
   color: #fff;
   position: relative;
 }
 .cv-header-inner {
   display: flex;
   align-items: center;
-  gap: calc(20px * var(--cv-scale));
+  gap: calc(20px * var(--cv-space-scale));
 }
 .cv-header-text { display: flex; flex-direction: column; min-width: 0; }
 .cv-photo {
-  width: calc(84px * var(--cv-scale));
-  height: calc(84px * var(--cv-scale));
+  width: calc(84px * var(--cv-space-scale));
+  height: calc(84px * var(--cv-space-scale));
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
@@ -1396,8 +1397,8 @@ footer {
 .cv-name { font-size: calc(32px * var(--cv-scale)); font-weight: 700; margin-bottom: 5px; font-family: var(--dw-font-display, 'Cormorant Garamond', serif); letter-spacing: 0.01em; }
 .cv-jobtitle { font-size: calc(15px * var(--cv-scale)); opacity: 0.85; }
 .cv-contact-row {
-  display: flex; gap: calc(20px * var(--cv-scale)); flex-wrap: wrap;
-  margin-top: calc(16px * var(--cv-scale)); padding-top: calc(16px * var(--cv-scale));
+  display: flex; gap: calc(20px * var(--cv-space-scale)); flex-wrap: wrap;
+  margin-top: calc(16px * var(--cv-space-scale)); padding-top: calc(16px * var(--cv-space-scale));
   border-top: 1px solid rgba(255,255,255,0.2);
   font-size: calc(12px * var(--cv-scale)); opacity: 0.8;
 }
@@ -1409,11 +1410,11 @@ footer {
   grid-template-columns: 1fr 260px;
   min-height: calc(1123px - 170px);
 }
-.cv-main { padding: calc(32px * var(--cv-scale)) calc(36px * var(--cv-scale)); }
-.cv-side { background: var(--cv-bg-side); padding: calc(32px * var(--cv-scale)) calc(28px * var(--cv-scale)); }
+.cv-main { padding: calc(32px * var(--cv-space-scale)) calc(36px * var(--cv-space-scale)); }
+.cv-side { background: var(--cv-bg-side); padding: calc(32px * var(--cv-space-scale)) calc(28px * var(--cv-space-scale)); }
 
 /* CV sections */
-.cv-section { margin-bottom: calc(28px * var(--cv-scale)); }
+.cv-section { margin-bottom: calc(28px * var(--cv-space-scale)); }
 .cv-section-title {
   font-size: calc(11px * var(--cv-scale));
   font-weight: 700;
@@ -1421,19 +1422,19 @@ footer {
   text-transform: uppercase;
   color: var(--cv-accent);
   border-bottom: 2px solid var(--cv-accent2);
-  padding-bottom: calc(6px * var(--cv-scale));
-  margin-bottom: calc(16px * var(--cv-scale));
+  padding-bottom: calc(6px * var(--cv-space-scale));
+  margin-bottom: calc(16px * var(--cv-space-scale));
 }
 .cv-summary { font-size: calc(13px * var(--cv-scale)); line-height: calc(1.75 - (1 - var(--cv-scale)) * 0.5); color: #333; }
 
-.cv-exp-item { margin-bottom: calc(18px * var(--cv-scale)); }
+.cv-exp-item { margin-bottom: calc(18px * var(--cv-space-scale)); }
 .cv-exp-title { font-size: calc(14px * var(--cv-scale)); font-weight: 700; color: #111; }
 .cv-exp-org { font-size: calc(13px * var(--cv-scale)); color: var(--cv-accent2); font-weight: 600; }
-.cv-exp-duration { font-size: calc(11px * var(--cv-scale)); color: #888; margin-bottom: calc(6px * var(--cv-scale)); }
+.cv-exp-duration { font-size: calc(11px * var(--cv-scale)); color: #888; margin-bottom: calc(6px * var(--cv-space-scale)); }
 .cv-exp-desc { font-size: calc(12px * var(--cv-scale)); color: #444; line-height: calc(1.65 - (1 - var(--cv-scale)) * 0.4); }
 
 /* Side sections */
-.cv-skill-bar { margin-bottom: calc(8px * var(--cv-scale)); }
+.cv-skill-bar { margin-bottom: calc(8px * var(--cv-space-scale)); }
 .cv-skill-name {
   font-size: calc(12px * var(--cv-scale)); color: #333;
   display: flex; align-items: center; gap: 7px;
@@ -1448,20 +1449,20 @@ footer {
 .cv-skill-track { display: none; }
 .cv-skill-fill  { display: none; }
 
-.cv-edu-item { margin-bottom: calc(12px * var(--cv-scale)); }
+.cv-edu-item { margin-bottom: calc(12px * var(--cv-space-scale)); }
 .cv-edu-inst { font-size: calc(12px * var(--cv-scale)); font-weight: 700; color: #111; }
 .cv-edu-qual { font-size: calc(11px * var(--cv-scale)); color: var(--cv-accent2); }
 .cv-edu-year { font-size: calc(11px * var(--cv-scale)); color: #888; }
 
-.cv-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-tag-list { display: flex; flex-wrap: wrap; gap: calc(6px * var(--cv-space-scale)); }
 .cv-tag {
   background: rgba(0,0,0,0.06);
   border-radius: 4px;
-  padding: calc(3px * var(--cv-scale)) calc(9px * var(--cv-scale));
+  padding: calc(3px * var(--cv-space-scale)) calc(9px * var(--cv-space-scale));
   font-size: calc(11px * var(--cv-scale)); color: #444;
 }
 
-.cv-ref { font-size: calc(12px * var(--cv-scale)); color: #555; margin-bottom: calc(8px * var(--cv-scale)); }
+.cv-ref { font-size: calc(12px * var(--cv-scale)); color: #555; margin-bottom: calc(8px * var(--cv-space-scale)); }
 .cv-ref-name { font-weight: 700; color: #111; }
 
 /* Customizer panel */
