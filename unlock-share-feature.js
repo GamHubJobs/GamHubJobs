@@ -12,8 +12,6 @@
    ============================================================ */
 const SHARE_UNLOCK_KEY       = 'ghj_share_unlock_count';
 const SHARE_UNLOCK_GOAL      = 5;
-const FREE_DOWNLOADS_KEY     = 'ghj_free_downloads_used';   // local fallback counter
-const FREE_DOWNLOADS_ALLOWED = 1;                            // each user gets 1 free
 
 const GHJ_SHARE_MESSAGE =
   '🇬🇲 *GamHub Jobs* — Gambia\'s #1 Career Platform!\n\n' +
@@ -32,17 +30,6 @@ function incrementShareCount() {
   const next = getShareCount() + 1;
   localStorage.setItem(SHARE_UNLOCK_KEY, String(next));
   return next;
-}
-
-/* ─── local free-download counter (independent of Supabase RPC) ─── */
-function getLocalDownloadsUsed() {
-  return parseInt(localStorage.getItem(FREE_DOWNLOADS_KEY) || '0', 10);
-}
-function markLocalDownloadUsed() {
-  localStorage.setItem(FREE_DOWNLOADS_KEY, String(getLocalDownloadsUsed() + 1));
-}
-function hasLocalFreeDownloadLeft() {
-  return getLocalDownloadsUsed() < FREE_DOWNLOADS_ALLOWED;
 }
 
 /* ============================================================
@@ -294,7 +281,7 @@ function updateUnlockUI(count) {
 function triggerUnlockSuccess(type, onUnlock) {
   trackShareUnlockCompleted(type); // ← ADD THIS LINE
   // Mark the unlock in session so the callback can re-enter showUnlockModal
-  // without hitting the gate again (needed for the payment → download chain)
+  // without hitting the gate again (needed for the proceed → download chain)
   consumeShareUnlock();   // resets localStorage count → 0, sets session flag
 
   const shareBtn   = document.getElementById('ghj-unlock-share-btn');
@@ -372,68 +359,12 @@ function safePDFDownload(type) {
 }
 
 /* ============================================================
-   BUG FIX — getFreeDownloadsLeft (local-first)
-   The Supabase RPC 'increment_downloads' may not exist on all
-   deployments, and even when it does, the DB read happens before
-   the write has committed. We now use a localStorage counter as
-   the authoritative source and only attempt the Supabase sync
-   in the background.
-   ============================================================ */
-async function getFreeDownloadsLeftFixed() {
-  // Local check first — instant and reliable
-  if (!hasLocalFreeDownloadLeft()) return 0;
-
-  // If Supabase is reachable, double-check (non-blocking)
-  if (typeof supabaseClient !== 'undefined' && currentUser) {
-    try {
-      const { data } = await supabaseClient
-        .from('profiles')
-        .select('free_downloads_used')
-        .eq('id', currentUser.id)
-        .single();
-
-      if (data) {
-        const used = data.free_downloads_used || 0;
-        const dbLeft = Math.max(0, FREE_DOWNLOADS_ALLOWED - used);
-        // Sync local with DB (DB is source of truth if reachable)
-        if (dbLeft === 0) {
-          // Mark locally so we don't re-check next time
-          markLocalDownloadUsed();
-          return 0;
-        }
-        return dbLeft;
-      }
-    } catch (_) {
-      // Supabase unavailable — fall back to local counter
-    }
-  }
-
-  return FREE_DOWNLOADS_ALLOWED - getLocalDownloadsUsed();
-}
-
-async function useFreeDownloadFixed() {
-  // Always mark locally first so the deduction is immediate
-  markLocalDownloadUsed();
-
-  // Background Supabase sync
-  if (typeof supabaseClient !== 'undefined' && currentUser) {
-    try {
-      await supabaseClient.rpc('increment_downloads', { user_id: currentUser.id });
-    } catch (_) {
-      // silent — local counter already decremented
-    }
-  }
-  return true;
-}
-
-/* ============================================================
    PATCHED downloadPDF
    Replaces the version in script.js (last definition wins).
    Flow:
      1. Auth check
      2. Share gate (5 WhatsApp shares)
-     3. Free download left? → use it → safePDFDownload
-     4. No free downloads left? → payment modal
+     3. Download — always free
    ============================================================ */
 async function downloadPDF() {
   if (!currentUser) {
@@ -447,21 +378,8 @@ async function downloadPDF() {
   }
 
   showUnlockModal('cv', async () => {
-    toast('Checking your download allowance…', 'default', 2000);
-    const freeLeft = await getFreeDownloadsLeftFixed();
-
-    if (freeLeft > 0) {
-      await useFreeDownloadFixed();
-      toast(
-        'Free download used ✦ Next download costs GMD ' +
-        MODEMPAY_CONFIG.DOWNLOAD_PRICES.cv + '.',
-        'gold', 6000
-      );
-      if (typeof trackCVDownload === 'function') trackCVDownload();
-      safePDFDownload('cv');
-    } else {
-      showDownloadPaymentModal('cv');
-    }
+    if (typeof trackCVDownload === 'function') trackCVDownload();
+    safePDFDownload('cv');
   });
 }
 
@@ -481,27 +399,14 @@ async function downloadCoverLetter() {
   }
 
   showUnlockModal('coverletter', async () => {
-    toast('Checking your download allowance…', 'default', 2000);
-    const freeLeft = await getFreeDownloadsLeftFixed();
-
-    if (freeLeft > 0) {
-      await useFreeDownloadFixed();
-      toast(
-        'Free download used ✦ Next download costs GMD ' +
-        MODEMPAY_CONFIG.DOWNLOAD_PRICES.coverletter + '.',
-        'gold', 6000
-      );
-      safePDFDownload('coverletter');
-    } else {
-      showDownloadPaymentModal('coverletter');
-    }
+    if (typeof trackCoverLetterDownload === 'function') trackCoverLetterDownload();
+    safePDFDownload('coverletter');
   });
 }
 
 /* ============================================================
    PATCHED submitJobPost
-   Free plan: share gate fires BEFORE saving.
-   Paid plan: skip share gate, go straight to ModemPay.
+   Share gate fires BEFORE saving.
    ============================================================ */
 async function submitJobPost() {
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
@@ -540,15 +445,8 @@ async function submitJobPost() {
     submitted_at: new Date().toISOString(),
   };
   const jobPayload = sanitizeJobPayload(rawPayload);
-  const amount     = MODEMPAY_CONFIG.PRICES[plan] || 0;
 
-  // Paid plan → skip share gate, go to payment
-  if (amount > 0) {
-    submitJobPaymentForm(jobPayload, plan, amount);
-    return;
-  }
-
- // Free plan → rate limit check FIRST, then share gate, then save
+  // Rate limit check FIRST, then share gate, then save
   const jobSlotsLeft = freeListingCountRemaining('job');
   if (jobSlotsLeft <= 0) {
     freeListingShowLimitMessage('job');
@@ -631,15 +529,8 @@ async function downloadBundle() {
   }
 
   showUnlockModal('cv', async () => {
-    toast('Checking your download allowance…', 'default', 2000);
-    const freeLeft = await getFreeDownloadsLeftFixed();
-
-    if (freeLeft > 0) {
-      await useFreeDownloadFixed();
-      toast('Free bundle download ✦ Preparing both documents…', 'gold', 5000);
-      safePDFDownload('bundle');
-    } else {
-      showDownloadPaymentModal('bundle');
-    }
+    toast('Preparing both documents…', 'gold', 4000);
+    if (typeof trackBundleDownload === 'function') trackBundleDownload();
+    safePDFDownload('bundle');
   });
 }
