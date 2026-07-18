@@ -532,8 +532,8 @@
         ⬇ Download CV
       </button>
       <button class="btn btn-outline btn-sm" onclick="downloadBundle()"
-        title="CV + Cover Letter — GMD 35" style="white-space:nowrap">
-        ⬇ Bundle <span style="color:var(--gold);font-size:11px">GMD 35</span>
+        title="CV + Cover Letter — Free" style="white-space:nowrap">
+        ⬇ Bundle
       </button>
     </div>
 
@@ -586,10 +586,10 @@
       </div>
       <div class="customizer-section-title">Actions</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ CV PDF — GMD 25</button>
-        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Cover Letter — GMD 15</button>
-        <button class="btn btn-ghost btn-full btn-sm" onclick="initiateDownloadPayment('bundle')">⬇ Bundle (Both) — GMD 35</button>
-        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">First download is always free ✦</p>
+        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ CV PDF</button>
+        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Cover Letter</button>
+        <button class="btn btn-ghost btn-full btn-sm" onclick="downloadBundle()">⬇ Bundle (Both)</button>
+        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">100% free — unlocked by sharing ✦</p>
         <button class="btn btn-ghost btn-full btn-sm" onclick="showView('builder')">✏ Edit Content</button>
         <button class="btn btn-ghost btn-full btn-sm" onclick="showView('wizard')">🎨 Change Design</button>
       </div>
@@ -1156,9 +1156,9 @@
 
             <div class="divider"></div>
 
-            <div class="section-label" style="margin-bottom:20px">Choose a Plan</div>
+            <div class="section-label" style="margin-bottom:20px">Your Listing</div>
             <div class="plan-cards">
-              <div class="plan-card selected" onclick="selectPlan(this,'free')">
+              <div class="plan-card selected">
                 <div class="plan-card-header">
                   <span class="plan-name">🆓 Free Listing</span>
                   <span class="plan-price free">GMD 0</span>
@@ -1168,33 +1168,6 @@
                   <li>Basic job card on board</li>
                   <li>Reviewed within 24 hours</li>
                   <li>Direct link to your apply page</li>
-                </ul>
-              </div>
-              <div class="plan-card" onclick="selectPlan(this,'featured')">
-                <div class="plan-card-header">
-                  <span class="plan-name">⭐ Featured Listing</span>
-                  <span class="plan-price">GMD 10</span>
-                </div>
-                <ul class="plan-features">
-                  <li>Everything in Free</li>
-                  <li>Listed for 30 days</li>
-                  <li>Gold "Featured" badge on card</li>
-                  <li>Priority position in job board</li>
-                  <li>Blast to 2,000+ registered job seekers</li>
-                </ul>
-              </div>
-              <div class="plan-card" onclick="selectPlan(this,'premium')">
-                <div class="plan-card-header">
-                  <span class="plan-name">🏆 Premium Listing</span>
-                  <span class="plan-price">GMD 10</span>
-                </div>
-                <ul class="plan-features">
-                  <li>Everything in Featured</li>
-                  <li>Listed for 60 days</li>
-                  <li>Pinned to top of job board</li>
-                  <li>AI-matched to top 10 candidate CVs</li>
-                  <li>Candidate shortlist delivered to your inbox</li>
-                  <li>Company logo on card</li>
                 </ul>
               </div>
             </div>
@@ -1220,7 +1193,6 @@
             <h4>👁 Live Preview</h4>
             <div class="job-preview-card">
               <div style="font-size:10px;color:var(--muted);letter-spacing:0.08em;margin-bottom:8px">HOW YOUR JOB WILL APPEAR</div>
-              <div id="prev-plan-badge" style="margin-bottom:8px"></div>
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
                 <div id="prev-logo-wrap"><div class="job-card-logo-placeholder" style="width:32px;height:32px;font-size:13px">🏢</div></div>
                 <div>
@@ -1494,13 +1466,12 @@
         <li><a href="#priv-2">What Data We Collect</a></li>
         <li><a href="#priv-3">How We Use Your Data</a></li>
         <li><a href="#priv-4">Data Storage and Security</a></li>
-        <li><a href="#priv-5">Payments and Financial Data</a></li>
-        <li><a href="#priv-6">Cookies and Local Storage</a></li>
-        <li><a href="#priv-7">Third-Party Services</a></li>
-        <li><a href="#priv-8">Your Rights</a></li>
-        <li><a href="#priv-9">Children's Privacy</a></li>
-        <li><a href="#priv-10">Changes to This Policy</a></li>
-        <li><a href="#priv-11">Contact Us</a></li>
+        <li><a href="#priv-5">Cookies and Local Storage</a></li>
+        <li><a href="#priv-6">Third-Party Services</a></li>
+        <li><a href="#priv-7">Your Rights</a></li>
+        <li><a href="#priv-8">Children's Privacy</a></li>
+        <li><a href="#priv-9">Changes to This Policy</a></li>
+        <li><a href="#priv-10">Contact Us</a></li>
       </ol>
     </div>
     <div class="legal-section" id="priv-1">
@@ -1538,17 +1509,11 @@
       <ul>
         <li>Company name, industry, and contact email</li>
         <li>Job listing content including title, description, location, salary, and deadline</li>
-        <li>Subscription plan selected (Free, Featured, or Premium)</li>
       </ul>
       <p><strong>Usage Data</strong></p>
       <ul>
-        <li>Number of PDF downloads used (stored in your Supabase profile to prevent abuse)</li>
         <li>Saved job listings (stored in your browser's local storage)</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
-      </ul>
-      <p><strong>Payment Data</strong></p>
-      <ul>
-        <li>We do not store your payment card or mobile money details. All payment processing is handled entirely by ModemPay. We receive only a confirmation of payment success or failure.</li>
       </ul>
     </div>
     <div class="legal-section" id="priv-3">
@@ -1557,8 +1522,6 @@
       <ul>
         <li><strong>To provide the service:</strong> generating your CV, cover letter, and job matches</li>
         <li><strong>To authenticate you:</strong> managing your login session securely via Supabase Auth</li>
-        <li><strong>To process payments:</strong> passing your name and email to ModemPay when you choose a paid plan</li>
-        <li><strong>To prevent abuse:</strong> tracking your free download count server-side so it cannot be circumvented</li>
         <li><strong>To improve the platform:</strong> understanding which features are most used (we do not sell this data)</li>
         <li><strong>To publish job listings:</strong> displaying employer-submitted job posts to job seekers after admin review</li>
       </ul>
@@ -1571,27 +1534,13 @@
       <h2>Data Storage and Security</h2>
       <p>Your data is stored in two places:</p>
       <ul>
-        <li><strong>Supabase (cloud database):</strong> Your account profile, email address, free download count, and submitted job listings are stored in a PostgreSQL database hosted by Supabase in the European Union (West EU region). Supabase applies industry-standard encryption at rest and in transit.</li>
+        <li><strong>Supabase (cloud database):</strong> Your account profile, email address, and submitted job listings are stored in a PostgreSQL database hosted by Supabase in the European Union (West EU region). Supabase applies industry-standard encryption at rest and in transit.</li>
         <li><strong>Your browser (local storage):</strong> Your CV content, design choices, saved jobs, and wizard settings are stored in your browser's local storage on your device. This data does not leave your device unless you explicitly use a feature that sends it to our servers.</li>
       </ul>
-      <p>We take reasonable technical measures to protect your data, including HTTPS encryption for all connections, Row Level Security (RLS) on our database so users can only access their own records, and no storage of payment credentials on our servers.</p>
+      <p>We take reasonable technical measures to protect your data, including HTTPS encryption for all connections and Row Level Security (RLS) on our database so users can only access their own records.</p>
     </div>
     <div class="legal-section" id="priv-5">
       <div class="legal-section-num">Section 05</div>
-      <h2>Payments and Financial Data</h2>
-      <p>Payments on GamHub Jobs are processed by <strong>ModemPay</strong>, a Gambian payment gateway that supports mobile money and local payment methods in GMD (Gambian Dalasi).</p>
-      <ul>
-        <li>We do not collect, process, or store your payment card numbers, mobile money PIN, or wallet credentials at any point.</li>
-        <li>When you initiate a payment, you are redirected to ModemPay's secure hosted checkout page.</li>
-        <li>After payment is confirmed, ModemPay notifies us of the transaction result only.</li>
-        <li>ModemPay's own privacy policy governs how your financial data is handled during checkout.</li>
-      </ul>
-      <div class="legal-highlight">
-        All transactions are denominated in <strong>Gambian Dalasi (GMD)</strong>. GamHub Jobs does not process payments in any foreign currency.
-      </div>
-    </div>
-    <div class="legal-section" id="priv-6">
-      <div class="legal-section-num">Section 06</div>
       <h2>Cookies and Local Storage</h2>
       <p>GamHub Jobs uses your browser's <strong>local storage</strong> (not traditional cookies) to save your work between sessions.</p>
       <ul>
@@ -1603,19 +1552,18 @@
       </ul>
       <p>You can clear all locally stored data at any time through your browser's developer tools or settings.</p>
     </div>
-    <div class="legal-section" id="priv-7">
-      <div class="legal-section-num">Section 07</div>
+    <div class="legal-section" id="priv-6">
+      <div class="legal-section-num">Section 06</div>
       <h2>Third-Party Services</h2>
       <ul>
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
-        <li><strong>ModemPay</strong> (modem-pay.com) — Payment processing in GMD. Gambia-based payment provider.</li>
         <li><strong>GamHubJobs.com</strong> — We display publicly available job listings sourced from GamHubJobs. We do not share your data with GamHubJobs.</li>
         <li><strong>Google Fonts</strong> — Typography loaded from Google's CDN. Google may log your IP address when fonts are loaded.</li>
         <li><strong>html2pdf.js / Cloudflare CDN</strong> — PDF generation library loaded from Cloudflare's CDN.</li>
       </ul>
     </div>
-    <div class="legal-section" id="priv-8">
-      <div class="legal-section-num">Section 08</div>
+    <div class="legal-section" id="priv-7">
+      <div class="legal-section-num">Section 07</div>
       <h2>Your Rights</h2>
       <ul>
         <li><strong>Right to access:</strong> You can request a copy of all personal data we hold about you.</li>
@@ -1626,18 +1574,18 @@
       </ul>
       <p>To exercise any of these rights, contact us at <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>. We will respond within 14 business days.</p>
     </div>
-    <div class="legal-section" id="priv-9">
-      <div class="legal-section-num">Section 09</div>
+    <div class="legal-section" id="priv-8">
+      <div class="legal-section-num">Section 08</div>
       <h2>Children's Privacy</h2>
       <p>GamHub Jobs is intended for users aged 16 and above. We do not knowingly collect personal information from children under the age of 16. If you believe a child has provided us with personal data, please contact us at <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a> and we will delete the information promptly.</p>
     </div>
-    <div class="legal-section" id="priv-10">
-      <div class="legal-section-num">Section 10</div>
+    <div class="legal-section" id="priv-9">
+      <div class="legal-section-num">Section 09</div>
       <h2>Changes to This Policy</h2>
       <p>We may update this Privacy Policy from time to time. When we make material changes, we will update the "Last updated" date at the top of this page. Continued use of GamHub Jobs after any changes constitutes your acceptance of the updated policy.</p>
     </div>
-    <div class="legal-section" id="priv-11">
-      <div class="legal-section-num">Section 11</div>
+    <div class="legal-section" id="priv-10">
+      <div class="legal-section-num">Section 10</div>
       <h2>Contact Us</h2>
       <div class="legal-contact-card">
         <div class="legal-contact-icon">✉</div>
@@ -1671,18 +1619,16 @@
       <ol>
         <li><a href="#terms-1">Acceptance of Terms</a></li>
         <li><a href="#terms-2">Description of Service</a></li>
-        <li><a href="#terms-3">Free vs Paid Features</a></li>
-        <li><a href="#terms-4">Payment Terms</a></li>
-        <li><a href="#terms-5">Refund Policy</a></li>
-        <li><a href="#terms-6">Employer Job Posting Rules</a></li>
-        <li><a href="#terms-7">Content Standards</a></li>
-        <li><a href="#terms-8">User Accounts</a></li>
-        <li><a href="#terms-9">Intellectual Property</a></li>
-        <li><a href="#terms-10">No Employment Guarantee</a></li>
-        <li><a href="#terms-11">Limitation of Liability</a></li>
-        <li><a href="#terms-12">Termination</a></li>
-        <li><a href="#terms-13">Governing Law</a></li>
-        <li><a href="#terms-14">Contact</a></li>
+        <li><a href="#terms-3">Free to Use</a></li>
+        <li><a href="#terms-4">Employer Job Posting Rules</a></li>
+        <li><a href="#terms-5">Content Standards</a></li>
+        <li><a href="#terms-6">User Accounts</a></li>
+        <li><a href="#terms-7">Intellectual Property</a></li>
+        <li><a href="#terms-8">No Employment Guarantee</a></li>
+        <li><a href="#terms-9">Limitation of Liability</a></li>
+        <li><a href="#terms-10">Termination</a></li>
+        <li><a href="#terms-11">Governing Law</a></li>
+        <li><a href="#terms-12">Contact</a></li>
       </ol>
     </div>
     <div class="legal-section" id="terms-1">
@@ -1705,43 +1651,22 @@
     </div>
     <div class="legal-section" id="terms-3">
       <div class="legal-section-num">Section 03</div>
-      <h2>Free vs Paid Features</h2>
-      <div class="legal-highlight"><strong>Free features</strong> are available to all users without payment or registration.</div>
-      <p><strong>Free features include:</strong></p>
+      <h2>Free to Use</h2>
+      <div class="legal-highlight"><strong>GamHub Jobs is 100% free.</strong> Every feature is available to all users at no cost, with no hidden fees or paid tiers.</div>
+      <p><strong>This includes:</strong></p>
       <ul>
         <li>Building a complete CV using the Design Wizard and CV Builder</li>
         <li>Building a cover letter using the Cover Letter Generator</li>
         <li>Previewing your CV in all four themes (Classic, Minimal, Bold, Elegant)</li>
         <li>Browsing and searching job listings</li>
-        <li>Your <strong>first PDF download</strong> (CV or Cover Letter) is always free</li>
+        <li>Downloading your CV, cover letter, or both as a PDF</li>
+        <li>Posting a job listing as an employer</li>
+        <li>Posting your profile on the Talent Board</li>
       </ul>
-      <div class="legal-highlight"><strong>Paid features</strong> require payment in GMD via ModemPay.</div>
-      <p><strong>Paid features include:</strong></p>
-      <ul>
-        <li><strong>CV PDF download</strong> after the free allowance — GMD 25 per download</li>
-        <li><strong>Cover Letter PDF download</strong> after the free allowance — GMD 15 per download</li>
-        <li><strong>Bundle download</strong> (CV + Cover Letter together) — GMD 35</li>
-        <li><strong>Featured Job Listing</strong> (employers) — GMD 10 for a 30-day listing with priority placement</li>
-        <li><strong>Premium Job Listing</strong> (employers) — GMD 10 for a 60-day listing with top placement and AI-matched candidate shortlist</li>
-      </ul>
+      <p>Some features are unlocked by sharing GamHub Jobs with your contacts on WhatsApp, as described where that feature appears. No payment is ever required.</p>
     </div>
     <div class="legal-section" id="terms-4">
       <div class="legal-section-num">Section 04</div>
-      <h2>Payment Terms</h2>
-      <ul>
-        <li>All payments are processed in <strong>Gambian Dalasi (GMD)</strong> via <strong>ModemPay</strong>.</li>
-        <li>Payment must be completed before the paid feature is activated or the file is delivered.</li>
-        <li>For employer job listings, payment confirms submission. The listing will go live only after GamHub Jobs admin review, typically within 24 hours.</li>
-      </ul>
-    </div>
-    <div class="legal-section" id="terms-5">
-      <div class="legal-section-num">Section 05</div>
-      <h2>Refund Policy</h2>
-      <div class="legal-highlight"><strong>PDF downloads are non-refundable.</strong> Because the file is delivered immediately upon payment confirmation, we are unable to offer refunds for completed PDF download transactions.</div>
-      <p>If a job listing is rejected by our admin review process, you will receive a full refund within 5–10 business days. For technical payment errors, please contact us within 7 days.</p>
-    </div>
-    <div class="legal-section" id="terms-6">
-      <div class="legal-section-num">Section 06</div>
       <h2>Employer Job Posting Rules</h2>
       <ul>
         <li><strong>Accuracy:</strong> All job information must be accurate and not misleading.</li>
@@ -1751,47 +1676,47 @@
         <li><strong>Review period:</strong> All listings are reviewed by GamHub Jobs before going live, typically within 24 hours.</li>
       </ul>
     </div>
-    <div class="legal-section" id="terms-7">
-      <div class="legal-section-num">Section 07</div>
+    <div class="legal-section" id="terms-5">
+      <div class="legal-section-num">Section 05</div>
       <h2>Content Standards</h2>
       <p>All content submitted must not contain false or misleading information, be defamatory or harassing, violate Gambian law, infringe intellectual property rights, contain malware or phishing links, or request payment from applicants as a condition of applying.</p>
     </div>
-    <div class="legal-section" id="terms-8">
-      <div class="legal-section-num">Section 08</div>
+    <div class="legal-section" id="terms-6">
+      <div class="legal-section-num">Section 06</div>
       <h2>User Accounts</h2>
       <ul>
         <li>Accounts are created via email magic link (passwordless login).</li>
         <li>You must be at least 16 years old to create an account.</li>
-        <li>One free download allowance applies per account. Creating multiple accounts to obtain additional free downloads is a violation of these terms.</li>
+        <li>Creating multiple accounts to circumvent free listing limits or the WhatsApp-share unlock is a violation of these terms.</li>
       </ul>
     </div>
-    <div class="legal-section" id="terms-9">
-      <div class="legal-section-num">Section 09</div>
+    <div class="legal-section" id="terms-7">
+      <div class="legal-section-num">Section 07</div>
       <h2>Intellectual Property</h2>
       <p>You retain full ownership of all CV content, cover letters, and other personal data you create on GamHub Jobs. The GamHub Jobs design, code, and branding are our intellectual property. You may not copy or redistribute any part of the platform without our written permission.</p>
     </div>
-    <div class="legal-section" id="terms-10">
-      <div class="legal-section-num">Section 10</div>
+    <div class="legal-section" id="terms-8">
+      <div class="legal-section-num">Section 08</div>
       <h2>No Employment Guarantee</h2>
       <div class="legal-highlight"><strong>GamHub Jobs does not guarantee employment.</strong> We are a tools and discovery platform, not a recruitment agency.</div>
     </div>
-    <div class="legal-section" id="terms-11">
-      <div class="legal-section-num">Section 11</div>
+    <div class="legal-section" id="terms-9">
+      <div class="legal-section-num">Section 09</div>
       <h2>Limitation of Liability</h2>
       <p>To the maximum extent permitted by applicable Gambian law, GamHub Jobs shall not be liable for any indirect, incidental, or consequential loss arising from your use of the platform. The platform is provided "as is" without warranties of any kind.</p>
     </div>
-    <div class="legal-section" id="terms-12">
-      <div class="legal-section-num">Section 12</div>
+    <div class="legal-section" id="terms-10">
+      <div class="legal-section-num">Section 10</div>
       <h2>Termination</h2>
       <p>You may stop using GamHub Jobs at any time. To delete your account and all associated server-side data, email <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>.</p>
     </div>
-    <div class="legal-section" id="terms-13">
-      <div class="legal-section-num">Section 13</div>
+    <div class="legal-section" id="terms-11">
+      <div class="legal-section-num">Section 11</div>
       <h2>Governing Law</h2>
       <p>These Terms of Service are governed by the laws of <strong>The Gambia</strong>. Any disputes shall be subject to the jurisdiction of the courts of The Gambia.</p>
     </div>
-    <div class="legal-section" id="terms-14">
-      <div class="legal-section-num">Section 14</div>
+    <div class="legal-section" id="terms-12">
+      <div class="legal-section-num">Section 12</div>
       <h2>Contact</h2>
       <div class="legal-contact-card">
         <div class="legal-contact-icon">✉</div>
@@ -2172,26 +2097,16 @@
           placeholder="e.g. GMD 25,000 – 35,000 / month">
       </div>
 
-      <!-- Plan Cards -->
-      <div class="tb-form-section-label" style="margin-top:32px">Choose a Plan</div>
+      <!-- Plan -->
+      <div class="tb-form-section-label" style="margin-top:32px">Your Profile</div>
       <div class="plan-cards" style="margin-bottom:8px">
-        <div class="plan-card tb-plan-card selected" onclick="tbSelectPlan(this,'free')">
+        <div class="plan-card tb-plan-card selected">
           <div class="plan-card-header">
             <span class="plan-name">🆓 Free Profile</span>
             <span class="plan-price free">GMD 0</span>
           </div>
           <ul class="plan-features">
             <li>Listed for 7 days</li>
-          </ul>
-        </div>
-        <div class="plan-card tb-plan-card" onclick="tbSelectPlan(this,'featured')">
-          <div class="plan-card-header">
-            <span class="plan-name">⭐ Featured Profile</span>
-            <span class="plan-price">GMD 10</span>
-          </div>
-          <ul class="plan-features">
-            <li>Listed for 30 days</li>
-            <li>Blast notification to active employers</li>
           </ul>
         </div>
       </div>
