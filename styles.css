@@ -3007,12 +3007,33 @@ footer {
 .cl-paper p, .cl-paper span, .cl-paper div {
   word-break: break-word;
 }
-.cv-section,
 .cl-letter-section,
 .cl-letter-para,
-.cl-letter-closing,
-.cv-main > *,
-.cv-side > * {
+.cl-letter-closing {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+/* CV — avoidance applies to each individual entry, not the whole
+   section. A section (e.g. Work Experience, Achievements) can be
+   taller than one page, so marking the whole section atomic forces
+   an arbitrary mid-content break. Marking each entry atomic instead
+   lets long sections flow naturally across pages while a single
+   job/education/achievement/certification/reference/skill/language
+   entry — and the summary paragraph — are never split mid-line. */
+.cv-exp-item,
+.cv-edu-item,
+.cv-ref,
+.cv-tag,
+.cv-skill-bar,
+.cv-summary {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+/* Keep a section heading glued to the entry that follows it, so a
+   heading is never stranded alone at the bottom of a page. */
+.cv-section-title {
+  page-break-after: avoid;
+  break-after: avoid-page;
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -3194,7 +3215,8 @@ footer {
     min-height: 1123px !important;
     overflow: visible !important;
   }
-  .cv-section, .cv-main > *, .cv-side > * { page-break-inside: avoid; break-inside: avoid; }
+  .cv-exp-item, .cv-edu-item, .cv-ref, .cv-tag, .cv-skill-bar, .cv-summary { page-break-inside: avoid; break-inside: avoid; }
+  .cv-section-title { page-break-after: avoid; break-after: avoid-page; page-break-inside: avoid; break-inside: avoid; }
   #view-coverletter { display: block !important; background: none !important; }
   .cl-topbar, .cl-builder, .cl-preview-actions, .cl-theme-switcher { display: none !important; }
   .cl-layout { grid-template-columns: 1fr !important; }
