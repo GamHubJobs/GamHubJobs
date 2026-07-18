@@ -1452,10 +1452,16 @@ function executePDFDownload(type) {
     '#ghj-pdf-export-shell .cv-side{' +
     'overflow:visible!important;min-height:0!important;}' +
     '#ghj-pdf-export-shell .cv-header{width:100%!important;display:block!important;box-sizing:border-box!important;}' +
-    '#ghj-pdf-export-shell .cv-section,' +
+    '#ghj-pdf-export-shell .cv-exp-item,' +
+    '#ghj-pdf-export-shell .cv-edu-item,' +
+    '#ghj-pdf-export-shell .cv-ref,' +
+    '#ghj-pdf-export-shell .cv-tag,' +
+    '#ghj-pdf-export-shell .cv-skill-bar,' +
+    '#ghj-pdf-export-shell .cv-summary,' +
     '#ghj-pdf-export-shell .cl-letter-para,' +
     '#ghj-pdf-export-shell .cl-letter-closing,' +
     '#ghj-pdf-export-shell p{page-break-inside:avoid!important;break-inside:avoid!important;}' +
+    '#ghj-pdf-export-shell .cv-section-title{page-break-after:avoid!important;break-after:avoid-page!important;page-break-inside:avoid!important;break-inside:avoid!important;}' +
     '#ghj-pdf-export-shell p,#ghj-pdf-export-shell .cl-letter-para{orphans:3!important;widows:3!important;}' +
     '#ghj-pdf-export-shell .cl-letter-sig{font-family:"Cormorant Garamond",Georgia,serif!important;font-style:italic!important;text-decoration:none!important;}' +
     '#ghj-pdf-export-shell .cv-name{font-family:"Cormorant Garamond",Georgia,serif!important;text-decoration:none!important;}';
@@ -1490,19 +1496,30 @@ function executePDFDownload(type) {
   fontWait.then(() => {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        // A4 page is 1123px tall in the export coordinate space. The
+        // CV export now reserves a 28px margin at the top and bottom
+        // of every page (see jsPDF margin below) for consistent page
+        // spacing, so the true single-page content budget is smaller
+        // than the raw page height. Cover letters keep a flush 0
+        // margin (their layout already bakes in its own padding), so
+        // their budget is the full page height.
+        const PAGE_H      = 1123;
+        const CV_MARGIN_V = 28;
+        const fitTarget   = isCL ? PAGE_H : (PAGE_H - CV_MARGIN_V * 2);
+
         // Cover letters should always fit a single A4 page — shrink
         // typography/spacing just enough to make that true before we
         // measure and lock in the export height.
-        if (isCL) fitCoverLetterToOnePage(exportRoot, 1123);
-        else       fitCVToOnePage(exportRoot, 1123);
+        if (isCL) fitCoverLetterToOnePage(exportRoot, fitTarget);
+        else       fitCVToOnePage(exportRoot, fitTarget);
 
-        const exportH = Math.max(exportRoot.scrollHeight, 1123);
+        const exportH = Math.max(exportRoot.scrollHeight, fitTarget);
         exportRoot.style.minHeight = exportH + 'px';
         exportRoot.style.height = 'auto';
 
         html2pdf()
           .set({
-            margin:   0,
+            margin:   isCL ? 0 : [CV_MARGIN_V, 0, CV_MARGIN_V, 0],
             filename: filename,
             image:    { type: 'jpeg', quality: 0.98 },
             html2canvas: {
@@ -1521,7 +1538,14 @@ function executePDFDownload(type) {
               orientation: 'portrait',
               compress:    true,
             },
-            pagebreak: { mode: ['css', 'legacy'], avoid: ['.cv-section', '.cl-letter-para', '.cl-letter-closing', 'p'] },
+            pagebreak: {
+              mode:  ['css', 'legacy'],
+              avoid: [
+                '.cv-exp-item', '.cv-edu-item', '.cv-ref', '.cv-tag',
+                '.cv-skill-bar', '.cv-summary', '.cv-section-title',
+                '.cl-letter-para', '.cl-letter-closing', 'p',
+              ],
+            },
           })
           .from(exportRoot)
           .save()
@@ -1600,8 +1624,10 @@ function fitCoverLetterToOnePage(root, targetHeight) {
    rather than individual pieces drifting out of proportion. Only
    ever shrinks — never stretches — and stops at a readable floor;
    CVs with an unusually large amount of content are left at that
-   floor and the existing page-break-avoid rules on .cv-section keep
-   whole sections from being awkwardly split across a second page.
+   floor and spill onto additional pages — the page-break-avoid rules
+   on each entry (job, education, achievement, certification,
+   reference, skill, language) keep those entries from being
+   awkwardly split across the resulting page break.
    ============================================================ */
 function fitCVToOnePage(root, targetHeight) {
   const MIN_SCALE = 0.8;
