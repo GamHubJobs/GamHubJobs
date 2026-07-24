@@ -117,7 +117,7 @@ const GHJTour = (() => {
     {
       id: 'builder-summary-helper',
       targetId: 'b-summary',
-      text: 'Stuck on your summary? Hit <em>✦ Click Here</em> below to answer questions and auto-generate it',
+      text: 'Stuck on your summary? Hit <em>✦ Tap Here</em> below to answer questions and auto-generate it',
       side: 'bottom',
       view: 'builder',
       trigger: 'scroll',
