@@ -269,12 +269,22 @@ function updateActiveNavLink(id) {
   let ticking = false;
   let drawerOpen = false;
 
+  // Keeps <body class="nav-hidden"> in lockstep with navbar's own
+  // 'nav-hidden' class, so --navbar-h (styles.css) collapses to 0 at
+  // the same time the navbar translates out of view — otherwise views
+  // and their sticky sub-headers keep reserving 72px for a navbar
+  // that's no longer there, leaving a blank gap at the top.
+  function setNavHidden(hidden) {
+    navbar.classList.toggle('nav-hidden', hidden);
+    document.body.classList.toggle('nav-hidden', hidden);
+  }
+
   function applyScrollState() {
     const y = Math.max(window.scrollY, 0);
     navbar.classList.toggle('scrolled', y > 20);
 
     if (!MOBILE_QUERY.matches || drawerOpen) {
-      navbar.classList.remove('nav-hidden');
+      setNavHidden(false);
       lastY = y;
       ticking = false;
       return;
@@ -283,11 +293,11 @@ function updateActiveNavLink(id) {
     const delta = y - lastY;
 
     if (y <= REVEAL_THRESHOLD) {
-      navbar.classList.remove('nav-hidden');
+      setNavHidden(false);
     } else if (delta > DIRECTION_BUFFER) {
-      navbar.classList.add('nav-hidden');       // scrolling down → hide
+      setNavHidden(true);        // scrolling down → hide
     } else if (delta < -DIRECTION_BUFFER) {
-      navbar.classList.remove('nav-hidden');    // scrolling up → reveal
+      setNavHidden(false);       // scrolling up → reveal
     }
 
     lastY = y;
@@ -304,7 +314,7 @@ function updateActiveNavLink(id) {
   // If the viewport crosses the mobile breakpoint, don't leave the
   // navbar stuck hidden on desktop widths.
   MOBILE_QUERY.addEventListener('change', () => {
-    navbar.classList.remove('nav-hidden');
+    setNavHidden(false);
     lastY = window.scrollY;
   });
 
@@ -312,7 +322,7 @@ function updateActiveNavLink(id) {
   // visible (and pinned) while the mobile drawer is open.
   window.__setNavDrawerOpen = function (isOpen) {
     drawerOpen = isOpen;
-    if (isOpen) navbar.classList.remove('nav-hidden');
+    if (isOpen) setNavHidden(false);
   };
 })();
 
