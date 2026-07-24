@@ -117,7 +117,16 @@ function jdQaBuildDescription() {
 
 async function jdQaGenerate() {
   const text = jdQaBuildDescription();
-  showView('employer');
+
+  // showView() triggers initEmployerPortal(), which can throw for reasons
+  // unrelated to this generator (e.g. a portal panel that isn't in the
+  // DOM). That unrelated error must never stop the generated text below
+  // from being written into the textarea, so it's isolated here.
+  try {
+    showView('employer');
+  } catch (err) {
+    console.error('[jdQaGenerate] showView("employer") threw, continuing to populate the field:', err);
+  }
 
   const ta = document.getElementById('pj-description');
   if (!ta) return;
@@ -128,6 +137,11 @@ async function jdQaGenerate() {
     if (i % 3 === 0) await new Promise(r => setTimeout(r, 6));
   }
   ta.value = text;
+
+  // Fire the same events a real keystroke would, so any existing char
+  // counter / validation / autosave / input listener updates too.
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.dispatchEvent(new Event('change', { bubbles: true }));
 
   if (typeof updateJobPreview === 'function') updateJobPreview();
   if (typeof updateCharCount === 'function') updateCharCount('pj-description', 'pj-desc-count', 2000);
@@ -214,7 +228,15 @@ function jrQaBuildRequirements() {
 
 async function jrQaGenerate() {
   const text = jrQaBuildRequirements();
-  showView('employer');
+
+  // See the matching comment in jdQaGenerate(): an unrelated error thrown
+  // while switching views must never stop the generated text below from
+  // being written into the textarea.
+  try {
+    showView('employer');
+  } catch (err) {
+    console.error('[jrQaGenerate] showView("employer") threw, continuing to populate the field:', err);
+  }
 
   const ta = document.getElementById('pj-requirements');
   if (!ta) return;
@@ -226,6 +248,12 @@ async function jrQaGenerate() {
   }
   ta.value = text;
 
+  // Fire the same events a real keystroke would, so any existing char
+  // counter / validation / autosave / input listener updates too.
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.dispatchEvent(new Event('change', { bubbles: true }));
+
+  if (typeof updateJobPreview === 'function') updateJobPreview();
   if (typeof updateCharCount === 'function') updateCharCount('pj-requirements', 'pj-req-count', 1000);
 
   if (typeof toast === 'function') {
