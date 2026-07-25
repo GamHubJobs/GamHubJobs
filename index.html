@@ -37,7 +37,6 @@
 <link rel="stylesheet" href="smart-search.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="css/auth.css">
-<link rel="stylesheet" href="wizard.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -1002,11 +1001,6 @@
             <h3>Post a Job</h3>
             <p class="form-subtitle">Reach thousands of qualified Gambian professionals. Free basic listing, no credit card required.</p>
 
-            <!-- Wizard progress bar / step counter / Back-Continue nav.
-                 Rendered by wizard.js — see post-job-wizard-init.js -->
-            <div id="pj-wizard-nav" class="fw-nav"></div>
-
-            <div data-wizard-step="company">
             <div class="section-label" style="margin-bottom:20px">Company Details</div>
             <div class="form-row">
               <div class="form-group">
@@ -1051,9 +1045,7 @@
 </div>
 
             <div class="divider"></div>
-            </div><!-- /wizard-step: company -->
 
-            <div data-wizard-step="job-details">
             <div class="section-label" style="margin-bottom:20px">Job Details</div>
             <div class="form-group">
               <label>Job Title *</label>
@@ -1113,9 +1105,7 @@
                 </select>
               </div>
             </div>
-            </div><!-- /wizard-step: job-details -->
 
-            <div data-wizard-step="description">
             <div class="form-group form-group-counted">
               <label>Job Description * <span style="color:var(--muted);font-weight:400">(min 100 characters)</span></label>
               <textarea class="form-control" id="pj-description" rows="7"
@@ -1141,9 +1131,7 @@
                 ✨ Tap here to answer questions to generate requirements
               </button>
             </div>
-            </div><!-- /wizard-step: description -->
 
-            <div data-wizard-step="perks">
             <div class="form-group">
               <label>Perks &amp; Benefits <span style="color:var(--muted);font-weight:400">(select all that apply)</span></label>
               <div class="perks-grid" id="perks-grid">
@@ -1167,9 +1155,7 @@
             </div>
 
             <div class="divider"></div>
-            </div><!-- /wizard-step: perks -->
 
-            <div data-wizard-step="review">
             <div class="section-label" style="margin-bottom:20px">Your Listing</div>
             <div class="plan-cards">
               <div class="plan-card selected">
@@ -1197,7 +1183,6 @@
                 Free listings are reviewed manually within 24 hours. No payment required.
               </p>
             </div>
-            </div><!-- /wizard-step: review -->
           </div><!-- /post-job-form -->
         </div>
 
@@ -1919,11 +1904,6 @@
         Free to post — fill in your details and let Gambian employers discover you.
       </p>
 
-      <!-- Wizard progress bar / step counter / Back-Continue nav.
-           Rendered by wizard.js — see talent-post-wizard-init.js -->
-      <div id="tpp-wizard-nav" class="fw-nav"></div>
-
-      <div data-wizard-step="details">
       <div class="tb-form-section-label">Your Details</div>
 
       <div class="form-group">
@@ -2013,10 +1993,9 @@
           </label>
         </div>
       </div>
-      </div><!-- /wizard-step: details -->
 
-      <div data-wizard-step="profile">
       <div class="tb-form-section-label" style="margin-top:24px">Professional Profile</div>
+
       <!-- Professional Summary with QA helper -->
       <div class="form-group">
         <label>Professional Summary *
@@ -2049,9 +2028,7 @@
         <input type="text" class="form-control" id="tpp-education"
           placeholder="e.g. BSc Business Administration — University of The Gambia, 2020">
       </div>
-      </div><!-- /wizard-step: profile -->
 
-      <div data-wizard-step="contact">
       <div class="tb-form-section-label" style="margin-top:24px">Contact &amp; Links</div>
 
       <div class="form-row">
@@ -2083,9 +2060,7 @@
             placeholder="https://gamhubjobs.com/?cv=yourname">
         </div>
       </div>
-      </div><!-- /wizard-step: contact -->
 
-      <div data-wizard-step="preferences">
       <div class="tb-form-section-label" style="margin-top:24px">Preferences</div>
 
       <div class="form-group">
@@ -2146,7 +2121,6 @@
           Free · Unlocked by sharing with 5 contacts on WhatsApp
         </p>
       </div>
-      </div><!-- /wizard-step: preferences -->
     </div><!-- /tp-page-form -->
 
   </div>
@@ -3092,9 +3066,6 @@
 <script src="unlock-share-feature.js" defer></script>
 <script src="talent-board.js" defer></script>
 <script src="job-post-helpers.js" defer></script>
-<script src="wizard.js" defer></script>
-<script src="post-job-wizard-init.js" defer></script>
-<script src="talent-post-wizard-init.js" defer></script>
 <script src="smart-search.js" defer></script>
 <script src="theme-toggle.js" defer></script>
 </body>
