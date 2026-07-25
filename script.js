@@ -1929,7 +1929,6 @@ function resetPostForm() {
   updateJobPreview();
   document.getElementById('post-job-form').style.display = '';
   document.getElementById('submission-success').classList.remove('show');
-  if (typeof window.__resetPostJobWizard === 'function') window.__resetPostJobWizard();
 }
 
 function renderManageJobs() {
