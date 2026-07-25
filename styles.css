@@ -376,6 +376,44 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   box-shadow: 0 4px 14px rgba(200,155,60,0.3);
 }
 
+/* ============================================================
+   BRAND LOGO — official gam-hub-jobs-logo.png
+   The source file has an opaque near-white background, so on
+   dark surfaces we wrap it in a small white "chip" instead of
+   editing the image itself (image is never cropped/recolored).
+   ============================================================ */
+.brand-logo-link {
+  display: inline-flex; align-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: opacity 0.2s;
+}
+.brand-logo-link:hover { opacity: 0.88; }
+.brand-logo-chip {
+  display: flex; align-items: center; justify-content: center;
+  background: #ffffff;
+  border-radius: 9px;
+  padding: 4px 8px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+}
+.brand-logo-img {
+  display: block;
+  height: 32px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+}
+[data-theme="light"] .brand-logo-chip {
+  box-shadow: 0 2px 8px rgba(17,24,39,0.1);
+  border: 1px solid var(--border);
+}
+footer .brand-logo-img,
+#mobile-drawer .brand-logo-img { height: 30px; }
+.ghj-auth-card .brand-logo-chip { padding: 6px 12px; }
+.ghj-auth-card .brand-logo-img { height: 38px; max-width: 200px; }
+.ghj-acct-logo-chip { margin-bottom: 14px; }
+
 .nav-links { display: flex; align-items: center; gap: 8px; }
 .nav-links a {
   position: relative;
@@ -1077,7 +1115,8 @@ footer {
   display: flex; align-items: center; justify-content: space-between;
   height: 60px;
 }
-.builder-logo { font-family: var(--font-display); font-size: 18px; color: var(--gold); }
+.builder-logo { font-family: var(--font-display); font-size: 18px; color: var(--gold); display: flex; align-items: center; gap: 10px; }
+.builder-logo .brand-logo-img { height: 26px; }
 .builder-autosave {
   font-size: 12px; color: var(--muted);
   display: flex; align-items: center; gap: 6px;
