@@ -71,10 +71,11 @@
      STICKY NAVBAR
      ============================================================ -->
 <nav id="navbar">
-  <div class="nav-logo">
-    <div class="nav-logo-icon">✦</div>
-    GamHub Jobs
-  </div>
+  <a href="#" class="brand-logo-link" onclick="showView('landing');return false" aria-label="GamHub Jobs — Home">
+    <div class="brand-logo-chip">
+      <img src="./gam-hub-jobs-logo.png" alt="GamHub Jobs Logo" class="brand-logo-img">
+    </div>
+  </a>
   <div class="nav-links">
     <a href="#" data-view="smart-search" onclick="showView('smart-search')"><span class="nav-link-icon">🤖</span> Smart AI Search</a>
     <a href="#" data-view="coverletter" onclick="showView('coverletter')">Cover Letter</a>
@@ -110,6 +111,11 @@
 
 <!-- Mobile drawer -->
 <div id="mobile-drawer">
+  <a href="#" class="brand-logo-link" onclick="showView('landing');closeMobileNav();return false" aria-label="GamHub Jobs — Home" style="margin-bottom:14px">
+    <div class="brand-logo-chip">
+      <img src="./gam-hub-jobs-logo.png" alt="GamHub Jobs Logo" class="brand-logo-img">
+    </div>
+  </a>
   <div class="drawer-auth-row" id="drawer-auth-row" style="display:none">
     <div class="drawer-auth-email" id="drawer-auth-email"></div>
     <button class="btn btn-ghost btn-sm" onclick="authSignOut();closeMobileNav()" style="font-size:12px;color:#EF4444;">Log out</button>
@@ -289,10 +295,11 @@
 
   <!-- Footer -->
   <footer>
-    <div class="nav-logo">
-      <div class="nav-logo-icon">✦</div>
-      GamHub Jobs
-    </div>
+    <a href="#" class="brand-logo-link" onclick="showView('landing');return false" aria-label="GamHub Jobs — Home">
+      <div class="brand-logo-chip">
+        <img src="./gam-hub-jobs-logo.png" alt="GamHub Jobs Logo" class="brand-logo-img">
+      </div>
+    </a>
     <div class="footer-links">
       <a href="#" onclick="showView('privacy');return false">Privacy</a>
       <a href="#" onclick="showView('terms');return false">Terms</a>
@@ -380,7 +387,10 @@
 
   <div class="builder-header">
     <div class="builder-header-row1">
-      <div class="builder-logo">✦ GamHub Jobs — CV Builder</div>
+      <div class="builder-logo">
+        <div class="brand-logo-chip"><img src="./gam-hub-jobs-logo.png" alt="GamHub Jobs Logo" class="brand-logo-img"></div>
+        — CV Builder
+      </div>
       <div class="builder-autosave">
         <div class="autosave-dot" id="autosave-dot"></div>
         <span id="autosave-label">Auto saving...</span>
@@ -2598,7 +2608,7 @@
 <div id="ghj-auth-overlay" class="ghj-auth-overlay" onclick="ghjOverlayClick(event)" role="dialog" aria-modal="true" aria-label="Sign in to GamHub Jobs">
   <div class="ghj-auth-card" role="document">
     <button class="ghj-auth-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
-    <span class="ghj-auth-icon">✦</span>
+    <div class="brand-logo-chip" style="margin-bottom:10px"><img src="./gam-hub-jobs-logo.png" alt="GamHub Jobs Logo" class="brand-logo-img"></div>
     <h2>GamHub Jobs</h2>
 
     <div class="ghj-auth-tabs" role="tablist">
@@ -2742,6 +2752,7 @@
      ============================================================ -->
 <div id="view-account" class="view">
   <div class="ghj-acct-heading">
+    <div class="brand-logo-chip ghj-acct-logo-chip"><img src="./gam-hub-jobs-logo.png" alt="GamHub Jobs Logo" class="brand-logo-img"></div>
     <h1>My Account</h1>
     <p>Manage your GamHub Jobs profile and security settings.</p>
   </div>
