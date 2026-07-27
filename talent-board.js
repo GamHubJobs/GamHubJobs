@@ -672,9 +672,10 @@ function tbShowPostForm() {
     const noteEl = document.getElementById('tp-submit-note');
     if (noteEl && typeof freeListingCountRemaining === 'function') {
       const remaining = freeListingCountRemaining('talent');
-      if (remaining <= 2) {
-        noteEl.textContent =
-          `Free · ${remaining} free profile${remaining === 1 ? '' : 's'} remaining this week`;
+      if (remaining <= 0) {
+        noteEl.textContent = 'Free · free profile limit reached';
+      } else {
+        noteEl.textContent = 'Free · Unlocked by sharing with 5 contacts on WhatsApp';
       }
     }
   });
@@ -763,7 +764,7 @@ function tbSubmitProfile() {
   if (talentSlotsLeft === 1) {
     if (typeof toast === 'function') {
       toast(
-        'Heads up — this is your last free talent profile for the next 7 days.',
+        'Heads up — this is your free talent profile.',
         'gold',
         5000
       );
