@@ -409,6 +409,14 @@ async function downloadCoverLetter() {
    Share gate fires BEFORE saving.
    ============================================================ */
 async function submitJobPost() {
+  // Defense in depth: showView('employer') already blocks unauthenticated
+  // users from reaching this form, but guard the submit action itself too
+  // in case it's ever triggered without going through that view gate.
+  if (typeof currentUser !== 'undefined' && !currentUser) {
+    if (typeof showAuthModal === 'function') showAuthModal(() => submitJobPost());
+    return;
+  }
+
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
   const company     = document.getElementById('pj-company')?.value.trim()      || '';
   const email       = document.getElementById('pj-email')?.value.trim()        || '';
@@ -456,7 +464,7 @@ async function submitJobPost() {
   // Warn when on the last free slot
   if (jobSlotsLeft === 1) {
     toast(
-      'Heads up — this is your last free job listing for the next 7 days.',
+      'Heads up — this is your free job listing.',
       'gold',
       5000
     );
