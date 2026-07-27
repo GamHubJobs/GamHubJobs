@@ -178,6 +178,18 @@ function showView(id) {
   // other drawer link) never leaves the menu open over the new page.
   closeMobileNav();
 
+  // Job posting requires an authenticated user — same requirement as
+  // talent profile posting. Gating it here (rather than only inside
+  // submitJobPost()) means every route into the view is covered:
+  // nav links, drawer links, bento-card buttons, and any direct
+  // navigation, not just the final submit action.
+  if (id === 'employer' && typeof currentUser !== 'undefined' && !currentUser) {
+    if (typeof showAuthModal === 'function') {
+      showAuthModal(() => showView('employer'));
+    }
+    return;
+  }
+
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (!el) return;
@@ -349,10 +361,15 @@ function scrollToHow()      { showView('landing'); setTimeout(()=>document.getEl
    FREE LISTING RATE LIMITER
    Tracks how many free listings a user has created within a
    rolling time window. Paid listings are never affected.
+
+   Each action (job posting, talent profile) is limited to once
+   every 10 years, tracked independently per authenticated user
+   (client-side only, via localStorage keyed to the signed-in
+   user's id — see freeListingUserKey()).
    ============================================================ */
 const FREE_LISTING_RULES = {
-  job:    { max: 1, windowDays: 3000,  label: 'job listing'     },
-  talent: { max: 1, windowDays: 3000,  label: 'talent profile'  },
+  job:    { max: 1, windowDays: 3650,  label: 'job listing'     },
+  talent: { max: 1, windowDays: 3650,  label: 'talent profile'  },
 };
 
 const FREE_LISTING_KEYS = {
@@ -361,12 +378,26 @@ const FREE_LISTING_KEYS = {
 };
 
 /**
+ * Builds a per-user storage key so the cooldown is tracked against
+ * the signed-in account rather than the browser/device. Falls back
+ * to a shared "anon" bucket if somehow called while signed out.
+ * @param {'job'|'talent'} type
+ */
+function freeListingUserKey(type) {
+  const base = FREE_LISTING_KEYS[type];
+  const uid  = (typeof currentUser !== 'undefined' && currentUser && currentUser.id)
+    ? currentUser.id
+    : 'anon';
+  return base + '::' + uid;
+}
+
+/**
  * Returns all timestamps within the current window for a given type.
  * @param {'job'|'talent'} type
  */
 function freeListingGetTimestamps(type) {
   const rule = FREE_LISTING_RULES[type];
-  const key  = FREE_LISTING_KEYS[type];
+  const key  = freeListingUserKey(type);
   const windowMs = rule.windowDays * 24 * 60 * 60 * 1000;
   const cutoff   = Date.now() - windowMs;
   let stored = [];
@@ -395,7 +426,7 @@ function freeListingCountRemaining(type) {
  * @param {'job'|'talent'} type
  */
 function freeListingRecordUsage(type) {
-  const key  = FREE_LISTING_KEYS[type];
+  const key  = freeListingUserKey(type);
   const rule = FREE_LISTING_RULES[type];
   const windowMs = rule.windowDays * 24 * 60 * 60 * 1000;
   const cutoff   = Date.now() - windowMs;
@@ -418,26 +449,12 @@ function freeListingRecordUsage(type) {
  * @param {'job'|'talent'} type
  */
 function freeListingShowLimitMessage(type) {
-  const rule        = FREE_LISTING_RULES[type];
-  const recent      = freeListingGetTimestamps(type);
-  const oldestTs    = recent.length > 0 ? Math.min(...recent) : Date.now();
-  const windowMs    = rule.windowDays * 24 * 60 * 60 * 1000;
-  const resetsAt    = new Date(oldestTs + windowMs);
-  const resetsInMs  = resetsAt - Date.now();
-  const resetsInH   = Math.ceil(resetsInMs / (1000 * 60 * 60));
-
-  let resetMsg = '';
-  if (resetsInH <= 24) {
-    resetMsg = `Your limit resets in approximately ${resetsInH} hour${resetsInH === 1 ? '' : 's'}.`;
-  } else {
-    const resetsInDays = Math.ceil(resetsInH / 24);
-    resetMsg = `Your limit resets in approximately ${resetsInDays} day${resetsInDays === 1 ? '' : 's'}.`;
-  }
-
+  const rule = FREE_LISTING_RULES[type];
+  const label = type === 'talent' ? 'Profile listing' : 'Job listing';
   toast(
-    `Free ${rule.label} limit reached (${rule.max} per ${rule.windowDays} days). ${resetMsg}`,
+    `Free ${label} limit reached`,
     'error',
-    9000
+    6000
   );
 }
 /* ============================================================
