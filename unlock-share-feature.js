@@ -377,12 +377,7 @@ async function downloadPDF() {
     return;
   }
 
-  const cooldownOk = await ghjEnforceCooldown('cv_download', { dryRun: true });
-  if (!cooldownOk) return;
-
   showUnlockModal('cv', async () => {
-    const committed = await ghjEnforceCooldown('cv_download');
-    if (!committed) return;
     if (typeof trackCVDownload === 'function') trackCVDownload();
     safePDFDownload('cv');
   });
@@ -403,12 +398,7 @@ async function downloadCoverLetter() {
     return;
   }
 
-  const cooldownOk = await ghjEnforceCooldown('cover_letter_download', { dryRun: true });
-  if (!cooldownOk) return;
-
   showUnlockModal('coverletter', async () => {
-    const committed = await ghjEnforceCooldown('cover_letter_download');
-    if (!committed) return;
     if (typeof trackCoverLetterDownload === 'function') trackCoverLetterDownload();
     safePDFDownload('coverletter');
   });
@@ -419,11 +409,6 @@ async function downloadCoverLetter() {
    Share gate fires BEFORE saving.
    ============================================================ */
 async function submitJobPost() {
-  if (!currentUser) {
-    showAuthModal(() => submitJobPost());
-    return;
-  }
-
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
   const company     = document.getElementById('pj-company')?.value.trim()      || '';
   const email       = document.getElementById('pj-email')?.value.trim()        || '';
@@ -477,13 +462,7 @@ async function submitJobPost() {
     );
   }
 
-  const cooldownOk = await ghjEnforceCooldown('job_post', { dryRun: true });
-  if (!cooldownOk) return;
-
   showUnlockModal('job', async () => {
-    const committed = await ghjEnforceCooldown('job_post');
-    if (!committed) return;
-
     const btn = document.getElementById('submit-job-btn');
     if (btn) { btn.classList.add('btn-submitting'); btn.disabled = true; }
     await _saveJobAndNotify(jobPayload);
@@ -549,18 +528,7 @@ async function downloadBundle() {
     return;
   }
 
-  // Check both cooldowns before consuming either — a bundle download
-  // uses up both the CV and cover-letter allowances at once.
-  const cvEligible = await ghjEnforceCooldown('cv_download', { dryRun: true });
-  if (!cvEligible) return;
-  const clEligible = await ghjEnforceCooldown('cover_letter_download', { dryRun: true });
-  if (!clEligible) return;
-
   showUnlockModal('cv', async () => {
-    const cvOk = await ghjEnforceCooldown('cv_download');
-    if (!cvOk) return;
-    const clOk = await ghjEnforceCooldown('cover_letter_download');
-    if (!clOk) return;
     toast('Preparing both documents…', 'gold', 4000);
     if (typeof trackBundleDownload === 'function') trackBundleDownload();
     safePDFDownload('bundle');
