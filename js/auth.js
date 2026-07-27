@@ -71,12 +71,6 @@ function ghjValidEmail(e) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
 }
 
-/* ── Phone validator ────────────────────────────────────────── */
-function ghjValidPhone(p) {
-  const digits = (p || '').replace(/[\s\-\(\)]/g, '');
-  return /^\+?[0-9]{7,15}$/.test(digits);
-}
-
 /* ── Helpers ────────────────────────────────────────────────── */
 function $id(id) { return document.getElementById(id); }
 
@@ -136,7 +130,7 @@ function ghjResetAllLoading() {
    credentials stay typed into the form. */
 const GHJ_AUTH_FIELD_IDS = [
   'ghj-li-email', 'ghj-li-pw',
-  'ghj-su-email', 'ghj-su-phone', 'ghj-su-pw', 'ghj-su-pw-conf',
+  'ghj-su-email', 'ghj-su-pw', 'ghj-su-pw-conf',
   'ghj-fp-email',
   'ghj-rp-pw', 'ghj-rp-pw-conf',
 ];
@@ -288,7 +282,6 @@ async function ghjSignUp() {
   }
 
   const email    = ($id('ghj-su-email')?.value    || '').trim();
-  const phone    = ($id('ghj-su-phone')?.value    || '').trim();
   const pw       = ($id('ghj-su-pw')?.value       || '');
   const pwConf   = ($id('ghj-su-pw-conf')?.value  || '');
   let   valid    = true;
@@ -299,10 +292,6 @@ async function ghjSignUp() {
   if (!ghjValidEmail(email)) {
     ghjFieldErr('ghj-su-email-err', 'Please enter a valid email address.');
     ghjInputState('ghj-su-email', 'invalid'); valid = false;
-  }
-  if (!ghjValidPhone(phone)) {
-    ghjFieldErr('ghj-su-phone-err', 'Please enter a valid phone number.');
-    ghjInputState('ghj-su-phone', 'invalid'); valid = false;
   }
   if (pw.length < 8) {
     ghjFieldErr('ghj-su-pw-err', 'Password must be at least 8 characters.');
@@ -322,7 +311,6 @@ async function ghjSignUp() {
       password: pw,
       options: {
         emailRedirectTo: window.location.origin + window.location.pathname,
-        data: { phone },
       },
     });
 
@@ -334,7 +322,7 @@ async function ghjSignUp() {
 
     /* Create profile row immediately if user confirmed (or confirmation disabled) */
     if (data?.user && !data?.user?.identities?.length === false) {
-      await ghjEnsureProfile(data.user, { phone });
+      await ghjEnsureProfile(data.user);
     }
 
     /* Show success screen */
@@ -536,7 +524,7 @@ async function ghjSendMagicLink() {
 /* ============================================================
    PROFILE — ensure a row in `profiles` table exists
    ============================================================ */
-async function ghjEnsureProfile(user, extraFields = {}) {
+async function ghjEnsureProfile(user) {
   if (!user) return;
   try {
     /* Upsert: creates if missing, leaves existing data alone */
@@ -544,7 +532,6 @@ async function ghjEnsureProfile(user, extraFields = {}) {
       id:         user.id,
       email:      user.email,
       updated_at: new Date().toISOString(),
-      ...extraFields,
     }, { onConflict: 'id', ignoreDuplicates: true });
   } catch (err) {
     console.warn('[Auth] Profile upsert failed:', err.message);
