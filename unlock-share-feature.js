@@ -423,16 +423,6 @@ async function submitJobPost() {
   if (!deadline)                      { toast('Please set an application deadline', 'error');    return; }
   if (description.length < 100)       { toast('Description must be at least 100 characters', 'error'); return; }
 
-  // Require authentication only now, at final submit — the form itself
-  // is freely browsable and fillable without signing in first. Since
-  // every field is read straight from the DOM, resuming this same
-  // function after login re-reads the exact values already typed, so
-  // nothing the user entered is lost.
-  if (typeof currentUser !== 'undefined' && !currentUser) {
-    if (typeof showAuthModal === 'function') showAuthModal(() => submitJobPost());
-    return;
-  }
-
   const jobType      = document.querySelector('input[name="jobtype"]:checked')?.value || 'Full Time';
   const salary       = document.getElementById('pj-salary')?.value.trim()       || '';
   const experience   = document.getElementById('pj-experience')?.value          || '';
@@ -466,7 +456,7 @@ async function submitJobPost() {
   // Warn when on the last free slot
   if (jobSlotsLeft === 1) {
     toast(
-      'Heads up — this is your free job listing.',
+      'Heads up — this is your last free job listing for the next 7 days.',
       'gold',
       5000
     );
