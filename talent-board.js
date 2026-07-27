@@ -644,13 +644,6 @@ function tbContactCandidate(id) {
    SHOW POST FORM — navigates to dedicated page
    ============================================================ */
 function tbShowPostForm() {
-  if (typeof currentUser !== 'undefined' && !currentUser) {
-    if (typeof showAuthModal === 'function') {
-      showAuthModal(() => tbShowPostForm());
-      return;
-    }
-  }
-
   const formEl    = document.getElementById('tp-page-form');
   const successEl = document.getElementById('tp-page-success');
   if (formEl)    formEl.style.display    = '';
@@ -667,10 +660,12 @@ function tbShowPostForm() {
     tbInitSkillBlocks();
     tbAutoFillFromCV();
   });
-   // Show remaining free listing count as a subtle hint
+  // Show remaining free listing count as a subtle hint (only meaningful
+  // once we know which account it applies to)
   requestAnimationFrame(() => {
     const noteEl = document.getElementById('tp-submit-note');
-    if (noteEl && typeof freeListingCountRemaining === 'function') {
+    if (noteEl && typeof currentUser !== 'undefined' && currentUser
+        && typeof freeListingCountRemaining === 'function') {
       const remaining = freeListingCountRemaining('talent');
       if (remaining <= 0) {
         noteEl.textContent = 'Free · free profile limit reached';
@@ -755,6 +750,17 @@ function tbSubmitProfile() {
   if (!category)                      { tbToast('Please select a profession category', 'error');    return; }
   if (!email || !email.includes('@')) { tbToast('Please enter a valid email', 'error');             return; }
   if (summary.length < 80)            { tbToast('Summary must be at least 80 characters', 'error'); return; }
+
+  // Require authentication only now, at final submit — the form itself
+  // is freely browsable and fillable without signing in first. Since
+  // every field above is read straight from the DOM, resuming this
+  // same function after login re-reads the exact values already typed,
+  // so nothing the user entered is lost.
+  if (typeof currentUser !== 'undefined' && !currentUser) {
+    if (typeof showAuthModal === 'function') showAuthModal(() => tbSubmitProfile());
+    return;
+  }
+
 // ── Rate limit check ──
   const talentSlotsLeft = freeListingCountRemaining('talent');
   if (talentSlotsLeft <= 0) {
