@@ -178,18 +178,6 @@ function showView(id) {
   // other drawer link) never leaves the menu open over the new page.
   closeMobileNav();
 
-  // Job posting requires an authenticated user — same requirement as
-  // talent profile posting. Gating it here (rather than only inside
-  // submitJobPost()) means every route into the view is covered:
-  // nav links, drawer links, bento-card buttons, and any direct
-  // navigation, not just the final submit action.
-  if (id === 'employer' && typeof currentUser !== 'undefined' && !currentUser) {
-    if (typeof showAuthModal === 'function') {
-      showAuthModal(() => showView('employer'));
-    }
-    return;
-  }
-
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (!el) return;
