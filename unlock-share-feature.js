@@ -409,14 +409,6 @@ async function downloadCoverLetter() {
    Share gate fires BEFORE saving.
    ============================================================ */
 async function submitJobPost() {
-  // Defense in depth: showView('employer') already blocks unauthenticated
-  // users from reaching this form, but guard the submit action itself too
-  // in case it's ever triggered without going through that view gate.
-  if (typeof currentUser !== 'undefined' && !currentUser) {
-    if (typeof showAuthModal === 'function') showAuthModal(() => submitJobPost());
-    return;
-  }
-
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
   const company     = document.getElementById('pj-company')?.value.trim()      || '';
   const email       = document.getElementById('pj-email')?.value.trim()        || '';
@@ -430,6 +422,16 @@ async function submitJobPost() {
   if (!location)                      { toast('Please select a location', 'error');              return; }
   if (!deadline)                      { toast('Please set an application deadline', 'error');    return; }
   if (description.length < 100)       { toast('Description must be at least 100 characters', 'error'); return; }
+
+  // Require authentication only now, at final submit — the form itself
+  // is freely browsable and fillable without signing in first. Since
+  // every field is read straight from the DOM, resuming this same
+  // function after login re-reads the exact values already typed, so
+  // nothing the user entered is lost.
+  if (typeof currentUser !== 'undefined' && !currentUser) {
+    if (typeof showAuthModal === 'function') showAuthModal(() => submitJobPost());
+    return;
+  }
 
   const jobType      = document.querySelector('input[name="jobtype"]:checked')?.value || 'Full Time';
   const salary       = document.getElementById('pj-salary')?.value.trim()       || '';
