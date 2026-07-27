@@ -742,7 +742,7 @@ function tbCharCount(inputId, countId, max) {
 /* ============================================================
    SUBMIT PROFILE
    ============================================================ */
-async function tbSubmitProfile() {
+function tbSubmitProfile() {
   const name     = document.getElementById('tpp-name')?.value.trim()    || '';
   const title    = document.getElementById('tpp-title')?.value.trim()   || '';
   const category = document.getElementById('tpp-category')?.value       || '';
@@ -770,9 +770,6 @@ async function tbSubmitProfile() {
     }
   }
   const plan = tbGetSelectedPlan();
-
-  const cooldownOk = await ghjEnforceCooldown('talent_profile_post', { dryRun: true });
-  if (!cooldownOk) return;
 
   // Generate a stable token from name + timestamp truncated
 const _stableToken = 'tb-' + (name.toLowerCase().replace(/\s+/g,'-').slice(0,12)) + '-' + Math.floor(Date.now()/1000);
@@ -802,14 +799,8 @@ const payload = {
   };
 
   if (typeof showUnlockModal === 'function') {
-    showUnlockModal('talent', async () => {
-      const committed = await ghjEnforceCooldown('talent_profile_post');
-      if (!committed) return;
-      tbFinaliseProfileSubmit(payload);
-    });
+    showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
   } else {
-    const committed = await ghjEnforceCooldown('talent_profile_post');
-    if (!committed) return;
     tbFinaliseProfileSubmit(payload);
   }
 }
