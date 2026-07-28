@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="smart-search.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/career-guide.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -80,6 +81,7 @@
     <a href="#" data-view="coverletter" onclick="showView('coverletter')">Cover Letter</a>
     <a href="#" data-view="job-search" onclick="showView('job-search')"><span class="nav-link-icon">🔍</span> Job Search</a>
     <a href="#" data-view="talent-board" onclick="showView('talent-board')"><span class="nav-link-icon">🌟</span> Talent Board</a>
+    <a href="#" data-view="career-guide" onclick="showView('career-guide')"><span class="nav-link-icon">🧭</span> Career Guide</a>
     <a href="#" data-view="employer" onclick="showView('employer')">Post a Job</a>
   </div>
   <div class="nav-actions">
@@ -120,6 +122,7 @@
   <a href="#" data-view="coverletter" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
   <a href="#" data-view="job-search" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
   <a href="#" data-view="talent-board" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
+  <a href="#" data-view="career-guide" onclick="showView('career-guide');closeMobileNav()">🧭 Career Guide</a>
   <a href="#" data-view="employer" onclick="showView('employer');closeMobileNav()">🏢 Post a Job</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
@@ -3054,6 +3057,21 @@
 </div>
 
 <!-- ============================================================
+     CAREER GUIDANCE SYSTEM
+     Rule-based, deterministic, entirely client-side questionnaire.
+     Rendered/driven by career-guide.js — see initCareerGuide().
+     ============================================================ -->
+<div id="view-career-guide" class="view">
+  <div class="container">
+    <div class="cg-hero">
+      <h1>Find Your Career Match</h1>
+      <p>Answer a few quick questions about your interests, strengths, and goals. We'll match you to the career paths that fit you best — no sign-up required.</p>
+    </div>
+    <div id="career-guide-app"></div>
+  </div>
+</div>
+
+<!-- ============================================================
      SCRIPTS — order matters:
      1. Main app logic
      2. Tour system (depends on GHJTour being available when
@@ -3064,6 +3082,7 @@
 <script src="tour-system.js" defer></script>
 <script src="unlock-share-feature.js" defer></script>
 <script src="talent-board.js" defer></script>
+<script src="career-guide.js" defer></script>
 <script src="job-post-helpers.js" defer></script>
 <script src="smart-search.js" defer></script>
 <script src="theme-toggle.js" defer></script>
