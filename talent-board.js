@@ -763,7 +763,7 @@ function tbSubmitProfile() {
   if (talentSlotsLeft === 1) {
     if (typeof toast === 'function') {
       toast(
-        'Heads up — this is your last free talent profile for the next 7 days.',
+        'Heads up — this is your last free talent profile.',
         'gold',
         5000
       );
@@ -794,7 +794,7 @@ const payload = {
     salary:       tbSanitize(document.getElementById('tpp-salary')?.value.trim()    || '', 80),
     plan:         plan,
     featured:     false,
-    approved:     true,
+    approved:     false,
     submitted_at: new Date().toISOString(),
   };
 
@@ -810,8 +810,9 @@ const payload = {
    ============================================================ */
 function tbFinaliseProfileSubmit(payload) {
   tbSaveLocalProfile(payload);
-  TB_PROFILES.unshift(payload);
-  TB_PROFILES.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+  // Pending-review submissions are NOT added to the live TB_PROFILES
+  // list — they'll appear once approved, same moderation workflow as
+  // job listings.
 
   // Record usage in the rate limiter ONLY for free plans
   if ((payload.plan || 'free') === 'free') {
@@ -828,7 +829,7 @@ function tbFinaliseProfileSubmit(payload) {
   trackTalentProfilePosted(payload.category, payload.plan); // ← ADD THIS LINE
   tbSendAdminNotification(payload);
   tbRenderProfiles(TB_PROFILES);
-  tbToast('Profile posted! Employers can now find you ✦', 'success', 5000);
+  tbToast('Profile submitted for review ✦', 'success', 5000);
 }
 
 /* ============================================================
