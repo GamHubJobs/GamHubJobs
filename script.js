@@ -351,8 +351,8 @@ function scrollToHow()      { showView('landing'); setTimeout(()=>document.getEl
    rolling time window. Paid listings are never affected.
    ============================================================ */
 const FREE_LISTING_RULES = {
-  job:    { max: 1, windowDays: 3000,  label: 'job listing'     },
-  talent: { max: 1, windowDays: 3000,  label: 'talent profile'  },
+  job:    { max: 1, windowDays: 3650,  label: 'job listing'     },
+  talent: { max: 1, windowDays: 3650,  label: 'talent profile'  },
 };
 
 const FREE_LISTING_KEYS = {
@@ -360,13 +360,31 @@ const FREE_LISTING_KEYS = {
   talent: 'ghj_free_talent_timestamps',
 };
 
+const FREE_LISTING_LIMIT_MESSAGES = {
+  job:    'Free Job listing limit reached.',
+  talent: 'Free Profile listing limit reached.',
+};
+
+/**
+ * Cooldown is tracked per authenticated user, not globally — each
+ * user id gets its own timestamp bucket in localStorage.
+ * @param {'job'|'talent'} type
+ */
+function freeListingStorageKey(type) {
+  const base = FREE_LISTING_KEYS[type];
+  const uid  = (typeof currentUser !== 'undefined' && currentUser && currentUser.id)
+    ? currentUser.id
+    : 'anon';
+  return base + '_' + uid;
+}
+
 /**
  * Returns all timestamps within the current window for a given type.
  * @param {'job'|'talent'} type
  */
 function freeListingGetTimestamps(type) {
   const rule = FREE_LISTING_RULES[type];
-  const key  = FREE_LISTING_KEYS[type];
+  const key  = freeListingStorageKey(type);
   const windowMs = rule.windowDays * 24 * 60 * 60 * 1000;
   const cutoff   = Date.now() - windowMs;
   let stored = [];
@@ -395,7 +413,7 @@ function freeListingCountRemaining(type) {
  * @param {'job'|'talent'} type
  */
 function freeListingRecordUsage(type) {
-  const key  = FREE_LISTING_KEYS[type];
+  const key  = freeListingStorageKey(type);
   const rule = FREE_LISTING_RULES[type];
   const windowMs = rule.windowDays * 24 * 60 * 60 * 1000;
   const cutoff   = Date.now() - windowMs;
@@ -418,26 +436,10 @@ function freeListingRecordUsage(type) {
  * @param {'job'|'talent'} type
  */
 function freeListingShowLimitMessage(type) {
-  const rule        = FREE_LISTING_RULES[type];
-  const recent      = freeListingGetTimestamps(type);
-  const oldestTs    = recent.length > 0 ? Math.min(...recent) : Date.now();
-  const windowMs    = rule.windowDays * 24 * 60 * 60 * 1000;
-  const resetsAt    = new Date(oldestTs + windowMs);
-  const resetsInMs  = resetsAt - Date.now();
-  const resetsInH   = Math.ceil(resetsInMs / (1000 * 60 * 60));
-
-  let resetMsg = '';
-  if (resetsInH <= 24) {
-    resetMsg = `Your limit resets in approximately ${resetsInH} hour${resetsInH === 1 ? '' : 's'}.`;
-  } else {
-    const resetsInDays = Math.ceil(resetsInH / 24);
-    resetMsg = `Your limit resets in approximately ${resetsInDays} day${resetsInDays === 1 ? '' : 's'}.`;
-  }
-
   toast(
-    `Free ${rule.label} limit reached (${rule.max} per ${rule.windowDays} days). ${resetMsg}`,
+    FREE_LISTING_LIMIT_MESSAGES[type] || 'Free listing limit reached.',
     'error',
-    9000
+    6000
   );
 }
 /* ============================================================
@@ -1905,7 +1907,7 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
     const encoded = encodeURIComponent(msg);
     const waUrl = 'https://wa.me/2206371941?text=' + encoded;
 
-    window.location.href = waUrl;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
 
   } catch(err) {
     console.error('[WhatsApp notify] Failed:', err);
