@@ -409,6 +409,13 @@ async function downloadCoverLetter() {
    Share gate fires BEFORE saving.
    ============================================================ */
 async function submitJobPost() {
+  if (typeof currentUser !== 'undefined' && !currentUser) {
+    if (typeof showAuthModal === 'function') {
+      showAuthModal(() => submitJobPost());
+      return;
+    }
+  }
+
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
   const company     = document.getElementById('pj-company')?.value.trim()      || '';
   const email       = document.getElementById('pj-email')?.value.trim()        || '';
@@ -456,7 +463,7 @@ async function submitJobPost() {
   // Warn when on the last free slot
   if (jobSlotsLeft === 1) {
     toast(
-      'Heads up — this is your last free job listing for the next 7 days.',
+      'Heads up — this is your last free job listing.',
       'gold',
       5000
     );
@@ -491,23 +498,18 @@ async function _saveJobAndNotify(jobPayload) {
   myJobs.unshift(localJob);
   saveData_raw(EMPLOYER_STORAGE.myJobs, myJobs);
 
-  document.getElementById('post-job-form').style.display = 'none';
-  document.getElementById('submission-success').classList.add('show');
-
-  toast(
-    savedRemotely
-      ? 'Job submitted! Saved to database ✓'
-      : 'Job saved locally (connect Supabase to go live)',
-    savedRemotely ? 'success' : 'gold', 4000
-  );
-
   // Record usage in the rate limiter ONLY for free plan
   if ((jobPayload.plan || 'free') === 'free') {
     freeListingRecordUsage('job');
   }
+
+  document.getElementById('post-job-form').style.display = 'none';
+  document.getElementById('submission-success').classList.add('show');
+
   trackFreeJobPost(jobPayload.company, jobPayload.title); // ← ADD THIS LINE
   if (typeof updatePortalStats === 'function') updatePortalStats();
-  setTimeout(() => sendJobNotificationWhatsApp(jobPayload, jobPayload.plan || 'free'), 600);
+  sendJobNotificationWhatsApp(jobPayload, jobPayload.plan || 'free');
+  toast('Job posted! We\'ll review it shortly ✦', 'success', 5000);
 }
 
 /* ============================================================
