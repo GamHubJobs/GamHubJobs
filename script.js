@@ -155,7 +155,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper','career-guide'];
 let currentView = 'landing';
 
 /* ── Dedicated-page QA helpers: hash routes + back/forward support ──
@@ -200,6 +200,7 @@ function showView(id) {
   if (id === 'employer')    initEmployerPortal();
   if (id === 'coverletter') initCoverLetter();
   if (id === 'job-search')  initJobSearchView();
+  if (id === 'career-guide' && typeof cgInit === 'function') cgInit();
 
   /* ── QA helper dedicated pages: own URL + focus management ── */
   if (QA_HELPER_ROUTES[id]) {
@@ -244,6 +245,7 @@ const NAV_GROUP_MAP = {
   'talent-post':    'talent-board',
   'talent-profile': 'talent-board',
   'summary-helper': 'talent-board',
+  'career-guide':   'career-guide',
   'employer':       'employer',
   'job-desc-helper': 'employer',
   'job-req-helper':  'employer'
