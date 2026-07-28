@@ -1931,6 +1931,9 @@ function resetPostForm() {
   updateJobPreview();
   document.getElementById('post-job-form').style.display = '';
   document.getElementById('submission-success').classList.remove('show');
+
+  const submitBtn = document.getElementById('submit-job-btn');
+  if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
 }
 
 function renderManageJobs() {
@@ -1994,9 +1997,12 @@ function updatePortalStats() {
   const total   = jobs.length;
   const active  = jobs.filter(j => j.approved).length;
   const pending = jobs.filter(j => !j.approved && !j.rejected).length;
-  document.getElementById('stat-total').textContent   = total;
-  document.getElementById('stat-active').textContent  = active;
-  document.getElementById('stat-pending').textContent = pending;
+  const totalEl   = document.getElementById('stat-total');
+  const activeEl  = document.getElementById('stat-active');
+  const pendingEl = document.getElementById('stat-pending');
+  if (totalEl)   totalEl.textContent   = total;
+  if (activeEl)  activeEl.textContent  = active;
+  if (pendingEl) pendingEl.textContent = pending;
 }
 
 let adminLoggedIn = false;
