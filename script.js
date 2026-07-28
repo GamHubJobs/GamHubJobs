@@ -155,7 +155,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper','career-guide'];
 let currentView = 'landing';
 
 /* ── Dedicated-page QA helpers: hash routes + back/forward support ──
@@ -198,6 +198,7 @@ function showView(id) {
   if (id === 'builder')     setupBuilderContext();
   if (id === 'preview')     renderCV();
   if (id === 'employer')    initEmployerPortal();
+  if (id === 'career-guide') initCareerGuide();
   if (id === 'coverletter') initCoverLetter();
   if (id === 'job-search')  initJobSearchView();
 
