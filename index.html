@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="unlock-share.css">
 <link rel="stylesheet" href="talent-board.css">
 <link rel="stylesheet" href="smart-search.css">
+<link rel="stylesheet" href="career-guide.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="css/auth.css">
 
@@ -80,6 +81,7 @@
     <a href="#" data-view="coverletter" onclick="showView('coverletter')">Cover Letter</a>
     <a href="#" data-view="job-search" onclick="showView('job-search')"><span class="nav-link-icon">🔍</span> Job Search</a>
     <a href="#" data-view="talent-board" onclick="showView('talent-board')"><span class="nav-link-icon">🌟</span> Talent Board</a>
+    <a href="#" data-view="career-guide" onclick="showView('career-guide')"><span class="nav-link-icon">🧭</span> Career Guide</a>
     <a href="#" data-view="employer" onclick="showView('employer')">Post a Job</a>
   </div>
   <div class="nav-actions">
@@ -120,6 +122,7 @@
   <a href="#" data-view="coverletter" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
   <a href="#" data-view="job-search" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
   <a href="#" data-view="talent-board" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
+  <a href="#" data-view="career-guide" onclick="showView('career-guide');closeMobileNav()">🧭 Career Guide</a>
   <a href="#" data-view="employer" onclick="showView('employer');closeMobileNav()">🏢 Post a Job</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
@@ -2513,6 +2516,122 @@
   </main>
 </div><!-- /view-job-req-helper -->
 <!-- ============================================================
+     VIEW — CAREER GUIDANCE SYSTEM
+     Fully client-side, rule-based career assessment. Questions
+     are rendered dynamically from CG_QUESTIONS (career-guide-data.js)
+     into #cg-options; nothing career-specific is hard-coded here.
+     ============================================================ -->
+<div id="view-career-guide" class="view">
+
+  <div class="js-topbar">
+    <div class="js-topbar-inner">
+      <div class="js-topbar-left">
+        <h2 class="js-topbar-title">🧭 Career Guidance</h2>
+        <p class="js-topbar-sub">Answer a short assessment to discover careers suited to you</p>
+      </div>
+      <div class="js-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="cg-page-wrap">
+
+    <!-- Screen 1: Intro -->
+    <section id="cg-screen-intro">
+      <div id="cg-resume-banner" class="cg-resume-banner" style="display:none">
+        <p id="cg-resume-text"></p>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-gold btn-sm" onclick="cgResumeAssessment()">Resume</button>
+          <button class="btn btn-ghost btn-sm" onclick="cgRetake()">Start over</button>
+        </div>
+      </div>
+
+      <div class="card cg-intro-card">
+        <div class="cg-intro-icon">🧭</div>
+        <h2>Find the career that fits you</h2>
+        <p>Answer <span id="cg-question-count">20</span> quick questions about your interests, skills, personality, and goals. Our rule-based engine will match you to careers — no AI, no data leaving your browser, same answers always give the same result.</p>
+        <div class="cg-intro-meta">
+          <span class="cg-intro-meta-item">⏱️ ~5 minutes</span>
+          <span class="cg-intro-meta-item">🔒 100% private &amp; offline</span>
+          <span class="cg-intro-meta-item">🎯 20 careers covered</span>
+        </div>
+        <button class="btn btn-gold btn-lg" onclick="cgStartAssessment()">Start Assessment →</button>
+      </div>
+    </section>
+
+    <!-- Screen 2: Quiz (one question at a time, rendered by career-guide.js) -->
+    <section id="cg-screen-quiz" style="display:none">
+      <div class="cg-progress-wrap">
+        <div class="cg-progress-track"><div id="cg-progress-fill" class="cg-progress-fill"></div></div>
+        <div id="cg-progress-label" class="cg-progress-label" aria-live="polite">Question 1 of 20</div>
+      </div>
+
+      <div class="cg-question-card">
+        <h3 id="cg-question-text" class="cg-question-text"></h3>
+        <div id="cg-options" class="cg-options" role="radiogroup" aria-label="Answer options"></div>
+
+        <div class="cg-nav-row">
+          <button id="cg-prev-btn" class="btn btn-ghost" onclick="cgPrev()">← Previous</button>
+          <button id="cg-next-btn" class="btn btn-gold" onclick="cgNext()" disabled>Next →</button>
+        </div>
+        <div style="margin-top:14px;text-align:center">
+          <button class="btn btn-ghost btn-sm" onclick="cgExitQuiz()">Save &amp; exit</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Results dashboard -->
+    <section id="cg-screen-results" style="display:none">
+      <div class="cg-results-header">
+        <div id="cg-overall-score" class="cg-overall-score">0%</div>
+        <div class="cg-overall-score-label">Overall compatibility score</div>
+      </div>
+
+      <div class="card cg-top-card">
+        <div id="cg-top-career-header" class="cg-top-career-header"></div>
+        <p id="cg-top-description" class="cg-top-description"></p>
+        <div id="cg-why-match" class="cg-why-match"></div>
+
+        <div class="cg-detail-block">
+          <h4>Strengths identified</h4>
+          <div id="cg-strengths-list" class="cg-tag-list"></div>
+        </div>
+        <div class="cg-detail-block">
+          <h4>Skills to develop</h4>
+          <div id="cg-skills-list" class="cg-tag-list"></div>
+        </div>
+        <div class="cg-detail-block">
+          <h4>Suggested industries</h4>
+          <div id="cg-industries-list" class="cg-tag-list"></div>
+        </div>
+        <div class="cg-detail-block">
+          <h4>Recommended education / certifications</h4>
+          <div id="cg-certs-list" class="cg-tag-list"></div>
+        </div>
+
+        <div class="cg-top-actions">
+          <button id="cg-browse-jobs-btn" class="btn btn-gold">Browse matching jobs →</button>
+          <button class="btn btn-outline" onclick="showView('talent-post')">View talent profiles</button>
+          <button class="btn btn-ghost" onclick="cgShareResults()">Share results</button>
+          <button class="btn btn-ghost" onclick="cgRetake()">Retake assessment</button>
+        </div>
+      </div>
+
+      <section id="cg-jobs-preview-section" class="cg-jobs-preview-section" style="display:none">
+        <h3>Matching job listings</h3>
+        <div id="cg-jobs-preview" class="cg-jobs-preview-grid"></div>
+      </section>
+
+      <section class="cg-alternatives-section">
+        <h3>Related career alternatives</h3>
+        <div id="cg-alternatives" class="cg-alternatives"></div>
+      </section>
+    </section>
+
+  </main>
+</div><!-- /view-career-guide -->
+<!-- ============================================================
      VIEW — TALENT PROFILE (dedicated full page)
      ============================================================ -->
 <div id="view-talent-profile" class="view">
@@ -3060,6 +3179,8 @@
         DOMContentLoaded fires in script.js)
      ============================================================ -->
 <script src="script.js" defer></script>
+<script src="career-guide-data.js" defer></script>
+<script src="career-guide.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script src="tour-system.js" defer></script>
 <script src="unlock-share-feature.js" defer></script>
