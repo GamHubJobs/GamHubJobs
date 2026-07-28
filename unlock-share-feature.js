@@ -472,8 +472,14 @@ async function submitJobPost() {
   showUnlockModal('job', async () => {
     const btn = document.getElementById('submit-job-btn');
     if (btn) { btn.classList.add('btn-submitting'); btn.disabled = true; }
-    await _saveJobAndNotify(jobPayload);
-    if (btn) { btn.classList.remove('btn-submitting'); btn.disabled = false; }
+    try {
+      await _saveJobAndNotify(jobPayload);
+    } catch (err) {
+      console.error('[Post a Job] Submission failed:', err);
+      toast('Something went wrong submitting your job. Please try again.', 'error', 5000);
+    } finally {
+      if (btn) { btn.classList.remove('btn-submitting'); btn.disabled = false; }
+    }
   });
 }
 
@@ -506,9 +512,17 @@ async function _saveJobAndNotify(jobPayload) {
   document.getElementById('post-job-form').style.display = 'none';
   document.getElementById('submission-success').classList.add('show');
 
-  trackFreeJobPost(jobPayload.company, jobPayload.title); // ← ADD THIS LINE
-  if (typeof updatePortalStats === 'function') updatePortalStats();
+  // Core required behavior: redirect to WhatsApp with the pre-filled
+  // message. This must not be blockable by any non-critical side effect
+  // below (analytics, portal stats), so it runs first and is isolated.
   sendJobNotificationWhatsApp(jobPayload, jobPayload.plan || 'free');
+
+  try { trackFreeJobPost(jobPayload.company, jobPayload.title); }
+  catch (err) { console.warn('[Employer] Analytics failed:', err); }
+
+  try { if (typeof updatePortalStats === 'function') updatePortalStats(); }
+  catch (err) { console.warn('[Employer] updatePortalStats failed:', err); }
+
   toast('Job posted! We\'ll review it shortly ✦', 'success', 5000);
 }
 
