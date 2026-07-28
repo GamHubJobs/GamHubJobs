@@ -1,0 +1,299 @@
+/* ============================================================
+   CAREER GUIDANCE SYSTEM — STYLES
+   career-guide.css
+   Reuses design tokens from styles.css/theme.css (--gold, --bg,
+   --surface, --border, --text, --radius, --font-*) so it re-themes
+   automatically with the existing light/dark toggle.
+   ============================================================ */
+
+.cg-page-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 40px 80px;
+}
+
+/* ── Intro screen ─────────────────────────────────────────── */
+.cg-intro-card {
+  text-align: center;
+  padding: 48px 32px;
+}
+.cg-intro-icon { font-size: 44px; margin-bottom: 12px; }
+.cg-intro-card h2 {
+  font-size: 26px;
+  margin-bottom: 10px;
+}
+.cg-intro-card p {
+  color: var(--text2);
+  font-size: 14px;
+  max-width: 520px;
+  margin: 0 auto 24px;
+  line-height: 1.6;
+}
+.cg-intro-meta {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.cg-intro-meta-item {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cg-resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: rgba(200,155,60,0.08);
+  border: 1px solid rgba(200,155,60,0.3);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.cg-resume-banner p { margin: 0; font-size: 13px; color: var(--text); }
+
+/* ── Progress bar (linear, question-driven) ──────────────── */
+.cg-progress-wrap { margin-bottom: 28px; }
+.cg-progress-track {
+  height: 6px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 100px;
+  overflow: hidden;
+}
+.cg-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  transition: width 0.4s var(--ease, ease);
+}
+.cg-progress-label {
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: 10px;
+  letter-spacing: 0.02em;
+}
+
+/* ── Question + options ──────────────────────────────────── */
+.cg-question-card {
+  animation: cgFadeUp 0.35s ease;
+}
+.cg-question-text {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 22px;
+  outline: none;
+}
+@media (max-width: 640px) {
+  .cg-question-text { font-size: 18px; }
+}
+
+.cg-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.cg-option-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s var(--ease, ease);
+}
+.cg-option-card:hover {
+  border-color: rgba(200,155,60,0.45);
+  transform: translateY(-1px);
+}
+.cg-option-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.cg-option-card.selected {
+  border-color: var(--gold);
+  background: rgba(200,155,60,0.1);
+}
+.cg-option-marker {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--gold);
+}
+.cg-option-card.selected .cg-option-marker {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #111827;
+}
+.cg-option-label { line-height: 1.4; }
+
+.cg-nav-row {
+  display: flex;
+  gap: 10px;
+}
+.cg-nav-row .btn { flex: 1; }
+
+/* ── Results dashboard ───────────────────────────────────── */
+.cg-results-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.cg-overall-score {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+.cg-overall-score-label {
+  font-size: 12px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 6px;
+}
+
+.cg-top-card {
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.cg-top-career-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.cg-top-icon { font-size: 38px; }
+.cg-top-label {
+  font-size: 12px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.cg-top-name {
+  font-size: 24px;
+  margin: 2px 0 0;
+}
+.cg-top-match {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.cg-top-match span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  margin-left: 4px;
+}
+
+.cg-top-description {
+  color: var(--text2);
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.cg-why-match {
+  font-size: 13px;
+  color: var(--text2);
+  background: rgba(200,155,60,0.06);
+  border-left: 3px solid var(--gold);
+  padding: 12px 16px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  margin-bottom: 22px;
+  line-height: 1.6;
+}
+
+.cg-detail-block { margin-bottom: 18px; }
+.cg-detail-block h4 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+.cg-tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.cg-tag {
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  border: 1px solid rgba(200,155,60,0.3);
+  background: rgba(200,155,60,0.08);
+  color: var(--gold2);
+}
+
+.cg-top-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+/* Matching jobs preview (reuses .js-card via createJobCard) */
+.cg-jobs-preview-section { margin-bottom: 24px; }
+.cg-jobs-preview-section h3 { font-size: 16px; margin-bottom: 14px; }
+.cg-jobs-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+/* Alternatives */
+.cg-alternatives-section h3 { font-size: 16px; margin-bottom: 14px; }
+.cg-alternatives {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.cg-alt-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 16px;
+}
+.cg-alt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cg-alt-icon { font-size: 18px; }
+.cg-alt-name { font-size: 13px; font-weight: 600; flex: 1; }
+.cg-alt-pct { font-size: 12px; color: var(--gold); font-weight: 700; }
+
+.cg-empty-note { color: var(--text2); text-align: center; padding: 40px 0; }
+
+@keyframes cgFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+  .cg-page-wrap { padding: 24px 16px 64px; }
+  .cg-top-match { margin-left: 0; }
+}
