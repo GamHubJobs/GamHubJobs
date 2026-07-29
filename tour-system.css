@@ -214,6 +214,18 @@
 }
 .ghj-tour-btn-next:hover { background: #B8860B; }
 
+/* ── Scroll lock — engaged only while a helper-text popover is
+   actually visible (not while waiting for the next target or
+   auto-scrolling it into view, since that itself needs scrolling
+   to work). JS adds/removes body padding-right separately to
+   compensate for the disappearing scrollbar so the page doesn't
+   shift width when locked. */
+html.ghj-tour-scroll-lock,
+body.ghj-tour-scroll-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
 /* ── Directional arrow SVG ──────────────────────────────── */
 .ghj-tour-arrow {
   position: absolute;
