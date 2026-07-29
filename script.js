@@ -4193,17 +4193,23 @@ document.addEventListener('DOMContentLoaded', () => {
   setupScrollReveals();
 
   /* ── Deep link handler ─────────────────────────────────────────
-     Handles two URL formats:
+     Handles URL formats:
        1. ?job=frontend-developer-gamtech   (shared via WhatsApp / social)
        2. /job/frontend-developer-gamtech   (direct path, legacy)
-     Both open the matching job detail page immediately instead of
-     showing the landing page.
+       3. /career-guidance                  (shared via Career Guide results)
+     All open the matching page immediately instead of showing the
+     landing page.
   ─────────────────────────────────────────────────────────────── */
   const _urlParams    = new URLSearchParams(window.location.search);
   const _sharedJobId  = _urlParams.get('job');
   const _pathMatch    = window.location.pathname.match(/^\/job\/(.+)/);
   const _pathJobId    = _pathMatch ? _pathMatch[1].replace(/\/$/, '') : null;
   const _deepLinkId   = _sharedJobId || _pathJobId;
+
+  /* ── Career Guidance share link ─────────────────────────────────
+     Shared via cgShareResults() as `<origin>/career-guidance`. Opens
+     the Career Guide page directly instead of the homepage. ────── */
+  const _isCareerGuideLink = window.location.pathname.replace(/\/$/, '') === '/career-guidance';
 
   if (_deepLinkId) {
     const _linkedJob = JOB_LISTINGS.find(j => j.id === _deepLinkId);
@@ -4214,6 +4220,9 @@ document.addEventListener('DOMContentLoaded', () => {
       showView('job-search');
       toast('Job not found — showing all available jobs.', 'default', 4000);
     }
+    window.history.replaceState({}, '', window.location.pathname);
+  } else if (_isCareerGuideLink) {
+    showView('career-guide');
     window.history.replaceState({}, '', window.location.pathname);
   } else {
     /* ── Restore the page the user was on before a refresh ──────
