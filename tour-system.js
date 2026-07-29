@@ -74,20 +74,7 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'wizard',
       groupIndex: 1,
-      groupTotal: 2,
-    },
-    {
-      id: 'wizard-progress',
-      targetId: 'wizard-progress-fill',
-      text: 'Three quick steps — profession, template, and start. Hit <em>Continue →</em> to move forward',
-      side: 'bottom',
-      view: 'wizard',
-      trigger: 'timer',
-      delay: 1200,
-      noOverlay: true,
-      group: 'wizard',
-      groupIndex: 2,
-      groupTotal: 2,
+      groupTotal: 1,
     },
 
     /* ══════════════════════════════════════════════════════
