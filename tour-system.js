@@ -1,21 +1,44 @@
 /* ============================================================
-   GAMHUB JOBS — REUSABLE TOUR / HINT SYSTEM  v4
-   Scroll-triggered: hints fire when their target element
-   enters the viewport, not on a fixed timer.
-   Fixed/sticky elements (navbar, topbar) still use a short
-   entry delay since they are always visible.
+   GAMHUB JOBS — REUSABLE TOUR / HINT SYSTEM  v5
+   Sequential, one-at-a-time helper texts per page.
+
+   Per page: helper texts show strictly in the order defined
+   below, one at a time. Next closes the current one and opens
+   the next; there is no Next on a page's final helper text.
+   Completing (or skipping) a page's helper texts ends tour mode
+   for that page and returns the user to the top of the page.
+   Progress is stored per helper-text id, so completed ones never
+   reappear — including across page navigation, where the tour
+   auto-resumes at the first not-yet-completed helper text for
+   whatever page the user lands on, waiting for its target to
+   exist/be visible/be interactable before showing it.
    ============================================================ */
 
 const GHJTour = (() => {
 
   /* ── Storage ───────────────────────────────────────────── */
-  const STORAGE_KEY = 'ghj_tour_v4';
+  const STORAGE_KEY = 'ghj_tour_v5';
 
   /* ── Tour definitions ──────────────────────────────────── */
   /*
-    trigger: 'scroll'  → fires when the target enters the viewport
-             'timer'   → fires after `delay` ms (for always-visible elements)
-    noOverlay:true     → skip the dim overlay (less intrusive for scroll hints)
+    Each page's helper texts show strictly in the order they're
+    listed below (one page = every entry with a matching `view`).
+
+    Fields the engine reads:
+      id        unique, used for persisting completion
+      targetId  element id (or one resolved by _ensureTargetIds)
+      text      popover body (HTML allowed, e.g. <em>)
+      side      'top' | 'bottom' | 'left' | 'right' | 'auto'
+      view      page id this belongs to ('*' = every page)
+      noOverlay true = skip the dim background for this step
+
+    `trigger`, `delay`, `threshold`, `scrollDelay`, `group`,
+    `groupIndex`, `groupTotal` are leftover from the old
+    independent-popover engine and are no longer read — order
+    and step-count-pill ("X of Y") are now derived automatically
+    from each step's position within its page. Left in place on
+    existing entries to avoid a churn-only diff; safe to omit on
+    new entries.
   */
   const TOURS = [
 
@@ -382,11 +405,13 @@ const GHJTour = (() => {
 
   /* ── State ─────────────────────────────────────────────── */
   let _dismissed       = {};
-  let _activeTimers    = [];
-  let _activePopovers  = [];
-  let _scrollObserver  = null;
-  let _pendingScroll   = [];
-  let _currentView     = null;
+  let _currentView     = null;   // view id the tour is currently tracking
+  let _activeStep      = null;   // the step object currently rendered on screen
+  let _active          = null;   // { step, pop, ring } for the visible popover, else null
+  let _pendingStepId   = null;   // id of the step we're waiting to become ready (not yet rendered)
+  let _waitToken       = 0;      // bumped to invalidate in-flight waits from a stale view/step
+  let _pollTimer       = null;
+  let _transitionTimer = null;
 
   /* ── Persistence ───────────────────────────────────────── */
   function _loadState() {
@@ -397,8 +422,17 @@ const GHJTour = (() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(_dismissed)); }
     catch {}
   }
-  function _isDismissed(id) { return !!_dismissed[id]; }
-  function _dismiss(id) { _dismissed[id] = true; _saveState(); }
+  function _isDismissed(id)  { return !!_dismissed[id]; }
+  function _dismiss(id)      { _dismissed[id] = true; _saveState(); }
+  function _undismiss(id)    { delete _dismissed[id]; _saveState(); }
+
+  /* ── Steps for a page, in the order they're defined above ── */
+  function _stepsForView(viewId) {
+    return TOURS.filter(s => s.view === viewId || s.view === '*');
+  }
+  function _firstPendingStep(viewId) {
+    return _stepsForView(viewId).find(s => !_isDismissed(s.id)) || null;
+  }
 
   /* ── DOM helpers ───────────────────────────────────────── */
   function _getOverlay() { return document.getElementById('tour-overlay'); }
@@ -496,15 +530,103 @@ const GHJTour = (() => {
     ringEl.style.height = (tr.height + PAD * 2) + 'px';
   }
 
-  /* ── Build & show a single popover ─────────────────────── */
-  function _showStep(step) {
-    if (_isDismissed(step.id)) return;
-    if (step.view !== '*' && step.view !== _currentView) return;
+  /* ── Is a target actually usable right now? ──────────────
+     "exists, is visible, and is interactable" per spec — not
+     display:none/visibility:hidden, not zero-sized, not disabled,
+     and not sitting inside a hidden ancestor (offsetParent check;
+     fixed/sticky elements are exempt since offsetParent is null
+     for those even when visible). */
+  function _isReady(el) {
+    if (!el) return false;
+    if (el.disabled) return false;
+    if (el.getAttribute && el.getAttribute('aria-disabled') === 'true') return false;
+    const cs = window.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return false;
+    if (el.offsetParent === null && cs.position !== 'fixed' && cs.position !== 'sticky') return false;
+    return true;
+  }
 
+  /* ── Cancel any in-flight wait/transition (view switch, or a
+     Next/Prev/Skip fired before a previous one settled) ───── */
+  function _cancelPending() {
+    _waitToken++;
+    _pendingStepId = null;
+    if (_pollTimer)       { clearInterval(_pollTimer);   _pollTimer = null; }
+    if (_transitionTimer) { clearTimeout(_transitionTimer); _transitionTimer = null; }
+  }
+
+  /* ── Wait for a step's target to exist + be ready, then hand
+     it to the caller. Polls (with a DOM-mutation-friendly interval)
+     rather than relying on a fixed timer, so dynamically-rendered
+     targets (e.g. the first job/talent card after a fetch) are
+     picked up as soon as they appear — and gives up gracefully,
+     skipping to the next step, if a target never shows up. ───── */
+  function _waitForStep(step, cb) {
+    const token = _waitToken;
+    _ensureTargetIds();
+    const el = document.getElementById(step.targetId);
+    if (el && _isReady(el)) { cb(el); return; }
+
+    _pendingStepId = step.id;
+    let tries = 0;
+    const MAX_TRIES = 50; /* ~15s @ 300ms before giving up on this step */
+    _pollTimer = setInterval(() => {
+      if (token !== _waitToken) { clearInterval(_pollTimer); _pollTimer = null; return; }
+      tries++;
+      _ensureTargetIds();
+      const found = document.getElementById(step.targetId);
+      if (found && _isReady(found)) {
+        clearInterval(_pollTimer); _pollTimer = null;
+        cb(found);
+      } else if (tries >= MAX_TRIES) {
+        clearInterval(_pollTimer); _pollTimer = null;
+        /* Target never became available on this page visit — don't
+           block the tour forever on it. Mark it done and try the
+           next pending step instead. */
+        _dismiss(step.id);
+        const nextPending = _firstPendingStep(_currentView);
+        if (nextPending) _showStepWhenReady(nextPending);
+      }
+    }, 300);
+  }
+
+  /* ── Scroll the target into view (if needed), then render ── */
+  function _showStepWhenReady(step) {
+    const token = _waitToken;
+    _waitForStep(step, (targetEl) => {
+      if (token !== _waitToken) return; /* superseded */
+      _pendingStepId = null;
+
+      const rect = targetEl.getBoundingClientRect();
+      const fullyVisible =
+        rect.top >= 0 && rect.left >= 0 &&
+        rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
+
+      if (fullyVisible) {
+        _renderStep(step);
+      } else {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        _transitionTimer = setTimeout(() => {
+          if (token !== _waitToken) return;
+          _renderStep(step);
+        }, 420);
+      }
+    });
+  }
+
+  /* ── Build & show exactly one popover for `step` ─────────── */
+  function _renderStep(step) {
     _ensureTargetIds();
     const targetEl = document.getElementById(step.targetId);
-    if (!targetEl) return;
-    if (document.getElementById('ghj-pop-' + step.id)) return;
+    if (!targetEl || !_isReady(targetEl)) return;
+
+    const steps   = _stepsForView(_currentView);
+    const idx     = steps.findIndex(s => s.id === step.id);
+    const total   = steps.length;
+    const isFirst = idx <= 0;
+    const isLast  = idx === total - 1;
 
     /* Ring */
     const ring = document.createElement('div');
@@ -519,20 +641,36 @@ const GHJTour = (() => {
     pop.setAttribute('role', 'tooltip');
     pop.setAttribute('aria-live', 'polite');
 
-    const pillHTML = step.groupTotal > 1
+    const pillHTML = total > 1
       ? `<div class="ghj-tour-step-pill">
-           ${Array.from({ length: step.groupTotal }, (_, i) =>
-             `<div class="ghj-tour-dot ${i + 1 === step.groupIndex ? 'active' : ''}"></div>`
+           ${Array.from({ length: total }, (_, i) =>
+             `<div class="ghj-tour-dot ${i === idx ? 'active' : ''}"></div>`
            ).join('')}
-           <span>${step.groupIndex} of ${step.groupTotal}</span>
+           <span>${idx + 1} of ${total}</span>
          </div>`
       : '';
 
+    /* Only the controls that are still applicable for this
+       position in the sequence are rendered at all — there is
+       never a disabled-but-visible Next, for example. */
+    const navBtnsHTML = `
+      ${!isFirst ? `<button class="ghj-tour-btn ghj-tour-btn-prev" onclick="GHJTour.prev()">← Back</button>` : ''}
+      ${!isLast  ? `<button class="ghj-tour-btn ghj-tour-btn-next" onclick="GHJTour.next()">Next →</button>` : ''}
+    `;
+    /* Nothing left to skip once this is the final helper text. */
+    const skipHTML = !isLast
+      ? `<button class="ghj-tour-skip" onclick="GHJTour.skip()">Skip tour</button>`
+      : '<span></span>';
+
     pop.innerHTML = `
-      <button class="ghj-tour-dismiss" aria-label="Dismiss hint"
-        onclick="GHJTour.dismiss('${step.id}')">✕</button>
+      <button class="ghj-tour-dismiss" aria-label="Close tour"
+        onclick="GHJTour.close()">✕</button>
       <div class="ghj-tour-text">${step.text}</div>
       ${pillHTML}
+      <div class="ghj-tour-footer">
+        ${skipHTML}
+        <div class="ghj-tour-nav-btns">${navBtnsHTML}</div>
+      </div>
       <svg class="ghj-tour-arrow" viewBox="0 0 28 28" fill="none"
         xmlns="http://www.w3.org/2000/svg">
         <path d="M4 14 L22 14 M22 14 L14 6 M22 14 L14 22"
@@ -551,148 +689,123 @@ const GHJTour = (() => {
       });
     });
 
-    _activePopovers.push({ step, pop, ring });
+    _active     = { step, pop, ring };
+    _activeStep = step;
 
-    if (!step.noOverlay && step.groupIndex === 1) {
-      _getOverlay()?.classList.add('active');
-    }
+    if (!step.noOverlay) _getOverlay()?.classList.add('active');
   }
 
-  /* ── Scroll observer ────────────────────────────────────── */
-  function _buildObserver() {
-    if (_scrollObserver) _scrollObserver.disconnect();
-
-    _scrollObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-
-        const triggered = _pendingScroll.filter(
-          s => document.getElementById(s.targetId) === entry.target
-        );
-
-        triggered.forEach(step => {
-          _pendingScroll = _pendingScroll.filter(s => s.id !== step.id);
-          _scrollObserver.unobserve(entry.target);
-
-          const settleDelay = step.scrollDelay || 300;
-          const t = setTimeout(() => _showStep(step), settleDelay);
-          _activeTimers.push(t);
-        });
-      });
-    }, {
-      rootMargin: '0px 0px -10% 0px',
-      threshold:  0,
-    });
-  }
-
-  /* ── Watch an element for scroll-based steps ────────────── */
-  function _watchForScroll(step) {
-    _ensureTargetIds();
-    const targetEl = document.getElementById(step.targetId);
-    if (!targetEl) {
-      let tries = 0;
-      const retry = setInterval(() => {
-        tries++;
-        _ensureTargetIds();
-        const el = document.getElementById(step.targetId);
-        if (el) {
-          clearInterval(retry);
-          _pendingScroll.push(step);
-          _scrollObserver.observe(el);
-        } else if (tries > 13) {
-          clearInterval(retry);
-        }
-      }, 600);
-      return;
-    }
-
-    const rect           = targetEl.getBoundingClientRect();
-    const alreadyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-
-    if (alreadyVisible) {
-      const t = setTimeout(() => _showStep(step), step.scrollDelay || 600);
-      _activeTimers.push(t);
-    } else {
-      _pendingScroll.push(step);
-      _scrollObserver.observe(targetEl);
-    }
-  }
-
-  /* ── Dismiss a single popover ───────────────────────────── */
-  function dismiss(id) {
-    _dismiss(id);
-
-    const idx = _activePopovers.findIndex(p => p.step.id === id);
-    if (idx === -1) return;
-
-    const { pop, ring } = _activePopovers[idx];
+  /* ── Fade out + remove whatever is currently showing, then
+     run `after` once it's fully gone. Guarantees there is never
+     more than one popover on screen at a time, even mid-transition. */
+  function _teardownActive(after) {
+    if (!_active) { if (after) after(); return; }
+    const { pop, ring } = _active;
     pop.classList.remove('visible');
     ring.classList.remove('visible');
+    _getOverlay()?.classList.remove('active');
+    _active     = null;
+    _activeStep = null;
 
-    setTimeout(() => { pop.remove(); ring.remove(); }, 320);
-    _activePopovers.splice(idx, 1);
-
-    if (_activePopovers.length === 0) {
-      _getOverlay()?.classList.remove('active');
-    }
+    _transitionTimer = setTimeout(() => {
+      pop.remove();
+      ring.remove();
+      if (after) after();
+    }, 300);
   }
 
-  /* ── Dismiss all visible popovers ───────────────────────── */
-  function dismissAll() {
-    [..._activePopovers].forEach(p => dismiss(p.step.id));
+  /* ── Advance to the next helper text for the current page ── */
+  function next() {
+    if (!_activeStep) return;
+    const steps = _stepsForView(_currentView);
+    const idx   = steps.findIndex(s => s.id === _activeStep.id);
+    if (idx === -1 || idx >= steps.length - 1) return; /* no Next on the last step */
+
+    _dismiss(_activeStep.id);
+    _cancelPending();
+    _teardownActive(() => _showStepWhenReady(steps[idx + 1]));
   }
 
-  /* ── Trigger all steps for a given view ─────────────────── */
+  /* ── Go back to the previous helper text for the current page ── */
+  function prev() {
+    if (!_activeStep) return;
+    const steps = _stepsForView(_currentView);
+    const idx   = steps.findIndex(s => s.id === _activeStep.id);
+    if (idx <= 0) return;
+
+    const prevStep = steps[idx - 1];
+    _undismiss(prevStep.id);
+    _cancelPending();
+    _teardownActive(() => _showStepWhenReady(prevStep));
+  }
+
+  /* ── End the tour for the current page: mark every remaining
+     helper text as complete, close whatever is showing, and drop
+     the user back at the top of the page with no overlays. Used
+     for Skip, the ✕ close button, and dismissing a final step. ── */
+  function _endPageTour() {
+    _stepsForView(_currentView).forEach(s => _dismiss(s.id));
+    _cancelPending();
+    _teardownActive(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  function skip() { _endPageTour(); }
+  function close() { _endPageTour(); }
+
+  /* Kept as the public dismiss/dismissAll API — index.html's
+     #tour-overlay has a bare onclick="GHJTour.dismissAll()" and
+     older call sites may still reference dismiss(id). Both simply
+     end the current page's tour under the new one-at-a-time model. */
+  function dismiss(_id) { _endPageTour(); }
+  function dismissAll()  { _endPageTour(); }
+
+  /* ── Resume/start the tour for a page ────────────────────
+     Called every time showView() runs. Shows the first helper
+     text that hasn't been completed yet for this page, waiting
+     for its target if necessary; does nothing if every helper
+     text for this page is already done. */
   function triggerView(viewId) {
-    _currentView = viewId;
+    const first = _firstPendingStep(viewId);
 
-    _activeTimers.forEach(t => clearTimeout(t));
-    _activeTimers = [];
+    /* Already correctly on this page and either showing, or
+       waiting to show, that exact step — nothing to do. Avoids
+       tearing down and re-animating the same popover if showView()
+       fires again for the page the user is already on. */
+    const currentId = _activeStep ? _activeStep.id : _pendingStepId;
+    if (viewId === _currentView && first && currentId === first.id) return;
 
-    if (_scrollObserver) _scrollObserver.disconnect();
-    _pendingScroll = [];
-
-    dismissAll();
-    _buildObserver();
-
-    const steps = TOURS.filter(s =>
-      (s.view === viewId || s.view === '*') && !_isDismissed(s.id)
-    );
-
-    steps.forEach(step => {
-      if (step.trigger === 'scroll') {
-        _watchForScroll(step);
-      } else {
-        const t = setTimeout(() => _showStep(step), step.delay || 800);
-        _activeTimers.push(t);
-      }
+    _cancelPending();
+    _teardownActive(() => {
+      _currentView = viewId;
+      const step = _firstPendingStep(viewId);
+      if (step) _showStepWhenReady(step);
     });
   }
 
-  /* ── Reposition on resize ───────────────────────────────── */
+  /* ── Reposition the active popover on resize ─────────────── */
   window.addEventListener('resize', () => {
+    if (!_active) return;
     _ensureTargetIds();
-    _activePopovers.forEach(({ step, pop, ring }) => {
-      const targetEl = document.getElementById(step.targetId);
-      if (!targetEl) return;
-      _positionPopover(pop, targetEl, step.side || 'auto');
-      _positionRing(ring, targetEl);
-    });
+    const targetEl = document.getElementById(_active.step.targetId);
+    if (!targetEl) return;
+    _positionPopover(_active.pop, targetEl, _active.step.side || 'auto');
+    _positionRing(_active.ring, targetEl);
   }, { passive: true });
 
-  /* ── Reposition active popovers on scroll ───────────────── */
+  /* ── Reposition the active popover on scroll ─────────────── */
   let _scrollRaf = null;
   window.addEventListener('scroll', () => {
-    if (_activePopovers.length === 0) return;
+    if (!_active) return;
     if (_scrollRaf) return;
     _scrollRaf = requestAnimationFrame(() => {
       _scrollRaf = null;
-      _activePopovers.forEach(({ step, pop, ring }) => {
-        const targetEl = document.getElementById(step.targetId);
-        if (!targetEl) return;
-        _positionPopover(pop, targetEl, step.side || 'auto');
-        _positionRing(ring, targetEl);
-      });
+      if (!_active) return;
+      const targetEl = document.getElementById(_active.step.targetId);
+      if (!targetEl) return;
+      _positionPopover(_active.pop, targetEl, _active.step.side || 'auto');
+      _positionRing(_active.ring, targetEl);
     });
   }, { passive: true });
 
@@ -706,10 +819,9 @@ const GHJTour = (() => {
   /* ── Init ───────────────────────────────────────────────── */
   function init() {
     _loadState();
-    _buildObserver();
   }
 
-  return { init, triggerView, dismiss, dismissAll, reset };
+  return { init, triggerView, next, prev, skip, close, dismiss, dismissAll, reset };
 })();
 
 document.addEventListener('DOMContentLoaded', () => GHJTour.init());
