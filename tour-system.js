@@ -396,6 +396,17 @@ const GHJTour = (() => {
   function _dismiss(id)      { _dismissed[id] = true; _saveState(); }
   function _undismiss(id)    { delete _dismissed[id]; _saveState(); }
 
+  /* Load persisted state immediately (module-eval time), not only
+     from the DOMContentLoaded listener at the bottom of this file.
+     This file is a deferred <script>, so this still runs before
+     DOMContentLoaded fires — but critically, it now also runs
+     before script.js's own DOMContentLoaded listener, which restores
+     the last-saved view on refresh and calls GHJTour.triggerView()
+     as part of that. Without this, triggerView() could run against
+     the default empty _dismissed state and re-show helper text the
+     user already dismissed, skipped, or completed. */
+  _loadState();
+
   /* ── Steps for a page, in the order they're defined above ── */
   function _stepsForView(viewId) {
     return TOURS.filter(s => s.view === viewId || s.view === '*');
@@ -720,7 +731,12 @@ const GHJTour = (() => {
     _active     = { step, pop, ring };
     _activeStep = step;
 
-    if (!step.noOverlay) _getOverlay()?.classList.add('active');
+    /* Always dim the background for every helper text/step — no
+       exceptions — so the onboarding experience is visually
+       consistent across the whole app. (Per-step noOverlay flags
+       still exist on some step definitions above for historical
+       reasons but are intentionally no longer honored here.) */
+    _getOverlay()?.classList.add('active');
     _lockScroll();
   }
 
