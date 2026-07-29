@@ -1094,13 +1094,24 @@ function tbShareProfileEmail(profile, profileUrl, shareText) {
 }
 /* ============================================================
    HOOK INTO showView() — universal safety net
+
+   IMPORTANT: this patch must run synchronously as soon as this
+   script executes (top-level), NOT inside a DOMContentLoaded
+   listener. All the app's <script> tags are `defer`red, so they
+   already execute in document order after the DOM is parsed and
+   before DOMContentLoaded fires — script.js runs first and
+   registers its own DOMContentLoaded listener (which restores
+   the last-saved view, e.g. 'talent-board', after a refresh).
+   If this patch were only applied inside talent-board.js's own
+   DOMContentLoaded listener, script.js's listener — registered
+   earlier and therefore always fired first — would call the
+   ORIGINAL unpatched showView() to restore the Talent Board view,
+   which switches the DOM to that view but never calls
+   initTalentBoard(), so the profile grid stayed empty after every
+   refresh. Patching immediately, at load time, guarantees the
+   restore-on-refresh logic always calls the patched version.
    ============================================================ */
-document.addEventListener('DOMContentLoaded', () => {
-
-  /* Wire up back button on profile page */
-  const backBtn = document.getElementById('tp-profile-back-btn');
-  if (backBtn) backBtn.addEventListener('click', tbCloseProfilePage);
-
+(function () {
   const _originalShowView = window.showView;
 
   window.showView = function(id) {
@@ -1116,6 +1127,14 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   };
+})();
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* Wire up back button on profile page */
+  const backBtn = document.getElementById('tp-profile-back-btn');
+  if (backBtn) backBtn.addEventListener('click', tbCloseProfilePage);
+
 /* ── Profile deep link handler ── */
   (function handleProfileDeepLink() {
     const params    = new URLSearchParams(window.location.search);
