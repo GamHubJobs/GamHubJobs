@@ -157,6 +157,63 @@
 }
 .ghj-tour-dot.active { background: #C89B3C; }
 
+/* ── Footer nav row: Skip (left) + Previous/Next (right) ──
+   Only the controls that are actually applicable to the current
+   step are rendered by tour-system.js — e.g. no "Next" on a
+   page's final helper text, no "Skip" once nothing remains. */
+.ghj-tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ghj-tour-skip {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #999;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.ghj-tour-skip:hover { color: #666; }
+
+.ghj-tour-nav-btns {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.ghj-tour-btn {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 100px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.ghj-tour-btn:active { transform: scale(0.95); }
+.ghj-tour-btn-prev {
+  background: #f0ede8;
+  color: #555;
+}
+.ghj-tour-btn-prev:hover { background: #e6e1d6; }
+.ghj-tour-btn-next {
+  background: #C89B3C;
+  color: #fff;
+}
+.ghj-tour-btn-next:hover { background: #B8860B; }
+
 /* ── Directional arrow SVG ──────────────────────────────── */
 .ghj-tour-arrow {
   position: absolute;
