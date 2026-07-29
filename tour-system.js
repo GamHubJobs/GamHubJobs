@@ -50,14 +50,11 @@ const GHJTour = (() => {
     {
       id: 'landing-hamburger',
       targetId: 'hamburger',
-      text: 'Tap here to open the <em>main menu</em> — log in, download your CV, or switch themes',
+      text: 'Tap here to open the <em>main menu</em> — jump to Job Search, Talent Board, or Career Guide, log in, or download your CV',
       side: 'left',
       view: 'landing',
       trigger: 'timer',
       delay: 1600,
-      group: 'landing-nav',
-      groupIndex: 1,
-      groupTotal: 2,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -66,7 +63,7 @@ const GHJTour = (() => {
     {
       id: 'wizard-profession',
       targetId: 'profession-grid',
-      text: 'Pick your profession first — we <em>tailor every tip and template</em> to your field',
+      text: 'Pick your profession first — we <em>tailor every tip and suggestion</em> to your field',
       side: 'top',
       view: 'wizard',
       trigger: 'scroll',
@@ -83,7 +80,7 @@ const GHJTour = (() => {
     {
       id: 'builder-progress-bar',
       targetId: 'builder-progress',
-      text: 'Use these tabs to <em>jump between sections</em> — your work is auto-saved as you type',
+      text: 'Use these tabs to <em>jump between sections</em> — your work is auto-saved as you go',
       side: 'bottom',
       view: 'builder',
       trigger: 'scroll',
@@ -113,7 +110,7 @@ const GHJTour = (() => {
     {
       id: 'preview-download',
       targetId: 'preview-download-btn',
-      text: 'Your <em>first download is free</em> — tap here to save your CV as a PDF',
+      text: 'Tap here to download your CV as a PDF — <em>free</em> once you share GamHub Jobs with 5 contacts on WhatsApp',
       side: 'bottom',
       view: 'preview',
       trigger: 'timer',
@@ -125,7 +122,7 @@ const GHJTour = (() => {
     {
       id: 'preview-customise',
       targetId: 'cust-gear-btn-target',
-      text: 'Tap <em>⚙ Customise</em> to switch colour themes, share your CV, or download a bundle',
+      text: 'Tap <em>⚙ Customise</em> to share your CV to social media, switch themes, or grab your Cover Letter + Bundle download',
       side: 'bottom',
       view: 'preview',
       trigger: 'timer',
@@ -154,7 +151,7 @@ const GHJTour = (() => {
     {
       id: 'jobsearch-apply-btn',
       targetId: 'ghj-first-apply-btn',
-      text: 'Ready to apply? <em>Build your CV first</em> — employers see it the moment you submit',
+      text: 'Tap <em>Apply Now →</em> to email the employer directly — remember to attach your downloaded CV first',
       side: 'top',
       view: 'job-search',
       trigger: 'scroll',
@@ -241,10 +238,10 @@ const GHJTour = (() => {
        EMPLOYER PORTAL
        ══════════════════════════════════════════════════════ */
     {
-      id: 'employer-stats',
-      targetId: 'stat-total',
-      text: 'Your dashboard shows <em>all jobs you\'ve posted</em> — active listings and those awaiting review',
-      side: 'bottom',
+      id: 'employer-livepreview',
+      targetId: 'post-job-sidebar',
+      text: 'Watch the <em>Live Preview</em> update as you type — see exactly how your listing will look to job seekers',
+      side: 'left',
       view: 'employer',
       trigger: 'timer',
       delay: 900,
@@ -256,7 +253,7 @@ const GHJTour = (() => {
     {
       id: 'employer-plan',
       targetId: 'submit-job-btn',
-      text: 'Free listing is reviewed within 24 hours — <em>Featured gets 3× more views</em> from job seekers',
+      text: 'Free listing, <em>no payment required</em> — share GamHub Jobs with 5 WhatsApp contacts to submit, then it\'s reviewed within 24 hours',
       side: 'top',
       view: 'employer',
       trigger: 'scroll',
@@ -265,6 +262,20 @@ const GHJTour = (() => {
       group: 'employer',
       groupIndex: 2,
       groupTotal: 2,
+    },
+
+    /* ══════════════════════════════════════════════════════
+       CAREER GUIDANCE
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'careerguide-start',
+      targetId: 'cg-start-btn',
+      text: 'Answer 20 quick questions about your interests and skills — get <em>matched to careers</em> in about 5 minutes',
+      side: 'top',
+      view: 'career-guide',
+      trigger: 'timer',
+      delay: 900,
+      noOverlay: true,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -285,7 +296,7 @@ const GHJTour = (() => {
     {
       id: 'talentboard-search',
       targetId: 'tb-keyword',
-      text: 'Employers — search by <em>name, skill, or profession</em> to find the right candidate',
+      text: 'Employers — search by <em>name, profession, or skill</em> to find the right candidate',
       side: 'bottom',
       view: 'talent-board',
       trigger: 'scroll',
@@ -428,9 +439,6 @@ const GHJTour = (() => {
 
       /* Talent profile back button */
       'tp-profile-back-btn':   () => document.getElementById('tp-profile-back-btn'),
-
-      /* Wizard progress fill bar */
-      'wizard-progress-fill':  () => document.getElementById('wizard-progress-fill'),
     };
 
     Object.entries(map).forEach(([id, finder]) => {
