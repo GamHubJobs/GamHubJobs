@@ -60,37 +60,6 @@ const GHJTour = (() => {
       groupTotal: 2,
     },
 
-    
-    /* Features section — scroll-triggered */
-    {
-      id: 'landing-features',
-      targetId: 'features',
-      text: 'Everything you need is <em>built in</em> — CV builder, cover letter, jobs, Smart AI Search, and employer tools',
-      side: 'top',
-      view: 'landing',
-      trigger: 'scroll',
-      threshold: 0.25,
-      noOverlay: true,
-      group: 'landing-sections',
-      groupIndex: 1,
-      groupTotal: 2,
-    },
-
-    /* How it works section */
-    {
-      id: 'landing-how',
-      targetId: 'how',
-      text: 'Three steps to your next job — <em>build, apply, and get hired</em> entirely on GamHub Jobs',
-      side: 'top',
-      view: 'landing',
-      trigger: 'scroll',
-      threshold: 0.2,
-      noOverlay: true,
-      group: 'landing-sections',
-      groupIndex: 2,
-      groupTotal: 2,
-    },
-
     /* ══════════════════════════════════════════════════════
        DESIGN WIZARD
        ══════════════════════════════════════════════════════ */
@@ -412,6 +381,7 @@ const GHJTour = (() => {
   let _waitToken       = 0;      // bumped to invalidate in-flight waits from a stale view/step
   let _pollTimer       = null;
   let _transitionTimer = null;
+  let _scrollLocked    = false; // true only while a popover is actually visible
 
   /* ── Persistence ───────────────────────────────────────── */
   function _loadState() {
@@ -616,6 +586,64 @@ const GHJTour = (() => {
     });
   }
 
+  /* ── Scroll lock — wheel / touch / keyboard, desktop + mobile ──
+     Only engaged while a helper text is actually on screen (see
+     call sites in _renderStep / _teardownActive), so it never
+     fights the tour's own auto-scroll-into-view step. Typing in a
+     form field and operating the tour popover's own buttons are
+     both deliberately exempted from the keydown guard. */
+  const _SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar',
+  ]);
+
+  function _isExemptFromScrollLock(el) {
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el.isContentEditable) return true;
+    if (el.closest && el.closest('.ghj-tour-popover')) return true;
+    return false;
+  }
+
+  function _blockWheelOrTouch(e) {
+    if (_isExemptFromScrollLock(e.target)) return;
+    e.preventDefault();
+  }
+
+  function _blockScrollKeydown(e) {
+    if (_isExemptFromScrollLock(document.activeElement)) return;
+    if (_SCROLL_KEYS.has(e.key)) e.preventDefault();
+  }
+
+  function _lockScroll() {
+    if (_scrollLocked) return;
+    _scrollLocked = true;
+
+    /* Compensate for the scrollbar disappearing so desktop layouts
+       don't shift width while locked. */
+    const scrollbarW = window.innerWidth - document.documentElement.clientWidth;
+    if (scrollbarW > 0) document.body.style.paddingRight = scrollbarW + 'px';
+
+    document.documentElement.classList.add('ghj-tour-scroll-lock');
+    document.body.classList.add('ghj-tour-scroll-lock');
+    window.addEventListener('wheel', _blockWheelOrTouch, { passive: false });
+    window.addEventListener('touchmove', _blockWheelOrTouch, { passive: false });
+    window.addEventListener('keydown', _blockScrollKeydown, { passive: false });
+  }
+
+  function _unlockScroll() {
+    if (!_scrollLocked) return;
+    _scrollLocked = false;
+
+    document.documentElement.classList.remove('ghj-tour-scroll-lock');
+    document.body.classList.remove('ghj-tour-scroll-lock');
+    document.body.style.paddingRight = '';
+    window.removeEventListener('wheel', _blockWheelOrTouch);
+    window.removeEventListener('touchmove', _blockWheelOrTouch);
+    window.removeEventListener('keydown', _blockScrollKeydown);
+  }
+
   /* ── Build & show exactly one popover for `step` ─────────── */
   function _renderStep(step) {
     _ensureTargetIds();
@@ -693,12 +721,14 @@ const GHJTour = (() => {
     _activeStep = step;
 
     if (!step.noOverlay) _getOverlay()?.classList.add('active');
+    _lockScroll();
   }
 
   /* ── Fade out + remove whatever is currently showing, then
      run `after` once it's fully gone. Guarantees there is never
      more than one popover on screen at a time, even mid-transition. */
   function _teardownActive(after) {
+    _unlockScroll();
     if (!_active) { if (after) after(); return; }
     const { pop, ring } = _active;
     pop.classList.remove('visible');
