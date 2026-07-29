@@ -172,6 +172,23 @@ const QA_HELPER_FIRST_FIELD = {
   'job-req-helper':  'jr-qa-education',
 };
 
+/* ── Refresh persistence: remember the current page so a browser
+   refresh returns the user to it instead of the landing page.
+   Only views that render fully from their own persisted/loaded
+   data (not a runtime-only selection) are safe to restore cold —
+   'job-details' and 'talent-profile' need a specific job/profile
+   object handed to them by whatever list the user clicked from,
+   so they're deliberately left out; a refresh there falls back to
+   the last safe view instead (job-search / talent-board). The QA
+   helper pages already get their own restore via QA_HELPER_ROUTES
+   + location.hash, so they're excluded here too. */
+const GHJ_LAST_VIEW_KEY = 'ghj_last_view';
+const GHJ_RESTORABLE_VIEWS = [
+  'wizard', 'builder', 'preview', 'job-search', 'employer',
+  'coverletter', 'privacy', 'terms', 'talent-board', 'talent-post',
+  'smart-search', 'account', 'career-guide',
+];
+
 function showView(id) {
   // Always close the mobile drawer on navigation — guaranteed, even if
   // something later in this function throws, so "Post a Job" (and every
@@ -194,6 +211,20 @@ function showView(id) {
   document.body.classList.add('view-' + id);
 
   updateActiveNavLink(id);
+
+  /* ── Refresh persistence: remember where the user is ──────
+     Landing clears the saved view (refreshing there should stay
+     on landing, its normal default). Views that need a runtime
+     selection (job-details, talent-profile) and the QA helper
+     pages (which use their own hash route) intentionally leave
+     the last saved view untouched. */
+  try {
+    if (id === 'landing') {
+      localStorage.removeItem(GHJ_LAST_VIEW_KEY);
+    } else if (GHJ_RESTORABLE_VIEWS.includes(id)) {
+      localStorage.setItem(GHJ_LAST_VIEW_KEY, id);
+    }
+  } catch {}
 
   if (id === 'builder')     setupBuilderContext();
   if (id === 'preview')     renderCV();
@@ -4161,9 +4192,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initWizard();
   setupScrollReveals();
 
-  /* ── fire landing tour on first load ── */
-  if (typeof GHJTour !== 'undefined') GHJTour.triggerView('landing');
-
   /* ── Deep link handler ─────────────────────────────────────────
      Handles two URL formats:
        1. ?job=frontend-developer-gamtech   (shared via WhatsApp / social)
@@ -4187,6 +4215,27 @@ document.addEventListener('DOMContentLoaded', () => {
       toast('Job not found — showing all available jobs.', 'default', 4000);
     }
     window.history.replaceState({}, '', window.location.pathname);
+  } else {
+    /* ── Restore the page the user was on before a refresh ──────
+       Priority: a QA helper's own hash route first (it identifies
+       an exact page), then the general last-saved view. Neither
+       fires the initial landing tour trigger below — showView()
+       already does that itself for whichever view it lands on. */
+    const _hashRouteId = Object.keys(QA_HELPER_ROUTES).find(
+      k => QA_HELPER_ROUTES[k] === location.hash
+    );
+    let _savedView = null;
+    try { _savedView = localStorage.getItem(GHJ_LAST_VIEW_KEY); } catch {}
+
+    if (_hashRouteId) {
+      showView(_hashRouteId);
+    } else if (_savedView && _savedView !== 'landing' && GHJ_RESTORABLE_VIEWS.includes(_savedView)) {
+      showView(_savedView);
+    } else if (typeof GHJTour !== 'undefined') {
+      /* Staying on the default landing view — fire its tour hint
+         the same way this always used to happen. */
+      GHJTour.triggerView('landing');
+    }
   }
 
   const savedTheme = loadData('theme');
