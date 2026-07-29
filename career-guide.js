@@ -380,10 +380,24 @@ function cgShareResults() {
   const top = ranked[0];
   if (!top) return;
   const career = CG_CAREERS[top.careerId];
-  const text = `I just found out my top career match on GamHub Jobs is ${career.name} (${top.matchPct}% match)! Take the free Career Guidance assessment to find yours.`;
+
+  /* Deep link straight to the Career Guidance page. window.location.origin
+     already reflects the current environment (localhost while developing,
+     the Vercel preview URL on a branch deploy, or the real production
+     domain) so this never needs a hardcoded host per environment. */
+  const shareUrl = window.location.origin + '/career-guidance';
+
+  /* The URL lives INSIDE the text (not passed as a separate `url` to
+     navigator.share) so it's always present — including on the
+     clipboard-copy fallback below, which only ever copies `text`. Plain
+     https:// links like this are auto-linkified by WhatsApp, Facebook,
+     X, LinkedIn, Telegram, and email clients alike. */
+  const text = `🎯 I just found out my top career match on GamHub Jobs is ${career.name} (${top.matchPct}% Match)!\n` +
+    `Discover your ideal career by taking the free Career Guidance assessment:\n` +
+    shareUrl;
 
   if (navigator.share) {
-    navigator.share({ text, url: window.location.origin + window.location.pathname }).catch(() => {});
+    navigator.share({ text }).catch(() => {});
     return;
   }
 
