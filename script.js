@@ -1474,9 +1474,11 @@ function executePDFDownload(type) {
   const shell = document.createElement('div');
   shell.id = 'ghj-pdf-export-shell';
   shell.setAttribute('aria-hidden', 'true');
-  shell.style.cssText =
-    'position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
-    'z-index:-1;pointer-events:none;overflow:visible;';
+  shell.style.cssText = isCL
+    ? ('position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
+       'transform:translate3d(-12000px,0,0);pointer-events:none;overflow:visible;')
+    : ('position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
+       'z-index:-1;pointer-events:none;overflow:visible;');
 
   const styleEl = document.createElement('style');
   styleEl.textContent =
@@ -1567,18 +1569,29 @@ function executePDFDownload(type) {
             margin:   isCL ? 0 : [CV_MARGIN_V, 0, CV_MARGIN_V, 0],
             filename: filename,
             image:    { type: 'jpeg', quality: 0.98 },
-            html2canvas: {
-              scale:           2,
-              useCORS:         true,
-              allowTaint:      true,
-              logging:         false,
-              windowWidth:     EXPORT_W,
-              x:               0,
-              y:               0,
-              scrollX:         0,
-              scrollY:         0,
-              backgroundColor: '#ffffff',
-            },
+            html2canvas: isCL
+              ? {
+                  scale:           2,
+                  useCORS:         true,
+                  allowTaint:      true,
+                  logging:         false,
+                  windowWidth:     EXPORT_W,
+                  scrollX:         0,
+                  scrollY:         0,
+                  backgroundColor: '#ffffff',
+                }
+              : {
+                  scale:           2,
+                  useCORS:         true,
+                  allowTaint:      true,
+                  logging:         false,
+                  windowWidth:     EXPORT_W,
+                  x:               0,
+                  y:               0,
+                  scrollX:         0,
+                  scrollY:         0,
+                  backgroundColor: '#ffffff',
+                },
             jsPDF: {
               unit:        'px',
               format:      [794, 1123],
@@ -1586,7 +1599,7 @@ function executePDFDownload(type) {
               compress:    true,
             },
             pagebreak: {
-              mode:  ['avoid-all', 'css', 'legacy'],
+              mode:  isCL ? ['css', 'legacy'] : ['avoid-all', 'css', 'legacy'],
               avoid: [
                 '.cv-exp-item', '.cv-edu-item', '.cv-ref', '.cv-tag',
                 '.cv-skill-bar', '.cv-summary', '.cv-section-title',
