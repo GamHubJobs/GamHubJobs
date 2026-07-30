@@ -1586,7 +1586,7 @@ function executePDFDownload(type) {
               compress:    true,
             },
             pagebreak: {
-              mode:  ['css', 'legacy'],
+              mode:  ['css'],
               avoid: [
                 '.cv-exp-item', '.cv-edu-item', '.cv-ref', '.cv-tag',
                 '.cv-skill-bar', '.cv-summary', '.cv-section-title',
