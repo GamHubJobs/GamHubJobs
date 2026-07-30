@@ -1476,7 +1476,7 @@ function executePDFDownload(type) {
   shell.setAttribute('aria-hidden', 'true');
   shell.style.cssText =
     'position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
-    'transform:translate3d(-12000px,0,0);pointer-events:none;overflow:visible;';
+    'z-index:-1;pointer-events:none;overflow:visible;';
 
   const styleEl = document.createElement('style');
   styleEl.textContent =
@@ -1573,6 +1573,11 @@ function executePDFDownload(type) {
               allowTaint:      true,
               logging:         false,
               windowWidth:     EXPORT_W,
+              windowHeight:    exportH,
+              width:           EXPORT_W,
+              height:          exportH,
+              x:               0,
+              y:               0,
               scrollX:         0,
               scrollY:         0,
               backgroundColor: '#ffffff',
