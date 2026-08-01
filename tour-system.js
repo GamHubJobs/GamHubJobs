@@ -762,6 +762,10 @@ const GHJTour = (() => {
     const idx   = steps.findIndex(s => s.id === _activeStep.id);
     if (idx === -1 || idx >= steps.length - 1) return; /* no Next on the last step */
 
+    if (typeof _gtag === 'function') {
+      _gtag('tour_step_dismissed', { step_id: _activeStep.id, view: _currentView, event_category: 'onboarding' });
+    }
+
     _dismiss(_activeStep.id);
     _cancelPending();
     _teardownActive(() => _showStepWhenReady(steps[idx + 1]));
@@ -785,6 +789,16 @@ const GHJTour = (() => {
      the user back at the top of the page with no overlays. Used
      for Skip, the ✕ close button, and dismissing a final step. ── */
   function _endPageTour() {
+    if (typeof _gtag === 'function' && _activeStep) {
+      const steps = _stepsForView(_currentView);
+      const idx   = steps.findIndex(s => s.id === _activeStep.id);
+      const isNaturalCompletion = idx !== -1 && idx === steps.length - 1;
+      _gtag(isNaturalCompletion ? 'tour_completed' : 'tour_skipped', {
+        view: _currentView,
+        event_category: 'onboarding',
+      });
+    }
+
     _stepsForView(_currentView).forEach(s => _dismiss(s.id));
     _cancelPending();
     _teardownActive(() => {
