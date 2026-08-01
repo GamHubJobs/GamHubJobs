@@ -270,6 +270,10 @@ function ssRunSearch(prefs) {
     .filter(s => !bestIds.has(s.job.id) && !recIds.has(s.job.id) && topCategory && s.job.category === topCategory)
     .slice(0, 6);
 
+  if (typeof trackSmartSearchUsed === 'function') {
+    trackSmartSearchUsed(!!prefs.skills, !!prefs.location, best.length + recommended.length);
+  }
+
   ssRenderResults({ best, recommended, related, topCategory });
 }
 
@@ -418,8 +422,10 @@ function ssRenderCareerPath(category) {
 function ssToggleBookmark(jobId, btnEl) {
   let list = ssGet(SS_STORAGE.bookmarks, []);
   const idx = list.indexOf(jobId);
+  const action = idx === -1 ? 'add' : 'remove';
   if (idx === -1) list.push(jobId); else list.splice(idx, 1);
   ssSet(SS_STORAGE.bookmarks, list);
+  if (typeof trackBookmarkToggled === 'function') trackBookmarkToggled(jobId, action);
 
   if (btnEl) {
     btnEl.classList.toggle('active');
