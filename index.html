@@ -53,7 +53,40 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 
-  gtag('config', 'G-580JW974JZ');
+  /* ── Consent Mode v2 ──────────────────────────────────────
+     Analytics storage defaults to denied for every visitor until
+     the existing cookie banner (#cookie-banner, "I Understand") is
+     accepted — acceptCookies() in script.js calls gtag('consent',
+     'update', ...) to grant it. A returning visitor who already
+     accepted in a prior session (COOKIE_CONSENT_KEY in
+     localStorage) is granted immediately so they aren't re-denied
+     every visit. ── */
+  var _ghjConsentKey = 'folio_cookie_consent'; // must match COOKIE_CONSENT_KEY in script.js
+  var _ghjHadConsent = false;
+  try { _ghjHadConsent = !!localStorage.getItem(_ghjConsentKey); } catch (e) {}
+
+  gtag('consent', 'default', {
+    analytics_storage: _ghjHadConsent ? 'granted' : 'denied',
+    ad_storage:         'denied',
+    ad_user_data:       'denied',
+    ad_personalization: 'denied',
+  });
+
+  /* ── Production-only reporting ─────────────────────────────
+     GA4 previously fired unconditionally on every hostname —
+     Vercel preview deploys, localhost, and manual QA sessions were
+     all reporting into the same property as real traffic. Add any
+     future production domain (e.g. after a custom-domain move) to
+     this list; everything else (previews, localhost, etc.) is
+     tracked to dataLayer only and never sent to GA4. ── */
+  var _ghjProdHosts = ['gam-hub-jobs.vercel.app'];
+  var _ghjIsProd    = _ghjProdHosts.indexOf(window.location.hostname) !== -1;
+
+  if (_ghjIsProd) {
+    gtag('config', 'G-580JW974JZ');
+  } else {
+    console.info('[GA4] Non-production host (' + window.location.hostname + ') — analytics disabled.');
+  }
 </script>
 </head>
 <body>
