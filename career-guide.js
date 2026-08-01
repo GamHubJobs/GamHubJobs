@@ -369,6 +369,7 @@ function cgBrowseJobs(careerId) {
 }
 
 function cgRetake() {
+  _gtagSafe('career_guide_retake', { event_category: 'engagement' });
   cgClearState();
   cgShowResumeBanner(false);
   cgShowScreen('intro');
