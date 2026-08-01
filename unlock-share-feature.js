@@ -80,6 +80,8 @@ function showUnlockModal(type, onUnlock) {
 
   document.getElementById('ghj-unlock-overlay')?.remove();
 
+  trackShareUnlockStarted(type);
+
   const typeConfig = {
     cv: {
       icon: '📄',
@@ -227,6 +229,7 @@ function handleUnlockShare(type, onUnlock) {
 
   const newCount = incrementShareCount();
   updateUnlockUI(newCount);
+  trackShareProgress(type, newCount);
 
   if (newCount >= SHARE_UNLOCK_GOAL) {
     setTimeout(() => triggerUnlockSuccess(type, onUnlock), 600);
