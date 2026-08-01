@@ -290,7 +290,11 @@ function initTalentBoard() {
 function tbLoadLocalProfiles() {
   try {
     const local    = JSON.parse(localStorage.getItem(TB_STORAGE_KEY) || '[]');
-    const approved = local.filter(p => p.approved !== false);
+    // Whitelist: only profiles explicitly marked approved === true are
+    // shown publicly. Anything else (approved:false, or the field
+    // missing/undefined entirely) stays pending and hidden — a newly
+    // submitted profile must never appear just because this flag wasn't set.
+    const approved = local.filter(p => p.approved === true);
     const featured = approved.filter(p => p.featured);
     const standard = approved.filter(p => !p.featured);
     TB_PROFILES    = [...featured, ...standard, ...TB_SAMPLE_PROFILES];
