@@ -310,6 +310,7 @@ function tbSaveLocalProfile(profile) {
 /* ============================================================
    FILTER
    ============================================================ */
+let _tbSearchTrackTimer = null;
 function tbFilterProfiles() {
   const kw    = (document.getElementById('tb-keyword')?.value || '').toLowerCase().trim();
   const cat   = document.getElementById('tb-cat')?.value   || '';
@@ -327,6 +328,15 @@ function tbFilterProfiles() {
   });
 
   tbRenderProfiles(filtered);
+
+  clearTimeout(_tbSearchTrackTimer);
+  if (kw || cat || avail) {
+    _tbSearchTrackTimer = setTimeout(() => {
+      if (typeof trackTalentSearchUsed === 'function') {
+        trackTalentSearchUsed(kw, filtered.length);
+      }
+    }, 800);
+  }
 }
 
 /* ============================================================
@@ -629,6 +639,9 @@ function tbContactCandidate(id) {
   if (!profile || !profile.email) {
     tbToast('No contact email available for this profile.', 'error');
     return;
+  }
+  if (typeof trackTalentContactClick === 'function') {
+    trackTalentContactClick(profile.category);
   }
   const subject = encodeURIComponent('Employer Enquiry via GamHub Jobs — ' + profile.title);
   const body    = encodeURIComponent(
