@@ -212,6 +212,17 @@ function showView(id) {
 
   updateActiveNavLink(id);
 
+  /* ── GA4: virtual page view for this SPA "page" ──────────────
+     showView() is the single place every view switch funnels
+     through, so this is the one spot that needs to fire a
+     page_view for GA4's default Pages/engagement reports to see
+     anything beyond the very first real page load. */
+  _gtag('page_view', {
+    page_title:    document.title,
+    page_location: window.location.href,
+    page_path:     '/' + id,
+  });
+
   /* ── Refresh persistence: remember where the user is ──────
      Landing clears the saved view (refreshing there should stay
      on landing, its normal default). Views that need a runtime
@@ -1722,11 +1733,13 @@ function toggleCustomizer() {
 }
 
 function shareToTwitter() {
+  trackSocialShareClick('twitter');
   const url = encodeURIComponent(window.location.href);
-  window.open(`https://twitter.com/intent/tweet?text=Check+out+my+professional+CV+built+with+Folio+CV!&url=${url}`, '_blank');
+  window.open(`https://twitter.com/intent/tweet?text=Check+out+my+professional+CV+built+with+GamHub+Jobs!&url=${url}`, '_blank');
 }
 
 function shareToLinkedIn() {
+  trackSocialShareClick('linkedin');
   const url = encodeURIComponent(window.location.href);
   window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank');
 }
@@ -1851,6 +1864,7 @@ function setDeadlineDefault() {
 }
 
 function switchPortalTab(tab, btn) {
+  trackEmployerTabSwitch(tab);
   document.querySelectorAll('.portal-tab').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   document.querySelectorAll('.portal-panel').forEach(p => p.classList.remove('active'));
@@ -2486,6 +2500,7 @@ function initJobSearchView() {
   renderJobs(JOB_LISTINGS);
 }
 
+let _jobSearchTrackTimer = null;
 function filterJobs() {
   const kw  = (document.getElementById('js-keyword')?.value || '').toLowerCase().trim();
   const cat = document.getElementById('js-cat')?.value  || '';
@@ -2502,6 +2517,13 @@ function filterJobs() {
   });
 
   renderJobs(filtered);
+
+  clearTimeout(_jobSearchTrackTimer);
+  if (kw || cat || typ) {
+    _jobSearchTrackTimer = setTimeout(() => {
+      trackJobSearchUsed(kw, cat, typ, filtered.length);
+    }, 800);
+  }
 }
 
 function renderJobs(list) {
@@ -3245,7 +3267,12 @@ function generateParagraph(type, data) {
   }
 }
 
+let _clStartTracked = false;
 function initCoverLetter() {
+  if (!_clStartTracked) {
+    _clStartTracked = true;
+    trackCoverLetterStarted();
+  }
   loadCoverLetterData();
   setDefaultDate();
   updateImportBadge();
@@ -3627,7 +3654,14 @@ function initAuth() {
     updateAuthUI();
 
     if (event === 'SIGNED_IN') {
-      trackUserLogin(); // ← ADD THIS LINE
+      var isNewUser = false;
+      try {
+        var createdAt = new Date(currentUser.created_at).getTime();
+        isNewUser = !isNaN(createdAt) && (Date.now() - createdAt) < 60000;
+      } catch (e) {}
+      if (isNewUser) trackNewUserSignup();
+      trackUserLogin();
+      setGA4UserProperties({ account_status: 'registered' });
       toast('Signed in as ' + (currentUser.email || 'user') + ' ✦', 'success', 4000);
       closeAuthModal();
       if (pendingAuthAction) {
@@ -3754,7 +3788,7 @@ async function sendMagicLink() {
 
     if (result.error) throw new Error(result.error.message);
 
-    trackUserRegistration(email); // ← ADD THIS LINE
+    _gtag('magic_link_requested', { event_category: 'auth' });
 
     var stepEmail = document.getElementById('auth-step-email');
     var stepSent  = document.getElementById('auth-step-sent');
@@ -3803,6 +3837,9 @@ function initCookieBanner() {
 
 function acceptCookies() {
   localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted-' + Date.now());
+  if (typeof gtag === 'function') {
+    gtag('consent', 'update', { analytics_storage: 'granted' });
+  }
   document.body.classList.remove('cookie-visible');
   const banner = document.getElementById('cookie-banner');
   if (banner) {
@@ -4081,6 +4118,7 @@ function trackJobView(jobTitle) {
 
 /* ── Apply Now button clicked ── */
 function trackApply(jobTitle) {
+  trackUserTypeSignal('job_seeker');
   _gtag('apply_click', {
     job_title:  jobTitle,
     event_category: 'conversion',
@@ -4098,7 +4136,7 @@ function trackCVDownload() {
 
 /* ── Cover Letter PDF downloaded (free) ── */
 function trackCoverLetterDownload() {
-  _gtag('cv_download', {
+  _gtag('cover_letter_download', {
     download_type: 'cover_letter',
     event_category: 'downloads',
     is_paid: false,
@@ -4107,7 +4145,7 @@ function trackCoverLetterDownload() {
 
 /* ── Bundle downloaded (free) ── */
 function trackBundleDownload() {
-  _gtag('cv_download', {
+  _gtag('bundle_download', {
     download_type: 'bundle',
     event_category: 'downloads',
     is_paid: false,
@@ -4116,6 +4154,7 @@ function trackBundleDownload() {
 
 /* ── Free job listing submitted ── */
 function trackFreeJobPost(companyName, jobTitle) {
+  trackUserTypeSignal('employer');
   _gtag('job_posted', {
     plan:           'free',
     company:        companyName,
@@ -4126,14 +4165,13 @@ function trackFreeJobPost(companyName, jobTitle) {
   });
 }
 
-/* ── User registered (magic link sent = intent to register) ── */
-function trackUserRegistration(email) {
+/* ── New user sign-up — fires ONLY for a genuinely new account,
+   confirmed via created_at at SIGNED_IN (see initAuth). Requesting
+   a magic link alone can't distinguish new signups from returning
+   logins, since the same request path (shouldCreateUser:true)
+   handles both. ── */
+function trackNewUserSignup() {
   _gtag('sign_up', {
-    method:         'magic_link',
-    event_category: 'auth',
-  });
-  /* Custom event for easier dashboard filtering */
-  _gtag('user_registered', {
     method:         'magic_link',
     event_category: 'auth',
   });
@@ -4149,6 +4187,7 @@ function trackUserLogin() {
 
 /* ── CV builder started (entered wizard) ── */
 function trackCVBuilderStarted(profession) {
+  trackUserTypeSignal('job_seeker');
   _gtag('cv_builder_started', {
     profession:     profession || 'unknown',
     event_category: 'engagement',
@@ -4199,6 +4238,102 @@ function trackShareUnlockCompleted(type) {
     unlock_type:    type,
     event_category: 'growth',
   });
+}
+
+/* ── Share-unlock funnel: modal opened / each individual share ──
+   Previously only the finish line (above) was visible in GA4 —
+   these two fill in the funnel so drop-off between shares 1-5 can
+   actually be measured. ── */
+function trackShareUnlockStarted(type) {
+  _gtag('share_unlock_started', {
+    unlock_type:    type,
+    event_category: 'growth',
+  });
+}
+function trackShareProgress(type, shareNumber) {
+  _gtag('share_progress', {
+    unlock_type:    type,
+    share_number:   shareNumber,
+    event_category: 'growth',
+  });
+}
+
+/* ── Job Search / Smart Search / Talent Board search usage ── */
+function trackJobSearchUsed(keyword, category, jobType, resultCount) {
+  _gtag('job_search_used', {
+    keyword:        keyword || '',
+    category:       category || '',
+    job_type:       jobType || '',
+    result_count:   resultCount,
+    event_category: 'search',
+  });
+}
+function trackSmartSearchUsed(hasSkills, hasLocation, resultCount) {
+  _gtag('smart_search_used', {
+    has_skills:     !!hasSkills,
+    has_location:   !!hasLocation,
+    result_count:   resultCount,
+    event_category: 'search',
+  });
+}
+function trackTalentSearchUsed(keyword, resultCount) {
+  _gtag('talent_search_used', {
+    keyword:        keyword || '',
+    result_count:   resultCount,
+    event_category: 'search',
+  });
+}
+
+/* ── Bookmark add/remove ── */
+function trackBookmarkToggled(jobId, action) {
+  _gtag('bookmark_toggled', {
+    job_id:         jobId,
+    action:         action, // 'add' | 'remove'
+    event_category: 'engagement',
+  });
+}
+
+/* ── Share-your-CV-to-social button clicked ── */
+function trackSocialShareClick(platform) {
+  _gtag('social_share_click', {
+    platform:       platform,
+    content_type:   'cv',
+    event_category: 'growth',
+  });
+}
+
+/* ── Talent Board: employer clicked Contact on a candidate ── */
+function trackTalentContactClick(category) {
+  _gtag('talent_contact_click', {
+    profile_category: category || 'unknown',
+    event_category:   'talent_board',
+  });
+}
+
+/* ── Employer Portal tab switch ── */
+function trackEmployerTabSwitch(tab) {
+  _gtag('employer_tab_switch', {
+    tab:            tab,
+    event_category: 'employer',
+  });
+}
+
+/* ── GA4 user properties — set once auth state is known ── */
+function setGA4UserProperties(props) {
+  if (typeof gtag === 'function') {
+    gtag('set', 'user_properties', props || {});
+  }
+}
+
+/* ── Infer user_type from behavior: job_seeker | employer | both ── */
+function trackUserTypeSignal(signal) {
+  try {
+    const key      = 'ghj_user_type';
+    const existing = localStorage.getItem(key);
+    const next     = (existing && existing !== signal) ? 'both' : signal;
+    localStorage.setItem(key, next);
+    setGA4UserProperties({ user_type: next });
+  } catch (e) {}
 }
 
 /* ============================================================
