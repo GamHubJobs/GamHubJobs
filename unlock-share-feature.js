@@ -13,14 +13,108 @@
 const SHARE_UNLOCK_KEY       = 'ghj_share_unlock_count';
 const SHARE_UNLOCK_GOAL      = 5;
 
-const GHJ_SHARE_MESSAGE =
+const GHJ_SHARE_MESSAGE_MAX_LEN = 700;
+const GHJ_SHARE_FALLBACK_COMPANY = 'A reputable company';
+
+/* Fallback used only if no job listings are available at all
+   (e.g. JOB_LISTINGS failed to load). Keeps the share button working. */
+const GHJ_SHARE_FALLBACK_MESSAGE =
   '🇬🇲 *GamHub Jobs* — Gambia\'s #1 Career Platform!\n\n' +
-  '✦ Build a professional CV in 3 minutes\n' +
-  '✉ Generate tailored cover letters with AI\n' +
+  '📄 Build a professional CV in 3 minutes\n' +
+  '✍️ Generate tailored cover letters with AI\n' +
   '🔍 Search verified jobs across The Gambia\n' +
   '🏢 Employers can post jobs FREE\n\n' +
   'It\'s 100% free to start 👇\n' +
   'https://gamhubjobs.com';
+
+/* ─── random active-job share message ─── */
+
+/**
+ * A job is "active" if it has no deadline (open-ended) or its
+ * deadline hasn't passed yet. Falls back to treating all jobs as
+ * active if none qualify, so the share feature never breaks on
+ * stale demo data.
+ */
+function ghjGetActiveJobs() {
+  if (typeof JOB_LISTINGS === 'undefined' || !Array.isArray(JOB_LISTINGS) || !JOB_LISTINGS.length) {
+    return [];
+  }
+  const today = new Date();
+  const stillOpen = JOB_LISTINGS.filter(job => {
+    if (!job.deadline) return true;
+    const parsed = new Date(job.deadline);
+    if (isNaN(parsed)) return true;
+    return parsed >= today;
+  });
+  return stillOpen.length ? stillOpen : JOB_LISTINGS;
+}
+
+function ghjPickRandomJob() {
+  const pool = ghjGetActiveJobs();
+  if (!pool.length) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** Deep link straight to the specific job post (never the homepage). */
+function ghjBuildJobDeepLink(job) {
+  return window.location.origin + window.location.pathname + '?job=' + encodeURIComponent(job.id);
+}
+
+/** Short 1–3 sentence highlight pulled from the job's own description. */
+function ghjBuildJobSummary(job) {
+  const raw = (job.description || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return '';
+  const sentences = raw.match(/[^.!?]+[.!?]+/g) || [raw];
+  let summary = sentences.slice(0, 2).join(' ').trim();
+  if (summary.length > 220) {
+    summary = summary.slice(0, 217).trim() + '…';
+  }
+  return summary;
+}
+
+/** Builds the "{Company} is hiring a {Title}..." advertisement for one job. */
+function ghjBuildJobShareMessage(job) {
+  const company  = (job.company && job.company.trim() && !/^confidential$/i.test(job.company.trim()))
+    ? job.company.trim()
+    : GHJ_SHARE_FALLBACK_COMPANY;
+  const title    = job.title || 'a new role';
+  const location = job.location || 'The Gambia';
+  const salary   = job.salary && job.salary.trim() ? job.salary.trim() : 'Not disclosed';
+  const summary  = ghjBuildJobSummary(job);
+  const link     = ghjBuildJobDeepLink(job);
+
+  let msg =
+    `${company} is hiring a ${title} in ${location}.\n` +
+    `Salary: ${salary}\n`;
+
+  if (summary) msg += `${summary}\n`;
+
+  if (job.deadline && job.deadline.trim()) {
+    msg += `Apply before ${job.deadline.trim()}.\n`;
+  }
+
+  msg += `\nFor more information, visit:\n${link}`;
+
+  if (msg.length > GHJ_SHARE_MESSAGE_MAX_LEN) {
+    const overflow = msg.length - GHJ_SHARE_MESSAGE_MAX_LEN;
+    const trimmedSummary = summary.slice(0, Math.max(0, summary.length - overflow - 1)).trim() + '…';
+    msg =
+      `${company} is hiring a ${title} in ${location}.\n` +
+      `Salary: ${salary}\n` +
+      (trimmedSummary && trimmedSummary !== '…' ? `${trimmedSummary}\n` : '') +
+      (job.deadline && job.deadline.trim() ? `Apply before ${job.deadline.trim()}.\n` : '') +
+      `\nFor more information, visit:\n${link}`;
+  }
+
+  return msg;
+}
+
+/** Generates a new random job advertisement each time it's called. */
+function ghjGenerateShareMessage() {
+  const job = ghjPickRandomJob();
+  if (!job) return GHJ_SHARE_FALLBACK_MESSAGE;
+  return ghjBuildJobShareMessage(job);
+}
 
 /* ─── share-count helpers ─── */
 function getShareCount() {
@@ -198,11 +292,6 @@ function showUnlockModal(type, onUnlock) {
           ✦ ${cfg.proceedLabel}
         </button>
       </div>
-
-      <p class="ghj-unlock-note">
-        Each click opens WhatsApp with a ready-made message.
-        Progress saves automatically.
-      </p>
     </div>
   `;
 
@@ -224,7 +313,7 @@ function showUnlockModal(type, onUnlock) {
    HANDLE SHARE CLICK
    ============================================================ */
 function handleUnlockShare(type, onUnlock) {
-  const encoded = encodeURIComponent(GHJ_SHARE_MESSAGE);
+  const encoded = encodeURIComponent(ghjGenerateShareMessage());
   window.open('https://wa.me/?text=' + encoded, '_blank', 'noopener,noreferrer');
 
   const newCount = incrementShareCount();
