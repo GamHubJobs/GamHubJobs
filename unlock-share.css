@@ -324,14 +324,6 @@
   white-space: nowrap;
 }
 
-/* Note text */
-.ghj-unlock-note {
-  font-size: 11px;
-  color: rgba(255,255,255,0.25);
-  margin: 0;
-  line-height: 1.6;
-}
-
 /* Unlocked complete state */
 .ghj-unlock-complete {
   text-align: center;
