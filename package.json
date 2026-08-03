@@ -1,0 +1,12 @@
+{
+  "name": "gamhub-jobs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GamHub Jobs — Gambia's #1 Career Platform",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}
