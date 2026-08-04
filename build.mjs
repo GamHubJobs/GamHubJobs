@@ -17,12 +17,14 @@ const ASSETS_OUT = path.join(DIST, 'assets');
 
 // Exact current load order, taken from index.html.
 const JS_FILES = [
+  'job-listings-data.js',
   'script.js',
   'career-guide-data.js',
   'career-guide.js',
   'js/auth.js',
   'tour-system.js',
   'unlock-share-feature.js',
+  'talent-board-data.js',
   'talent-board.js',
   'job-post-helpers.js',
   'smart-search.js',
