@@ -2533,7 +2533,12 @@ footer {
   color: var(--gold2);
 }
 
-.plan-cards { display: flex; flex-direction: column; gap: 12px; }
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
 .plan-card {
   background: var(--surface);
   border: 2px solid var(--border);
@@ -2555,8 +2560,10 @@ footer {
 .plan-price {
   font-family: var(--font-mono);
   font-size: 14px; color: var(--gold);
+  white-space: nowrap;
 }
 .plan-price.free { color: var(--success); }
+.plan-badge-row { margin-bottom: 10px; }
 .plan-features { list-style: none; display: flex; flex-direction: column; gap: 5px; }
 .plan-features li {
   font-size: 12px; color: var(--text2);
@@ -2564,6 +2571,10 @@ footer {
 }
 .plan-features li::before { content: '✓'; color: var(--gold); font-size: 11px; }
 .plan-card.selected .plan-features li::before { color: var(--success); }
+
+@media (max-width: 480px) {
+  .plan-cards { grid-template-columns: 1fr; }
+}
 
 .post-job-sidebar { display: flex; flex-direction: column; gap: 20px; }
 

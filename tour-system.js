@@ -265,6 +265,98 @@ const GHJTour = (() => {
     },
 
     /* ══════════════════════════════════════════════════════
+       COMPANIES DIRECTORY
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'companies-search',
+      targetId: 'co-keyword',
+      text: 'Search by <em>company name, industry, or location</em> — results update in real time',
+      side: 'bottom',
+      view: 'companies',
+      trigger: 'scroll',
+      threshold: 0.8,
+      noOverlay: true,
+    },
+    {
+      id: 'companies-list-yours',
+      targetId: 'co-list-company-btn',
+      text: 'Running a business? Tap <em>+ List Your Company</em> to get a free mini careers page on GamHub Jobs',
+      side: 'left',
+      view: 'companies',
+      trigger: 'timer',
+      delay: 1200,
+    },
+    {
+      id: 'companies-view-profile',
+      /* Stamped onto the first "View Company →" button by _ensureTargetIds() */
+      targetId: 'co-first-view-btn',
+      text: 'Tap <em>View Company →</em> on any card to see their profile, open positions, and contact info',
+      side: 'top',
+      view: 'companies',
+      trigger: 'scroll',
+      threshold: 0.5,
+      noOverlay: true,
+    },
+
+    /* ══════════════════════════════════════════════════════
+       COMPANY PROFILE (full-page view)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'companyprofile-actions',
+      targetId: 'cop-actions',
+      text: 'Visit their <em>website</em>, or <em>share</em>/<em>copy the link</em> to this company\'s profile',
+      side: 'bottom',
+      view: 'company-profile',
+      trigger: 'timer',
+      delay: 900,
+      noOverlay: true,
+    },
+    {
+      id: 'companyprofile-open-positions',
+      targetId: 'cop-jobs-grid',
+      text: 'Browse and <em>apply directly</em> to this company\'s open positions from right here',
+      side: 'top',
+      view: 'company-profile',
+      trigger: 'scroll',
+      threshold: 0.4,
+      noOverlay: true,
+    },
+
+    /* ══════════════════════════════════════════════════════
+       ADD COMPANY (full-page form)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'addcompany-name',
+      targetId: 'ac-name',
+      text: 'Start with your <em>company name and industry</em> — job seekers browse the directory by both',
+      side: 'bottom',
+      view: 'add-company',
+      trigger: 'timer',
+      delay: 800,
+      noOverlay: true,
+    },
+    {
+      id: 'addcompany-desc-helper',
+      targetId: 'ac-desc-qa-btn',
+      text: 'Stuck on your description? Hit <em>✨ Tap Here</em> to answer questions and auto-generate it',
+      side: 'top',
+      view: 'add-company',
+      trigger: 'scroll',
+      threshold: 0.5,
+      noOverlay: true,
+    },
+    {
+      id: 'addcompany-submit',
+      targetId: 'submit-company-btn',
+      text: 'Free listing, no payment required — share GamHub Jobs with 5 WhatsApp contacts to submit, then it\'s reviewed within 24 hours',
+      side: 'top',
+      view: 'add-company',
+      trigger: 'scroll',
+      threshold: 0.6,
+      noOverlay: true,
+    },
+
+    /* ══════════════════════════════════════════════════════
        CAREER GUIDANCE
        ══════════════════════════════════════════════════════ */
     {
@@ -433,6 +525,9 @@ const GHJTour = (() => {
 
       /* Talent board — first Contact button rendered dynamically */
       'tb-first-contact-btn':  () => document.querySelector('#tb-profile-grid .tb-btn-contact'),
+
+      /* Companies directory — first "View Company →" button rendered dynamically */
+      'co-first-view-btn':     () => document.querySelector('#co-grid .co-card-btn'),
 
       /* Smart search bookmark counter */
       'ss-bookmark-count':     () => document.getElementById('ss-bookmark-count'),

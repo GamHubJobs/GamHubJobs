@@ -201,6 +201,14 @@ function showUnlockModal(type, onUnlock) {
       benefitSub: 'Submits after 5 WhatsApp shares',
       proceedLabel: 'Submit My Job Listing →',
     },
+    company: {
+      icon: '🏢',
+      title: 'Submit Your Company Listing',
+      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to publish your company listing.',
+      benefit: 'Company Listing — Live within 24hrs',
+      benefitSub: 'Submits after 5 WhatsApp shares',
+      proceedLabel: 'Submit My Company Listing →',
+    },
     talent: {
       icon: '🌟',
       title: 'Post Your Free Profile',
@@ -530,7 +538,10 @@ async function submitJobPost() {
   const applyUrl     = document.getElementById('pj-apply-url')?.value.trim()    || '';
   const requirements = document.getElementById('pj-requirements')?.value.trim() || '';
   const perks        = getSelectedPerks();
-  const plan         = getSelectedPlan();
+  const planMeta      = typeof getSelectedJobPlanMeta === 'function'
+    ? getSelectedJobPlanMeta()
+    : { plan: getSelectedPlan(), label: 'Free Listing', price: 0 };
+  const plan          = planMeta.plan;
   const rawPayload = {
     title, company, email, location, deadline,
     description, requirements,
@@ -540,25 +551,31 @@ async function submitJobPost() {
     logo_url: '',
     perks:    JSON.stringify(perks),
     plan,
+    plan_label: planMeta.label,
+    plan_price: planMeta.price,
     approved:     false,
     submitted_at: new Date().toISOString(),
   };
   const jobPayload = sanitizeJobPayload(rawPayload);
 
   // Rate limit check FIRST, then share gate, then save
-  const jobSlotsLeft = freeListingCountRemaining('job');
-  if (jobSlotsLeft <= 0) {
-    freeListingShowLimitMessage('job');
-    return;
-  }
+  // Free-tier weekly/session cap only applies to the Free plan —
+  // Premium listings are paid and are never subject to it.
+  if (plan === 'free') {
+    const jobSlotsLeft = freeListingCountRemaining('job');
+    if (jobSlotsLeft <= 0) {
+      freeListingShowLimitMessage('job');
+      return;
+    }
 
-  // Warn when on the last free slot
-  if (jobSlotsLeft === 1) {
-    toast(
-      'Heads up — this is your last free job listing.',
-      'gold',
-      5000
-    );
+    // Warn when on the last free slot
+    if (jobSlotsLeft === 1) {
+      toast(
+        'Heads up — this is your last free job listing.',
+        'gold',
+        5000
+      );
+    }
   }
 
   showUnlockModal('job', async () => {

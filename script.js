@@ -83,10 +83,46 @@ function sanitizeJobPayload(payload) {
     apply_url:    sanitizeUrl(payload.apply_url),
     logo_url:     sanitizeUrl(payload.logo_url),
     perks:        sanitizeText(payload.perks,        500),
-    plan:         'free',
+    plan:         sanitizeText(payload.plan,           30) || 'free',
+    plan_label:   sanitizeText(payload.plan_label,     60) || 'Free Listing',
+    plan_price:   Number(payload.plan_price) || 0,
     approved:     false,
     submitted_at: payload.submitted_at || new Date().toISOString(),
   };
+}
+
+/* ============================================================
+   PLAN CARD SELECTION (shared by Post-a-Job & Talent Board)
+   Each .plan-card carries data-plan / data-label / data-price.
+   Clicking a card selects it exclusively within its own
+   .plan-cards container and refreshes the submit button copy.
+   ============================================================ */
+function selectPlanCard(el, scope) {
+  const container = el.closest('.plan-cards');
+  if (!container) return;
+  container.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  if (scope === 'talent') {
+    if (typeof tbUpdatePlanSubmitUI === 'function') tbUpdatePlanSubmitUI(el);
+  } else if (scope === 'company') {
+    if (typeof updateCompanyPlanSubmitUI === 'function') updateCompanyPlanSubmitUI(el);
+  } else {
+    updateJobPlanSubmitUI(el);
+  }
+}
+
+function updateJobPlanSubmitUI(el) {
+  const plan  = el.dataset.plan  || 'free';
+  const label = el.dataset.label || 'Free Listing';
+  const price = Number(el.dataset.price || 0);
+  const labelEl = document.getElementById('submit-btn-label');
+  const noteEl  = document.getElementById('submit-btn-note');
+  if (labelEl) labelEl.textContent = plan === 'free' ? '✦ Submit Free Listing' : `✦ Submit ${label}`;
+  if (noteEl) {
+    noteEl.textContent = plan === 'free'
+      ? 'Free listings are reviewed manually within 24 hours. No payment required.'
+      : `Reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
+  }
 }
 
 function toast(msg, type='default', duration=3500) {
@@ -155,7 +191,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper','career-guide'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper','career-guide','companies','company-profile','add-company','add-company-desc-helper'];
 let currentView = 'landing';
 
 /* ── Dedicated-page QA helpers: hash routes + back/forward support ──
@@ -165,11 +201,13 @@ const QA_HELPER_ROUTES = {
   'summary-helper':  '#/talent-board/summary-assistant',
   'job-desc-helper': '#/post-job/description-assistant',
   'job-req-helper':  '#/post-job/requirements-assistant',
+  'add-company-desc-helper': '#/add-company/description-assistant',
 };
 const QA_HELPER_FIRST_FIELD = {
   'summary-helper':  'tb-qa-jobtitle',
   'job-desc-helper': 'jd-qa-purpose',
   'job-req-helper':  'jr-qa-education',
+  'add-company-desc-helper': 'ac-qa-whatwedo',
 };
 
 /* ── Refresh persistence: remember the current page so a browser
@@ -186,7 +224,7 @@ const GHJ_LAST_VIEW_KEY = 'ghj_last_view';
 const GHJ_RESTORABLE_VIEWS = [
   'wizard', 'builder', 'preview', 'job-search', 'employer',
   'coverletter', 'privacy', 'terms', 'talent-board', 'talent-post',
-  'smart-search', 'account', 'career-guide',
+  'smart-search', 'account', 'career-guide', 'companies',
 ];
 
 function showView(id) {
@@ -243,6 +281,8 @@ function showView(id) {
   if (id === 'coverletter') initCoverLetter();
   if (id === 'job-search')  initJobSearchView();
   if (id === 'career-guide' && typeof cgInit === 'function') cgInit();
+  if (id === 'companies'    && typeof initCompaniesView === 'function')  initCompaniesView();
+  if (id === 'add-company'  && typeof initAddCompanyForm === 'function') initAddCompanyForm();
 
   /* ── QA helper dedicated pages: own URL + focus management ── */
   if (QA_HELPER_ROUTES[id]) {
@@ -290,7 +330,11 @@ const NAV_GROUP_MAP = {
   'career-guide':   'career-guide',
   'employer':       'employer',
   'job-desc-helper': 'employer',
-  'job-req-helper':  'employer'
+  'job-req-helper':  'employer',
+  'companies':        'companies',
+  'company-profile':  'companies',
+  'add-company':      'companies',
+  'add-company-desc-helper': 'companies'
 };
 function updateActiveNavLink(id) {
   const activeGroup = NAV_GROUP_MAP[id] || null;
@@ -395,24 +439,27 @@ function scrollToHow()      { showView('landing'); setTimeout(()=>document.getEl
    rolling time window. Paid listings are never affected.
    ============================================================ */
 const FREE_LISTING_RULES = {
-  job:    { max: 1, windowDays: 3650,  label: 'job listing'     },
-  talent: { max: 1, windowDays: 3650,  label: 'talent profile'  },
+  job:     { max: 1, windowDays: 3650,  label: 'job listing'     },
+  talent:  { max: 1, windowDays: 3650,  label: 'talent profile'  },
+  company: { max: 1, windowDays: 3650,  label: 'company listing' },
 };
 
 const FREE_LISTING_KEYS = {
-  job:    'ghj_free_job_timestamps',
-  talent: 'ghj_free_talent_timestamps',
+  job:     'ghj_free_job_timestamps',
+  talent:  'ghj_free_talent_timestamps',
+  company: 'ghj_free_company_timestamps',
 };
 
 const FREE_LISTING_LIMIT_MESSAGES = {
-  job:    'Free Job listing limit reached.',
-  talent: 'Free Profile listing limit reached.',
+  job:     'Free Job listing limit reached.',
+  talent:  'Free Profile listing limit reached.',
+  company: 'Free Company listing limit reached.',
 };
 
 /**
  * Cooldown is tracked per authenticated user, not globally — each
  * user id gets its own timestamp bucket in localStorage.
- * @param {'job'|'talent'} type
+ * @param {'job'|'talent'|'company'} type
  */
 function freeListingStorageKey(type) {
   const base = FREE_LISTING_KEYS[type];
@@ -424,7 +471,7 @@ function freeListingStorageKey(type) {
 
 /**
  * Returns all timestamps within the current window for a given type.
- * @param {'job'|'talent'} type
+ * @param {'job'|'talent'|'company'} type
  */
 function freeListingGetTimestamps(type) {
   const rule = FREE_LISTING_RULES[type];
@@ -443,7 +490,7 @@ function freeListingGetTimestamps(type) {
 
 /**
  * Returns how many free listings of this type remain in the current window.
- * @param {'job'|'talent'} type
+ * @param {'job'|'talent'|'company'} type
  */
 function freeListingCountRemaining(type) {
   const rule   = FREE_LISTING_RULES[type];
@@ -454,7 +501,7 @@ function freeListingCountRemaining(type) {
 /**
  * Records a new free listing timestamp.
  * Call this only AFTER the listing is confirmed saved.
- * @param {'job'|'talent'} type
+ * @param {'job'|'talent'|'company'} type
  */
 function freeListingRecordUsage(type) {
   const key  = freeListingStorageKey(type);
@@ -477,7 +524,7 @@ function freeListingRecordUsage(type) {
 
 /**
  * Shows a clear "rate limit reached" toast/banner to the user.
- * @param {'job'|'talent'} type
+ * @param {'job'|'talent'|'company'} type
  */
 function freeListingShowLimitMessage(type) {
   toast(
@@ -1917,7 +1964,17 @@ function togglePerk(chip) {
 }
 
 function getSelectedPlan() {
-  return 'free';
+  const el = document.querySelector('#job-plan-cards .plan-card.selected');
+  return el ? (el.dataset.plan || 'free') : 'free';
+}
+
+function getSelectedJobPlanMeta() {
+  const el = document.querySelector('#job-plan-cards .plan-card.selected');
+  return {
+    plan:  el ? (el.dataset.plan  || 'free')          : 'free',
+    label: el ? (el.dataset.label || 'Free Listing')  : 'Free Listing',
+    price: el ? Number(el.dataset.price || 0)         : 0,
+  };
 }
 
 function getSelectedPerks() {
@@ -1940,7 +1997,11 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
       hour: '2-digit', minute: '2-digit'
     });
 
-    const paymentStatus = 'FREE LISTING — No payment required';
+    const isFreePlan   = (plan || 'free') === 'free';
+    const planLabel    = jobPayload.plan_label || (isFreePlan ? 'Free Listing' : plan);
+    const paymentStatus = isFreePlan
+      ? 'FREE LISTING — No payment required'
+      : `PAID — GMD ${Number(jobPayload.plan_price || 0).toLocaleString()} (payment to be arranged)`;
 
     const msg =
       '🆕 *NEW JOB SUBMISSION — GamHub Jobs*\n' +
@@ -1957,7 +2018,7 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
       '• Salary: ' + (jobPayload.salary || 'Not specified') + '\n' +
       '• Experience: ' + (jobPayload.experience || '—') + '\n' +
       '• Deadline: ' + (jobPayload.deadline || '—') + '\n' +
-      '• Plan: ' + (plan || 'free').toUpperCase() + '\n' +
+      '• Plan: ' + planLabel + '\n' +
       '• Payment: ' + paymentStatus + '\n\n' +
       '📝 *DESCRIPTION*\n' +
       (jobPayload.description || '—') + '\n\n' +
@@ -1990,7 +2051,9 @@ function resetPostForm() {
   document.getElementById('pj-requirements').value = '';
   document.getElementById('pj-apply-url').value   = '';
   document.querySelectorAll('.perk-chip').forEach(c => c.classList.remove('selected'));
-  document.querySelectorAll('.plan-card').forEach((c,i) => c.classList.toggle('selected', i===0));
+  const jobPlanCards = document.querySelectorAll('#job-plan-cards .plan-card');
+  jobPlanCards.forEach((c,i) => c.classList.toggle('selected', i===0));
+  if (jobPlanCards[0]) updateJobPlanSubmitUI(jobPlanCards[0]);
   document.querySelector('input[name="jobtype"][value="Full Time"]').checked = true;
   document.querySelectorAll('.type-pill').forEach((p,i) => p.classList.toggle('selected', i===0));
   setDeadlineDefault();

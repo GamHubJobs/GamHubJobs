@@ -19,6 +19,8 @@ const ASSETS_OUT = path.join(DIST, 'assets');
 const JS_FILES = [
   'job-listings-data.js',
   'script.js',
+  'companies-data.js',
+  'companies.js',
   'career-guide-data.js',
   'career-guide.js',
   'js/auth.js',
@@ -33,6 +35,7 @@ const JS_FILES = [
 
 const CSS_FILES = [
   'styles.css',
+  'companies.css',
   'tour-system.css',
   'unlock-share.css',
   'talent-board.css',

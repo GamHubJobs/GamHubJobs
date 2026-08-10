@@ -1,0 +1,251 @@
+/* ============================================================
+   COMPANIES PLATFORM — STYLES
+   companies.css
+
+   Reuses existing design tokens (var(--surface), var(--border),
+   var(--gold), var(--radius-lg), etc.) and existing classes where
+   the visual language is already identical:
+     - .js-logo / .js-logo-fallback / .js-featured-tag  company logos + featured tag
+     - .js-select / .js-search-*            search & filter controls
+     - .js-job-grid / .js-empty             Open Positions grid + empty state
+     - .jd-page-topbar / .jd-page-back      Company Profile back nav
+     - .jd-page-hero / .jd-page-title / .jd-chips-row / .jd-chip
+     - .jd-section / .jd-detail-grid / .jd-detail-item / .jd-body-text
+     - .jd-apply-btn                        Company Profile action buttons
+     - .plan-cards / .plan-card / .job-plan-badge   Free + Premium listing cards
+     - .form-group / .form-control / .form-row / .section-label /
+       .divider / .submission-success       Add Company form
+
+   Only genuinely new UI (the Companies hero and the Company Card
+   itself) gets new classes below, all co- prefixed.
+   ============================================================ */
+
+#view-companies,
+#view-company-profile,
+#view-add-company,
+#view-add-company-desc-helper {
+  padding-top: var(--navbar-h);
+  transition: padding-top 0.35s var(--ease);
+}
+
+/* ============================================================
+   COMPANIES HERO
+   ============================================================ */
+.co-hero {
+  border-bottom: 1px solid var(--border);
+  padding: 40px 40px 28px;
+  text-align: center;
+  background-image:
+    linear-gradient(180deg, rgba(14,17,23,0.95) 0%, rgba(14,17,23,0.98) 100%),
+    radial-gradient(ellipse at 50% 0%, rgba(200,155,60,0.10) 0%, transparent 55%);
+}
+.co-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.co-hero-sub {
+  font-size: 14px;
+  color: var(--text2);
+  max-width: 560px;
+  margin: 0 auto 20px;
+  line-height: 1.6;
+}
+.co-hero-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   SEARCH / FILTER BAR — reuses .js-search-* structure, adds the
+   extra industry/location selects + "has open positions" toggle.
+   ============================================================ */
+.co-search-section {
+  border-bottom: 1px solid var(--border);
+  padding: 24px 40px;
+}
+.co-search-card { max-width: 1100px; margin: 0 auto; }
+.co-filter-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.co-checkbox-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text2);
+  cursor: pointer;
+  user-select: none;
+}
+.co-checkbox-filter input { accent-color: var(--gold); width: 16px; height: 16px; cursor: pointer; }
+
+/* ============================================================
+   COMPANIES GRID + CARD
+   ============================================================ */
+.co-list-wrap { max-width: 1100px; margin: 0 auto; padding: 36px 40px 80px; }
+.co-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 22px;
+}
+
+.co-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.2s var(--ease);
+}
+.co-card:hover {
+  border-color: rgba(200,155,60,0.4);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-3px) scale(1.006);
+}
+.co-card-head { display: flex; gap: 14px; align-items: flex-start; }
+.co-card-title-wrap { flex: 1; min-width: 0; }
+.co-card-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 3px;
+  line-height: 1.3;
+}
+.co-card-industry { font-size: 12px; color: var(--text2); font-weight: 500; margin: 0; }
+.co-card-loc { font-size: 12px; color: var(--muted); }
+.co-card-desc {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.co-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.co-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 100px;
+  white-space: nowrap;
+}
+.co-badge-open   { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: #6ee7b7; }
+.co-badge-closed { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); }
+.co-card-btn { white-space: nowrap; flex-shrink: 0; }
+
+/* ============================================================
+   COMPANY PROFILE
+   Header/hero/sections reuse .jd-page-* / .jd-section* / .jd-detail-*
+   classes directly (same visual language as the Job Details page).
+   ============================================================ */
+#view-company-profile {
+  background-image:
+    linear-gradient(180deg, rgba(14,17,23,0.99) 60%, rgba(14,17,23,1) 100%),
+    radial-gradient(ellipse at 80% 0%, rgba(200,155,60,0.07) 0%, transparent 50%);
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  background-position: top, top;
+}
+.co-profile-actions-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0 8px;
+}
+.co-open-positions-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.co-open-positions-head h3 { margin: 0; }
+.co-open-positions-count { font-size: 13px; color: var(--muted); }
+#cop-jobs-grid { margin-top: 16px; }
+
+/* ============================================================
+   EMPTY STATES — reuse .js-empty visual structure with co- ids.
+   ============================================================ */
+.co-empty {
+  text-align: center;
+  padding: 60px 20px;
+}
+.co-empty-icon { font-size: 40px; margin-bottom: 14px; }
+.co-empty h3 { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.co-empty p { font-size: 14px; color: var(--text2); max-width: 320px; margin: 0 auto 20px; line-height: 1.6; }
+
+.co-jobs-empty {
+  text-align: center;
+  padding: 32px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  margin-top: 16px;
+}
+.co-jobs-empty-icon { font-size: 28px; margin-bottom: 8px; }
+.co-jobs-empty h4 { font-size: 15px; font-weight: 700; color: var(--text); margin: 0 0 4px; }
+.co-jobs-empty p { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* ============================================================
+   ADD COMPANY FORM
+   Layout mirrors .post-job-form (view-employer) — reuses
+   .form-group/.form-control/.form-row/.section-label/.divider/
+   .submission-success/.plan-cards/.plan-card/.job-plan-badge
+   directly, so only the topbar + wrapper width need dedicated
+   rules here.
+   ============================================================ */
+.co-add-topbar {
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.co-add-topbar h2 { font-size: 20px; font-family: var(--font-display); font-weight: 600; margin: 0; }
+.co-add-body { max-width: 640px; margin: 0 auto; padding: 32px 24px 80px; }
+
+/* ============================================================
+   MOBILE — 320 / 375 / 390 / 430px
+   ============================================================ */
+@media (max-width: 768px) {
+  .co-hero { padding: 28px 16px 20px; }
+  .co-search-section { padding: 18px 16px; }
+  .co-filter-row { flex-direction: column; align-items: stretch; }
+  .co-filter-row .js-select { min-width: unset; width: 100%; }
+  .co-list-wrap { padding: 20px 16px 60px; }
+  .co-grid { grid-template-columns: 1fr; }
+  .co-card-footer { flex-direction: column; align-items: stretch; }
+  .co-card-btn { width: 100%; }
+  .co-add-topbar { padding: 0 16px; height: auto; min-height: 56px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+  .co-add-body { padding: 24px 16px 60px; }
+  .co-profile-actions-row .jd-apply-btn { flex: 1; text-align: center; justify-content: center; }
+}
+
+@media (max-width: 480px) {
+  .co-hero-actions { flex-direction: column; align-items: stretch; }
+  .co-hero-actions .btn { width: 100%; }
+}

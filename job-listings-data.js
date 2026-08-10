@@ -1,34 +1,83 @@
 /* ============================================================
-   JOB SEARCH — LISTINGS DATA
+   JOB LISTINGS — MASTER JOB DATA
    job-listings-data.js
 
-   Pure content, no logic. Every job shown on the Job Search
-   view lives in this one array — to add, edit, or remove a
-   listing, just edit JOB_LISTINGS below; script.js (initJobSearchView,
-   filterJobs, renderJobs, etc.) never needs to change.
+   ★ EDIT THIS FILE TO MANAGE JOBS ON THE JOB SEARCH BOARD ★
 
-   Field notes:
-     id         — unique, kebab-case, used in deep links (?job=id)
-                  and share links; once published, treat as
-                  permanent — changing it breaks old shared links.
+   This file owns two things:
+
+   1. `jobListings` — the array you actually edit. Every job
+      shown on the Job Search Board lives here as JOB-SPECIFIC
+      data only (title, salary, description, requirements,
+      etc.). It does NOT contain company name, logo, industry,
+      website, or contact email — those live once in
+      companyListings (companies-data.js) and are pulled in via
+      `companyId`.
+
+   2. `JOB_LISTINGS` — an auto-built, read-only array that
+      merges each jobListings entry with its company's info
+      from companyListings. This is what the rest of the app
+      (script.js, smart-search.js, companies.js,
+      unlock-share-feature.js) actually reads, unchanged, so no
+      other file had to be rewritten. You never edit
+      `JOB_LISTINGS` directly — it's regenerated from
+      `jobListings` + `companyListings` every page load.
+
+   This file must load AFTER companies-data.js (see the
+   <script> order in index.html) so `companyListings` already
+   exists when the merge below runs.
+
+   ── HOW TO ADD A JOB ──────────────────────────────────────
+   Copy any object in `jobListings` below, paste it as a new
+   entry, and fill in the fields. Set `companyId` to an existing
+   company's `id` from companies-data.js (add the company there
+   first if it doesn't exist yet). Nothing else needs to change.
+
+   ── HOW TO UPDATE A JOB ───────────────────────────────────
+   Find the object by its `id` in `jobListings` and edit any
+   field directly.
+
+   ── HOW TO DELETE A JOB ───────────────────────────────────
+   Remove its object from `jobListings`. This does not affect
+   the company it was linked to.
+
+   ── HOW A JOB REFERENCES ITS COMPANY ──────────────────────
+   Via `companyId`, which must match a `companyListings` entry's
+   `id` in companies-data.js. Nothing about the company is
+   duplicated here.
+
+   ── FIELD NOTES ───────────────────────────────────────────
+     id         — unique, kebab-case, used in deep links
+                  (?job=id) and share links; once published,
+                  treat as permanent — changing it breaks old
+                  shared links.
+     companyId  — must match an id in companyListings.
+     category   — the JOB's category (used by Job Search
+                  filters). This can differ from the company's
+                  industry (companyListings) — e.g. a Marketing
+                  role at a Hospitality company.
      deadline   — 'DD Mon YYYY' string, or omit for open-ended.
+     plan       — 'free' | 'premium' | 'featured'. Controls the
+                  "★ Featured"/plan badge on the job card.
+     logo       — leave '' to use the company's logo
+                  (companyListings). Only set this to override
+                  the logo for this ONE job posting specifically
+                  (rare — e.g. a co-branded/sponsored listing).
      applyLink  — where the "Apply Now" button sends the user.
    ============================================================ */
 
-const JOB_LISTINGS = [
+const jobListings = [
   {
     id: 'frontend-developer-gamtech',
     title: 'Frontend Developer',
-    company: 'GamTech Solutions',
-    industry: 'IT & Tech',
-    email: 'careers@gamtech.gm',
-    website: 'https://gamtech.gm',
+    companyId: 'gamtech-solutions',
     location: 'Banjul, Gambia',
     category: 'IT & Tech',
     type: 'Full-Time',
     deadline: '30 May 2025',
     salary: 'GMD 25,000 – 35,000 / month',
     experience: '2+ years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Send your CV and portfolio to careers@gamtech.gm with subject line "Frontend Developer Application". Shortlisted candidates will be contacted within 5 working days.',
@@ -39,16 +88,14 @@ const JOB_LISTINGS = [
   {
     id: 'digital-marketing-atlantic',
     title: 'Digital Marketing Specialist',
-    company: 'Atlantic Media Group',
-    industry: 'Marketing',
-    email: 'hr@atlanticmedia.gm',
-    website: 'https://atlanticmedia.gm',
+    companyId: 'atlantic-media-group',
     location: 'Serekunda, Gambia',
     category: 'Marketing',
     type: 'Full-Time',
     deadline: '15 May 2025',
     salary: 'GMD 20,000 – 28,000 / month',
     experience: '1–3 years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Apply via our website at atlanticmedia.gm/careers or email hr@atlanticmedia.gm with your CV, cover letter, and a portfolio of past campaigns.',
@@ -59,16 +106,14 @@ const JOB_LISTINGS = [
   {
     id: 'accountant-trust-bank',
     title: 'Accountant',
-    company: 'Trust Bank Gambia',
-    industry: 'Finance',
-    email: 'recruitment@trustbank.gm',
-    website: 'https://trustbank.gm',
+    companyId: 'trust-bank-gambia',
     location: 'Banjul, Gambia',
     category: 'Finance',
     type: 'Full-Time',
     deadline: '20 May 2025',
     salary: 'GMD 30,000 – 42,000 / month',
     experience: '3+ years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Submit applications to recruitment@trustbank.gm. Include your CV, certified copies of qualifications, and a cover letter.',
@@ -79,16 +124,14 @@ const JOB_LISTINGS = [
   {
     id: 'graphic-designer-saul',
     title: 'Graphic Designer',
-    company: 'Saul Creative Studio',
-    industry: 'Design',
-    email: 'hello@saulcreative.gm',
-    website: 'https://saulcreative.gm',
+    companyId: 'saul-creative-studio',
     location: 'Bakau, Gambia',
     category: 'Design',
     type: 'Part-Time',
     deadline: '10 May 2025',
     salary: 'GMD 8,000 – 12,000 / month (part-time)',
     experience: '1+ year',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Email hello@saulcreative.gm with the subject "Graphic Designer Application". Attach your portfolio (PDF or link), CV, and brief cover note.',
@@ -99,16 +142,14 @@ const JOB_LISTINGS = [
   {
     id: 'programme-officer-actionaid',
     title: 'Programme Officer',
-    company: 'ActionAid Gambia',
-    industry: 'NGO',
-    email: 'gambia@actionaid.org',
-    website: 'https://actionaid.org/gambia',
+    companyId: 'actionaid-gambia',
     location: 'Banjul, Gambia',
     category: 'NGO',
     type: 'Full-Time',
     deadline: '25 May 2025',
     salary: 'Competitive (based on ActionAid salary scale)',
     experience: '3–5 years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Applications must be submitted through ActionAid\'s online recruitment portal at actionaid.org/gambia/careers.',
@@ -119,16 +160,14 @@ const JOB_LISTINGS = [
   {
     id: 'it-support-gamcel',
     title: 'IT Support Technician',
-    company: 'Gamcel Telecommunications',
-    industry: 'IT & Tech',
-    email: 'jobs@gamcel.gm',
-    website: 'https://gamcel.gm',
+    companyId: 'gamcel-telecommunications',
     location: 'Brikama, Gambia',
     category: 'IT & Tech',
     type: 'Full-Time',
     deadline: '18 May 2025',
     salary: 'GMD 18,000 – 24,000 / month',
     experience: '1–2 years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Send your CV and copies of relevant certifications to jobs@gamcel.gm.',
@@ -139,16 +178,14 @@ const JOB_LISTINGS = [
   {
     id: 'social-media-kairaba',
     title: 'Social Media Manager',
-    company: 'Kairaba Beach Hotel',
-    industry: 'Hospitality',
-    email: 'marketing@kairababeach.gm',
-    website: 'https://kairababeach.gm',
+    companyId: 'kairaba-beach-hotel',
     location: 'Kololi, Gambia',
     category: 'Marketing',
     type: 'Remote',
     deadline: '12 May 2025',
     salary: 'GMD 15,000 – 20,000 / month',
     experience: '2+ years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Email marketing@kairababeach.gm with your CV and links to social media accounts or campaigns you have managed.',
@@ -159,16 +196,14 @@ const JOB_LISTINGS = [
   {
     id: 'software-intern-qcell',
     title: 'Software Engineer Intern',
-    company: 'QCell Gambia',
-    industry: 'IT & Tech',
-    email: 'internships@qcell.gm',
-    website: 'https://qcell.gm',
+    companyId: 'qcell-gambia',
     location: 'Banjul, Gambia',
     category: 'IT & Tech',
     type: 'Internship',
     deadline: '8 May 2025',
     salary: 'GMD 5,000 / month (stipend)',
     experience: 'Student / Graduate',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Apply by emailing internships@qcell.gm with your CV, a brief motivation letter, and your GitHub profile or code samples if available.',
@@ -179,16 +214,14 @@ const JOB_LISTINGS = [
   {
     id: 'hr-officer-gra',
     title: 'HR Officer',
-    company: 'Gambia Revenue Authority',
-    industry: 'Government',
-    email: 'hr@gra.gm',
-    website: 'https://gra.gm',
+    companyId: 'gambia-revenue-authority',
     location: 'Banjul, Gambia',
     category: 'HR',
     type: 'Full-Time',
     deadline: '22 May 2025',
     salary: 'Government pay scale (Grade 8–10)',
     experience: '3+ years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Submit a completed application form (available at gra.gm/careers), certified copies of your certificates, and a cover letter to hr@gra.gm.',
@@ -199,16 +232,14 @@ const JOB_LISTINGS = [
   {
     id: 'clinical-nurse-rvth',
     title: 'Clinical Nurse',
-    company: 'RVTH Royal Victoria Hospital',
-    industry: 'Healthcare',
-    email: 'nursing@rvth.gov.gm',
-    website: 'https://rvth.gov.gm',
+    companyId: 'rvth-royal-victoria-hospital',
     location: 'Banjul, Gambia',
     category: 'Healthcare',
     type: 'Full-Time',
     deadline: '28 May 2025',
     salary: 'Government health sector pay scale',
     experience: '2+ years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Applications must be submitted in person to the Nursing Administration Office at RVTH, Banjul.',
@@ -219,16 +250,14 @@ const JOB_LISTINGS = [
   {
     id: 'teacher-nusrat',
     title: 'Secondary School Teacher',
-    company: 'Nusrat Senior Secondary School',
-    industry: 'Education',
-    email: 'principal@nusratschool.gm',
-    website: 'https://nusratschool.gm',
+    companyId: 'nusrat-senior-secondary-school',
     location: 'Banjul, Gambia',
     category: 'Education',
     type: 'Full-Time',
     deadline: '5 June 2025',
     salary: 'GMD 12,000 – 16,000 / month',
     experience: '1+ year',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Submit your application letter, CV, certified copies of certificates, and two references to the Principal\'s Office.',
@@ -239,16 +268,14 @@ const JOB_LISTINGS = [
   {
     id: 'uiux-designer-africell',
     title: 'UI/UX Designer',
-    company: 'Africell Gambia',
-    industry: 'IT & Tech',
-    email: 'talent@africell.gm',
-    website: 'https://africell.gm',
+    companyId: 'africell-gambia',
     location: 'Banjul, Gambia',
     category: 'Design',
     type: 'Contract',
     deadline: '16 May 2025',
     salary: 'GMD 35,000 – 50,000 / month (6-month contract)',
     experience: '3+ years',
+    plan: 'free',
     logo: '',
     applyLink: 'https://gamhubjobs.com',
     applyInfo: 'Email talent@africell.gm with the subject "UI/UX Designer – Contract". Include your CV, Figma portfolio link or case studies, and your earliest available start date.',
@@ -257,3 +284,32 @@ const JOB_LISTINGS = [
     perks: '• Highly competitive contract rate\n• Work on products used by millions of Gambians\n• Modern office with great facilities\n• Potential for contract renewal or permanent offer',
   },
 ];
+
+/* ============================================================
+   AUTO-BUILT — do not edit below this line.
+
+   JOB_LISTINGS is the flat, company-enriched array every other
+   file in the app (script.js, smart-search.js, companies.js,
+   unlock-share-feature.js) reads. It is rebuilt from
+   `jobListings` + `companyListings` on every load, so company
+   info is never duplicated or allowed to drift out of sync —
+   edit the company once in companies-data.js and every job
+   using it updates automatically.
+   ============================================================ */
+const JOB_LISTINGS = jobListings.map(job => {
+  const company = (typeof getCompanyListingById === 'function')
+    ? getCompanyListingById(job.companyId)
+    : null;
+
+  return Object.assign({}, job, {
+    company:   company ? company.name     : (job.company || ''),
+    industry:  company ? company.industry : (job.industry || ''),
+    website:   company ? company.website  : (job.website || ''),
+    email:     company ? company.email    : (job.email || ''),
+    // A job can still set its own `logo` to override the
+    // company's logo for that one listing; empty string falls
+    // through to the company logo, then to the auto-resolved
+    // assets/logos/{slug}.* / initials fallback in script.js.
+    logo:      job.logo || (company ? company.logo : '') || '',
+  });
+});

@@ -69,7 +69,32 @@ function tbGetAvatarHTML(profile, size) {
    PLAN HELPERS
    ============================================================ */
 function tbGetSelectedPlan() {
-  return 'free';
+  const el = document.querySelector('#tb-plan-cards .plan-card.selected');
+  return el ? (el.dataset.plan || 'free') : 'free';
+}
+
+function tbGetSelectedPlanMeta() {
+  const el = document.querySelector('#tb-plan-cards .plan-card.selected');
+  return {
+    plan:  el ? (el.dataset.plan  || 'free')         : 'free',
+    label: el ? (el.dataset.label || 'Free Profile') : 'Free Profile',
+    price: el ? Number(el.dataset.price || 0)        : 0,
+  };
+}
+
+/* Mirrors updateJobPlanSubmitUI() in script.js for the Talent Board form */
+function tbUpdatePlanSubmitUI(el) {
+  const plan  = el.dataset.plan  || 'free';
+  const label = el.dataset.label || 'Free Profile';
+  const price = Number(el.dataset.price || 0);
+  const labelEl = document.getElementById('tp-submit-label');
+  const noteEl  = document.getElementById('tp-submit-note');
+  if (labelEl) labelEl.textContent = plan === 'free' ? '✦ Post My Profile Free' : `✦ Post My ${label}`;
+  if (noteEl) {
+    noteEl.textContent = plan === 'free'
+      ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
+      : `Reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
+  }
 }
 
 /* ============================================================
@@ -640,22 +665,28 @@ function tbSubmitProfile() {
   if (!category)                      { tbToast('Please select a profession category', 'error');    return; }
   if (!email || !email.includes('@')) { tbToast('Please enter a valid email', 'error');             return; }
   if (summary.length < 80)            { tbToast('Summary must be at least 80 characters', 'error'); return; }
-// ── Rate limit check ──
-  const talentSlotsLeft = freeListingCountRemaining('talent');
-  if (talentSlotsLeft <= 0) {
-    freeListingShowLimitMessage('talent');
-    return;
-  }
-  if (talentSlotsLeft === 1) {
-    if (typeof toast === 'function') {
-      toast(
-        'Heads up — this is your last free talent profile.',
-        'gold',
-        5000
-      );
+
+  const planMeta = tbGetSelectedPlanMeta();
+  const plan     = planMeta.plan;
+
+  // ── Rate limit check ── Free-tier weekly/session cap only applies to
+  // the Free plan — Premium profiles are paid and are never subject to it.
+  if (plan === 'free') {
+    const talentSlotsLeft = freeListingCountRemaining('talent');
+    if (talentSlotsLeft <= 0) {
+      freeListingShowLimitMessage('talent');
+      return;
+    }
+    if (talentSlotsLeft === 1) {
+      if (typeof toast === 'function') {
+        toast(
+          'Heads up — this is your last free talent profile.',
+          'gold',
+          5000
+        );
+      }
     }
   }
-  const plan = tbGetSelectedPlan();
 
   // Generate a stable token from name + timestamp truncated
 const _stableToken = 'tb-' + (name.toLowerCase().replace(/\s+/g,'-').slice(0,12)) + '-' + Math.floor(Date.now()/1000);
@@ -679,6 +710,8 @@ const payload = {
     job_type:     document.querySelector('input[name="tpp-jobtype"]:checked')?.value || 'Full-Time',
     salary:       tbSanitize(document.getElementById('tpp-salary')?.value.trim()    || '', 80),
     plan:         plan,
+    plan_label:   planMeta.label,
+    plan_price:   planMeta.price,
     featured:     false,
     approved:     false,
     submitted_at: new Date().toISOString(),
@@ -727,7 +760,10 @@ function tbSendAdminNotification(profile) {
       day: 'numeric', month: 'long', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     });
-    const planLabel = 'FREE (share-to-unlock)';
+    const isFreePlan = (profile.plan || 'free') === 'free';
+    const planLabel  = isFreePlan
+      ? 'FREE (share-to-unlock)'
+      : (profile.plan_label || profile.plan) + ' — GMD ' + Number(profile.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
 
     const msg =
       '🌟 *NEW TALENT PROFILE — GamHub Jobs*\n' +

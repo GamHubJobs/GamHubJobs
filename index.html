@@ -30,6 +30,7 @@
 
 <!-- Main styles -->
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="companies.css">
 <!-- Tour hint system styles -->
 <link rel="stylesheet" href="tour-system.css">
 <link rel="stylesheet" href="unlock-share.css">
@@ -113,6 +114,7 @@
     <a href="#" data-view="smart-search" onclick="showView('smart-search')"><span class="nav-link-icon">🤖</span> Smart AI Search</a>
     <a href="#" data-view="coverletter" onclick="showView('coverletter')">Cover Letter</a>
     <a href="#" data-view="job-search" onclick="showView('job-search')"><span class="nav-link-icon">🔍</span> Job Search</a>
+    <a href="#" data-view="companies" onclick="showView('companies')"><span class="nav-link-icon">🏢</span> Companies</a>
     <a href="#" data-view="talent-board" onclick="showView('talent-board')"><span class="nav-link-icon">🌟</span> Talent Board</a>
     <a href="#" data-view="career-guide" onclick="showView('career-guide')"><span class="nav-link-icon">🧭</span> Career Guide</a>
     <a href="#" data-view="employer" onclick="showView('employer')">Post a Job</a>
@@ -154,6 +156,7 @@
   <a href="#" data-view="smart-search" onclick="showView('smart-search');closeMobileNav()">🤖 Smart AI Search</a>
   <a href="#" data-view="coverletter" onclick="showView('coverletter');closeMobileNav()">✉ Cover Letter</a>
   <a href="#" data-view="job-search" onclick="showView('job-search');closeMobileNav()">🔍 Job Search</a>
+  <a href="#" data-view="companies" onclick="showView('companies');closeMobileNav()">🏢 Companies</a>
   <a href="#" data-view="talent-board" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
   <a href="#" data-view="career-guide" onclick="showView('career-guide');closeMobileNav()">🧭 Career Guide</a>
   <a href="#" data-view="employer" onclick="showView('employer');closeMobileNav()">🏢 Post a Job</a>
@@ -803,6 +806,415 @@
 </div><!-- /view-job-details -->
 
 <!-- ============================================================
+     VIEW — COMPANIES DIRECTORY
+     ============================================================ -->
+<div id="view-companies" class="view">
+
+  <div class="co-hero">
+    <h2 class="co-hero-title">🏢 Companies</h2>
+    <p class="co-hero-sub">Discover companies operating in The Gambia, explore what they're building, and find your next opportunity.</p>
+    <div class="co-hero-actions">
+      <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
+      <button class="btn btn-gold btn-sm" id="co-list-company-btn" onclick="showView('add-company')">+ List Your Company</button>
+    </div>
+  </div>
+
+  <div class="co-search-section">
+    <div class="co-search-card">
+      <div class="js-search-row">
+        <div class="js-search-input-wrap">
+          <span class="js-search-icon">🔍</span>
+          <input
+            class="js-search-input"
+            id="co-keyword"
+            type="text"
+            placeholder="Search companies by name, industry, or location…"
+            oninput="filterCompanies()"
+            autocomplete="off"
+          >
+        </div>
+      </div>
+      <div class="co-filter-row">
+        <select class="js-select" id="co-industry" onchange="filterCompanies()">
+          <option value="">All Industries</option>
+          <option value="IT & Tech">IT &amp; Tech</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Finance">Finance</option>
+          <option value="Design">Design</option>
+          <option value="NGO">NGO</option>
+          <option value="Healthcare">Healthcare</option>
+          <option value="Education">Education</option>
+          <option value="Hospitality">Hospitality</option>
+          <option value="Agriculture">Agriculture</option>
+          <option value="Media">Media</option>
+          <option value="Legal">Legal</option>
+          <option value="HR">HR</option>
+          <option value="Government">Government</option>
+          <option value="Retail">Retail</option>
+        </select>
+        <select class="js-select" id="co-location" onchange="filterCompanies()">
+          <option value="">All Locations</option>
+          <option>Banjul, Gambia</option>
+          <option>Serekunda, Gambia</option>
+          <option>Bakau, Gambia</option>
+          <option>Fajara, Gambia</option>
+          <option>Kololi, Gambia</option>
+          <option>Brikama, Gambia</option>
+          <option>Kanifing, Gambia</option>
+        </select>
+        <label class="co-checkbox-filter">
+          <input type="checkbox" id="co-open-only" onchange="filterCompanies()">
+          Has Open Positions
+        </label>
+      </div>
+      <div class="js-result-meta" id="co-result-meta"></div>
+    </div>
+  </div>
+
+  <div class="co-list-wrap">
+    <div class="co-grid" id="co-grid"></div>
+    <div class="co-empty" id="co-empty" style="display:none">
+      <div class="co-empty-icon">🗂️</div>
+      <h3>No companies match your search</h3>
+      <p>Try another company name, industry, or location.</p>
+      <button class="btn btn-gold btn-sm" onclick="document.getElementById('co-keyword').value='';document.getElementById('co-industry').value='';document.getElementById('co-location').value='';document.getElementById('co-open-only').checked=false;filterCompanies()">Clear Filters</button>
+    </div>
+  </div>
+
+</div><!-- /view-companies -->
+
+<!-- ============================================================
+     VIEW — COMPANY PROFILE (FULL PAGE)
+     ============================================================ -->
+<div id="view-company-profile" class="view">
+  <div class="jd-page-topbar">
+    <button class="jd-page-back" onclick="closeCompanyProfile()">← Back to Companies</button>
+  </div>
+  <div class="jd-page-hero">
+    <div class="jd-page-logo" id="cop-logo"></div>
+    <div class="jd-page-hero-info">
+      <h1 class="jd-page-title" id="cop-name"></h1>
+      <p class="jd-page-company" id="cop-tagline"></p>
+      <div class="jd-chips-row" id="cop-chips"></div>
+      <div class="co-profile-actions-row" id="cop-actions"></div>
+    </div>
+  </div>
+  <div class="jd-page-content">
+    <div class="jd-page-sections">
+      <section class="jd-section" id="cop-sec-about">
+        <h3 class="jd-section-title"><span class="jd-section-icon">📝</span> <span id="cop-about-title">About</span></h3>
+        <p class="jd-body-text" id="cop-description"></p>
+      </section>
+      <section class="jd-section" id="cop-sec-info">
+        <h3 class="jd-section-title"><span class="jd-section-icon">🏢</span> Company Information</h3>
+        <div class="jd-detail-grid" id="cop-info-grid"></div>
+      </section>
+      <section class="jd-section">
+        <div class="co-open-positions-head">
+          <h3 class="jd-section-title"><span class="jd-section-icon">💼</span> Open Positions</h3>
+          <span class="co-open-positions-count"><span id="cop-jobs-count">0</span> open</span>
+        </div>
+        <div class="js-job-grid" id="cop-jobs-grid"></div>
+        <div class="co-jobs-empty" id="cop-jobs-empty" style="display:none">
+          <div class="co-jobs-empty-icon">📭</div>
+          <h4>No open positions right now</h4>
+          <p>This company currently has no active job openings.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div><!-- /view-company-profile -->
+
+<!-- ============================================================
+     VIEW — ADD COMPANY (FULL PAGE FORM)
+     ============================================================ -->
+<div id="view-add-company" class="view">
+  <div class="co-add-topbar">
+    <h2>List Your Company</h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick="showView('companies')">← Back to Companies</button>
+    </div>
+  </div>
+
+  <div class="co-add-body">
+
+    <!-- Success state -->
+    <div class="submission-success" id="ac-submission-success">
+      <div class="success-icon">🎉</div>
+      <h3>Company Submitted Successfully!</h3>
+      <p>
+        Your company profile has been submitted and is under review.
+        It will appear in the GamHub Jobs Companies directory once approved.
+      </p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="resetCompanyForm()">List Another Company</button>
+      </div>
+    </div>
+
+    <!-- Add Company form -->
+    <div class="post-job-form" id="add-company-form">
+      <h3>Company Information</h3>
+      <p class="form-subtitle">Give job seekers a mini careers page for your company on GamHub Jobs.</p>
+
+      <div class="section-label" style="margin-bottom:20px">Company Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Company Name *</label>
+          <input type="text" class="form-control" id="ac-name" placeholder="e.g. Trust Bank Gambia">
+        </div>
+        <div class="form-group">
+          <label>Industry</label>
+          <select class="form-control" id="ac-industry">
+            <option value="">Select industry</option>
+            <option>Banking &amp; Finance</option>
+            <option>NGO / Development</option>
+            <option>Technology &amp; ICT</option>
+            <option>Healthcare</option>
+            <option>Education</option>
+            <option>Government</option>
+            <option>Hospitality &amp; Tourism</option>
+            <option>Media &amp; Communications</option>
+            <option>Construction &amp; Engineering</option>
+            <option>Agriculture</option>
+            <option>Retail &amp; FMCG</option>
+            <option>Transport &amp; Logistics</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Location *</label>
+          <select class="form-control" id="ac-location">
+            <option value="">Select location</option>
+            <option>Banjul</option>
+            <option>Serrekunda</option>
+            <option>Bakau</option>
+            <option>Fajara</option>
+            <option>Kololi</option>
+            <option>Kairaba Avenue</option>
+            <option>Brikama</option>
+            <option>Kanifing</option>
+            <option>Lamin</option>
+            <option>Basse</option>
+            <option>Remote / Online</option>
+            <option>Multiple Locations</option>
+            <option>The Gambia (Nationwide)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Company Email *</label>
+          <input type="email" class="form-control" id="ac-email" placeholder="hr@yourcompany.gm">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Company Website</label>
+          <input type="text" class="form-control" id="ac-website" placeholder="https://yourcompany.gm">
+        </div>
+        <div class="form-group">
+          <label>Social Media Link <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="ac-social" placeholder="e.g. LinkedIn or Facebook page URL">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Company Logo <span style="color:var(--muted);font-weight:400">(optional — attach image directly in WhatsApp after submitting)</span></label>
+        <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
+          📎 After submitting, you'll be redirected to WhatsApp with your company details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that WhatsApp message before sending — no upload link needed.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section-label" style="margin-bottom:20px">About the Company</div>
+      <div class="form-group form-group-counted">
+        <label>Company Description <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <textarea class="form-control" id="ac-description" rows="6"
+          placeholder="Tell job seekers what your company does, your mission, and what makes it a great place to work..."
+          oninput="updateCharCount('ac-description','ac-desc-count',1000)"></textarea>
+        <span class="char-counter" id="ac-desc-count">0 / 1000</span>
+        <button type="button" class="btn btn-outline btn-sm" id="ac-desc-qa-btn"
+          style="margin-top:10px;width:100%;text-align:left"
+          onclick="acOpenQA()">
+          ✨ Tap here to answer questions to generate company description
+        </button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Company Size <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <select class="form-control" id="ac-size">
+            <option value="">Select size</option>
+            <option>1–10 employees</option>
+            <option>11–50 employees</option>
+            <option>51–200 employees</option>
+            <option>201–500 employees</option>
+            <option>500+ employees</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Founded Year <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input type="text" class="form-control" id="ac-founded" placeholder="e.g. 2019">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section-label" style="margin-bottom:20px">Your Company Listing</div>
+      <div class="plan-cards" id="company-plan-cards">
+        <div class="plan-card selected" data-plan="free" data-label="Free Company Listing" data-price="0"
+          onclick="selectPlanCard(this,'company')">
+          <div class="plan-card-header">
+            <span class="plan-name">🆓 Free Listing</span>
+            <span class="plan-price free">GMD 0</span>
+          </div>
+          <ul class="plan-features">
+            <li>Listed for 30 days</li>
+            <li>Basic company profile on Companies platform</li>
+            <li>Company info &amp; description displayed</li>
+            <li>Reviewed within 24 hours</li>
+          </ul>
+        </div>
+
+        <div class="plan-card" data-plan="premium30" data-label="Premium Company Listing – 30 Days" data-price="2500"
+          onclick="selectPlanCard(this,'company')">
+          <div class="plan-card-header">
+            <span class="plan-name">⭐ Premium Listing</span>
+            <span class="plan-price">GMD 2,500</span>
+          </div>
+          <div class="plan-badge-row">
+            <span class="job-plan-badge premium">30 Days</span>
+          </div>
+          <ul class="plan-features">
+            <li>Featured company profile</li>
+            <li>Company listed for 30 days</li>
+            <li>Premium badge on company card</li>
+            <li>Higher visibility in Companies directory</li>
+            <li>Reviewed within 24 hours</li>
+          </ul>
+        </div>
+
+        <div class="plan-card" data-plan="premium60" data-label="Premium Company Listing – 60 Days" data-price="5000"
+          onclick="selectPlanCard(this,'company')">
+          <div class="plan-card-header">
+            <span class="plan-name">⭐ Premium Listing</span>
+            <span class="plan-price">GMD 5,000</span>
+          </div>
+          <div class="plan-badge-row">
+            <span class="job-plan-badge premium">60 Days</span>
+          </div>
+          <ul class="plan-features">
+            <li>Featured company profile</li>
+            <li>Company listed for 60 days</li>
+            <li>Premium badge on company card</li>
+            <li>Highest visibility in Companies directory</li>
+            <li>Reviewed within 24 hours</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="margin-top:32px;">
+        <button class="btn btn-gold btn-lg btn-full" id="submit-company-btn" onclick="submitCompanyForm()">
+          <div class="submit-btn-inner">
+            <div class="submit-spinner" id="submit-company-spinner"></div>
+            <span class="submit-text" id="submit-company-btn-label">✦ Submit Free Company Listing</span>
+          </div>
+        </button>
+        <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px" id="submit-company-note">
+          Free company listings are reviewed manually within 24 hours. No payment required.
+        </p>
+      </div>
+    </div><!-- /add-company-form -->
+
+  </div>
+</div><!-- /view-add-company -->
+
+<!-- ============================================================
+     VIEW — COMPANY DESCRIPTION ASSISTANT (dedicated page)
+     Reached from the Add Company form. Mirrors the Job Description
+     / Requirements Assistant pattern exactly (job-desc-helper /
+     job-req-helper) — same tb-topbar + qa-* classes, no new CSS
+     needed.
+     ============================================================ -->
+<div id="view-add-company-desc-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✨ Company Description Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft your company description for you</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="acCloseQA()">← Back to Company Info</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="qa-page-wrap">
+    <div class="qa-progress-wrap">
+      <div class="qa-progress-dots">
+        <div id="ac-qa-d1" class="qa-progress-dot done"></div>
+        <div id="ac-qa-d2" class="qa-progress-dot"></div>
+      </div>
+      <div id="ac-qa-step-label" class="qa-step-label">Step 1 of 2 — What you do</div>
+    </div>
+
+    <!-- Step 1: What you do -->
+    <section id="ac-qa-step1" class="qa-step" aria-labelledby="ac-qa-step1-h">
+      <h3 id="ac-qa-step1-h" class="qa-step-title">What you do</h3>
+
+      <div class="form-group">
+        <label for="ac-qa-whatwedo">What does your company do?</label>
+        <div class="builder-tip">e.g. Build custom software and websites for local businesses</div>
+        <textarea class="form-control" id="ac-qa-whatwedo" rows="3" placeholder="e.g. We build custom software and websites for local businesses"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="ac-qa-mission">What's your company's mission or goal?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <input type="text" class="form-control" id="ac-qa-mission" placeholder="e.g. Make world-class digital tools accessible to every Gambian business">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="acCloseQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="acQaGoTo(2)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Culture & why join -->
+    <section id="ac-qa-step2" class="qa-step" style="display:none" aria-labelledby="ac-qa-step2-h">
+      <h3 id="ac-qa-step2-h" class="qa-step-title">Culture &amp; why join</h3>
+
+      <div class="form-group">
+        <label for="ac-qa-culture">How would you describe your company culture?</label>
+        <textarea class="form-control" id="ac-qa-culture" rows="3" placeholder="e.g. A close-knit, fast-moving team that values ownership and honest feedback"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="ac-qa-strengths">What makes your company a great place to work?
+          <span style="color:var(--muted);font-weight:400">(comma-separated)</span>
+        </label>
+        <div class="builder-tip">e.g. Flexible hours, real mentorship, clear growth path</div>
+        <textarea class="form-control" id="ac-qa-strengths" rows="3" placeholder="e.g. Flexible hours, real mentorship, clear growth path"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="ac-qa-achievements">Any notable achievements or milestones?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <input type="text" class="form-control" id="ac-qa-achievements" placeholder="e.g. Serving over 200 businesses across The Gambia since 2019">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="acCloseQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="acQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="acQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-add-company-desc-helper -->
+
+<!-- ============================================================
      VIEW — SMART AI JOB SEARCH
      ============================================================ -->
 <div id="view-smart-search" class="view">
@@ -1192,8 +1604,9 @@
             <div class="divider"></div>
 
             <div class="section-label" style="margin-bottom:20px">Your Listing</div>
-            <div class="plan-cards">
-              <div class="plan-card selected">
+            <div class="plan-cards" id="job-plan-cards">
+              <div class="plan-card selected" data-plan="free" data-label="Free Listing" data-price="0"
+                onclick="selectPlanCard(this,'job')">
                 <div class="plan-card-header">
                   <span class="plan-name">🆓 Free Listing</span>
                   <span class="plan-price free">GMD 0</span>
@@ -1203,6 +1616,44 @@
                   <li>Basic job card on board</li>
                   <li>Reviewed within 24 hours</li>
                   <li>Direct link to your apply page</li>
+                </ul>
+              </div>
+
+              <div class="plan-card" data-plan="premium30" data-label="Premium Listing – 30 Days" data-price="2500"
+                onclick="selectPlanCard(this,'job')">
+                <div class="plan-card-header">
+                  <span class="plan-name">⭐ Premium Listing</span>
+                  <span class="plan-price">GMD 2,500</span>
+                </div>
+                <div class="plan-badge-row">
+                  <span class="job-plan-badge premium">30 Days</span>
+                </div>
+                <ul class="plan-features">
+                  <li>1 job posting</li>
+                  <li>Job displayed for 30 days</li>
+                  <li>Premium badge on the listing</li>
+                  <li>Higher visibility than free listings</li>
+                  <li>Reviewed within 24 hours</li>
+                  <li>Direct application link</li>
+                </ul>
+              </div>
+
+              <div class="plan-card" data-plan="premium60" data-label="Premium Listing – 60 Days" data-price="5000"
+                onclick="selectPlanCard(this,'job')">
+                <div class="plan-card-header">
+                  <span class="plan-name">⭐ Premium Listing</span>
+                  <span class="plan-price">GMD 5,000</span>
+                </div>
+                <div class="plan-badge-row">
+                  <span class="job-plan-badge premium">60 Days</span>
+                </div>
+                <ul class="plan-features">
+                  <li>1 job posting</li>
+                  <li>Job displayed for 60 days</li>
+                  <li>Premium badge on the listing</li>
+                  <li>Highest visibility on the job board</li>
+                  <li>Reviewed within 24 hours</li>
+                  <li>Direct application link</li>
                 </ul>
               </div>
             </div>
@@ -2134,8 +2585,9 @@
 
       <!-- Plan -->
       <div class="tb-form-section-label" style="margin-top:32px">Your Profile</div>
-      <div class="plan-cards" style="margin-bottom:8px">
-        <div class="plan-card tb-plan-card selected">
+      <div class="plan-cards" id="tb-plan-cards" style="margin-bottom:8px">
+        <div class="plan-card tb-plan-card selected" data-plan="free" data-label="Free Profile" data-price="0"
+          onclick="selectPlanCard(this,'talent')">
           <div class="plan-card-header">
             <span class="plan-name">🆓 Free Profile</span>
             <span class="plan-price free">GMD 0</span>
@@ -2144,12 +2596,48 @@
             <li>Listed for 7 days</li>
           </ul>
         </div>
+
+        <div class="plan-card tb-plan-card" data-plan="premium30" data-label="Premium Profile – 30 Days" data-price="500"
+          onclick="selectPlanCard(this,'talent')">
+          <div class="plan-card-header">
+            <span class="plan-name">⭐ Premium Profile</span>
+            <span class="plan-price">GMD 500</span>
+          </div>
+          <div class="plan-badge-row">
+            <span class="job-plan-badge premium">30 Days</span>
+          </div>
+          <ul class="plan-features">
+            <li>1 talent profile</li>
+            <li>Profile displayed for 30 days</li>
+            <li>Premium badge</li>
+            <li>Higher visibility in Talent Board</li>
+            <li>Reviewed within 24 hours</li>
+          </ul>
+        </div>
+
+        <div class="plan-card tb-plan-card" data-plan="premium60" data-label="Premium Profile – 60 Days" data-price="1000"
+          onclick="selectPlanCard(this,'talent')">
+          <div class="plan-card-header">
+            <span class="plan-name">⭐ Premium Profile</span>
+            <span class="plan-price">GMD 1,000</span>
+          </div>
+          <div class="plan-badge-row">
+            <span class="job-plan-badge premium">60 Days</span>
+          </div>
+          <ul class="plan-features">
+            <li>1 talent profile</li>
+            <li>Profile displayed for 60 days</li>
+            <li>Premium badge</li>
+            <li>Highest visibility in Talent Board</li>
+            <li>Reviewed within 24 hours</li>
+          </ul>
+        </div>
       </div>
 
       <div style="margin-top:28px">
         <button class="btn btn-gold btn-lg btn-full" id="tp-submit-btn"
           onclick="tbSubmitProfile()">
-          ✦ Post My Profile Free
+          <span id="tp-submit-label">✦ Post My Profile Free</span>
         </button>
         <p id="tp-submit-note"
           style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px">
@@ -3212,8 +3700,10 @@
      2. Tour system (depends on GHJTour being available when
         DOMContentLoaded fires in script.js)
      ============================================================ -->
+<script src="companies-data.js" defer></script>
 <script src="job-listings-data.js" defer></script>
 <script src="script.js" defer></script>
+<script src="companies.js" defer></script>
 <script src="career-guide-data.js" defer></script>
 <script src="career-guide.js" defer></script>
 <script src="js/auth.js" defer></script>
