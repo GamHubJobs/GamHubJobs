@@ -299,6 +299,12 @@ function showView(id) {
 
   /* ── fire tour hints for every view ── */
   if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
+
+  /* ── SEO: sync title/meta/canonical for this view (no-op for
+     job-details/company-profile/talent-profile — those get their
+     meta from openJobPage()/openCompanyProfile()/tbOpenProfilePage()
+     just before this runs) ── */
+  if (typeof GHJSEO !== 'undefined') GHJSEO.applyView(id);
 }
 
 /* Browser Back/Forward support for the QA helper dedicated pages */
@@ -2886,6 +2892,7 @@ function openJobPage(job) {
   sb.addEventListener('click',()=>shareWhatsApp(job, window.location.origin + window.location.pathname + '?job=' + job.id, job.title+' at '+job.company));
   ae.appendChild(sb);
 
+  if (typeof GHJSEO !== 'undefined') GHJSEO.applyJob(job);
   showView('job-details');
 }
 
