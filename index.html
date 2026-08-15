@@ -15,6 +15,33 @@
 <title>GamHub Jobs — Gambia's #1 Career Platform</title>
 <meta name="description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
 
+<!-- SEO: canonical + Open Graph / Twitter defaults.
+     seo-manager.js (GHJSEO) rewrites these per view/job/company at
+     runtime — these static defaults are what a crawler or link
+     unfurler sees before any JS runs, and what "/" shows when JS
+     doesn't apply a more specific view. -->
+<link rel="canonical" href="https://gamhubjobs.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GamHub Jobs">
+<meta property="og:title" content="GamHub Jobs — Gambia's #1 Career Platform">
+<meta property="og:description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
+<meta property="og:url" content="https://gamhubjobs.com/">
+<meta property="og:image" content="https://gamhubjobs.com/favicon.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GamHub Jobs — Gambia's #1 Career Platform">
+<meta name="twitter:description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
+<meta name="twitter:image" content="https://gamhubjobs.com/favicon.png">
+<meta name="robots" content="index, follow">
+
+<!-- SEO: static structured data for the site itself. Job/company
+     structured data is injected dynamically by seo-manager.js. -->
+<script type="application/ld+json">
+{"@context":"https://schema.org/","@type":"WebSite","name":"GamHub Jobs","url":"https://gamhubjobs.com/","potentialAction":{"@type":"SearchAction","target":"https://gamhubjobs.com/?job={search_term_string}","query-input":"required name=search_term_string"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org/","@type":"Organization","name":"GamHub Jobs","url":"https://gamhubjobs.com/","logo":"https://gamhubjobs.com/favicon.png","description":"Gambia's career platform — CV builder, job search, cover letter generator and job postings for the Gambian market."}
+</script>
+
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3703,6 +3730,7 @@
      2. Tour system (depends on GHJTour being available when
         DOMContentLoaded fires in script.js)
      ============================================================ -->
+<script src="seo-manager.js" defer></script>
 <script src="companies-data.js" defer></script>
 <script src="job-listings-data.js" defer></script>
 <script src="script.js" defer></script>
