@@ -64,6 +64,11 @@
                   the logo for this ONE job posting specifically
                   (rare — e.g. a co-branded/sponsored listing).
      applyLink  — where the "Apply Now" button sends the user.
+     postedDate — OPTIONAL, 'YYYY-MM-DD'. Feeds Google's JobPosting
+                  "datePosted" structured-data field (seo-manager.js).
+                  If omitted, a stable placeholder date is used
+                  instead so the field is never left blank — add the
+                  real date here when known for full accuracy.
    ============================================================ */
 
 const jobListings = [

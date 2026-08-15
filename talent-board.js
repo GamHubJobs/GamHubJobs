@@ -518,6 +518,7 @@ function tbOpenProfilePage(profile) {
   }
 
   /* Navigate */
+  if (typeof GHJSEO !== 'undefined') GHJSEO.applyProfile(profile);
   if (typeof showView === 'function') showView('talent-profile');
 }
 

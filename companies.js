@@ -238,6 +238,7 @@ function openCompanyProfile(companyId) {
 
   renderCompanyOpenPositions(company);
 
+  if (typeof GHJSEO !== 'undefined') GHJSEO.applyCompany(company);
   showView('company-profile');
 }
 
