@@ -10,13 +10,16 @@ import { build, transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
 const ASSETS_OUT = path.join(DIST, 'assets');
+const SITE_URL = 'https://gamhubjobs.com'; // keep in sync with seo-manager.js SITE_URL
 
 // Exact current load order, taken from index.html.
 const JS_FILES = [
+  'seo-manager.js',
   'companies-data.js',
   'job-listings-data.js',
   'script.js',
@@ -148,6 +151,65 @@ function rewriteHtml(jsName, cssName) {
   writeFileSync(path.join(DIST, 'index.html'), html);
 }
 
+// ── SEO maintenance: sitemap.xml + robots.txt ──────────────────────
+// Reads the live jobListings/companyListings arrays straight out of
+// job-listings-data.js / companies-data.js (via a sandboxed vm, since
+// they're plain global-scope scripts, not modules) so the sitemap can
+// never drift out of sync with what Bamba actually edits in those
+// files — no separate list to hand-maintain.
+//
+// Only URLs that are genuinely indexable under the current
+// client-rendered SPA are listed: the homepage, the working
+// /career-guidance path, and the ?job=/?company= deep-links that
+// script.js/companies.js already parse on load. Speculative clean
+// paths (e.g. /jobs, /companies) are deliberately left out — nothing
+// in the app currently routes them, so Google would just see the
+// landing page there, which is worse than not listing them.
+function readDataArrays() {
+  let captured = null;
+  const ctx = { __capture: (jobListings, companyListings) => { captured = { jobListings, companyListings }; } };
+  vm.createContext(ctx);
+  const src = [
+    readFileSync(path.join(ROOT, 'companies-data.js'), 'utf8'),
+    readFileSync(path.join(ROOT, 'job-listings-data.js'), 'utf8'),
+    '__capture(jobListings, companyListings);',
+  ].join('\n');
+  vm.runInContext(src, ctx);
+  return captured || { jobListings: [], companyListings: [] };
+}
+
+function xmlEsc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+}
+
+function buildSitemap({ jobListings, companyListings }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0', lastmod: today },
+    { loc: `${SITE_URL}/career-guidance`, changefreq: 'monthly', priority: '0.5', lastmod: today },
+    ...jobListings.map(j => ({
+      loc: `${SITE_URL}/?job=${encodeURIComponent(j.id)}`,
+      changefreq: 'weekly',
+      priority: '0.8',
+      lastmod: today,
+    })),
+    ...companyListings.map(c => ({
+      loc: `${SITE_URL}/?company=${encodeURIComponent(c.id)}`,
+      changefreq: 'monthly',
+      priority: '0.6',
+      lastmod: today,
+    })),
+  ];
+  const body = urls.map(u =>
+    `  <url>\n    <loc>${xmlEsc(u.loc)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+  ).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+function buildRobots() {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+}
+
 async function main() {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
@@ -163,10 +225,17 @@ async function main() {
   }
   cpSync(path.join(ROOT, 'assets'), path.join(DIST, 'assets'), { recursive: true });
 
+  // Regenerate SEO files fresh on every build so they never go stale.
+  const data = readDataArrays();
+  writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(data));
+  writeFileSync(path.join(DIST, 'robots.txt'), buildRobots());
+
   console.log('Built:');
   console.log('  dist/index.html');
   console.log(`  dist/assets/${jsName}`);
   console.log(`  dist/assets/${cssName}`);
+  console.log('  dist/sitemap.xml');
+  console.log('  dist/robots.txt');
 }
 
 main().catch((err) => {
