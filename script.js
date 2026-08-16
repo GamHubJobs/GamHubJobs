@@ -1676,30 +1676,17 @@ function executePDFDownload(type) {
             },
           })
           .from(exportRoot)
-.outputPdf('blob')
-.then((pdfBlob) => {
-  const blobUrl = URL.createObjectURL(pdfBlob);
-
-  const downloadLink = document.createElement('a');
-  downloadLink.href = blobUrl;
-  downloadLink.download = filename;
-  downloadLink.style.display = 'none';
-
-  document.body.appendChild(downloadLink);
-  downloadLink.click();
-  downloadLink.remove();
-
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
-
-  shell.remove();
-  toast(filename + ' downloaded ✦', 'gold', 4000);
-})
-.catch((err) => {
-  shell.remove();
-  console.error('[PDF]', err);
-  toast('PDF export failed — using print fallback', 'error');
-  window.print();
-});
+          .save()
+          .then(() => {
+            shell.remove();
+            toast(filename + ' downloaded ✦', 'gold', 4000);
+          })
+          .catch((err) => {
+            shell.remove();
+            console.error('[PDF]', err);
+            toast('PDF export failed — using print fallback', 'error');
+            window.print();
+          });
       });
     });
   });
