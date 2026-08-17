@@ -659,3 +659,163 @@
   position: relative;
   z-index: 1;
 }
+
+/* ============================================================
+   TALENT DOCUMENT PREVIEW & DOWNLOAD
+   Section lives inside the existing Talent profile page
+   (.jd-section / .jd-apply-btn styling reused as-is); only the
+   preview modal itself needs new rules.
+   ============================================================ */
+#tp-profile-sec-document .jd-apply-btn svg { flex-shrink: 0; }
+
+/* Multi-document layout — one labelled row per document, used only
+   when a Talent has more than one available document. */
+.tb-doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.tb-doc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.tb-doc-item-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tb-doc-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tb-doc-btn-sm {
+  padding: 8px 16px;
+  font-size: 12.5px;
+}
+
+/* Overlay wrapper */
+#tb-doc-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#tb-doc-modal-overlay.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.tb-doc-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+  cursor: pointer;
+}
+
+.tb-doc-modal {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 720px;
+  height: min(88vh, 900px);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(200,155,60,0.08);
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  overflow: hidden;
+}
+#tb-doc-modal-overlay.visible .tb-doc-modal {
+  transform: translateY(0) scale(1);
+}
+
+.tb-doc-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tb-doc-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-doc-modal-close {
+  width: 32px; height: 32px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tb-doc-modal-close:hover,
+.tb-doc-modal-close:focus-visible {
+  background: rgba(200,155,60,0.12);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.tb-doc-modal-close:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.tb-doc-modal-body {
+  flex: 1;
+  min-height: 0;
+  background: #0a0c10;
+}
+.tb-doc-modal-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+.tb-doc-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tb-doc-modal-footer .jd-apply-btn { margin: 0; }
+
+/* Keyboard focus states for the document action buttons */
+#tp-profile-doc-actions .jd-apply-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  #tb-doc-modal-overlay { padding: 0; }
+  .tb-doc-modal {
+    max-width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
