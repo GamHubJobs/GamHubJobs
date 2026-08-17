@@ -66,6 +66,308 @@ function tbGetAvatarHTML(profile, size) {
   `;
 }
 /* ============================================================
+   TALENT DOCUMENT (PREVIEW / DOWNLOAD) HELPERS
+   Default relationship (unchanged, needs zero setup):
+     Talent ID → assets/documents/{id}.pdf
+
+   A Talent that needs MORE THAN ONE document (e.g. CV + certificate)
+   can opt in with an explicit `documents` array on its profile —
+   never required for normal single-document Talents:
+     documents: [
+       { file: 'cv.pdf',          label: 'CV' },
+       { file: 'certificate.pdf', label: 'Certificate' },
+     ]
+   Multi-document files live in a per-Talent subfolder so filenames
+   never collide across Talents:
+     assets/documents/{id}/cv.pdf
+     assets/documents/{id}/certificate.pdf
+
+   A single-file override (profile.document = 'custom-name.pdf',
+   resolved flat under assets/documents/) is still supported too.
+   ============================================================ */
+
+/** Cache of in-flight/completed existence checks, keyed by resolved
+ *  document URL, so re-opening the same profile doesn't re-fetch. */
+const _tbDocExistsCache = new Map();
+
+const TB_DOC_ICON_PREVIEW = `
+  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+    <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="8" cy="8" r="2.1" stroke="currentColor" stroke-width="1.4"/>
+  </svg>`;
+
+const TB_DOC_ICON_DOWNLOAD = `
+  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+    <path d="M8 1.5v8.5M8 10l-3-3M8 10l3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M2 12.5v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`;
+
+const TB_DOC_ICON_CLOSE = `
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+    <path d="M2 2l12 12M14 2 2 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`;
+
+/** Base assets/documents/ path — same subdirectory-safe logic as
+ *  tbGetAvatarHTML(), so this works at / or under /GamHubJobs/. */
+function tbGetDocumentBasePath() {
+  const path = window.location.pathname;
+  const dir  = path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+  return dir + 'assets/documents/';
+}
+
+/** Turns a filename into a readable fallback label when a `documents`
+ *  entry doesn't specify one — "reference-letter.pdf" → "Reference Letter". */
+function tbLabelFromFilename(file) {
+  const name = String(file).replace(/\.[a-zA-Z0-9]+$/, '').replace(/[-_]+/g, ' ').trim();
+  if (!name) return 'Document';
+  return name.replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/** Resolves the full list of candidate documents for a Talent —
+ *  before existence checks are run. Always returns at least one
+ *  entry (the default id-based path) unless the profile is invalid. */
+function tbGetDocumentEntries(profile) {
+  if (!profile || !profile.id) return [];
+  const base = tbGetDocumentBasePath();
+
+  /* Multiple documents — optional opt-in, only for Talents that need it. */
+  if (Array.isArray(profile.documents) && profile.documents.length) {
+    return profile.documents
+      .filter(d => d && d.file)
+      .map((d, i) => {
+        const file = String(d.file).trim().replace(/^\/+/, '');
+        return {
+          key:   'doc' + i,
+          label: (d.label && String(d.label).trim()) || tbLabelFromFilename(file),
+          url:   base + profile.id + '/' + file,
+        };
+      });
+  }
+
+  /* Single explicit filename override — unchanged from before. */
+  if (profile.document && String(profile.document).trim()) {
+    const file = String(profile.document).trim().replace(/^\/+/, '');
+    return [{ key: 'doc0', label: 'Document', url: base + file }];
+  }
+
+  /* Default — profile.id → assets/documents/{id}.pdf */
+  return [{ key: 'doc0', label: 'Document', url: base + profile.id + '.pdf' }];
+}
+
+/** Back-compat convenience: resolves just the first candidate document's
+ *  URL for a Talent (used when only a single path is needed). */
+function tbGetDocumentPath(profile) {
+  const entries = tbGetDocumentEntries(profile);
+  return entries.length ? entries[0].url : null;
+}
+
+/** Checks whether a document actually exists at the resolved URL,
+ *  so we never show Preview/Download buttons for a missing PDF or
+ *  render a broken iframe. Result is cached per URL. */
+function tbDocumentExists(url) {
+  if (!url) return Promise.resolve(false);
+  if (_tbDocExistsCache.has(url)) return _tbDocExistsCache.get(url);
+
+  const check = (async () => {
+    try {
+      const headRes = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+      if (headRes.status === 405) throw new Error('HEAD not supported');
+      return headRes.ok;
+    } catch (e) {
+      /* Some static hosts reject HEAD — fall back to a 1-byte ranged
+         GET so we still confirm existence without downloading the PDF. */
+      try {
+        const getRes = await fetch(url, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { Range: 'bytes=0-0' },
+        });
+        return getRes.ok || getRes.status === 206;
+      } catch (e2) {
+        return false;
+      }
+    }
+  })();
+
+  _tbDocExistsCache.set(url, check);
+  return check;
+}
+
+/** Suggested download filename based on the Talent's name, e.g.
+ *  "Fatou Jallow" → "Fatou-Jallow.pdf" — plus the document's label
+ *  when a Talent has more than one ("Fatou-Jallow-Certificate.pdf").
+ *  Never touches the actual repository filename on disk. */
+function tbGetDocumentDownloadName(profile, doc) {
+  const base = (profile.name || profile.id || 'document')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-zA-Z0-9\-_.]/g, '');
+  const suffix = (doc && doc.label && doc.label !== 'Document')
+    ? '-' + doc.label.trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\-_.]/g, '')
+    : '';
+  return (base || 'document') + suffix + '.pdf';
+}
+
+/** Populates (or hides) the Document section on the Talent profile
+ *  page for the given profile. Always resets synchronously first so
+ *  a previous Talent's document(s) can never briefly show through
+ *  while the new ones are being checked (and never at all if the
+ *  check loses a race against the user opening a different profile).
+ *  Renders the original single-button layout when exactly one
+ *  document is available, or a list of labelled rows when a Talent
+ *  has more than one. */
+function tbUpdateProfileDocumentSection(profile) {
+  const sec       = document.getElementById('tp-profile-sec-document');
+  const actionsEl = document.getElementById('tp-profile-doc-actions');
+  if (!sec || !actionsEl) return;
+
+  sec.style.display = 'none';
+  actionsEl.innerHTML = '';
+  actionsEl.classList.remove('tb-doc-list');
+
+  const entries = tbGetDocumentEntries(profile);
+  if (!entries.length) return;
+
+  Promise.all(
+    entries.map(e => tbDocumentExists(e.url).then(exists => Object.assign({}, e, { exists })))
+  ).then(results => {
+    /* Stale-profile guard — ignore this result if the user has since
+       navigated to a different Talent profile. */
+    if (_tbSelectedProfile !== profile) return;
+
+    const available = results.filter(r => r.exists);
+    if (!available.length) return;
+
+    if (available.length === 1) {
+      const doc = available[0];
+      actionsEl.innerHTML = `
+        <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-doc-preview="${tbEsc(doc.key)}">
+          ${TB_DOC_ICON_PREVIEW} Preview Document
+        </button>
+        <button type="button" class="jd-apply-btn jd-apply-btn-ghost" data-doc-download="${tbEsc(doc.key)}">
+          ${TB_DOC_ICON_DOWNLOAD} Download Document
+        </button>
+      `;
+      tbWireDocumentButtons(profile, [doc], actionsEl);
+    } else {
+      actionsEl.classList.add('tb-doc-list');
+      actionsEl.innerHTML = available.map(doc => `
+        <div class="tb-doc-item">
+          <span class="tb-doc-item-label">${tbEsc(doc.label)}</span>
+          <div class="tb-doc-item-actions">
+            <button type="button" class="jd-apply-btn jd-apply-btn-primary tb-doc-btn-sm" data-doc-preview="${tbEsc(doc.key)}">
+              ${TB_DOC_ICON_PREVIEW} Preview
+            </button>
+            <button type="button" class="jd-apply-btn jd-apply-btn-ghost tb-doc-btn-sm" data-doc-download="${tbEsc(doc.key)}">
+              ${TB_DOC_ICON_DOWNLOAD} Download
+            </button>
+          </div>
+        </div>
+      `).join('');
+      tbWireDocumentButtons(profile, available, actionsEl);
+    }
+
+    sec.style.display = '';
+  });
+}
+
+/** Wires Preview/Download click handlers for each rendered document
+ *  row, matching buttons to their document by data-doc-* key. */
+function tbWireDocumentButtons(profile, docs, container) {
+  docs.forEach(doc => {
+    const previewBtn  = container.querySelector(`[data-doc-preview="${doc.key}"]`);
+    const downloadBtn = container.querySelector(`[data-doc-download="${doc.key}"]`);
+    if (previewBtn)  previewBtn.addEventListener('click', () => tbOpenDocumentModal(profile, doc));
+    if (downloadBtn) downloadBtn.addEventListener('click', () => tbDownloadDocument(profile, doc));
+  });
+}
+
+/** Triggers a same-origin download of the Talent's document without
+ *  ever touching or copying the file on disk. */
+function tbDownloadDocument(profile, doc) {
+  const link = document.createElement('a');
+  link.href     = doc.url;
+  link.download = tbGetDocumentDownloadName(profile, doc);
+  link.rel      = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+/* ============================================================
+   DOCUMENT PREVIEW MODAL
+   Dedicated overlay (mirrors the showUnlockModal pattern used
+   elsewhere) rather than navigating away from the Talent profile.
+   ============================================================ */
+let _tbDocModalLastFocused = null;
+
+function tbOpenDocumentModal(profile, doc) {
+  document.getElementById('tb-doc-modal-overlay')?.remove();
+  _tbDocModalLastFocused = document.activeElement;
+
+  const titleText = (doc.label && doc.label !== 'Document')
+    ? `${profile.name || 'Candidate'} — ${doc.label}`
+    : (profile.name || 'Document');
+
+  const overlay = document.createElement('div');
+  overlay.id = 'tb-doc-modal-overlay';
+  overlay.innerHTML = `
+    <div class="tb-doc-modal-backdrop" id="tb-doc-modal-backdrop"></div>
+    <div class="tb-doc-modal" id="tb-doc-modal" role="dialog" aria-modal="true" aria-labelledby="tb-doc-modal-title">
+      <div class="tb-doc-modal-header">
+        <h3 class="tb-doc-modal-title" id="tb-doc-modal-title">${tbEsc(titleText)}</h3>
+        <button type="button" class="tb-doc-modal-close" id="tb-doc-modal-close" aria-label="Close document preview">
+          ${TB_DOC_ICON_CLOSE}
+        </button>
+      </div>
+      <div class="tb-doc-modal-body">
+        <iframe
+          src="${doc.url}"
+          class="tb-doc-modal-frame"
+          title="${tbEsc(titleText)} preview"
+        ></iframe>
+      </div>
+      <div class="tb-doc-modal-footer">
+        <button type="button" class="jd-apply-btn jd-apply-btn-primary" id="tb-doc-modal-download">
+          ${TB_DOC_ICON_DOWNLOAD} Download Document
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => overlay.classList.add('visible'));
+
+  const closeBtn    = document.getElementById('tb-doc-modal-close');
+  const backdrop    = document.getElementById('tb-doc-modal-backdrop');
+  const downloadBtn = document.getElementById('tb-doc-modal-download');
+
+  if (closeBtn)    closeBtn.addEventListener('click', tbCloseDocumentModal);
+  if (backdrop)    backdrop.addEventListener('click', tbCloseDocumentModal);
+  if (downloadBtn) downloadBtn.addEventListener('click', () => tbDownloadDocument(profile, doc));
+
+  document.addEventListener('keydown', tbDocumentModalKeydown);
+  if (closeBtn) closeBtn.focus();
+}
+
+function tbDocumentModalKeydown(e) {
+  if (e.key === 'Escape') tbCloseDocumentModal();
+}
+
+function tbCloseDocumentModal() {
+  document.removeEventListener('keydown', tbDocumentModalKeydown);
+  const overlay = document.getElementById('tb-doc-modal-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('visible');
+  document.body.style.overflow = '';
+  setTimeout(() => overlay.remove(), 300);
+  if (_tbDocModalLastFocused && typeof _tbDocModalLastFocused.focus === 'function') {
+    _tbDocModalLastFocused.focus();
+  }
+  _tbDocModalLastFocused = null;
+}
+
+/* ============================================================
    PLAN HELPERS
    ============================================================ */
 function tbGetSelectedPlan() {
@@ -416,6 +718,7 @@ function tbCreateCard(profile) {
    ============================================================ */
 function tbOpenProfilePage(profile) {
   if (!profile) return;
+  tbCloseDocumentModal();
   _tbSelectedProfile = profile;
 
   const initials = (profile.name || 'XX').split(' ')
@@ -499,6 +802,10 @@ function tbOpenProfilePage(profile) {
   }
   if (secLinks) secLinks.style.display = (profile.link || profile.cv_link) ? '' : 'none';
 
+  /* Manually maintained document (assets/documents/{id}.pdf) —
+     independent of profile.cv_link, which continues to work as-is. */
+  tbUpdateProfileDocumentSection(profile);
+
   /* Contact actions */
   const actionsEl = document.getElementById('tp-profile-actions');
   if (actionsEl) {
@@ -526,6 +833,7 @@ function tbOpenProfilePage(profile) {
    CLOSE PROFILE PAGE — back to talent board
    ============================================================ */
 function tbCloseProfilePage() {
+  tbCloseDocumentModal();
   _tbSelectedProfile = null;
   if (typeof showView === 'function') showView('talent-board');
 }
