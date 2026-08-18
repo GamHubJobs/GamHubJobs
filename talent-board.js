@@ -90,21 +90,10 @@ function tbGetAvatarHTML(profile, size) {
  *  document URL, so re-opening the same profile doesn't re-fetch. */
 const _tbDocExistsCache = new Map();
 
-const TB_DOC_ICON_PREVIEW = `
-  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
-    <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-    <circle cx="8" cy="8" r="2.1" stroke="currentColor" stroke-width="1.4"/>
-  </svg>`;
-
 const TB_DOC_ICON_DOWNLOAD = `
   <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
     <path d="M8 1.5v8.5M8 10l-3-3M8 10l3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M2 12.5v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-  </svg>`;
-
-const TB_DOC_ICON_CLOSE = `
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
-    <path d="M2 2l12 12M14 2 2 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
   </svg>`;
 
 /** Base assets/documents/ path — same subdirectory-safe logic as
@@ -162,7 +151,7 @@ function tbGetDocumentPath(profile) {
 }
 
 /** Checks whether a document actually exists at the resolved URL,
- *  so we never show Preview/Download buttons for a missing PDF or
+ *  so we never show a Download button for a missing PDF or
  *  render a broken iframe. Result is cached per URL. */
 function tbDocumentExists(url) {
   if (!url) return Promise.resolve(false);
@@ -241,10 +230,7 @@ function tbUpdateProfileDocumentSection(profile) {
     if (available.length === 1) {
       const doc = available[0];
       actionsEl.innerHTML = `
-        <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-doc-preview="${tbEsc(doc.key)}">
-          ${TB_DOC_ICON_PREVIEW} Preview Document
-        </button>
-        <button type="button" class="jd-apply-btn jd-apply-btn-ghost" data-doc-download="${tbEsc(doc.key)}">
+        <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-doc-download="${tbEsc(doc.key)}">
           ${TB_DOC_ICON_DOWNLOAD} Download Document
         </button>
       `;
@@ -255,10 +241,7 @@ function tbUpdateProfileDocumentSection(profile) {
         <div class="tb-doc-item">
           <span class="tb-doc-item-label">${tbEsc(doc.label)}</span>
           <div class="tb-doc-item-actions">
-            <button type="button" class="jd-apply-btn jd-apply-btn-primary tb-doc-btn-sm" data-doc-preview="${tbEsc(doc.key)}">
-              ${TB_DOC_ICON_PREVIEW} Preview
-            </button>
-            <button type="button" class="jd-apply-btn jd-apply-btn-ghost tb-doc-btn-sm" data-doc-download="${tbEsc(doc.key)}">
+            <button type="button" class="jd-apply-btn jd-apply-btn-primary tb-doc-btn-sm" data-doc-download="${tbEsc(doc.key)}">
               ${TB_DOC_ICON_DOWNLOAD} Download
             </button>
           </div>
@@ -271,13 +254,11 @@ function tbUpdateProfileDocumentSection(profile) {
   });
 }
 
-/** Wires Preview/Download click handlers for each rendered document
- *  row, matching buttons to their document by data-doc-* key. */
+/** Wires the Download click handler for each rendered document row,
+ *  matching buttons to their document by data-doc-download key. */
 function tbWireDocumentButtons(profile, docs, container) {
   docs.forEach(doc => {
-    const previewBtn  = container.querySelector(`[data-doc-preview="${doc.key}"]`);
     const downloadBtn = container.querySelector(`[data-doc-download="${doc.key}"]`);
-    if (previewBtn)  previewBtn.addEventListener('click', () => tbOpenDocumentModal(profile, doc));
     if (downloadBtn) downloadBtn.addEventListener('click', () => tbDownloadDocument(profile, doc));
   });
 }
@@ -292,79 +273,6 @@ function tbDownloadDocument(profile, doc) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-}
-
-/* ============================================================
-   DOCUMENT PREVIEW MODAL
-   Dedicated overlay (mirrors the showUnlockModal pattern used
-   elsewhere) rather than navigating away from the Talent profile.
-   ============================================================ */
-let _tbDocModalLastFocused = null;
-
-function tbOpenDocumentModal(profile, doc) {
-  document.getElementById('tb-doc-modal-overlay')?.remove();
-  _tbDocModalLastFocused = document.activeElement;
-
-  const titleText = (doc.label && doc.label !== 'Document')
-    ? `${profile.name || 'Candidate'} — ${doc.label}`
-    : (profile.name || 'Document');
-
-  const overlay = document.createElement('div');
-  overlay.id = 'tb-doc-modal-overlay';
-  overlay.innerHTML = `
-    <div class="tb-doc-modal-backdrop" id="tb-doc-modal-backdrop"></div>
-    <div class="tb-doc-modal" id="tb-doc-modal" role="dialog" aria-modal="true" aria-labelledby="tb-doc-modal-title">
-      <div class="tb-doc-modal-header">
-        <h3 class="tb-doc-modal-title" id="tb-doc-modal-title">${tbEsc(titleText)}</h3>
-        <button type="button" class="tb-doc-modal-close" id="tb-doc-modal-close" aria-label="Close document preview">
-          ${TB_DOC_ICON_CLOSE}
-        </button>
-      </div>
-      <div class="tb-doc-modal-body">
-        <iframe
-          src="${doc.url}"
-          class="tb-doc-modal-frame"
-          title="${tbEsc(titleText)} preview"
-        ></iframe>
-      </div>
-      <div class="tb-doc-modal-footer">
-        <button type="button" class="jd-apply-btn jd-apply-btn-primary" id="tb-doc-modal-download">
-          ${TB_DOC_ICON_DOWNLOAD} Download Document
-        </button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => overlay.classList.add('visible'));
-
-  const closeBtn    = document.getElementById('tb-doc-modal-close');
-  const backdrop    = document.getElementById('tb-doc-modal-backdrop');
-  const downloadBtn = document.getElementById('tb-doc-modal-download');
-
-  if (closeBtn)    closeBtn.addEventListener('click', tbCloseDocumentModal);
-  if (backdrop)    backdrop.addEventListener('click', tbCloseDocumentModal);
-  if (downloadBtn) downloadBtn.addEventListener('click', () => tbDownloadDocument(profile, doc));
-
-  document.addEventListener('keydown', tbDocumentModalKeydown);
-  if (closeBtn) closeBtn.focus();
-}
-
-function tbDocumentModalKeydown(e) {
-  if (e.key === 'Escape') tbCloseDocumentModal();
-}
-
-function tbCloseDocumentModal() {
-  document.removeEventListener('keydown', tbDocumentModalKeydown);
-  const overlay = document.getElementById('tb-doc-modal-overlay');
-  if (!overlay) return;
-  overlay.classList.remove('visible');
-  document.body.style.overflow = '';
-  setTimeout(() => overlay.remove(), 300);
-  if (_tbDocModalLastFocused && typeof _tbDocModalLastFocused.focus === 'function') {
-    _tbDocModalLastFocused.focus();
-  }
-  _tbDocModalLastFocused = null;
 }
 
 /* ============================================================
@@ -718,7 +626,6 @@ function tbCreateCard(profile) {
    ============================================================ */
 function tbOpenProfilePage(profile) {
   if (!profile) return;
-  tbCloseDocumentModal();
   _tbSelectedProfile = profile;
 
   const initials = (profile.name || 'XX').split(' ')
@@ -833,7 +740,6 @@ function tbOpenProfilePage(profile) {
    CLOSE PROFILE PAGE — back to talent board
    ============================================================ */
 function tbCloseProfilePage() {
-  tbCloseDocumentModal();
   _tbSelectedProfile = null;
   if (typeof showView === 'function') showView('talent-board');
 }
