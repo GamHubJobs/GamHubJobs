@@ -240,6 +240,21 @@
 }
 .ghj-magic-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
 
+/* ── Google OAuth button ────────────────────────────────────── */
+.ghj-google-btn {
+  width: 100%;
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.12);
+  border-radius: var(--radius);
+  padding: 11px;
+  font-size: 13.5px; font-weight: 600; color: #1f1f1f;
+  cursor: pointer; font-family: var(--font-body);
+  transition: all 0.18s;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.ghj-google-btn:hover  { box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+.ghj-google-btn:disabled { opacity: 0.6; cursor: default; }
+
 /* ── Footer note ────────────────────────────────────────────── */
 .ghj-auth-foot {
   font-size: 11.5px; color: var(--muted);
