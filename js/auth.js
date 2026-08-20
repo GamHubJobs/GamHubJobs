@@ -118,6 +118,7 @@ const GHJ_LOADING_PAIRS = [
   ['ghj-fp-btn',    'ghj-fp-spin'],
   ['ghj-rp-btn',    'ghj-rp-spin'],
   ['ghj-magic-btn', null],
+  ['ghj-google-btn', null],
 ];
 function ghjResetAllLoading() {
   GHJ_LOADING_PAIRS.forEach(([btnId, spinId]) => ghjSetLoading(btnId, spinId, false));
@@ -478,6 +479,32 @@ async function ghjResetPassword() {
     ghjSetBanner('ghj-reset-banner', 'error', ghjFriendlyError(err.message));
   } finally {
     ghjSetLoading('ghj-rp-btn', 'ghj-rp-spin', false);
+  }
+}
+
+/* ============================================================
+   GOOGLE OAUTH (Supabase-hosted)
+   Redirects the browser to Google, then back to Supabase, then
+   back here — onAuthStateChange('SIGNED_IN') handles the rest
+   exactly like email/password or magic-link sign-in.
+   ============================================================ */
+async function ghjSignInWithGoogle() {
+  const btn = $id('ghj-google-btn');
+  if (btn) btn.disabled = true;
+
+  try {
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin + window.location.pathname,
+        queryParams: { access_type: 'offline', prompt: 'consent' },
+      },
+    });
+    if (error) throw error;
+    /* Browser navigates away to Google here — no further code runs. */
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
   }
 }
 
