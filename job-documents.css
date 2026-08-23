@@ -1,0 +1,65 @@
+/* ============================================================
+   GAMHUB JOBS — JOB LISTING DOCUMENTS (DOWNLOAD ONLY)
+   job-documents.css
+
+   Lives inside the existing Job Detail sections (.jd-section /
+   .jd-apply-btn styling reused as-is, same as the Talent document
+   section) — only the row layout below is new, mirroring
+   .tb-doc-list / .tb-doc-item from talent-board.css exactly so
+   the two features look identical.
+   ============================================================ */
+#jd-sec-documents .jd-apply-btn svg,
+#jd-page-sec-documents .jd-apply-btn svg { flex-shrink: 0; }
+
+.jdoc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.jdoc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.jdoc-item-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.jdoc-item-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.jdoc-item-type {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+.jdoc-btn-sm {
+  padding: 8px 16px;
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+/* Keyboard focus states for the document action buttons */
+#jd-documents-actions .jd-apply-btn:focus-visible,
+#jd-page-documents-actions .jd-apply-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
