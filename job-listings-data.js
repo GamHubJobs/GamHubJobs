@@ -69,6 +69,19 @@
                   If omitted, a stable placeholder date is used
                   instead so the field is never left blank — add the
                   real date here when known for full accuracy.
+     documents  — OPTIONAL array. Adds a "Job Documents" download
+                  section to this job's listing (job-documents.js).
+                  Omit entirely (or leave empty) for a job with no
+                  documents — the section then stays hidden.
+                    documents: [
+                      { file: 'job-description.pdf',  label: 'Job Description' },
+                      { file: 'application-form.pdf', label: 'Application Form' },
+                    ]
+                  `label` is optional (falls back to a title-cased
+                  filename); an optional `type` (e.g. 'DOCX')
+                  overrides the auto-detected file-extension badge.
+                  Files must be placed at:
+                    assets/documents/jobs/{this job's id}/{file}
    ============================================================ */
 
 const jobListings = [
@@ -89,6 +102,10 @@ const jobListings = [
     description: 'We are looking for a skilled Frontend Developer to join our growing team. You will build responsive web interfaces using HTML, CSS, and JavaScript frameworks. Strong understanding of UX principles and cross-browser compatibility required. Experience with React or Vue.js is a plus.',
     requirements: '• Bachelor\'s degree in Computer Science, IT, or related field\n• 2+ years of hands-on frontend development experience\n• Proficiency in HTML5, CSS3, and modern JavaScript (ES6+)\n• Experience with at least one JS framework (React, Vue, or Angular)\n• Understanding of responsive design and mobile-first development\n• Familiarity with Git version control\n• Good communication skills in English',
     perks: '• Competitive monthly salary\n• Health insurance coverage\n• Flexible working hours\n• Annual performance bonus\n• Professional development budget\n• Friendly, collaborative team culture',
+    documents: [
+      { file: 'job-description.pdf',  label: 'Job Description' },
+      { file: 'application-form.pdf', label: 'Application Form' },
+    ],
   },
   {
     id: 'digital-marketing-atlantic',
