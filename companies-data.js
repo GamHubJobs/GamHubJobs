@@ -140,7 +140,7 @@ const companyListings = [
     id: 'sos-childrens-village-gambia',
     name: "SOS Children's Village The Gambia",
     description: 'SOS Children\'s Village Bakoteh sits about 20km from Banjul and consists of twelve family houses providing homes for up to 120 children. The site also includes the SOS Hermann Gmeiner Technical Senior School, a higher secondary school opened in 1990.',
-    logo: '',
+    logo: 'https://sosschool.gm/assets/img/sosgambia.jpg',
     industry: 'NGO',
     location: 'Bakoteh, Serrekunda, Gambia',
     email: '',
