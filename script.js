@@ -2772,6 +2772,7 @@ function openJobModal(job) {
   document.getElementById('jd-sec-req').style.display = job.requirements ? '' : 'none';
   document.getElementById('jd-perks').innerHTML = renderListText(job.perks);
   document.getElementById('jd-sec-perks').style.display = job.perks ? '' : 'none';
+  if (typeof jdocUpdateSection === 'function') jdocUpdateSection(job, 'jd-sec-documents', 'jd-documents-actions');
   document.getElementById('jd-apply-info').textContent = job.applyInfo || '';
   document.getElementById('jd-sec-apply').style.display = (job.applyInfo || job.applyLink) ? '' : 'none';
 
@@ -2874,6 +2875,7 @@ function openJobPage(job) {
   document.getElementById('jd-page-sec-req').style.display=job.requirements?'':'none';
   document.getElementById('jd-page-perks').innerHTML=renderListText(job.perks);
   document.getElementById('jd-page-sec-perks').style.display=job.perks?'':'none';
+  if (typeof jdocUpdateSection === 'function') jdocUpdateSection(job, 'jd-page-sec-documents', 'jd-page-documents-actions');
   document.getElementById('jd-page-apply-info').textContent=job.applyInfo||'';
   document.getElementById('jd-page-sec-apply').style.display=(job.applyInfo||job.applyLink)?'':'none';
 
