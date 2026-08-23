@@ -103,7 +103,7 @@ const jobListings = [
     requirements: '• Bachelor\'s degree in Computer Science, IT, or related field\n• 2+ years of hands-on frontend development experience\n• Proficiency in HTML5, CSS3, and modern JavaScript (ES6+)\n• Experience with at least one JS framework (React, Vue, or Angular)\n• Understanding of responsive design and mobile-first development\n• Familiarity with Git version control\n• Good communication skills in English',
     perks: '• Competitive monthly salary\n• Health insurance coverage\n• Flexible working hours\n• Annual performance bonus\n• Professional development budget\n• Friendly, collaborative team culture',
     documents: [
-      { file: 'frontend-developer-gamtech.pdf', label: 'Application Form' },
+     { file: 'application-form.pdf', label: 'Application Form' },
     ],
   },
   {
