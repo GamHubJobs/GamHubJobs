@@ -2422,8 +2422,8 @@ function applyNowEmail(jobId) {
 
   const subject = encodeURIComponent('Job Application for ' + job.title);
   const body = encodeURIComponent(
-    'Hello,\n\nI am applying for the position of ' + job.title + '.\n\nPlease find my CV attached.\n\nThank you.'
-  );
+  'Dear Hiring Manager,\n\nI came across your job posting for ' + job.title + ' on GamHubJobs.com and would like to express my interest in the position.\n\nPlease find my CV attached for your consideration.\n\nThank you for your time, and I look forward to hearing from you.\n\nKind regards,'
+);
 
   setTimeout(() => {
     window.location.href = 'mailto:' + email + '?subject=' + subject + '&body=' + body;
