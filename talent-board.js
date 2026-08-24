@@ -161,7 +161,12 @@ function tbDocumentExists(url) {
     try {
       const headRes = await fetch(url, { method: 'HEAD', cache: 'no-store' });
       if (headRes.status === 405) throw new Error('HEAD not supported');
-      return headRes.ok;
+      /* Guard against SPA-fallback hosting: a rewrite rule that
+         serves index.html for any unmatched path can make a missing
+         file look like a 200 OK. Reject anything that isn't really
+         a document. */
+      const ct = headRes.headers.get('content-type') || '';
+      return headRes.ok && !ct.includes('text/html');
     } catch (e) {
       /* Some static hosts reject HEAD — fall back to a 1-byte ranged
          GET so we still confirm existence without downloading the PDF. */
@@ -171,7 +176,8 @@ function tbDocumentExists(url) {
           cache: 'no-store',
           headers: { Range: 'bytes=0-0' },
         });
-        return getRes.ok || getRes.status === 206;
+        const ct = getRes.headers.get('content-type') || '';
+        return (getRes.ok || getRes.status === 206) && !ct.includes('text/html');
       } catch (e2) {
         return false;
       }
