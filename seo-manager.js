@@ -69,6 +69,7 @@ const GHJSEO = (() => {
     'talent-post':   { title: "List Yourself on the Talent Board | GamHub Jobs", desc: "Create a candidate profile so Gambian employers can find you on GamHub Jobs.", path: '/' },
     'add-company':   { title: "Add Your Company | GamHub Jobs", desc: "List your company on GamHub Jobs and start reaching Gambian job seekers.", path: '/' },
     'account':       { title: "My Account | GamHub Jobs", desc: "Manage your GamHub Jobs employer account.", path: '/' },
+    'not-found':     { title: "Page Not Found | GamHub Jobs", desc: "The page you're looking for doesn't exist or may have moved.", path: '/', noindex: true },
   };
 
   function esc(s) {
@@ -134,6 +135,7 @@ const GHJSEO = (() => {
       description: meta.desc,
       url: SITE_URL + meta.path,
     });
+    setMetaByName('robots', meta.noindex ? 'noindex, nofollow' : 'index, follow');
     setJsonLd('seo-jsonld-dynamic', null);
   }
 
