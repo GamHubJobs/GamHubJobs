@@ -191,7 +191,20 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper','career-guide','companies','company-profile','add-company','add-company-desc-helper'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','job-desc-helper','job-req-helper','career-guide','companies','company-profile','add-company','add-company-desc-helper','not-found'];
+
+/* ── Known deep-linkable path patterns ──────────────────────────
+   Everything else typed/linked into the address bar (typos, dead
+   links, removed pages) falls through to the 'not-found' view.
+   Kept as a function (not a static list) since a couple of the
+   "known" paths are patterns (/job/<id>), not exact strings. */
+function ghjIsKnownPath(pathname) {
+  const p = pathname.replace(/\/$/, '') || '/';
+  if (p === '/' || p === '/index.html') return true;
+  if (/^\/job\/.+/.test(p)) return true;
+  if (p === '/career-guidance') return true;
+  return false;
+}
 let currentView = 'landing';
 
 /* ── Dedicated-page QA helpers: hash routes + back/forward support ──
@@ -4211,6 +4224,11 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (_isCareerGuideLink) {
     showView('career-guide');
     window.history.replaceState({}, '', window.location.pathname);
+  } else if (!ghjIsKnownPath(window.location.pathname)) {
+    /* Unrecognised path (typo, dead/removed link, bad share URL,
+       etc) — show the 404 view instead of silently falling back
+       to whatever the last visited page happened to be. */
+    showView('not-found');
   } else {
     /* ── Restore the page the user was on before a refresh ──────
        Priority: a QA helper's own hash route first (it identifies
