@@ -2269,6 +2269,24 @@
     </div>
   </div>
 </div><!-- /view-terms -->
+
+<!-- ============================================================
+     VIEW — 404 NOT FOUND
+     Shown for any URL that isn't a page this SPA recognises
+     (bad deep link, typo'd path, old/removed link, etc).
+     ============================================================ -->
+<div id="view-not-found" class="view">
+  <div class="nf-wrap">
+    <div class="nf-icon">🧭</div>
+    <div class="nf-code">404</div>
+    <h1>Page not found</h1>
+    <p>The page you're looking for doesn't exist, may have moved, or the link might be broken.</p>
+    <div class="nf-actions">
+      <button class="btn btn-gold" onclick="showView('landing')">← Back to Home</button>
+      <button class="btn btn-ghost" onclick="showView('job-search')">Browse Jobs</button>
+    </div>
+  </div>
+</div><!-- /view-not-found -->
 <!-- ============================================================
      TALENT BOARD — PASTE THIS BLOCK INTO index.html
      Place it just before the closing </body> tag, after
