@@ -58,11 +58,20 @@ function jdocEsc(str) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/** Base assets/documents/jobs/ path — subdirectory-safe, same logic
- *  used by tbGetAvatarHTML() / tbGetDocumentBasePath() in talent-board.js. */
+/** Base assets/documents/jobs/ path — subdirectory-safe, virtual-
+ *  route-safe logic (see js/ghj-router.js#getAssetBaseDir), same as
+ *  tbGetAvatarHTML() / tbGetDocumentBasePath() in talent-board.js.
+ *  Matters here specifically because Job detail pages now live at
+ *  the canonical /job/<id> URL by default (see js/ghj-router.js) —
+ *  without this, document links would 404 under a raw pathname-
+ *  based resolver. */
 function jdocGetBasePath() {
-  const path = window.location.pathname;
-  const dir  = path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+  const dir = (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getAssetBaseDir()
+    : (function () {
+        const path = window.location.pathname;
+        return path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+      })();
   return dir + 'assets/documents/jobs/';
 }
 
