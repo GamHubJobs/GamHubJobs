@@ -162,14 +162,17 @@ function createCompanyCard(company) {
 let _selectedCompanyId = null;
 
 function getCompanyUrl(company) {
-  return window.location.origin + window.location.pathname + '?company=' + company.id;
+  return (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getEntityUrl('company', company.id)
+    : window.location.origin + '/company/' + encodeURIComponent(company.id);
 }
 
-function openCompanyProfile(companyId) {
+function openCompanyProfile(companyId, opts) {
   const company = getCompanyById(companyId);
   if (!company) {
     toast('Company not found — showing all companies.', 'default', 4000);
     showView('companies');
+    if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     return;
   }
 
@@ -220,25 +223,96 @@ function openCompanyProfile(companyId) {
   document.getElementById('cop-description').textContent = company.description || '';
   aboutSec.style.display = company.description ? '' : 'none';
 
-  // Company info grid — only fields that actually exist, no "N/A" placeholders.
+  // Mission / Vision — optional, admin-curated (companies-data.js).
+  const missionVision = [
+    company.mission && { label: 'Mission', value: company.mission },
+    company.vision  && { label: 'Vision',  value: company.vision  },
+  ].filter(Boolean);
+  document.getElementById('cop-mission-vision').innerHTML = missionVision.map(i =>
+    '<div class="jd-detail-item"><div class="jd-detail-label">' + escHtml(i.label) + '</div><div class="jd-detail-value">' + escHtml(i.value) + '</div></div>'
+  ).join('');
+  document.getElementById('cop-sec-mission').style.display = missionVision.length ? '' : 'none';
+
+  // History — optional.
+  document.getElementById('cop-history').textContent = company.history || '';
+  document.getElementById('cop-sec-history').style.display = company.history ? '' : 'none';
+
+  // Overview grid — company facts only; contact details moved to
+  // their own Contact tab below so they're not duplicated.
   const info = [
     { label: 'Industry', value: company.industry },
     { label: 'Location', value: company.location },
-    { label: 'Website',  value: company.website, link: company.website },
-    { label: 'Email',    value: company.email, link: company.email ? 'mailto:' + company.email : null },
     { label: 'Company Size', value: company.size },
     { label: 'Founded',  value: company.founded },
   ].filter(i => i.value);
   document.getElementById('cop-info-grid').innerHTML = info.map(i =>
+    '<div class="jd-detail-item"><div class="jd-detail-label">' + escHtml(i.label) + '</div><div class="jd-detail-value">' + escHtml(i.value) + '</div></div>'
+  ).join('');
+
+  // Benefits — optional, admin-curated array of strings.
+  const benefits = Array.isArray(company.benefits) ? company.benefits.filter(Boolean) : [];
+  document.getElementById('cop-benefits').innerHTML = benefits.map(b =>
+    '<div class="jd-list-item"><span class="jd-list-bullet">✦</span><span>' + escHtml(b) + '</span></div>'
+  ).join('');
+
+  // Culture — optional, free text.
+  document.getElementById('cop-culture').textContent = company.culture || '';
+
+  // Contact — website/email/phone/social, pulled out of the old
+  // Overview grid so contact details live in one predictable place.
+  const contact = [
+    { label: 'Website', value: company.website, link: company.website },
+    { label: 'Email',   value: company.email,   link: company.email ? 'mailto:' + company.email : null },
+    { label: 'Phone',   value: company.phone,   link: company.phone ? 'tel:' + company.phone.replace(/[^\d+]/g, '') : null },
+  ];
+  if (company.social && typeof company.social === 'object') {
+    Object.keys(company.social).forEach(key => {
+      const val = company.social[key];
+      if (val) contact.push({ label: key.charAt(0).toUpperCase() + key.slice(1), value: val, link: val });
+    });
+  }
+  const contactItems = contact.filter(i => i.value);
+  document.getElementById('cop-contact-grid').innerHTML = contactItems.map(i =>
     '<div class="jd-detail-item"><div class="jd-detail-label">' + escHtml(i.label) + '</div><div class="jd-detail-value">' +
     (i.link ? '<a href="' + escHtml(i.link) + '" target="_blank" rel="noopener noreferrer">' + escHtml(i.value) + '</a>' : escHtml(i.value)) +
     '</div></div>'
   ).join('');
-  document.getElementById('cop-sec-info').style.display = info.length ? '' : 'none';
 
   renderCompanyOpenPositions(company);
 
   if (typeof GHJSEO !== 'undefined') GHJSEO.applyCompany(company);
+  // Sync the address bar to this company's canonical URL — pushState
+  // for a normal click, replaceState when restoring from a deep
+  // link/Back-Forward so we don't stack a duplicate history entry.
+  if (typeof GHJRouter !== 'undefined') {
+    GHJRouter.setEntityUrl('company', company.id, { replace: !!(opts && opts.isRestore) });
+  }
+
+  /* ── Section tabs: Overview / About / Jobs / Benefits / Culture /
+     Contact — only the ones with real content (see
+     js/ghj-detail-nav.js). Visit Website/Share/Copy Link stay in
+     the hero above, outside every panel. ── */
+  const copTabsAll = [
+    { id: 'overview', label: 'Overview', icon: '🏢', has: info.length > 0 },
+    { id: 'about',    label: 'About',    icon: '📝', has: !!(company.description || missionVision.length || company.history) },
+    { id: 'jobs',     label: 'Jobs',     icon: '💼', has: true }, // always show — includes the "no open positions" empty state
+    { id: 'benefits', label: 'Benefits', icon: '🎁', has: benefits.length > 0 },
+    { id: 'culture',  label: 'Culture',  icon: '🌍', has: !!company.culture },
+    { id: 'contact',  label: 'Contact',  icon: '📞', has: contactItems.length > 0 },
+  ];
+  const copTabs = copTabsAll.filter(t => t.has);
+  if (copTabs.length && typeof GHJDetailNav !== 'undefined') {
+    GHJDetailNav.init({
+      type: 'company',
+      entityId: company.id,
+      tabsEl: document.getElementById('cop-tabs'),
+      panelsEl: document.getElementById('cop-tab-panels'),
+      sections: copTabs,
+      defaultSection: 'overview',
+      initialSection: opts && opts.section,
+    });
+  }
+
   showView('company-profile');
 }
 
@@ -761,23 +835,11 @@ function trackCompanyListed(companyName, plan) {
 }
 
 /* ============================================================
-   DEEP LINK — ?company=<id>
-   Registered here (after script.js's own DOMContentLoaded deep-
-   link handler) so it runs last and can override the default
-   view without touching script.js's ?job= handling at all. Mirrors
-   the existing ?job=<id> pattern exactly.
+   DEEP LINK — /company/<id> (canonical) and ?company=<id> (legacy)
+   Handled centrally by ghjOpenEntityFromRoute() in script.js via
+   GHJRouter, alongside Job and Talent — see js/ghj-router.js. That
+   single handler covers initial page load AND browser Back/Forward,
+   and (unlike the old per-file version this replaced) leaves the
+   URL pointing at the canonical /company/<id> path instead of
+   stripping it after opening.
    ============================================================ */
-document.addEventListener('DOMContentLoaded', () => {
-  const params    = new URLSearchParams(window.location.search);
-  const companyId = params.get('company');
-  if (!companyId) return;
-
-  const company = getCompanyById(companyId);
-  if (company) {
-    openCompanyProfile(companyId);
-  } else {
-    showView('companies');
-    toast('Company not found — showing all companies.', 'default', 4000);
-  }
-  window.history.replaceState({}, '', window.location.pathname);
-});
