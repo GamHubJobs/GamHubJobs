@@ -1175,7 +1175,7 @@
         <div class="plan-card" data-plan="premium30" data-label="Premium Company Listing – 30 Days" data-price="2500"
           onclick="selectPlanCard(this,'company')">
           <div class="plan-card-header">
-            <span class="plan-name">⭐ Standard Listing</span>
+            <span class="plan-name">⭐ Premium Listing</span>
             <span class="plan-price">GMD 2,500</span>
           </div>
           <div class="plan-badge-row">
@@ -1720,7 +1720,7 @@
               <div class="plan-card" data-plan="premium30" data-label="Premium Listing – 30 Days" data-price="2500"
                 onclick="selectPlanCard(this,'job')">
                 <div class="plan-card-header">
-                  <span class="plan-name">⭐ Standard Listing</span>
+                  <span class="plan-name">⭐ Premium Listing</span>
                   <span class="plan-price">GMD 2,500</span>
                 </div>
                 <div class="plan-badge-row">
@@ -2644,7 +2644,22 @@
         Portfolio &amp; Work Samples
         <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:normal">(optional)</span>
       </div>
-      <div class="dynamic-list" id="tpp-portfolio-list"></div>
+
+      <div class="form-group">
+        <label>Describe Your Work Samples</label>
+        <textarea class="form-control" id="tpp-portfolio-notes" rows="3" maxlength="500"
+          placeholder="e.g. Brand identity for Kombo Beach Resort (logo + signage), Instagram campaign for a local restaurant (40% follower growth), Portfolio site: mysite.com"
+          oninput="tbCharCount('tpp-portfolio-notes','tpp-portfolio-notes-count',500)"></textarea>
+        <span class="char-counter" id="tpp-portfolio-notes-count"
+          style="position:static;display:block;text-align:right;margin-top:4px;font-size:11px;color:var(--muted)">
+          0 / 500
+        </span>
+        <button class="btn btn-outline btn-sm"
+          style="margin-top:10px;width:100%;text-align:left"
+          onclick="tbOpenPortfolioHelper()">
+          ✦ Tap here to answer questions to describe your work samples
+        </button>
+      </div>
 
       <div class="form-group" style="margin-top:16px">
         <label>Portfolio Images / Media <span style="color:var(--muted);font-weight:400">(optional — attach files directly in WhatsApp after submitting)</span></label>
@@ -2740,7 +2755,7 @@
         <div class="plan-card tb-plan-card" data-plan="premium30" data-label="Premium Profile – 14 Days" data-price="500"
           onclick="selectPlanCard(this,'talent')">
           <div class="plan-card-header">
-            <span class="plan-name">⭐ Standard Profile</span>
+            <span class="plan-name">⭐ Premium Profile</span>
             <span class="plan-price">GMD 500</span>
           </div>
           <div class="plan-badge-row">
@@ -2749,7 +2764,7 @@
           <ul class="plan-features">
             <li>1 talent profile</li>
             <li>Profile displayed for 14 days</li>
-            <li>Standard badge</li>
+            <li>Premium badge</li>
             <li>Higher visibility in Talent Board</li>
             <li>Reviewed within 24 hours</li>
           </ul>
@@ -2773,7 +2788,6 @@
             <li>Featured on GamHub Jobs social media platforms</li>
             <li>CV/Resume/Document Upload</li>
             <li>Profile image Upload</li>
-            <li>Portfolio Display</li>
           </ul>
         </div>
       </div>
@@ -2922,6 +2936,75 @@
     </section>
   </main>
 </div><!-- /view-summary-helper -->
+
+<div id="view-portfolio-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✦ Work Samples Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft a short description of your work</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="tbClosePortfolioQA()">← Back to Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="qa-page-wrap">
+    <section id="tb-pf-qa-step1" class="qa-step" aria-labelledby="tb-pf-qa-step1-h">
+      <h3 id="tb-pf-qa-step1-h" class="qa-step-title">Your best piece of work</h3>
+
+      <div class="form-group">
+        <label for="tb-pf-qa-name1">What's the project, campaign, or piece of work called?</label>
+        <div class="builder-tip">e.g. Kombo Beach Resort rebrand · Q3 Instagram campaign · Company website</div>
+        <input type="text" class="form-control" id="tb-pf-qa-name1" placeholder="e.g. Kombo Beach Resort rebrand">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-pf-qa-did1">What did you do on it?</label>
+        <div class="builder-tip">e.g. designed the logo and signage · built the site front-to-back · shot and edited the video</div>
+        <input type="text" class="form-control" id="tb-pf-qa-did1" placeholder="e.g. designed the logo and all signage">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-pf-qa-result1">What was the result or outcome? <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <div class="builder-tip">e.g. 40% follower growth · delivered 2 weeks early · client re-booked for 3 more events</div>
+        <input type="text" class="form-control" id="tb-pf-qa-result1" placeholder="e.g. 40% follower growth in 2 months">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbClosePortfolioQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="tbPfQaGoTo(2)">Next →</button>
+      </div>
+    </section>
+
+    <section id="tb-pf-qa-step2" class="qa-step" style="display:none" aria-labelledby="tb-pf-qa-step2-h">
+      <h3 id="tb-pf-qa-step2-h" class="qa-step-title">Anything else? <span style="color:var(--muted);font-weight:400">(optional)</span></h3>
+
+      <div class="form-group">
+        <label for="tb-pf-qa-name2">A second project, campaign, or piece of work</label>
+        <div class="builder-tip">Leave blank if you'd rather just show the one above</div>
+        <input type="text" class="form-control" id="tb-pf-qa-name2" placeholder="e.g. Restaurant Instagram campaign">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-pf-qa-did2">What did you do on it?</label>
+        <input type="text" class="form-control" id="tb-pf-qa-did2" placeholder="e.g. planned and shot content, ran the ad budget">
+      </div>
+
+      <div class="form-group">
+        <label for="tb-pf-qa-result2">What was the result or outcome? <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <input type="text" class="form-control" id="tb-pf-qa-result2" placeholder="e.g. 40% follower growth in 2 months">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbClosePortfolioQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbPfQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbPfQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-portfolio-helper -->
 
 <!-- ============================================================
      VIEW — JOB DESCRIPTION ASSISTANT (dedicated page)
