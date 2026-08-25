@@ -813,43 +813,56 @@
       <div class="jd-chips-row" id="jd-page-chips"></div>
     </div>
   </div>
+  <div class="ghj-tabs" id="jd-tabs"></div>
   <div class="jd-page-content">
-    <div class="jd-page-sections">
-      <section class="jd-section" id="jd-page-sec-company">
-        <h3 class="jd-section-title"><span class="jd-section-icon">&#127970;</span> Company Details</h3>
-        <div class="jd-detail-grid" id="jd-page-company-grid"></div>
-      </section>
-      <section class="jd-section" id="jd-page-sec-details">
-        <h3 class="jd-section-title"><span class="jd-section-icon">&#128203;</span> Job Details</h3>
-        <div class="jd-detail-grid" id="jd-page-details-grid"></div>
-      </section>
-      <section class="jd-section" id="jd-page-sec-desc">
-        <h3 class="jd-section-title"><span class="jd-section-icon">&#128221;</span> About the Role</h3>
-        <p class="jd-body-text" id="jd-page-description"></p>
-      </section>
-      <section class="jd-section" id="jd-page-sec-req">
-        <h3 class="jd-section-title"><span class="jd-section-icon">&#9989;</span> Requirements</h3>
-        <div class="jd-list-text" id="jd-page-requirements"></div>
-      </section>
-      <section class="jd-section" id="jd-page-sec-perks">
-        <h3 class="jd-section-title"><span class="jd-section-icon">&#127873;</span> Perks &amp; Benefits</h3>
-        <div class="jd-list-text" id="jd-page-perks"></div>
-      </section>
-      <section class="jd-section" id="jd-page-sec-documents" style="display:none">
-        <h3 class="jd-section-title">
-          <span class="jd-section-icon">
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
-              <path d="M4 1.5h5.5L12.5 4.5V14a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-              <path d="M9.5 1.5V4.5h3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-            </svg>
-          </span> Job Documents
-        </h3>
-        <div class="jdoc-list" id="jd-page-documents-actions"></div>
-      </section>
-      <section class="jd-section jd-section-apply" id="jd-page-sec-apply">
-        <h3 class="jd-section-title"><span class="jd-section-icon">&#128640;</span> How to Apply</h3>
-        <p class="jd-body-text" id="jd-page-apply-info"></p>
-      </section>
+    <div class="jd-page-sections" id="jd-tab-panels">
+      <div data-ghj-panel="overview">
+        <section class="jd-section" id="jd-page-sec-details">
+          <h3 class="jd-section-title"><span class="jd-section-icon">&#128203;</span> Job Details</h3>
+          <div class="jd-detail-grid" id="jd-page-details-grid"></div>
+        </section>
+      </div>
+      <div data-ghj-panel="description">
+        <section class="jd-section" id="jd-page-sec-desc">
+          <h3 class="jd-section-title"><span class="jd-section-icon">&#128221;</span> About the Role</h3>
+          <p class="jd-body-text" id="jd-page-description"></p>
+        </section>
+      </div>
+      <div data-ghj-panel="requirements">
+        <section class="jd-section" id="jd-page-sec-req">
+          <h3 class="jd-section-title"><span class="jd-section-icon">&#9989;</span> Requirements</h3>
+          <div class="jd-list-text" id="jd-page-requirements"></div>
+        </section>
+      </div>
+      <div data-ghj-panel="benefits">
+        <section class="jd-section" id="jd-page-sec-perks">
+          <h3 class="jd-section-title"><span class="jd-section-icon">&#127873;</span> Perks &amp; Benefits</h3>
+          <div class="jd-list-text" id="jd-page-perks"></div>
+        </section>
+      </div>
+      <div data-ghj-panel="company">
+        <section class="jd-section" id="jd-page-sec-company">
+          <h3 class="jd-section-title"><span class="jd-section-icon">&#127970;</span> Company Details</h3>
+          <div class="jd-detail-grid" id="jd-page-company-grid"></div>
+        </section>
+      </div>
+      <div data-ghj-panel="apply">
+        <section class="jd-section" id="jd-page-sec-documents" style="display:none">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M4 1.5h5.5L12.5 4.5V14a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M9.5 1.5V4.5h3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+              </svg>
+            </span> Job Documents
+          </h3>
+          <div class="jdoc-list" id="jd-page-documents-actions"></div>
+        </section>
+        <section class="jd-section jd-section-apply" id="jd-page-sec-apply">
+          <h3 class="jd-section-title"><span class="jd-section-icon">&#128640;</span> How to Apply</h3>
+          <p class="jd-body-text" id="jd-page-apply-info"></p>
+        </section>
+      </div>
     </div>
     <div class="jd-page-actions" id="jd-page-actions"></div>
   </div>
@@ -949,28 +962,61 @@
       <div class="co-profile-actions-row" id="cop-actions"></div>
     </div>
   </div>
+  <div class="ghj-tabs" id="cop-tabs"></div>
   <div class="jd-page-content">
-    <div class="jd-page-sections">
-      <section class="jd-section" id="cop-sec-about">
-        <h3 class="jd-section-title"><span class="jd-section-icon">📝</span> <span id="cop-about-title">About</span></h3>
-        <p class="jd-body-text" id="cop-description"></p>
-      </section>
-      <section class="jd-section" id="cop-sec-info">
-        <h3 class="jd-section-title"><span class="jd-section-icon">🏢</span> Company Information</h3>
-        <div class="jd-detail-grid" id="cop-info-grid"></div>
-      </section>
-      <section class="jd-section">
-        <div class="co-open-positions-head">
-          <h3 class="jd-section-title"><span class="jd-section-icon">💼</span> Open Positions</h3>
-          <span class="co-open-positions-count"><span id="cop-jobs-count">0</span> open</span>
-        </div>
-        <div class="js-job-grid" id="cop-jobs-grid"></div>
-        <div class="co-jobs-empty" id="cop-jobs-empty" style="display:none">
-          <div class="co-jobs-empty-icon">📭</div>
-          <h4>No open positions right now</h4>
-          <p>This company currently has no active job openings.</p>
-        </div>
-      </section>
+    <div class="jd-page-sections" id="cop-tab-panels">
+      <div data-ghj-panel="overview">
+        <section class="jd-section" id="cop-sec-info">
+          <h3 class="jd-section-title"><span class="jd-section-icon">🏢</span> Company Information</h3>
+          <div class="jd-detail-grid" id="cop-info-grid"></div>
+        </section>
+      </div>
+      <div data-ghj-panel="about">
+        <section class="jd-section" id="cop-sec-about">
+          <h3 class="jd-section-title"><span class="jd-section-icon">📝</span> <span id="cop-about-title">About</span></h3>
+          <p class="jd-body-text" id="cop-description"></p>
+        </section>
+        <section class="jd-section" id="cop-sec-mission" style="display:none">
+          <h3 class="jd-section-title"><span class="jd-section-icon">🎯</span> Mission &amp; Vision</h3>
+          <div class="jd-list-text" id="cop-mission-vision"></div>
+        </section>
+        <section class="jd-section" id="cop-sec-history" style="display:none">
+          <h3 class="jd-section-title"><span class="jd-section-icon">📖</span> History</h3>
+          <p class="jd-body-text" id="cop-history"></p>
+        </section>
+      </div>
+      <div data-ghj-panel="jobs">
+        <section class="jd-section">
+          <div class="co-open-positions-head">
+            <h3 class="jd-section-title"><span class="jd-section-icon">💼</span> Open Positions</h3>
+            <span class="co-open-positions-count"><span id="cop-jobs-count">0</span> open</span>
+          </div>
+          <div class="js-job-grid" id="cop-jobs-grid"></div>
+          <div class="co-jobs-empty" id="cop-jobs-empty" style="display:none">
+            <div class="co-jobs-empty-icon">📭</div>
+            <h4>No open positions right now</h4>
+            <p>This company currently has no active job openings.</p>
+          </div>
+        </section>
+      </div>
+      <div data-ghj-panel="benefits">
+        <section class="jd-section" id="cop-sec-benefits">
+          <h3 class="jd-section-title"><span class="jd-section-icon">🎁</span> Benefits &amp; Perks</h3>
+          <div class="jd-list-text" id="cop-benefits"></div>
+        </section>
+      </div>
+      <div data-ghj-panel="culture">
+        <section class="jd-section" id="cop-sec-culture">
+          <h3 class="jd-section-title"><span class="jd-section-icon">🌍</span> Culture</h3>
+          <p class="jd-body-text" id="cop-culture"></p>
+        </section>
+      </div>
+      <div data-ghj-panel="contact">
+        <section class="jd-section" id="cop-sec-contact">
+          <h3 class="jd-section-title"><span class="jd-section-icon">📞</span> Contact</h3>
+          <div class="jd-detail-grid" id="cop-contact-grid"></div>
+        </section>
+      </div>
     </div>
   </div>
 </div><!-- /view-company-profile -->
@@ -2594,6 +2640,17 @@
           placeholder="e.g. BSc Business Administration — University of The Gambia, 2020">
       </div>
 
+      <div class="tb-form-section-label" style="margin-top:24px">
+        Portfolio &amp; Work Samples
+        <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:normal">(optional)</span>
+      </div>
+      <p class="tb-post-subtitle" style="margin-top:-4px;margin-bottom:16px">
+        Add a few projects, campaigns, or work samples employers can look through — a link is optional for each one.
+      </p>
+      <div class="dynamic-list" id="tpp-portfolio-list"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px"
+        onclick="tbAddPortfolioItem()">+ Add Portfolio Item</button>
+
       <div class="tb-form-section-label" style="margin-top:24px">Contact &amp; Links</div>
 
       <div class="form-row">
@@ -3256,33 +3313,71 @@
     </div>
   </div>
 
+  <div class="ghj-tabs" id="tp-tabs"></div>
   <div class="jd-page-content">
-    <div class="jd-page-sections">
+    <div class="jd-page-sections" id="tp-tab-panels">
 
-      <section class="jd-section" id="tp-profile-sec-details">
-        <h3 class="jd-section-title">
-          <span class="jd-section-icon">📋</span> Details
-        </h3>
-        <div class="jd-detail-grid" id="tp-profile-details-grid"></div>
-      </section>
+      <div data-ghj-panel="overview">
+        <section class="jd-section" id="tp-profile-sec-details">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">📋</span> Details
+          </h3>
+          <div class="jd-detail-grid" id="tp-profile-details-grid"></div>
+        </section>
 
-      <section class="jd-section" id="tp-profile-sec-about">
-        <h3 class="jd-section-title">
-          <span class="jd-section-icon">👤</span> About
-        </h3>
-        <p class="jd-body-text" id="tp-profile-summary"></p>
-      </section>
+        <section class="jd-section" id="tp-profile-sec-about">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">👤</span> About
+          </h3>
+          <p class="jd-body-text" id="tp-profile-summary"></p>
+        </section>
+      </div>
 
-      <section class="jd-section" id="tp-profile-sec-skills">
-        <h3 class="jd-section-title">
-          <span class="jd-section-icon">🛠</span> Skills
-        </h3>
-        <div class="tb-skills-wrap" id="tp-profile-skills"></div>
-      </section>
+      <div data-ghj-panel="experience">
+        <section class="jd-section" id="tp-profile-sec-experience">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">💼</span> Work Experience
+          </h3>
+          <div id="tp-profile-experience"></div>
+        </section>
+      </div>
 
+      <div data-ghj-panel="skills">
+        <section class="jd-section" id="tp-profile-sec-skills">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">🛠</span> Skills
+          </h3>
+          <div id="tp-profile-skills"></div>
+        </section>
+      </div>
+
+      <div data-ghj-panel="education">
+        <section class="jd-section" id="tp-profile-sec-education">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">🎓</span> Education
+          </h3>
+          <div id="tp-profile-education"></div>
+        </section>
+      </div>
+
+      <div data-ghj-panel="portfolio">
+        <section class="jd-section" id="tp-profile-sec-portfolio">
+          <h3 class="jd-section-title">
+            <span class="jd-section-icon">🎨</span> Portfolio
+          </h3>
+          <div id="tp-profile-portfolio"></div>
+        </section>
+      </div>
+
+    </div>
+
+    <!-- Links / Document / Contact stay visible regardless of the
+         active tab above — same "always accessible" pattern as the
+         Apply Now button on Job pages. -->
+    <div class="jd-page-sections" id="tp-persistent-sections">
       <section class="jd-section" id="tp-profile-sec-links">
         <h3 class="jd-section-title">
-          <span class="jd-section-icon">🔗</span> Links
+          <span class="jd-section-icon">🔗</span> <span id="tp-profile-links-title">Links</span>
         </h3>
         <div class="tb-links-wrap" id="tp-profile-links"></div>
       </section>
@@ -3308,7 +3403,6 @@
         </p>
         <div class="jd-apply-actions" id="tp-profile-actions"></div>
       </section>
-
     </div>
   </div>
 
@@ -3816,6 +3910,8 @@
      2. Tour system (depends on GHJTour being available when
         DOMContentLoaded fires in script.js)
      ============================================================ -->
+<script src="js/ghj-router.js" defer></script>
+<script src="js/ghj-detail-nav.js" defer></script>
 <script src="seo-manager.js" defer></script>
 <script src="companies-data.js" defer></script>
 <script src="job-listings-data.js" defer></script>
