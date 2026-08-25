@@ -54,6 +54,13 @@
                    Premium Job Listings). Adds a "★ Featured"
                    tag and sorts the company above non-featured
                    ones in the directory.
+     mission, vision, history — optional strings, shown in the
+                   profile's "About" tab under the description.
+     benefits    — optional array of strings, shown in a
+                   dedicated "Benefits" tab (omitted entirely if
+                   not set — no invented content).
+     culture     — optional string, shown in a dedicated
+                   "Culture" tab (omitted entirely if not set).
 
    Every field is optional except id/name — the Companies
    directory and profile page only render sections/fields that
@@ -120,6 +127,11 @@ const companyListings = [
     size: '',
     founded: '',
     featured: false,
+    benefits: [
+      'Discounted staff mobile plans',
+      'Transport allowance',
+      'On-the-job technical training',
+    ],
   },
   {
     id: 'gambia-revenue-authority',
@@ -150,6 +162,16 @@ const companyListings = [
     size: '',
     founded: '',
     featured: false,
+    mission: 'To connect every Gambian to opportunity through reliable, affordable mobile and data services.',
+    vision: 'To be West Africa\'s most customer-loved telecommunications provider.',
+    history: 'Africell launched operations in The Gambia as part of its West African expansion, building out mobile network coverage across the Greater Banjul Area and beyond.',
+    benefits: [
+      'Health insurance for staff and dependents',
+      'Mobile data and airtime allowance',
+      'Annual performance bonus',
+      'Professional development and training budget',
+    ],
+    culture: 'A fast-paced, target-driven environment that rewards initiative. Teams work cross-functionally on network expansion, customer experience, and digital products, with regular town halls to keep everyone aligned on company direction.',
   },
 ];
 
