@@ -29,11 +29,17 @@ function tbGetAvatarHTML(profile, size) {
     .slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('');
 
   /* Build a base path that works whether the site is at the root
-     or served from a GitHub Pages subdirectory like /GamHubJobs/  */
+     or served from a GitHub Pages subdirectory like /GamHubJobs/,
+     and — importantly — whether the current URL is a real static
+     path or one of our virtual /talent/<id> routes (see
+     js/ghj-router.js#getAssetBaseDir). */
   const basePath = (function() {
-    const path = window.location.pathname;
-    /* If index.html is at /GamHubJobs/index.html the base is /GamHubJobs/ */
-    const dir = path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+    const dir = (typeof GHJRouter !== 'undefined')
+      ? GHJRouter.getAssetBaseDir()
+      : (function () {
+          const path = window.location.pathname;
+          return path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+        })();
     return dir + 'assets/avatars/' + (profile.id || 'unknown');
   })();
 
@@ -96,11 +102,17 @@ const TB_DOC_ICON_DOWNLOAD = `
     <path d="M2 12.5v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
   </svg>`;
 
-/** Base assets/documents/ path — same subdirectory-safe logic as
- *  tbGetAvatarHTML(), so this works at / or under /GamHubJobs/. */
+/** Base assets/documents/ path — same subdirectory-safe, virtual-
+ *  route-safe logic as tbGetAvatarHTML() (see
+ *  js/ghj-router.js#getAssetBaseDir), so this works at / or under
+ *  /GamHubJobs/, and whether we're on a real path or /talent/<id>. */
 function tbGetDocumentBasePath() {
-  const path = window.location.pathname;
-  const dir  = path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+  const dir = (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getAssetBaseDir()
+    : (function () {
+        const path = window.location.pathname;
+        return path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+      })();
   return dir + 'assets/documents/';
 }
 
@@ -511,6 +523,12 @@ function tbCreateCard(profile) {
   const extraCount = (profile.skills || '').split(',').filter(s => s.trim()).length - 4;
   const postedAgo = tbTimeAgo(profile.submitted_at);
 
+  // Portfolio project count — derived from the actual data every
+  // render, never stored, so it can never drift out of sync (see
+  // tbGetPortfolio()). Omitted entirely when there's nothing to show.
+  const _pf = tbGetPortfolio(profile);
+  const portfolioCount = (_pf.featured ? 1 : 0) + _pf.projects.length;
+
   card.innerHTML = `
     ${profile.featured
       ? '<div class="tb-plan-badge-featured" style="margin-bottom:10px">⭐ Featured</div>'
@@ -528,6 +546,7 @@ function tbCreateCard(profile) {
       ${profile.experience ? `<span class="tb-meta-item">⏱ ${tbEsc(profile.experience)}</span>` : ''}
       ${profile.location   ? `<span class="tb-meta-item">📍 ${tbEsc(profile.location)}</span>`  : ''}
       ${profile.job_type   ? `<span class="tb-meta-item">💼 ${tbEsc(profile.job_type)}</span>`  : ''}
+      ${portfolioCount > 0 ? `<span class="tb-meta-item tb-portfolio-indicator">▣ ${portfolioCount} Project${portfolioCount === 1 ? '' : 's'}</span>` : ''}
     </div>
     <p class="tb-card-summary">${tbEsc(profile.summary || '')}</p>
     ${skills.length ? `
@@ -630,7 +649,7 @@ function tbCreateCard(profile) {
 /* ============================================================
    OPEN PROFILE PAGE — full page view, mirrors openJobPage()
    ============================================================ */
-function tbOpenProfilePage(profile) {
+function tbOpenProfilePage(profile, opts) {
   if (!profile) return;
   _tbSelectedProfile = profile;
 
@@ -670,11 +689,11 @@ function tbOpenProfilePage(profile) {
     profile.salary       && `<span class="jd-chip jd-chip-salary">💰 ${tbEsc(profile.salary)}</span>`,
   ].filter(Boolean).join('');
 
-  /* Details grid */
+  /* Details grid — Overview tab. Education moved to its own tab
+     below so it isn't duplicated. */
   const detailItems = [
     { label: 'Experience', value: profile.experience },
     { label: 'Location',   value: profile.location   },
-    { label: 'Education',  value: profile.education  },
     { label: 'Salary Expectation', value: profile.salary },
   ].filter(i => i.value);
 
@@ -696,20 +715,40 @@ function tbOpenProfilePage(profile) {
   if (summaryEl) summaryEl.textContent = profile.summary || '';
   if (secAbout)  secAbout.style.display = profile.summary ? '' : 'none';
 
-  /* Skills */
-  const skills    = (profile.skills || '').split(',').map(s => s.trim()).filter(Boolean);
-  const skillsEl  = document.getElementById('tp-profile-skills');
-  const secSkills = document.getElementById('tp-profile-sec-skills');
-  if (skillsEl)  skillsEl.innerHTML  = skills.map(s =>
-    `<span class="tb-skill-tag">${tbEsc(s)}</span>`).join('');
-  if (secSkills) secSkills.style.display = skills.length ? '' : 'none';
+  /* Experience tab — structured work history (profile.workHistory).
+     Optional: profiles without it simply don't get this tab (the
+     years-of-experience figure already lives in the Overview grid
+     above, so there's nothing meaningful to duplicate here). */
+  const workHistory = Array.isArray(profile.workHistory) ? profile.workHistory.filter(Boolean) : [];
+  tbRenderExperienceSection(workHistory);
 
-  /* Links */
+  /* Skills tab — supports optional categorized skills
+     (profile.skillsCategories: technical/professional/industry),
+     falling back to the existing flat comma-separated string. */
+  const skillsHasContent = tbRenderSkillsSection(profile);
+
+  /* Education tab — supports optional structured history
+     (profile.educationHistory), falling back to the existing flat
+     `education` string so every existing profile keeps working
+     without modification. */
+  const educationItems = tbRenderEducationSection(profile);
+
+  /* Portfolio tab — native, GitHub/repo-data-driven. See
+     tbGetPortfolio() for the data-shape handling (new object shape
+     + legacy simple-array shape + no-portfolio-at-all). */
+  const portfolio = tbGetPortfolio(profile);
+  const hasPortfolio = !!(portfolio.featured || portfolio.projects.length);
+  tbRenderPortfolioSection(profile);
+
+  /* Links — external destinations (LinkedIn/GitHub/Behance/personal
+     site/etc), distinct from the native Portfolio tab above (see
+     spec §12). Label generalized from "LinkedIn / Portfolio" to
+     avoid implying it's the same thing as the Portfolio tab. */
   const linksEl  = document.getElementById('tp-profile-links');
   const secLinks = document.getElementById('tp-profile-sec-links');
   if (linksEl) {
     linksEl.innerHTML = [
-      profile.link    && `<a href="${tbEsc(profile.link)}" target="_blank" rel="noopener noreferrer" class="tb-link-btn">LinkedIn / Portfolio ↗</a>`,
+      profile.link    && `<a href="${tbEsc(profile.link)}" target="_blank" rel="noopener noreferrer" class="tb-link-btn">Professional Link ↗</a>`,
       profile.cv_link && `<a href="${tbEsc(profile.cv_link)}" target="_blank" rel="noopener noreferrer" class="tb-link-btn">View CV ↗</a>`,
     ].filter(Boolean).join('');
   }
@@ -739,6 +778,37 @@ function tbOpenProfilePage(profile) {
 
   /* Navigate */
   if (typeof GHJSEO !== 'undefined') GHJSEO.applyProfile(profile);
+  // Sync the address bar to this profile's canonical URL — pushState
+  // for a normal click, replaceState when restoring from a deep
+  // link/Back-Forward so we don't stack a duplicate history entry.
+  if (typeof GHJRouter !== 'undefined') {
+    GHJRouter.setEntityUrl('talent', profile.id, { replace: !!(opts && opts.isRestore) });
+  }
+
+  /* ── Section tabs: Overview / Experience / Skills / Education /
+     Portfolio — only the ones with real content (see
+     js/ghj-detail-nav.js). Links/Document/Contact stay outside
+     every panel so they're accessible no matter the active tab. ── */
+  const tpTabsAll = [
+    { id: 'overview',   label: 'Overview',   icon: '📋', has: true }, // hero + hero-details always meaningful
+    { id: 'experience', label: 'Experience', icon: '💼', has: workHistory.length > 0 },
+    { id: 'skills',     label: 'Skills',     icon: '🛠', has: skillsHasContent },
+    { id: 'education',  label: 'Education',  icon: '🎓', has: educationItems.length > 0 },
+    { id: 'portfolio',  label: 'Portfolio',  icon: '🎨', has: hasPortfolio },
+  ];
+  const tpTabs = tpTabsAll.filter(t => t.has);
+  if (tpTabs.length && typeof GHJDetailNav !== 'undefined') {
+    GHJDetailNav.init({
+      type: 'talent',
+      entityId: profile.id,
+      tabsEl: document.getElementById('tp-tabs'),
+      panelsEl: document.getElementById('tp-tab-panels'),
+      sections: tpTabs,
+      defaultSection: 'overview',
+      initialSection: opts && opts.section,
+    });
+  }
+
   if (typeof showView === 'function') showView('talent-profile');
 }
 
@@ -1140,6 +1210,283 @@ function tbSanitizeUrl(val) {
   const s = String(val || '').trim();
   return /^https?:\/\//i.test(s) ? s.slice(0, 500) : '';
 }
+/* ============================================================
+   EXPERIENCE / SKILLS / EDUCATION TAB RENDERERS
+   Generic — never reference a specific talent's name or data.
+   Each accepts already-curated data from talent-board-data.js and
+   falls back cleanly when the optional structured field is absent,
+   so every existing profile keeps working unmodified.
+   ============================================================ */
+
+/** Experience tab — structured work history (profile.workHistory).
+ *  Tab itself is only shown when this returns non-empty content
+ *  upstream in tbOpenProfilePage(); years-of-experience already
+ *  appears in the Overview grid, so there's nothing to duplicate
+ *  when a profile has no structured history. */
+function tbRenderExperienceSection(workHistory) {
+  const el = document.getElementById('tp-profile-experience');
+  if (!el) return;
+  if (!workHistory.length) { el.innerHTML = ''; return; }
+  el.innerHTML = workHistory.map(w => `
+    <div class="jd-detail-item" style="margin-bottom:14px">
+      ${w.period ? `<div class="jd-detail-label">${tbEsc(w.period)}</div>` : ''}
+      <div class="jd-detail-value" style="font-weight:700">
+        ${tbEsc(w.role || '')}${w.company ? ' · ' + tbEsc(w.company) : ''}
+      </div>
+      ${w.description ? `<div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.6">${tbEsc(w.description)}</div>` : ''}
+      ${Array.isArray(w.achievements) && w.achievements.length ? `
+        <div style="margin-top:8px">
+          ${w.achievements.filter(Boolean).map(a => `<div class="jd-list-item"><span class="jd-list-bullet">✦</span><span>${tbEsc(a)}</span></div>`).join('')}
+        </div>` : ''}
+    </div>
+  `).join('');
+}
+
+/** Skills tab — supports optional categorized skills
+ *  (profile.skillsCategories: {technical,professional,industry}),
+ *  falling back to the existing flat comma-separated `skills`
+ *  string. Returns true/false so the caller knows whether the
+ *  Skills tab has anything to show. */
+function tbRenderSkillsSection(profile) {
+  const el = document.getElementById('tp-profile-skills');
+  if (!el) return false;
+
+  const cats = (profile.skillsCategories && typeof profile.skillsCategories === 'object')
+    ? profile.skillsCategories : null;
+  const groups = cats ? [
+    { label: 'Technical Skills',    items: cats.technical },
+    { label: 'Professional Skills', items: cats.professional },
+    { label: 'Industry Skills',     items: cats.industry },
+  ].filter(g => Array.isArray(g.items) && g.items.length) : [];
+
+  if (groups.length) {
+    el.innerHTML = groups.map(g => `
+      <div style="margin-bottom:16px">
+        <div class="jd-detail-label" style="margin-bottom:8px">${tbEsc(g.label)}</div>
+        <div class="tb-skills-wrap">${g.items.map(s => `<span class="tb-skill-tag">${tbEsc(s)}</span>`).join('')}</div>
+      </div>
+    `).join('');
+    return true;
+  }
+
+  const skills = (profile.skills || '').split(',').map(s => s.trim()).filter(Boolean);
+  el.innerHTML = skills.length ? `<div class="tb-skills-wrap">${skills.map(s => `<span class="tb-skill-tag">${tbEsc(s)}</span>`).join('')}</div>` : '';
+  return skills.length > 0;
+}
+
+/** Education tab — supports optional structured history
+ *  (profile.educationHistory: [{degree,institution,year,type}]),
+ *  falling back to the existing flat `education` string as a
+ *  single item so every existing profile keeps working unmodified.
+ *  Returns the resolved items array (caller uses its length to
+ *  decide whether the tab exists). */
+function tbRenderEducationSection(profile) {
+  const el = document.getElementById('tp-profile-education');
+  const items = (Array.isArray(profile.educationHistory) && profile.educationHistory.length)
+    ? profile.educationHistory.filter(Boolean)
+    : (profile.education ? [{ degree: profile.education }] : []);
+  if (el) {
+    el.innerHTML = items.map(e => `
+      <div class="jd-detail-item" style="margin-bottom:12px">
+        <div class="jd-detail-value" style="font-weight:700">${tbEsc(e.degree || '')}${e.type ? ' <span style="font-weight:400;color:var(--text2)">· ' + tbEsc(e.type) + '</span>' : ''}</div>
+        ${(e.institution || e.year) ? `<div style="font-size:13px;color:var(--text2);margin-top:2px">${[e.institution, e.year].filter(Boolean).map(tbEsc).join(' · ')}</div>` : ''}
+      </div>
+    `).join('');
+  }
+  return items;
+}
+
+/* ============================================================
+   PORTFOLIO — native, GitHub/repo-data-driven work samples.
+   Renders profile.portfolio (see data-model docs above
+   tbOpenProfilePage()); never generates placeholder projects.
+   Generic terminology throughout ("Project" / "Work Sample" /
+   "Case Study") so it fits any profession, not just developers.
+   ============================================================ */
+
+/** Normalizes profile.portfolio into { featured, projects }.
+ *  Supports the current object shape ({featured, projects}), the
+ *  older simple-array shape (a flat list of {title,url,description}
+ *  links — treated as plain projects, no featured), and every
+ *  "nothing added yet" form (undefined / null / {} / {projects:[]}).
+ *  URLs are validated through tbSanitizeUrl() (https/http only —
+ *  blocks javascript: and other unsafe schemes). */
+function tbGetPortfolio(profile) {
+  const raw = profile && profile.portfolio;
+  if (!raw) return { featured: null, projects: [] };
+
+  const normalize = (p, fallbackId) => {
+    if (!p) return null;
+    const image = p.image || (Array.isArray(p.images) && p.images[0]) || '';
+    return {
+      id: p.id || fallbackId,
+      title: p.title || 'Project',
+      category: p.category || '',
+      description: p.description || '',
+      role: p.role || '',
+      technologies: Array.isArray(p.technologies) ? p.technologies.filter(Boolean) : [],
+      images: Array.isArray(p.images) && p.images.length ? p.images.filter(Boolean) : (image ? [image] : []),
+      liveUrl: tbSanitizeUrl(p.liveUrl || p.url || ''),
+      githubUrl: tbSanitizeUrl(p.githubUrl || ''),
+      caseStudyUrl: tbSanitizeUrl(p.caseStudyUrl || ''),
+    };
+  };
+
+  if (Array.isArray(raw)) {
+    // Legacy shape: a flat list of simple {title,url,description}
+    // links. No featured concept existed in that shape.
+    return { featured: null, projects: raw.map((p, i) => normalize(p, 'legacy-' + i)).filter(Boolean) };
+  }
+  if (typeof raw !== 'object') return { featured: null, projects: [] };
+
+  const featured = raw.featured ? normalize(raw.featured, 'featured') : null;
+  const projects = Array.isArray(raw.projects) ? raw.projects.map((p, i) => normalize(p, 'project-' + i)).filter(Boolean) : [];
+  return { featured, projects };
+}
+
+/** Image (or clean fallback) for a project card/featured card/
+ *  detail view. Never shows a broken image or a stock photo —
+ *  onerror swaps to the same fallback used when there's no image
+ *  at all. */
+function tbPortfolioMediaHTML(project, wrapperClass) {
+  const img = project.images && project.images[0];
+  const fallback = `<div class="ghj-pf-card-fallback"><span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span></div>`;
+  if (!img) return `<div class="${wrapperClass}">${fallback}</div>`;
+  return `
+    <div class="${wrapperClass}">
+      <img src="${tbEsc(img)}" alt="${tbEsc(project.title)}" loading="lazy"
+        onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
+      <div class="ghj-pf-card-fallback" style="display:none">
+        <span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span>
+      </div>
+    </div>
+  `;
+}
+
+function tbPortfolioTechRow(project) {
+  if (!project.role && !project.technologies.length) return '';
+  return `
+    <div class="ghj-pf-meta-row">
+      ${project.role ? `<div class="ghj-pf-meta-block"><div class="ghj-pf-meta-label">Role</div><div class="ghj-pf-meta-value">${tbEsc(project.role)}</div></div>` : ''}
+      ${project.technologies.length ? `<div class="ghj-pf-meta-block"><div class="ghj-pf-meta-label">Technologies</div><div class="ghj-pf-tech-list">${project.technologies.map(t => `<span class="ghj-pf-tech-tag">${tbEsc(t)}</span>`).join('')}</div></div>` : ''}
+    </div>
+  `;
+}
+
+/** Renders the Portfolio tab's grid view: Featured Project (if any)
+ *  + a responsive grid of the rest. Empty-state text (no fake
+ *  projects, no broken cards) when a profile has none. */
+function tbRenderPortfolioSection(profile) {
+  const el = document.getElementById('tp-profile-portfolio');
+  if (!el) return;
+  const { featured, projects } = tbGetPortfolio(profile);
+
+  if (!featured && !projects.length) {
+    el.innerHTML = `<div class="ghj-portfolio-empty">This talent hasn't added work samples yet.</div>`;
+    return;
+  }
+
+  let html = '';
+  if (featured) {
+    html += `
+      <div class="ghj-pf-featured-label">Featured Project</div>
+      <div class="ghj-pf-featured-card">
+        ${tbPortfolioMediaHTML(featured, 'ghj-pf-featured-media')}
+        <div class="ghj-pf-featured-body">
+          ${featured.category ? `<div class="ghj-pf-featured-cat">${tbEsc(featured.category)}</div>` : ''}
+          <h4 class="ghj-pf-featured-title">${tbEsc(featured.title)}</h4>
+          ${featured.description ? `<p class="ghj-pf-featured-desc">${tbEsc(featured.description)}</p>` : ''}
+          ${tbPortfolioTechRow(featured)}
+          <button type="button" class="ghj-pf-card-link" data-ghj-project="featured">View Project →</button>
+        </div>
+      </div>
+    `;
+  }
+  if (projects.length) {
+    html += `<div class="ghj-pf-grid-label">${featured ? 'Other Projects' : 'Projects'}</div><div class="ghj-pf-grid">`;
+    html += projects.map(p => `
+      <div class="ghj-pf-card">
+        ${tbPortfolioMediaHTML(p, 'ghj-pf-card-media')}
+        <div class="ghj-pf-card-body">
+          ${p.category ? `<div class="ghj-pf-card-cat">${tbEsc(p.category)}</div>` : ''}
+          <div class="ghj-pf-card-title">${tbEsc(p.title)}</div>
+          ${p.description ? `<div class="ghj-pf-card-desc">${tbEsc(p.description)}</div>` : ''}
+          <button type="button" class="ghj-pf-card-link" data-ghj-project="${tbEsc(p.id)}">View Project →</button>
+        </div>
+      </div>
+    `).join('');
+    html += `</div>`;
+  }
+  el.innerHTML = html;
+}
+
+/** Renders a single project's dedicated detail view in place of the
+ *  grid — "avoid an unnecessary modal", per spec — with a Back
+ *  control and a Contact Talent CTA. Only renders link buttons for
+ *  URLs that actually exist. */
+function tbRenderProjectDetailHTML(profile, project) {
+  const links = [
+    project.liveUrl     && { label: 'Live Demo →',  url: project.liveUrl },
+    project.githubUrl    && { label: 'GitHub →',     url: project.githubUrl },
+    project.caseStudyUrl && { label: 'Case Study →', url: project.caseStudyUrl },
+  ].filter(Boolean);
+
+  return `
+    <button type="button" class="ghj-pd-back">← Back to Portfolio</button>
+    ${tbPortfolioMediaHTML(project, 'ghj-pd-media')}
+    ${project.category ? `<div class="ghj-pd-cat">${tbEsc(project.category)}</div>` : ''}
+    <h3 class="ghj-pd-title">${tbEsc(project.title)}</h3>
+    <p class="ghj-pd-by">${tbEsc(profile.name || '')}${profile.title ? ' · ' + tbEsc(profile.title) : ''}</p>
+    ${project.description ? `<p class="ghj-pd-desc">${tbEsc(project.description)}</p>` : ''}
+    ${tbPortfolioTechRow(project)}
+    ${links.length ? `
+      <div class="ghj-pd-links">
+        ${links.map(l => `<a href="${tbEsc(l.url)}" target="_blank" rel="noopener noreferrer" class="jd-apply-btn jd-apply-btn-ghost">${tbEsc(l.label)}</a>`).join('')}
+      </div>
+    ` : ''}
+    <section class="jd-section jd-section-apply" style="margin-top:24px">
+      <h3 class="jd-section-title"><span class="jd-section-icon">🚀</span> Interested in working with this talent?</h3>
+      <div class="jd-apply-actions">
+        <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-ghj-pd-contact>Contact Talent →</button>
+      </div>
+    </section>
+  `;
+}
+
+function tbShowProjectDetail(profile, project) {
+  const el = document.getElementById('tp-profile-portfolio');
+  if (!el || !project) return;
+  el.innerHTML = tbRenderProjectDetailHTML(profile, project);
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+/* Single delegated listener for all Portfolio-tab interactions
+   (View Project / Back to Portfolio / Contact Talent) — attached
+   once, survives every innerHTML rebuild of the panel, so nothing
+   needs re-wiring after switching between the grid and a project's
+   detail view. */
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('tp-profile-portfolio');
+  if (!panel || !panel.contains(e.target)) return;
+
+  const projectBtn = e.target.closest('[data-ghj-project]');
+  if (projectBtn) {
+    if (!_tbSelectedProfile) return;
+    const { featured, projects } = tbGetPortfolio(_tbSelectedProfile);
+    const key = projectBtn.dataset.ghjProject;
+    const project = key === 'featured' ? featured : projects.find(p => p.id === key);
+    if (project) tbShowProjectDetail(_tbSelectedProfile, project);
+    return;
+  }
+  if (e.target.closest('.ghj-pd-back')) {
+    if (_tbSelectedProfile) tbRenderPortfolioSection(_tbSelectedProfile);
+    return;
+  }
+  if (e.target.closest('[data-ghj-pd-contact]')) {
+    if (_tbSelectedProfile) tbContactCandidate(_tbSelectedProfile.id);
+  }
+});
+
 function tbToast(msg, type, duration) {
   if (typeof toast === 'function') toast(msg, type || 'default', duration || 3500);
   else console.log('[TalentBoard]', msg);
@@ -1161,9 +1508,9 @@ function tbTimeAgo(iso) {
 
 /** Returns a unique shareable URL for a profile */
 function tbGetProfileUrl(profileId) {
-  return window.location.origin +
-    window.location.pathname +
-    '?profile=' + encodeURIComponent(profileId);
+  return (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getEntityUrl('talent', profileId)
+    : window.location.origin + '/talent/' + encodeURIComponent(profileId);
 }
 
 /** Share profile via WhatsApp */
@@ -1278,31 +1625,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const backBtn = document.getElementById('tp-profile-back-btn');
   if (backBtn) backBtn.addEventListener('click', tbCloseProfilePage);
 
-/* ── Profile deep link handler ── */
-  (function handleProfileDeepLink() {
-    const params    = new URLSearchParams(window.location.search);
-    const profileId = params.get('profile');
-    if (!profileId) return;
-
-    // Clean the URL immediately so sharing again doesn't loop
-    window.history.replaceState({}, '', window.location.pathname);
-
-    // Wait for profiles to load, then open the matching one
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        tbLoadLocalProfiles();
-        const found = TB_PROFILES.find(p => String(p.id) === String(profileId));
-        if (found) {
-          if (typeof showView === 'function') showView('talent-board');
-          setTimeout(() => tbOpenProfilePage(found), 300);
-        } else {
-          if (typeof showView === 'function') showView('talent-board');
-          if (typeof toast === 'function') {
-            toast('Profile not found — showing all profiles.', 'default', 4000);
-          }
-        }
-      });
-    });
-  })();
+  /* Profile deep link handling is now centralized in script.js's
+     ghjOpenEntityFromRoute() via GHJRouter — see js/ghj-router.js.
+     It covers both the canonical /talent/<id> path and the legacy
+     ?profile=<id> query link, on initial load AND browser
+     Back/Forward, without stripping the URL after opening (the
+     old per-file handler this replaced did, which is why a
+     refresh on a shared profile link used to lose the profile). */
 
 });
