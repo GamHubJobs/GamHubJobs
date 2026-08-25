@@ -323,6 +323,10 @@ function tbUpdatePlanSubmitUI(el) {
       ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
       : `Reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
   }
+  // Plan card selection is a click-toggled CSS class, not a native
+  // form control, so it's invisible to the delegated input/change
+  // draft-save listener below — save explicitly on every plan change.
+  if (typeof tbSaveDraftDebounced === 'function') tbSaveDraftDebounced();
 }
 
 /* ============================================================
@@ -1039,6 +1043,7 @@ function tbShowPostForm() {
 
   requestAnimationFrame(() => {
     tbInitSkillBlocks();
+    tbRestoreDraft();
     tbAutoFillFromCV();
   });
    // Show remaining free listing count as a subtle hint
@@ -1096,6 +1101,153 @@ function tbAutoFillFromCV() {
     }
   } catch(e) {}
 }
+
+/* ============================================================
+   DRAFT PERSISTENCE — everything above (plain <input>/<textarea>
+   elements present in the initial HTML) survives a refresh "for
+   free" because browsers natively restore static form field values
+   on reload. Portfolio Project blocks don't get that for free: they
+   are created entirely at runtime by tbAddPortfolioProject() and
+   start out completely absent from the page, so on a fresh reload
+   there's nothing yet for the browser to restore a value onto — the
+   block (and whatever was typed into it) is just gone.
+   This explicitly saves the whole form — including skills and
+   portfolio projects — to localStorage on every change, and restores
+   it (rebuilding skill/portfolio blocks from scratch) whenever the
+   post form is shown, so the same "survives a refresh" behavior
+   users already see elsewhere in the form also applies to Portfolio.
+   ============================================================ */
+const TB_DRAFT_KEY = 'gamhubjobs_talent_post_draft';
+let _tbDraftSaveTimer = null;
+
+/** Lenient portfolio reader for drafts only — unlike tbCollectPortfolio()
+ *  (used at submit time) this never validates or errors on an
+ *  incomplete block; it just saves back whatever's been typed so far,
+ *  including a block with only a title, or only a technology tag. */
+function tbCollectDraftPortfolio() {
+  return Array.from(document.querySelectorAll('#tpp-portfolio-list .pf-entry')).map(block => ({
+    title:        block.querySelector('.pf-title')?.value        || '',
+    category:     block.querySelector('.pf-category')?.value     || '',
+    role:         block.querySelector('.pf-role')?.value         || '',
+    description:  block.querySelector('.pf-description')?.value  || '',
+    liveUrl:      block.querySelector('.pf-live-url')?.value     || '',
+    githubUrl:    block.querySelector('.pf-github-url')?.value   || '',
+    caseStudyUrl: block.querySelector('.pf-casestudy-url')?.value|| '',
+    featured:     !!block.querySelector('.pf-featured-check')?.checked,
+    technologies: Array.from(block.querySelectorAll('.pf-tech-input')).map(t => t.value || ''),
+  })).filter(p =>
+    p.title || p.category || p.role || p.description ||
+    p.liveUrl || p.githubUrl || p.caseStudyUrl || p.technologies.some(Boolean)
+  );
+}
+
+function tbSaveDraft() {
+  try {
+    const formEl = document.getElementById('tp-page-form');
+    if (!formEl || formEl.style.display === 'none') return;
+
+    const draft = {
+      name:         document.getElementById('tpp-name')?.value        || '',
+      title:        document.getElementById('tpp-title')?.value       || '',
+      category:     document.getElementById('tpp-category')?.value    || '',
+      experience:   document.getElementById('tpp-experience')?.value  || '',
+      location:     document.getElementById('tpp-location')?.value    || '',
+      availability: document.querySelector('input[name="tpp-avail"]:checked')?.value || '',
+      summary:      document.getElementById('tpp-summary')?.value     || '',
+      skills:       Array.from(document.querySelectorAll('#tpp-skills-list .skill-name-input')).map(i => i.value || ''),
+      education:    document.getElementById('tpp-education')?.value   || '',
+      portfolio:    tbCollectDraftPortfolio(),
+      email:        document.getElementById('tpp-email')?.value       || '',
+      phone:        document.getElementById('tpp-phone')?.value       || '',
+      link:         document.getElementById('tpp-link')?.value        || '',
+      cv_link:      document.getElementById('tpp-cv-link')?.value     || '',
+      job_type:     document.querySelector('input[name="tpp-jobtype"]:checked')?.value || '',
+      salary:       document.getElementById('tpp-salary')?.value      || '',
+      plan:         document.querySelector('#tb-plan-cards .plan-card.selected')?.dataset.plan || '',
+    };
+    localStorage.setItem(TB_DRAFT_KEY, JSON.stringify(draft));
+  } catch(e) {}
+}
+
+function tbSaveDraftDebounced() {
+  clearTimeout(_tbDraftSaveTimer);
+  _tbDraftSaveTimer = setTimeout(tbSaveDraft, 400);
+}
+
+function tbClearDraft() {
+  try { localStorage.removeItem(TB_DRAFT_KEY); } catch(e) {}
+}
+
+/** Rebuilds the form — including skill rows and Portfolio Project
+ *  blocks — from a saved draft. Called once when the post form is
+ *  shown, before tbAutoFillFromCV() (which only ever fills fields
+ *  that are still empty, so it never clobbers a restored draft). */
+function tbRestoreDraft() {
+  try {
+    const raw = localStorage.getItem(TB_DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d) return;
+
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.value = val;
+    };
+    setVal('tpp-name',       d.name);
+    setVal('tpp-title',      d.title);
+    setVal('tpp-category',   d.category);
+    setVal('tpp-experience', d.experience);
+    setVal('tpp-location',   d.location);
+    setVal('tpp-summary',    d.summary);
+    setVal('tpp-education',  d.education);
+    setVal('tpp-email',      d.email);
+    setVal('tpp-phone',      d.phone);
+    setVal('tpp-link',       d.link);
+    setVal('tpp-cv-link',    d.cv_link);
+    setVal('tpp-salary',     d.salary);
+
+    if (d.availability) {
+      const radio = document.querySelector(`input[name="tpp-avail"][value="${CSS.escape(d.availability)}"]`);
+      if (radio) { radio.checked = true; tbSelectPill(radio); }
+    }
+    if (d.job_type) {
+      const radio = document.querySelector(`input[name="tpp-jobtype"][value="${CSS.escape(d.job_type)}"]`);
+      if (radio) { radio.checked = true; tbSelectPill(radio); }
+    }
+    // Plan card: a click-toggled CSS class, not a native form control,
+    // so nothing restores it on refresh unless we do it explicitly here.
+    if (d.plan) {
+      const card = document.querySelector(`#tb-plan-cards .plan-card[data-plan="${CSS.escape(d.plan)}"]`);
+      if (card) selectPlanCard(card, 'talent');
+    }
+
+    if (Array.isArray(d.skills) && d.skills.some(Boolean)) {
+      const list = document.getElementById('tpp-skills-list');
+      if (list) {
+        list.innerHTML = '';
+        d.skills.forEach(s => tbAddSkill(s));
+      }
+    }
+
+    if (Array.isArray(d.portfolio) && d.portfolio.length) {
+      const list = document.getElementById('tpp-portfolio-list');
+      if (list) {
+        list.innerHTML = '';
+        d.portfolio.forEach(p => tbAddPortfolioProject(p));
+      }
+    }
+
+    // Char counters reflect the restored values rather than staying at "0 / N".
+    tbCharCount('tpp-summary', 'tpp-sum-count', 600);
+    document.querySelectorAll('#tpp-portfolio-list .pf-description').forEach(tbPfDescCharCount);
+  } catch(e) {}
+}
+
+// Any change anywhere inside the Talent Profile form — including
+// inputs inside dynamically-added skill/portfolio blocks, thanks to
+// delegation — re-saves the draft.
+document.addEventListener('input',  (e) => { if (e.target.closest?.('#tp-page-form')) tbSaveDraftDebounced(); });
+document.addEventListener('change', (e) => { if (e.target.closest?.('#tp-page-form')) tbSaveDraftDebounced(); });
 
 function tbSelectPill(radio) {
   const group = radio.closest('.type-pills');
@@ -1213,6 +1365,7 @@ const payload = {
    ============================================================ */
 function tbFinaliseProfileSubmit(payload) {
   tbSaveLocalProfile(payload);
+  tbClearDraft();
   // Pending-review submissions are NOT added to the live TB_PROFILES
   // list — they'll appear once approved, same moderation workflow as
   // job listings.
