@@ -998,6 +998,7 @@ const payload = {
     phone:        tbSanitize(document.getElementById('tpp-phone')?.value.trim()     || '', 30),
     link:         tbSanitizeUrl(document.getElementById('tpp-link')?.value.trim()   || ''),
     cv_link:      tbSanitizeUrl(document.getElementById('tpp-cv-link')?.value.trim()|| ''),
+    portfolio_notes: tbSanitize(document.getElementById('tpp-portfolio-notes')?.value.trim() || '', 500),
     job_type:     document.querySelector('input[name="tpp-jobtype"]:checked')?.value || 'Full-Time',
     salary:       tbSanitize(document.getElementById('tpp-salary')?.value.trim()    || '', 80),
     plan:         plan,
@@ -1075,6 +1076,7 @@ function tbSendAdminNotification(profile) {
       '• Link: '         + (profile.link         || '—') + '\n\n' +
       '📝 *SUMMARY*\n'  + (profile.summary       || '—') + '\n\n' +
       '🛠 *SKILLS*\n'   + (profile.skills        || '—') + '\n\n' +
+      '🗂 *PORTFOLIO / WORK SAMPLES*\n' + (profile.portfolio_notes || '—') + '\n\n' +
       '🎓 *EDUCATION*\n'+ (profile.education     || '—') + '\n\n' +
       '🕐 Submitted: '  + submittedAt;
 
@@ -1189,6 +1191,82 @@ async function tbQaGenerate() {
 
   if (typeof toast === 'function') {
     toast('Summary generated ✦ Edit it to make it your own.', 'gold', 4000);
+  }
+}
+
+/* ============================================================
+   TB PORTFOLIO NOTES QA HELPER
+   2-step modal — describe up to two work samples in plain
+   language, we assemble it into the "Describe Your Work
+   Samples" field.
+   ============================================================ */
+function tbOpenPortfolioHelper() {
+  ['tb-pf-qa-name1','tb-pf-qa-did1','tb-pf-qa-result1',
+   'tb-pf-qa-name2','tb-pf-qa-did2','tb-pf-qa-result2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  showView('portfolio-helper');
+  tbPfQaGoTo(1);
+}
+
+function tbClosePortfolioQA() {
+  showView('talent-post');
+}
+
+function tbPfQaGoTo(step) {
+  [1, 2].forEach(n => {
+    const el = document.getElementById('tb-pf-qa-step' + n);
+    if (el) el.style.display = n === step ? '' : 'none';
+  });
+  const firstInput = document.querySelector('#tb-pf-qa-step' + step + ' input');
+  if (firstInput) setTimeout(() => firstInput.focus(), 50);
+}
+
+function tbPfQaDescribeOne(name, did, result) {
+  if (!name) return '';
+  let s = name;
+  if (did)    s += ' — ' + did.trim().replace(/\.$/, '');
+  if (result) s += ' (' + result.trim().replace(/\.$/, '') + ')';
+  return s;
+}
+
+function tbPfQaBuildNotes() {
+  const name1   = document.getElementById('tb-pf-qa-name1')?.value.trim()   || '';
+  const did1    = document.getElementById('tb-pf-qa-did1')?.value.trim()    || '';
+  const result1 = document.getElementById('tb-pf-qa-result1')?.value.trim() || '';
+  const name2   = document.getElementById('tb-pf-qa-name2')?.value.trim()   || '';
+  const did2    = document.getElementById('tb-pf-qa-did2')?.value.trim()    || '';
+  const result2 = document.getElementById('tb-pf-qa-result2')?.value.trim() || '';
+
+  const items = [
+    tbPfQaDescribeOne(name1, did1, result1),
+    tbPfQaDescribeOne(name2, did2, result2),
+  ].filter(Boolean);
+
+  return tbSanitize(items.join('. ') + (items.length ? '.' : ''), 500);
+}
+
+async function tbPfQaGenerate() {
+  const name1 = document.getElementById('tb-pf-qa-name1')?.value.trim() || '';
+  if (!name1) { tbToast('Please name at least one project or work sample', 'error'); return; }
+
+  const text = tbPfQaBuildNotes();
+  showView('talent-post');
+
+  const ta = document.getElementById('tpp-portfolio-notes');
+  if (!ta) return;
+
+  ta.value = '';
+  for (let i = 0; i < text.length; i++) {
+    ta.value += text[i];
+    if (i % 3 === 0) await new Promise(r => setTimeout(r, 12));
+  }
+  ta.value = text;
+  tbCharCount('tpp-portfolio-notes', 'tpp-portfolio-notes-count', 500);
+
+  if (typeof toast === 'function') {
+    toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
   }
 }
 /* ============================================================
