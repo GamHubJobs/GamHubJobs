@@ -449,6 +449,10 @@ function updateCompanyPlanSubmitUI(el) {
       noteEl.textContent = 'Reviewed within 24 hours. GMD ' + price.toLocaleString() + ' — our team will reach out to arrange payment.';
     }
   }
+  // Plan card selection is a click-toggled CSS class, not a native
+  // form control, so it's invisible to the delegated draft-save
+  // listener — save explicitly on every plan change.
+  if (typeof acSaveDraftDebounced === 'function') acSaveDraftDebounced();
 }
 
 function getSelectedCompanyPlanMeta() {
@@ -491,11 +495,105 @@ function getSelectedCompanyPlanMeta() {
 const COMPANY_SUBMISSIONS_KEY = 'ghj_submitted_companies';
 let _skipNextAddCompanyFormReset = false;
 
+/* ============================================================
+   ADD COMPANY — DRAFT PERSISTENCE
+   Unlike Post a Job / Talent Board, this form doesn't just fail to
+   restore some fields on refresh — initAddCompanyForm() actively
+   WIPES every field via resetCompanyForm() every single time the
+   view is shown, including on a refresh that lands back here (see
+   GHJ_RESTORABLE_VIEWS in script.js) and on ordinary in-app
+   navigation away and back. (The one existing guard,
+   _skipNextAddCompanyFormReset, is a one-shot in-memory flag used
+   internally by acQaGenerate()'s own showView() call — it resets to
+   false on every real page load, so it never helps here.)
+   This saves the whole form on every change and, when the view is
+   shown, restores that draft instead of blanking the form — falling
+   back to the original reset only when there's genuinely no draft
+   to restore (e.g. a real first visit).
+   ============================================================ */
+const AC_DRAFT_KEY = 'gamhubjobs_addcompany_draft';
+let _acDraftSaveTimer = null;
+
+function acSaveDraft() {
+  try {
+    const formEl = document.getElementById('add-company-form');
+    if (!formEl || formEl.style.display === 'none') return;
+    const draft = {
+      name:        document.getElementById('ac-name')?.value        || '',
+      industry:    document.getElementById('ac-industry')?.value    || '',
+      location:    document.getElementById('ac-location')?.value    || '',
+      email:       document.getElementById('ac-email')?.value       || '',
+      website:     document.getElementById('ac-website')?.value     || '',
+      social:      document.getElementById('ac-social')?.value      || '',
+      description: document.getElementById('ac-description')?.value || '',
+      size:        document.getElementById('ac-size')?.value        || '',
+      founded:     document.getElementById('ac-founded')?.value     || '',
+      plan:        document.querySelector('#company-plan-cards .plan-card.selected')?.dataset.plan || '',
+    };
+    localStorage.setItem(AC_DRAFT_KEY, JSON.stringify(draft));
+  } catch(e) {}
+}
+
+function acSaveDraftDebounced() {
+  clearTimeout(_acDraftSaveTimer);
+  _acDraftSaveTimer = setTimeout(acSaveDraft, 400);
+}
+
+function acClearDraft() {
+  try { localStorage.removeItem(AC_DRAFT_KEY); } catch(e) {}
+}
+
+/** Returns true if a draft was actually applied to the form. */
+function acRestoreDraft() {
+  try {
+    const raw = localStorage.getItem(AC_DRAFT_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d) return false;
+
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val || '';
+    };
+    setVal('ac-name',        d.name);
+    setVal('ac-industry',    d.industry);
+    setVal('ac-location',    d.location);
+    setVal('ac-email',       d.email);
+    setVal('ac-website',     d.website);
+    setVal('ac-social',      d.social);
+    setVal('ac-description', d.description);
+    setVal('ac-size',        d.size);
+    setVal('ac-founded',     d.founded);
+    if (typeof updateCharCount === 'function') updateCharCount('ac-description', 'ac-desc-count', 1000);
+
+    const plan = d.plan || 'free';
+    const card = document.querySelector(`#company-plan-cards .plan-card[data-plan="${CSS.escape(plan)}"]`)
+      || document.querySelector('#company-plan-cards .plan-card');
+    if (card) {
+      document.querySelectorAll('#company-plan-cards .plan-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      updateCompanyPlanSubmitUI(card);
+    }
+
+    document.getElementById('add-company-form').style.display = '';
+    document.getElementById('ac-submission-success').classList.remove('show');
+    const submitBtn = document.getElementById('submit-company-btn');
+    if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
+    return true;
+  } catch(e) { return false; }
+}
+
+document.addEventListener('input',  (e) => { if (e.target.closest?.('#add-company-form')) acSaveDraftDebounced(); });
+document.addEventListener('change', (e) => { if (e.target.closest?.('#add-company-form')) acSaveDraftDebounced(); });
+
 function initAddCompanyForm() {
   if (_skipNextAddCompanyFormReset) {
     _skipNextAddCompanyFormReset = false;
     return;
   }
+  // Prefer restoring whatever the user already typed over wiping it —
+  // only fall back to a blank form when there's genuinely no draft.
+  if (acRestoreDraft()) return;
   resetCompanyForm();
 }
 
@@ -623,6 +721,7 @@ async function _saveCompanyAndNotify(payload) {
 
   document.getElementById('add-company-form').style.display = 'none';
   document.getElementById('ac-submission-success').classList.add('show');
+  if (typeof acClearDraft === 'function') acClearDraft();
 
   sendCompanyNotificationWhatsApp(payload);
   trackCompanyListed(payload.name, plan);
