@@ -155,11 +155,18 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
   const initials = (companyName || 'CO').split(' ')
     .slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('');
 
-  /* Resolve base path relative to where index.html lives,
-     so it works at the root AND on GitHub Pages subdirectories. */
+  /* Resolve base path relative to where index.html lives, so it
+     works at the root AND on GitHub Pages subdirectories — and,
+     importantly, whether the current URL is a real static path or
+     one of our virtual /job/<id>, /company/<id> routes (see
+     js/ghj-router.js#getAssetBaseDir). */
   const basePath = (function() {
-    const path = window.location.pathname;
-    const dir  = path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+    const dir = (typeof GHJRouter !== 'undefined')
+      ? GHJRouter.getAssetBaseDir()
+      : (function () {
+          const path = window.location.pathname;
+          return path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+        })();
     return dir + 'assets/logos/' + safeSlg;
   })();
 
@@ -203,8 +210,22 @@ function ghjIsKnownPath(pathname) {
   if (p === '/' || p === '/index.html') return true;
   if (/^\/job\/.+/.test(p)) return true;
   if (p === '/career-guidance') return true;
+  // Company and Talent profile pages share the same clean-path
+  // scheme as /job/<id> — see js/ghj-router.js.
+  if (typeof GHJRouter !== 'undefined' && GHJRouter.isKnownEntityPath(p)) return true;
   return false;
 }
+
+/* ── Entity detail views: which route type each one belongs to,
+   and which list view to fall back to when the shared id no
+   longer exists or when leaving via Back. Shared by showView(),
+   the popstate handler, and the deep-link restorer below. ── */
+const ENTITY_VIEW_TYPE = {
+  'job-details':     'job',
+  'company-profile':  'company',
+  'talent-profile':   'talent',
+};
+const ENTITY_LIST_VIEW = { job: 'job-search', company: 'companies', talent: 'talent-board' };
 let currentView = 'landing';
 
 /* ── Dedicated-page QA helpers: hash routes + back/forward support ──
@@ -310,6 +331,17 @@ function showView(id) {
     history.pushState(null, '', location.pathname + location.search);
   }
 
+  /* ── Entity detail pages (job-details/company-profile/talent-
+     profile) set their own canonical /job/<id> (etc) URL via
+     GHJRouter.setEntityUrl() from openJobPage()/openCompanyProfile()/
+     tbOpenProfilePage() — nothing to do here when landing on one.
+     Leaving one any other way (nav link, search, filters) needs
+     the URL cleared back to '/' so it doesn't keep pointing at
+     content no longer on screen. ── */
+  if (!ENTITY_VIEW_TYPE[id] && !_ghjOpeningEntityRoute && typeof GHJRouter !== 'undefined' && GHJRouter.isKnownEntityPath(location.pathname)) {
+    GHJRouter.clearEntityUrl();
+  }
+
   /* ── fire tour hints for every view ── */
   if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
 
@@ -320,7 +352,8 @@ function showView(id) {
   if (typeof GHJSEO !== 'undefined') GHJSEO.applyView(id);
 }
 
-/* Browser Back/Forward support for the QA helper dedicated pages */
+/* Browser Back/Forward support for the QA helper dedicated pages
+   AND for Job/Company/Talent detail pages (see js/ghj-router.js). */
 window.addEventListener('popstate', (e) => {
   const hash = location.hash;
   const matchedId = Object.keys(QA_HELPER_ROUTES).find(k => QA_HELPER_ROUTES[k] === hash);
@@ -328,12 +361,99 @@ window.addEventListener('popstate', (e) => {
     showView(matchedId);
     return;
   }
+
+  const route = typeof GHJRouter !== 'undefined' ? GHJRouter.parseCurrentRoute() : null;
+  if (route) {
+    // If Back/Forward only changed the *section* hash on an entity
+    // page that's already open (path form only — parseCurrentRoute
+    // doesn't look at the hash), just swap the visible tab instead
+    // of re-fetching and re-rendering the whole page.
+    const activeNav = typeof GHJDetailNav !== 'undefined'
+      ? GHJDetailNav.getActiveFor(route.type, route.id)
+      : null;
+    if (activeNav && ENTITY_VIEW_TYPE[currentView] === route.type) {
+      activeNav.restoreSection(location.hash.replace(/^#/, ''));
+      return;
+    }
+    ghjOpenEntityFromRoute(route, { isRestore: true });
+    return;
+  }
+
   // Left a helper page via Back — return to its parent page.
   if (QA_HELPER_ROUTES[currentView]) {
     const parent = currentView === 'summary-helper' ? 'talent-post' : 'employer';
     showView(parent);
+    return;
+  }
+
+  // Left an entity detail page via Back (URL no longer matches any
+  // route) — return to the matching list view instead of leaving
+  // the old entity content on screen under a bare '/' URL.
+  if (ENTITY_VIEW_TYPE[currentView]) {
+    showView(ENTITY_LIST_VIEW[ENTITY_VIEW_TYPE[currentView]]);
   }
 });
+
+/* ── Single dispatch point for opening a Job/Company/Talent page
+   from a route: initial page load, browser Back/Forward, or a
+   plain in-app deep link. Looks the id up in each entity's own
+   data source and shows a "not found" fallback (the matching list
+   view, never the homepage) when the shared id no longer exists.
+   { isRestore:true } tells the target open*Page() function to
+   replaceState instead of pushState, so restoring from a URL
+   that's already correct doesn't create a redundant history
+   entry. ── */
+let _ghjOpeningEntityRoute = false;
+
+function ghjOpenEntityFromRoute(route, opts) {
+  const isRestore = !!(opts && opts.isRestore);
+  const { type, id } = route;
+  // Which section tab (if any) the shared/restored URL points at —
+  // e.g. /talent/<id>#portfolio opens straight to the Portfolio tab.
+  const section = location.hash ? location.hash.replace(/^#/, '') : null;
+
+  if (type === 'job') {
+    const job = (typeof JOB_LISTINGS !== 'undefined') ? JOB_LISTINGS.find(j => String(j.id) === String(id)) : null;
+    // job-search is preloaded (initJobSearchView) before the detail
+    // overlay shows, so Back returns to a fully-rendered list. Guard
+    // this intermediate showView() call so it doesn't trip the
+    // "left an entity page" URL cleanup below while we're still on
+    // our way to opening the job a moment later.
+    _ghjOpeningEntityRoute = true;
+    showView('job-search');
+    _ghjOpeningEntityRoute = false;
+    if (job) {
+      setTimeout(() => openJobPage(job, { isRestore, section }), 200);
+    } else {
+      toast('Job not found — showing all available jobs.', 'default', 4000);
+      if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
+    }
+    return;
+  }
+
+  if (type === 'company') {
+    // openCompanyProfile() already handles the not-found case
+    // (toast + showView('companies')) — just hand it the id.
+    if (typeof openCompanyProfile === 'function') {
+      setTimeout(() => openCompanyProfile(id, { isRestore, section }), 0);
+    }
+    return;
+  }
+
+  if (type === 'talent') {
+    if (typeof tbLoadLocalProfiles === 'function') tbLoadLocalProfiles();
+    const profile = (typeof TB_PROFILES !== 'undefined') ? TB_PROFILES.find(p => String(p.id) === String(id)) : null;
+    _ghjOpeningEntityRoute = true;
+    showView('talent-board');
+    _ghjOpeningEntityRoute = false;
+    if (profile) {
+      setTimeout(() => tbOpenProfilePage(profile, { isRestore, section }), 300);
+    } else {
+      toast('Profile not found — showing all profiles.', 'default', 4000);
+      if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
+    }
+  }
+}
 
 /* Highlight the nav link matching the current view (and any of its
    sub-views, e.g. job-details belongs under Job Search) */
@@ -2404,7 +2524,9 @@ function getJobUrl(job) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return window.location.origin + window.location.pathname + '?job=' + id;
+  return (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getEntityUrl('job', id)
+    : window.location.origin + '/job/' + encodeURIComponent(id);
 }
 
 function extractApplyEmail(job) {
@@ -2850,7 +2972,7 @@ function closeJobModal() {
    ============================================================ */
 let _selectedJobId = null;
 
-function openJobPage(job) {
+function openJobPage(job, opts) {
   // ── GA: track job view ──
   trackJobView(job.title || 'Unknown Job');
 
@@ -2901,13 +3023,52 @@ function openJobPage(job) {
   applyBtn.addEventListener('click',()=>applyNowEmail(job.id));
   ae.appendChild(applyBtn);
 
+  const jobUrl = (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getEntityUrl('job', job.id)
+    : window.location.origin + '/job/' + encodeURIComponent(job.id);
+
   const sb=document.createElement('button');
   sb.className='jd-apply-btn jd-apply-btn-ghost';
   sb.textContent='Share Job';
-  sb.addEventListener('click',()=>shareWhatsApp(job, window.location.origin + window.location.pathname + '?job=' + job.id, job.title+' at '+job.company));
+  sb.addEventListener('click',()=>shareWhatsApp(job, jobUrl, job.title+' at '+job.company));
   ae.appendChild(sb);
 
   if (typeof GHJSEO !== 'undefined') GHJSEO.applyJob(job);
+  // Sync the address bar to this job's canonical URL — pushState
+  // for a normal click (so Back returns to the list), replaceState
+  // when restoring from a deep link/Back-Forward so we don't stack
+  // a duplicate history entry on top of the one that got us here.
+  if (typeof GHJRouter !== 'undefined') {
+    GHJRouter.setEntityUrl('job', job.id, { replace: !!(opts && opts.isRestore) });
+  }
+
+  /* ── Section tabs: Overview / Description / Requirements /
+     Benefits / Company / How to Apply — only the ones that
+     actually have content (see js/ghj-detail-nav.js). The Apply
+     Now / Share buttons above stay outside every panel so they're
+     accessible no matter which tab is active. ── */
+  const jdTabsAll = [
+    { id: 'overview',     label: 'Overview',     icon: '📋', has: ji.length > 0 },
+    { id: 'description',  label: 'Description',  icon: '📝', has: !!job.description },
+    { id: 'requirements', label: 'Requirements', icon: '✅', has: !!job.requirements },
+    { id: 'benefits',     label: 'Benefits',     icon: '🎁', has: !!job.perks },
+    { id: 'company',      label: 'Company',      icon: '🏢', has: ci.length > 0 },
+    { id: 'apply', label: 'How to Apply', icon: '🚀',
+      has: !!(job.applyInfo || job.applyLink || (Array.isArray(job.documents) && job.documents.length)) },
+  ];
+  const jdTabs = jdTabsAll.filter(t => t.has);
+  if (jdTabs.length && typeof GHJDetailNav !== 'undefined') {
+    GHJDetailNav.init({
+      type: 'job',
+      entityId: job.id,
+      tabsEl: document.getElementById('jd-tabs'),
+      panelsEl: document.getElementById('jd-tab-panels'),
+      sections: jdTabs,
+      defaultSection: 'overview',
+      initialSection: opts && opts.section,
+    });
+  }
+
   showView('job-details');
 }
 
@@ -4194,33 +4355,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ── Deep link handler ─────────────────────────────────────────
      Handles URL formats:
-       1. ?job=frontend-developer-gamtech   (shared via WhatsApp / social)
-       2. /job/frontend-developer-gamtech   (direct path, legacy)
-       3. /career-guidance                  (shared via Career Guide results)
-     All open the matching page immediately instead of showing the
-     landing page.
+       1. /job/<id>, /company/<id>, /talent/<id>  (canonical — see
+          js/ghj-router.js; this is what Copy Link/Share now hand out)
+       2. ?job=<id>, ?company=<id>, ?profile=<id> (legacy query-param
+          links already shared/indexed before this update)
+       3. /career-guidance                        (Career Guide results)
+     All open the matching page immediately instead of the landing
+     page — and, unlike before, the URL bar is left pointing at that
+     exact canonical path rather than being stripped back to '/', so
+     refreshing, copying the address bar, or sharing again all keep
+     working from here on.
   ─────────────────────────────────────────────────────────────── */
-  const _urlParams    = new URLSearchParams(window.location.search);
-  const _sharedJobId  = _urlParams.get('job');
-  const _pathMatch    = window.location.pathname.match(/^\/job\/(.+)/);
-  const _pathJobId    = _pathMatch ? _pathMatch[1].replace(/\/$/, '') : null;
-  const _deepLinkId   = _sharedJobId || _pathJobId;
+  const _route = (typeof GHJRouter !== 'undefined') ? GHJRouter.parseCurrentRoute() : null;
 
   /* ── Career Guidance share link ─────────────────────────────────
      Shared via cgShareResults() as `<origin>/career-guidance`. Opens
      the Career Guide page directly instead of the homepage. ────── */
   const _isCareerGuideLink = window.location.pathname.replace(/\/$/, '') === '/career-guidance';
 
-  if (_deepLinkId) {
-    const _linkedJob = JOB_LISTINGS.find(j => j.id === _deepLinkId);
-    if (_linkedJob) {
-      showView('job-search');
-      setTimeout(() => openJobPage(_linkedJob), 200);
-    } else {
-      showView('job-search');
-      toast('Job not found — showing all available jobs.', 'default', 4000);
-    }
-    window.history.replaceState({}, '', window.location.pathname);
+  if (_route) {
+    ghjOpenEntityFromRoute(_route, { isRestore: true });
   } else if (_isCareerGuideLink) {
     showView('career-guide');
     window.history.replaceState({}, '', window.location.pathname);
