@@ -57,7 +57,9 @@ function ghjPickRandomJob() {
 
 /** Deep link straight to the specific job post (never the homepage). */
 function ghjBuildJobDeepLink(job) {
-  return window.location.origin + window.location.pathname + '?job=' + encodeURIComponent(job.id);
+  return (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getEntityUrl('job', job.id)
+    : window.location.origin + '/job/' + encodeURIComponent(job.id);
 }
 
 /** Short 1–3 sentence highlight pulled from the job's own description. */
