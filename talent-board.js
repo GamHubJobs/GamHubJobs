@@ -361,6 +361,168 @@ function tbCollectSkills() {
 }
 
 /* ============================================================
+   PORTFOLIO PROJECT BLOCKS — repeatable structured entries,
+   same dynamic-list pattern as Skills/Experience above. Each
+   block is entirely self-contained (own tech-tag list, own
+   featured checkbox) and scoped via closest()/querySelector from
+   the block itself rather than by id, so blocks can be added or
+   removed independently without ever colliding IDs. Maps onto the
+   existing portfolio.{featured,projects} data model consumed by
+   tbGetPortfolio() and the Talent Profile Portfolio renderer.
+   ============================================================ */
+function tbAddPortfolioProject(d) {
+  d = d || {};
+  const list = document.getElementById('tpp-portfolio-list');
+  if (!list) return;
+  const div = document.createElement('div');
+  div.className = 'dynamic-item pf-entry';
+  div.innerHTML = `
+    <div class="dynamic-item-header">
+      <span class="dynamic-item-title">Portfolio Project</span>
+      <button type="button" class="btn-remove" onclick="this.closest('.pf-entry').remove()">✕ Remove</button>
+    </div>
+    <div class="form-group">
+      <label>Project Title *</label>
+      <input type="text" class="form-control pf-title" value="${tbEsc(d.title || '')}"
+        placeholder='e.g. Trust Bank "Bank From Home" Campaign'>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category</label>
+        <input type="text" class="form-control pf-category" value="${tbEsc(d.category || '')}"
+          placeholder="e.g. Marketing Campaign">
+      </div>
+      <div class="form-group">
+        <label>Your Role</label>
+        <input type="text" class="form-control pf-role" value="${tbEsc(d.role || '')}"
+          placeholder="e.g. Campaign Lead">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Description *</label>
+      <textarea class="form-control pf-description" rows="3"
+        placeholder="Describe what you did, the objective, your contribution, results, and other relevant details...">${tbEsc(d.description || '')}</textarea>
+    </div>
+    <div class="form-group">
+      <label>Technologies / Tools</label>
+      <div class="dynamic-list pf-tech-list"></div>
+      <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px"
+        onclick="tbAddPortfolioTech(this)">+ Add Technology</button>
+    </div>
+    <div class="form-group">
+      <label>Live / Portfolio URL <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+      <input type="url" class="form-control pf-live-url" value="${tbEsc(d.liveUrl || '')}" placeholder="https://...">
+    </div>
+    <div class="form-group">
+      <label>GitHub URL <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+      <input type="url" class="form-control pf-github-url" value="${tbEsc(d.githubUrl || '')}" placeholder="https://...">
+    </div>
+    <div class="form-group">
+      <label>Case Study URL <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+      <input type="url" class="form-control pf-casestudy-url" value="${tbEsc(d.caseStudyUrl || '')}" placeholder="https://...">
+    </div>
+    <label class="pf-featured-toggle">
+      <input type="checkbox" class="pf-featured-check" ${d.featured ? 'checked' : ''}>
+      Make this my featured portfolio project
+    </label>
+  `;
+  list.appendChild(div);
+
+  const techList = div.querySelector('.pf-tech-list');
+  if (Array.isArray(d.technologies)) {
+    d.technologies.forEach(t => { if (t) tbAddPortfolioTech(techList, t); });
+  }
+}
+
+/** Adds one technology tag row. Accepts either the "+ Add
+ *  Technology" button (click, scoped via closest('.pf-entry')) or
+ *  the .pf-tech-list element itself (programmatic prefill from
+ *  tbAddPortfolioProject), so the same function serves both. */
+function tbAddPortfolioTech(source, value) {
+  const techList = (source && source.classList && source.classList.contains('pf-tech-list'))
+    ? source
+    : source?.closest('.pf-entry')?.querySelector('.pf-tech-list');
+  if (!techList) return;
+  const row = document.createElement('div');
+  row.className = 'skill-row pf-tech-row';
+  row.innerHTML = `
+    <input type="text" class="form-control pf-tech-input" value="${tbEsc(value || '')}"
+      placeholder="e.g. Meta Ads, Figma, Analytics">
+    <button type="button" class="btn-remove" onclick="this.closest('.pf-tech-row').remove()">✕</button>
+  `;
+  techList.appendChild(row);
+}
+
+/* Only one project may be marked Featured at a time — checking one
+   box unchecks any other, via delegation so it survives every
+   add/remove of a .pf-entry block. */
+document.addEventListener('change', (e) => {
+  if (!e.target.classList || !e.target.classList.contains('pf-featured-check')) return;
+  if (e.target.checked) {
+    document.querySelectorAll('#tpp-portfolio-list .pf-featured-check').forEach(cb => {
+      if (cb !== e.target) cb.checked = false;
+    });
+  }
+});
+
+/** Reads every .pf-entry block into { featured, projects }, matching
+ *  the data model tbGetPortfolio() and the Portfolio tab renderer
+ *  already expect. A block left completely untouched is skipped
+ *  silently (the whole section is optional); a block that's been
+ *  partly filled in but is missing Title or Description returns an
+ *  { error } describing which project needs finishing, so the
+ *  caller can block submission with a clear message. The featured
+ *  project (if any) is excluded from `projects` — no duplication. */
+function tbCollectPortfolio() {
+  const blocks = Array.from(document.querySelectorAll('#tpp-portfolio-list .pf-entry'));
+  const projects = [];
+  let featured = null;
+  let invalidAt = -1;
+
+  blocks.forEach((block, i) => {
+    const title        = block.querySelector('.pf-title')?.value.trim()        || '';
+    const category      = block.querySelector('.pf-category')?.value.trim()     || '';
+    const role           = block.querySelector('.pf-role')?.value.trim()          || '';
+    const description   = block.querySelector('.pf-description')?.value.trim()  || '';
+    const liveUrl        = block.querySelector('.pf-live-url')?.value.trim()      || '';
+    const githubUrl      = block.querySelector('.pf-github-url')?.value.trim()    || '';
+    const caseStudyUrl   = block.querySelector('.pf-casestudy-url')?.value.trim() || '';
+    const isFeatured      = !!block.querySelector('.pf-featured-check')?.checked;
+    const technologies   = Array.from(block.querySelectorAll('.pf-tech-input'))
+      .map(t => t.value.trim()).filter(Boolean);
+
+    const isEmpty = !title && !description && !category && !role &&
+      !liveUrl && !githubUrl && !caseStudyUrl && !technologies.length;
+    if (isEmpty) return;
+
+    if (!title || !description) {
+      if (invalidAt === -1) invalidAt = i + 1;
+      return;
+    }
+
+    const project = {
+      title:        tbSanitize(title, 120),
+      category:     tbSanitize(category, 80),
+      role:         tbSanitize(role, 80),
+      description:  tbSanitize(description, 1000),
+      technologies: technologies.map(t => tbSanitize(t, 40)).slice(0, 20),
+      image: '', images: [],
+      liveUrl:      tbSanitizeUrl(liveUrl),
+      githubUrl:    tbSanitizeUrl(githubUrl),
+      caseStudyUrl: tbSanitizeUrl(caseStudyUrl),
+    };
+
+    if (isFeatured && !featured) featured = project;
+    else projects.push(project);
+  });
+
+  if (invalidAt !== -1) {
+    return { error: `Please complete the Project Title and Description for Portfolio Project ${invalidAt}.` };
+  }
+  return { featured, projects };
+}
+
+/* ============================================================
    BODY SCROLL LOCK HELPERS
    ============================================================ */
 let _tbScrollLockCount = 0;
@@ -957,6 +1119,11 @@ function tbSubmitProfile() {
   if (!email || !email.includes('@')) { tbToast('Please enter a valid email', 'error');             return; }
   if (summary.length < 80)            { tbToast('Summary must be at least 80 characters', 'error'); return; }
 
+  // Portfolio is optional, but any project that's been started must
+  // at least have a Title and Description before submission.
+  const portfolio = tbCollectPortfolio();
+  if (portfolio.error) { tbToast(portfolio.error, 'error'); return; }
+
   const planMeta = tbGetSelectedPlanMeta();
   const plan     = planMeta.plan;
 
@@ -998,7 +1165,7 @@ const payload = {
     phone:        tbSanitize(document.getElementById('tpp-phone')?.value.trim()     || '', 30),
     link:         tbSanitizeUrl(document.getElementById('tpp-link')?.value.trim()   || ''),
     cv_link:      tbSanitizeUrl(document.getElementById('tpp-cv-link')?.value.trim()|| ''),
-    portfolio_notes: tbSanitize(document.getElementById('tpp-portfolio-notes')?.value.trim() || '', 500),
+    portfolio:    { featured: portfolio.featured, projects: portfolio.projects },
     job_type:     document.querySelector('input[name="tpp-jobtype"]:checked')?.value || 'Full-Time',
     salary:       tbSanitize(document.getElementById('tpp-salary')?.value.trim()    || '', 80),
     plan:         plan,
@@ -1057,6 +1224,13 @@ function tbSendAdminNotification(profile) {
       ? 'FREE (share-to-unlock)'
       : (profile.plan_label || profile.plan) + ' — GMD ' + Number(profile.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
 
+    const pf           = profile.portfolio || { featured: null, projects: [] };
+    const pfCount       = (pf.featured ? 1 : 0) + (Array.isArray(pf.projects) ? pf.projects.length : 0);
+    const pfTitles      = [pf.featured, ...(pf.projects || [])].filter(Boolean).map(p => '  • ' + (p.title || 'Untitled Project')).join('\n');
+    const portfolioBlock = pfCount > 0
+      ? `• ${pfCount} portfolio project${pfCount === 1 ? '' : 's'} submitted:\n${pfTitles}\n• Please attach the corresponding portfolio images/media to this WhatsApp message.`
+      : '—';
+
     const msg =
       '🌟 *NEW TALENT PROFILE — GamHub Jobs*\n' +
       '━━━━━━━━━━━━━━━━━━━━\n\n' +
@@ -1076,7 +1250,7 @@ function tbSendAdminNotification(profile) {
       '• Link: '         + (profile.link         || '—') + '\n\n' +
       '📝 *SUMMARY*\n'  + (profile.summary       || '—') + '\n\n' +
       '🛠 *SKILLS*\n'   + (profile.skills        || '—') + '\n\n' +
-      '🗂 *PORTFOLIO / WORK SAMPLES*\n' + (profile.portfolio_notes || '—') + '\n\n' +
+      '🗂 *PORTFOLIO / WORK SAMPLES*\n' + portfolioBlock + '\n\n' +
       '🎓 *EDUCATION*\n'+ (profile.education     || '—') + '\n\n' +
       '🕐 Submitted: '  + submittedAt;
 
