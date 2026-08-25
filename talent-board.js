@@ -401,7 +401,17 @@ function tbAddPortfolioProject(d) {
     <div class="form-group">
       <label>Description *</label>
       <textarea class="form-control pf-description" rows="3"
-        placeholder="Describe what you did, the objective, your contribution, results, and other relevant details...">${tbEsc(d.description || '')}</textarea>
+        placeholder="Describe what you did, the objective, your contribution, results, and other relevant details..."
+        oninput="tbPfDescCharCount(this)">${tbEsc(d.description || '')}</textarea>
+      <span class="char-counter pf-desc-count"
+        style="position:static;display:block;text-align:right;margin-top:4px;font-size:11px;color:var(--muted)">
+        ${(d.description || '').length} / 1000
+      </span>
+      <button type="button" class="btn btn-outline btn-sm"
+        style="margin-top:10px;width:100%;text-align:left"
+        onclick="tbOpenPortfolioDescHelper(this)">
+        ✦ Tap here to answer questions to generate project description
+      </button>
     </div>
     <div class="form-group">
       <label>Technologies / Tools</label>
@@ -1103,6 +1113,21 @@ function tbCharCount(inputId, countId, max) {
   }
 }
 
+/** Same live-counter behavior as tbCharCount, but scoped to a single
+ *  Portfolio Project textarea by direct element reference instead of
+ *  an id — portfolio project blocks are repeatable (see
+ *  tbAddPortfolioProject) and deliberately never carry unique ids, so
+ *  the counter is found via the textarea's own .form-group instead. */
+function tbPfDescCharCount(textarea) {
+  const max     = 1000;
+  const val     = textarea.value || '';
+  const countEl = textarea.parentElement?.querySelector('.pf-desc-count');
+  if (countEl) {
+    countEl.textContent = `${val.length} / ${max}`;
+    countEl.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
+  }
+}
+
 /* ============================================================
    SUBMIT PROFILE
    ============================================================ */
@@ -1443,6 +1468,135 @@ async function tbPfQaGenerate() {
     toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
   }
 }
+
+/* ============================================================
+   TB PORTFOLIO PROJECT DESCRIPTION QA HELPER
+   3-step modal, same dedicated-page pattern and progress-dot UI
+   as the Summary Assistant (tbOpenSummaryHelper), but tailored to
+   a single Portfolio Project block. Portfolio projects are
+   repeatable (see tbAddPortfolioProject above) and deliberately
+   carry no per-block id, so the target textarea is captured by
+   direct element reference (_tbPfDescTarget) at open time rather
+   than by id — this lets multiple projects each open their own
+   helper without colliding, and the generated text always lands
+   back in the exact project that opened it.
+   ============================================================ */
+let _tbPfDescTarget = null;
+
+function tbOpenPortfolioDescHelper(btn) {
+  const block = btn.closest('.pf-entry');
+  if (!block) return;
+  _tbPfDescTarget = block.querySelector('.pf-description');
+  if (!_tbPfDescTarget) return;
+
+  ['pd-qa-what', 'pd-qa-objective', 'pd-qa-contribution', 'pd-qa-responsibilities',
+   'pd-qa-tech', 'pd-qa-challenges', 'pd-qa-handled', 'pd-qa-results',
+   'pd-qa-achievements'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const title = block.querySelector('.pf-title')?.value.trim() || '';
+  const hint  = document.getElementById('pd-qa-project-hint');
+  if (hint) hint.textContent = title ? `Answering for “${title}”` : 'Answering for this portfolio project';
+
+  showView('portfolio-desc-helper');
+  tbPdQaGoTo(1);
+}
+
+function tbClosePortfolioDescQA() {
+  showView('talent-post');
+  _tbPfDescTarget = null;
+}
+
+function tbPdQaGoTo(step) {
+  [1, 2, 3].forEach(n => {
+    const el = document.getElementById('tb-pd-qa-step' + n);
+    if (el) el.style.display = n === step ? '' : 'none';
+  });
+  ['tb-pd-qa-d1', 'tb-pd-qa-d2', 'tb-pd-qa-d3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('done', (i + 1) <= step);
+  });
+  const labels = [
+    'Step 1 of 3 — The project',
+    'Step 2 of 3 — Your contribution',
+    'Step 3 of 3 — Challenges & results',
+  ];
+  const labelEl = document.getElementById('tb-pd-qa-step-label');
+  if (labelEl) labelEl.textContent = labels[step - 1] || '';
+
+  const firstField = document.querySelector('#tb-pd-qa-step' + step + ' input, #tb-pd-qa-step' + step + ' textarea');
+  if (firstField) setTimeout(() => firstField.focus(), 50);
+}
+
+function tbPdQaBuildDescription() {
+  const what           = document.getElementById('pd-qa-what')?.value.trim()           || '';
+  const objective       = document.getElementById('pd-qa-objective')?.value.trim()       || '';
+  const contribution     = document.getElementById('pd-qa-contribution')?.value.trim()     || '';
+  const responsibilities  = document.getElementById('pd-qa-responsibilities')?.value.trim()  || '';
+  const tech               = document.getElementById('pd-qa-tech')?.value.trim()               || '';
+  const challenges          = document.getElementById('pd-qa-challenges')?.value.trim()          || '';
+  const handled              = document.getElementById('pd-qa-handled')?.value.trim()              || '';
+  const results                = document.getElementById('pd-qa-results')?.value.trim()                || '';
+  const achievements            = document.getElementById('pd-qa-achievements')?.value.trim()            || '';
+
+  const strip = s => s.replace(/\.$/, '');
+  const cap   = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const parts = [];
+
+  if (what)      parts.push(cap(strip(what)) + '.');
+  if (objective) parts.push(`The goal was to ${strip(objective).toLowerCase()}.`);
+
+  if (contribution && responsibilities) {
+    parts.push(`I ${strip(contribution).toLowerCase()}, taking responsibility for ${strip(responsibilities).toLowerCase()}.`);
+  } else if (contribution) {
+    parts.push(`I ${strip(contribution).toLowerCase()}.`);
+  } else if (responsibilities) {
+    parts.push(`My responsibilities included ${strip(responsibilities).toLowerCase()}.`);
+  }
+
+  if (tech) parts.push(`This was delivered using ${tech}.`);
+
+  if (challenges && handled) {
+    parts.push(`A key challenge was ${strip(challenges).toLowerCase()}, which I addressed by ${strip(handled).toLowerCase()}.`);
+  } else if (challenges) {
+    parts.push(`A key challenge was ${strip(challenges).toLowerCase()}.`);
+  } else if (handled) {
+    parts.push(cap(strip(handled)) + '.');
+  }
+
+  if (results)       parts.push(`As a result, ${strip(results).toLowerCase()}.`);
+  if (achievements)  parts.push(cap(strip(achievements)) + '.');
+
+  return parts.join(' ').trim();
+}
+
+async function tbPdQaGenerate() {
+  const what = document.getElementById('pd-qa-what')?.value.trim() || '';
+  if (!what) { tbToast('Please describe what the project was', 'error'); return; }
+
+  const text = tbSanitize(tbPdQaBuildDescription(), 1000);
+  showView('talent-post');
+
+  const ta = _tbPfDescTarget;
+  if (!ta) return;
+
+  ta.value = '';
+  for (let i = 0; i < text.length; i++) {
+    ta.value += text[i];
+    if (i % 3 === 0) await new Promise(r => setTimeout(r, 12));
+  }
+  ta.value = text;
+  tbPfDescCharCount(ta);
+
+  if (typeof toast === 'function') {
+    toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
+  }
+  _tbPfDescTarget = null;
+}
+
 /* ============================================================
    PAYMENT RETURN HANDLER — removed (no paid tiers remain)
    ============================================================ */
