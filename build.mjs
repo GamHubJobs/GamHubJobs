@@ -17,8 +17,12 @@ const DIST = path.join(ROOT, 'dist');
 const ASSETS_OUT = path.join(DIST, 'assets');
 const SITE_URL = 'https://gamhubjobs.com'; // keep in sync with seo-manager.js SITE_URL
 
-// Exact current load order, taken from index.html.
+// Exact current load order, taken from index.html. ghj-router.js and
+// ghj-detail-nav.js must stay first — script.js/companies.js/talent-board.js
+// call into GHJRouter/GHJDetailNav during their own init.
 const JS_FILES = [
+  'js/ghj-router.js',
+  'js/ghj-detail-nav.js',
   'seo-manager.js',
   'companies-data.js',
   'job-listings-data.js',
@@ -121,26 +125,36 @@ function minifyInlineScripts(html) {
 function rewriteHtml(jsName, cssName) {
   let html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
-  // Strip the individual first-party <link rel="stylesheet"> tags.
+  // Strip the individual first-party <link rel="stylesheet"> tags. Tolerate
+  // an optional leading "/" so this keeps matching whether index.html's
+  // source tags are written relative ("styles.css") or root-relative
+  // ("/styles.css") — both are valid in source; only the final bundled
+  // reference below has to be root-relative.
   for (const f of CSS_FILES) {
-    const re = new RegExp(`\\s*<link rel="stylesheet" href="${f.replace('/', '\\/')}">\\n?`, 'g');
+    const re = new RegExp(`\\s*<link rel="stylesheet" href="/?${f.replace('/', '\\/')}">\\n?`, 'g');
     html = html.replace(re, '');
   }
   // Insert one hashed CSS tag right before </head> (position doesn't
   // matter functionally since order is now baked into the bundle itself).
+  // Root-relative (leading "/") so it still resolves correctly from a
+  // deep-link path like /job/<id>, where a bare "assets/..." reference
+  // would resolve to /job/assets/... instead and get caught by the
+  // vercel.json catch-all rewrite.
   html = html.replace(
-    '<link rel="icon" type="image/png" href="favicon.png">',
-    `<link rel="icon" type="image/png" href="favicon.png">\n<link rel="stylesheet" href="assets/${cssName}">`
+    /<link rel="icon" type="image\/png" href="\/?favicon\.png">/,
+    `<link rel="icon" type="image/png" href="/favicon.png">\n<link rel="stylesheet" href="/assets/${cssName}">`
   );
 
-  // Strip the individual first-party <script src> tags.
+  // Strip the individual first-party <script src> tags (optional leading "/",
+  // same reasoning as the CSS strip above).
   for (const f of JS_FILES) {
-    const re = new RegExp(`\\s*<script src="${f.replace('/', '\\/')}" defer><\\/script>\\n?`, 'g');
+    const re = new RegExp(`\\s*<script src="/?${f.replace('/', '\\/')}" defer><\\/script>\\n?`, 'g');
     html = html.replace(re, '');
   }
-  // Insert one hashed, deferred bundle in the same slot the scripts used to occupy.
+  // Insert one hashed, deferred bundle in the same slot the scripts used to
+  // occupy. Root-relative for the same deep-link reason as the CSS tag above.
   const anchor = KEEP_SCRIPT_TAGS[1]; // supabase CDN tag, which sits right above the script block
-  html = html.replace(anchor, `${anchor}\n<script src="assets/${jsName}" defer></script>`);
+  html = html.replace(anchor, `${anchor}\n<script src="/assets/${jsName}" defer></script>`);
 
   // Strip HTML comments. Several are maintainer notes that name internal
   // files directly (e.g. "used by tour-system.js") — harmless to the app,
