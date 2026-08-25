@@ -2646,19 +2646,10 @@
       </div>
 
       <div class="form-group">
-        <label>Describe Your Work Samples</label>
-        <textarea class="form-control" id="tpp-portfolio-notes" rows="3" maxlength="500"
-          placeholder="e.g. Brand identity for Kombo Beach Resort (logo + signage), Instagram campaign for a local restaurant (40% follower growth), Portfolio site: mysite.com"
-          oninput="tbCharCount('tpp-portfolio-notes','tpp-portfolio-notes-count',500)"></textarea>
-        <span class="char-counter" id="tpp-portfolio-notes-count"
-          style="position:static;display:block;text-align:right;margin-top:4px;font-size:11px;color:var(--muted)">
-          0 / 500
-        </span>
-        <button class="btn btn-outline btn-sm"
-          style="margin-top:10px;width:100%;text-align:left"
-          onclick="tbOpenPortfolioHelper()">
-          ✦ Tap here to answer questions to describe your work samples
-        </button>
+        <label>Portfolio Projects</label>
+        <div class="dynamic-list" id="tpp-portfolio-list"></div>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:12px"
+          onclick="tbAddPortfolioProject()">+ Add Portfolio Project</button>
       </div>
 
       <div class="form-group" style="margin-top:16px">
