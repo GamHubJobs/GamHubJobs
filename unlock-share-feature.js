@@ -622,6 +622,7 @@ async function _saveJobAndNotify(jobPayload) {
 
   document.getElementById('post-job-form').style.display = 'none';
   document.getElementById('submission-success').classList.add('show');
+  if (typeof pjClearDraft === 'function') pjClearDraft();
 
   // Core required behavior: redirect to WhatsApp with the pre-filled
   // message. This must not be blockable by any non-critical side effect
