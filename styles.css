@@ -4170,3 +4170,201 @@ body.cookie-visible .wa-widget { bottom: 100px; }
   color: var(--gold);
   letter-spacing: -0.02em;
 }
+
+/* ============================================================
+   GHJ DETAIL NAV — reusable tab system for Talent / Company / Job
+   detail pages (see js/ghj-detail-nav.js). Not used on Property
+   or Vehicle pages.
+   ============================================================ */
+.ghj-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 10px 24px;
+  margin: 0 -24px 4px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: var(--navbar-h);
+  z-index: 90;
+  background: var(--bg);
+}
+.ghj-tabs::-webkit-scrollbar { display: none; }
+
+.ghj-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.ghj-tab:hover { color: var(--text); border-color: var(--border); }
+.ghj-tab.active {
+  color: #111827;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-color: transparent;
+  font-weight: 700;
+}
+.ghj-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ghj-tab-icon { font-size: 13px; line-height: 1; }
+
+@keyframes ghjPanelFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.ghj-panel-fade { animation: ghjPanelFadeIn 0.22s ease both; }
+
+@media (max-width: 640px) {
+  .ghj-tabs { padding: 8px 16px; margin: 0 -16px 4px; }
+  .ghj-tab { font-size: 12.5px; padding: 7px 12px; min-height: 40px; } /* comfortable touch target */
+}
+
+/* ============================================================
+   TALENT PORTFOLIO — featured project + project grid + project
+   detail view. Native GamHub Jobs section, GitHub/repo-asset
+   driven (see talent-board-data.js). Reuses existing card/button
+   language — no new design system.
+   ============================================================ */
+.ghj-portfolio-empty {
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.ghj-pf-featured-label,
+.ghj-pf-grid-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold2);
+  margin: 0 0 12px;
+}
+.ghj-pf-grid-label { margin-top: 28px; color: var(--muted); }
+
+.ghj-pf-featured-card {
+  background: var(--surface);
+  border: 1px solid rgba(200,155,60,0.3);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(200,155,60,0.06);
+}
+.ghj-pf-featured-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+.ghj-pf-featured-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ghj-pf-featured-body { padding: 18px 20px 20px; }
+.ghj-pf-featured-cat {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--gold); margin: 0 0 6px;
+}
+.ghj-pf-featured-title {
+  font-family: var(--font-display); font-size: 1.15rem; font-weight: 700;
+  color: var(--text); margin: 0 0 8px; line-height: 1.25;
+}
+.ghj-pf-featured-desc { font-size: 13.5px; color: var(--text2); line-height: 1.6; margin: 0 0 14px; }
+
+.ghj-pf-meta-row { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 16px; }
+.ghj-pf-meta-block { min-width: 0; }
+.ghj-pf-meta-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px;
+}
+.ghj-pf-meta-value { font-size: 13px; color: var(--text); }
+.ghj-pf-tech-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.ghj-pf-tech-tag {
+  font-size: 11.5px; font-weight: 600; color: var(--text2);
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  border-radius: 100px; padding: 3px 10px;
+}
+
+.ghj-pf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.ghj-pf-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.ghj-pf-card:hover { border-color: rgba(200,155,60,0.3); transform: translateY(-2px); }
+.ghj-pf-card-media {
+  width: 100%; aspect-ratio: 4 / 3; background: var(--bg3);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.ghj-pf-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ghj-pf-card-fallback {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; color: var(--muted); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.ghj-pf-card-fallback-icon { font-size: 22px; opacity: 0.6; }
+.ghj-pf-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ghj-pf-card-cat { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); }
+.ghj-pf-card-title { font-family: var(--font-display); font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.ghj-pf-card-desc { font-size: 12.5px; color: var(--text2); line-height: 1.5; flex: 1; }
+.ghj-pf-card-link {
+  align-self: flex-start; margin-top: 4px;
+  font-size: 12.5px; font-weight: 700; color: var(--gold);
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-family: var(--font-body);
+}
+.ghj-pf-card-link:hover { color: var(--gold2); }
+
+/* Project detail (rendered in-place inside the Portfolio panel) */
+.ghj-pd-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 1px solid var(--border); color: var(--text2);
+  border-radius: 100px; padding: 6px 14px; font-size: 12.5px; font-weight: 600;
+  font-family: var(--font-body); cursor: pointer; margin-bottom: 18px; transition: all 0.2s;
+}
+.ghj-pd-back:hover { border-color: var(--gold); color: var(--gold); }
+.ghj-pd-media {
+  width: 100%; max-height: 380px; aspect-ratio: 16/9; background: var(--bg3);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.ghj-pd-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ghj-pd-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); margin: 0 0 6px; }
+.ghj-pd-title { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text); margin: 0 0 4px; }
+.ghj-pd-by { font-size: 13px; color: var(--text2); margin: 0 0 18px; }
+.ghj-pd-desc { font-size: 14px; color: var(--text2); line-height: 1.7; margin: 0 0 20px; }
+.ghj-pd-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+
+@media (max-width: 640px) {
+  .ghj-pf-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .ghj-pf-meta-row { gap: 14px; }
+}
+
+/* Portfolio project-count indicator on Talent Board cards —
+   optional, only rendered when a profile actually has projects. */
+.tb-portfolio-indicator {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 600; color: var(--gold2);
+}
