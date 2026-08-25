@@ -123,6 +123,10 @@ function updateJobPlanSubmitUI(el) {
       ? 'Free listings are reviewed manually within 24 hours. No payment required.'
       : `Reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
   }
+  // Plan card selection is a click-toggled CSS class, not a native
+  // form control, so it's invisible to the delegated draft-save
+  // listener — save explicitly on every plan change.
+  if (typeof pjSaveDraftDebounced === 'function') pjSaveDraftDebounced();
 }
 
 function toast(msg, type='default', duration=3500) {
@@ -2036,6 +2040,7 @@ async function sbUpdateJob(id, patch) {
 function initEmployerPortal() {
   sbLoad();
   setDeadlineDefault();
+  if (typeof pjRestoreDraft === 'function') pjRestoreDraft();
   renderManageJobs();
   updatePortalStats();
 }
@@ -2100,6 +2105,7 @@ function selectPill(radio) {
 
 function togglePerk(chip) {
   chip.classList.toggle('selected');
+  if (typeof pjSaveDraftDebounced === 'function') pjSaveDraftDebounced();
 }
 
 function getSelectedPlan() {
@@ -2120,6 +2126,110 @@ function getSelectedPerks() {
   return Array.from(document.querySelectorAll('.perk-chip.selected'))
     .map(c => c.textContent.trim());
 }
+
+/* ============================================================
+   POST A JOB — DRAFT PERSISTENCE
+   Plain <input>/<textarea>/<select> fields here are already present
+   in the page's initial HTML, so browsers natively restore their
+   typed values on a refresh — same as most of the Talent Profile
+   form. But Perk chips and the Plan card are just a CSS class
+   toggled on a <span>/<div> by JS, not a real form control, so
+   nothing restores them on refresh: the choice silently resets back
+   to "no perks" / "Free Listing" with no indication anything was
+   lost. This explicitly saves the whole form (perks and plan
+   included) on every change and restores it whenever the Post a Job
+   view is shown, closing that gap the same way the Talent Board fix
+   does for Portfolio Projects.
+   ============================================================ */
+const PJ_DRAFT_KEY = 'gamhubjobs_postjob_draft';
+let _pjDraftSaveTimer = null;
+
+function pjSaveDraft() {
+  try {
+    const formEl = document.getElementById('post-job-form');
+    if (!formEl || formEl.style.display === 'none') return;
+    const draft = {
+      company:      document.getElementById('pj-company')?.value       || '',
+      industry:     document.getElementById('pj-industry')?.value      || '',
+      email:        document.getElementById('pj-email')?.value         || '',
+      website:      document.getElementById('pj-website')?.value       || '',
+      title:        document.getElementById('pj-title')?.value         || '',
+      location:     document.getElementById('pj-location')?.value      || '',
+      deadline:     document.getElementById('pj-deadline')?.value      || '',
+      job_type:     document.querySelector('input[name="jobtype"]:checked')?.value || '',
+      salary:       document.getElementById('pj-salary')?.value        || '',
+      experience:   document.getElementById('pj-experience')?.value    || '',
+      description:  document.getElementById('pj-description')?.value   || '',
+      requirements: document.getElementById('pj-requirements')?.value  || '',
+      perks:        getSelectedPerks(),
+      apply_url:    document.getElementById('pj-apply-url')?.value     || '',
+      plan:         document.querySelector('#job-plan-cards .plan-card.selected')?.dataset.plan || '',
+    };
+    localStorage.setItem(PJ_DRAFT_KEY, JSON.stringify(draft));
+  } catch(e) {}
+}
+
+function pjSaveDraftDebounced() {
+  clearTimeout(_pjDraftSaveTimer);
+  _pjDraftSaveTimer = setTimeout(pjSaveDraft, 400);
+}
+
+function pjClearDraft() {
+  try { localStorage.removeItem(PJ_DRAFT_KEY); } catch(e) {}
+}
+
+function pjRestoreDraft() {
+  try {
+    const raw = localStorage.getItem(PJ_DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d) return;
+
+    // Plain fields: only fill if still empty, since the browser may
+    // already have natively restored a value here on this same
+    // reload — never clobber that with a possibly-older draft.
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val && !el.value) el.value = val;
+    };
+    setVal('pj-company',      d.company);
+    setVal('pj-industry',     d.industry);
+    setVal('pj-email',        d.email);
+    setVal('pj-website',      d.website);
+    setVal('pj-title',        d.title);
+    setVal('pj-location',     d.location);
+    setVal('pj-deadline',     d.deadline);
+    setVal('pj-salary',       d.salary);
+    setVal('pj-experience',   d.experience);
+    setVal('pj-description',  d.description);
+    setVal('pj-requirements', d.requirements);
+    setVal('pj-apply-url',    d.apply_url);
+    updateCharCount('pj-description', 'pj-desc-count', 2000);
+    updateCharCount('pj-requirements', 'pj-req-count', 1000);
+
+    if (d.job_type) {
+      const radio = document.querySelector(`input[name="jobtype"][value="${CSS.escape(d.job_type)}"]`);
+      if (radio && !radio.checked) { radio.checked = true; selectPill(radio); }
+    }
+
+    // Perks and Plan are never native form state, so always restore
+    // them from the draft — there's nothing else that could have.
+    if (Array.isArray(d.perks) && d.perks.length) {
+      document.querySelectorAll('.perk-chip').forEach(chip => {
+        chip.classList.toggle('selected', d.perks.includes(chip.textContent.trim()));
+      });
+    }
+    if (d.plan) {
+      const card = document.querySelector(`#job-plan-cards .plan-card[data-plan="${CSS.escape(d.plan)}"]`);
+      if (card) selectPlanCard(card, 'job');
+    }
+
+    updateJobPreview();
+  } catch(e) {}
+}
+
+document.addEventListener('input',  (e) => { if (e.target.closest?.('#post-job-form')) pjSaveDraftDebounced(); });
+document.addEventListener('change', (e) => { if (e.target.closest?.('#post-job-form')) pjSaveDraftDebounced(); });
 
 /* ============================================================
    WHATSAPP JOB NOTIFICATION
