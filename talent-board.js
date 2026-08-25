@@ -1250,10 +1250,21 @@ function tbSendAdminNotification(profile) {
       : (profile.plan_label || profile.plan) + ' — GMD ' + Number(profile.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
 
     const pf           = profile.portfolio || { featured: null, projects: [] };
-    const pfCount       = (pf.featured ? 1 : 0) + (Array.isArray(pf.projects) ? pf.projects.length : 0);
-    const pfTitles      = [pf.featured, ...(pf.projects || [])].filter(Boolean).map(p => '  • ' + (p.title || 'Untitled Project')).join('\n');
+    const pfProjects    = [pf.featured, ...(pf.projects || [])].filter(Boolean);
+    const pfCount       = pfProjects.length;
+    const pfDetails     = pfProjects.map((p, i) => {
+      const lines = [`  ${i + 1}. ${p.title || 'Untitled Project'}${p === pf.featured ? ' (Featured)' : ''}`];
+      if (p.category)                lines.push('     Category: '  + p.category);
+      if (p.role)                    lines.push('     Role: '      + p.role);
+      if (p.description)             lines.push('     Description: ' + p.description);
+      if (p.technologies?.length)    lines.push('     Tech: '      + p.technologies.join(', '));
+      if (p.liveUrl)                 lines.push('     Live/Portfolio URL: ' + p.liveUrl);
+      if (p.githubUrl)                lines.push('     GitHub URL: ' + p.githubUrl);
+      if (p.caseStudyUrl)             lines.push('     Case Study URL: ' + p.caseStudyUrl);
+      return lines.join('\n');
+    }).join('\n\n');
     const portfolioBlock = pfCount > 0
-      ? `• ${pfCount} portfolio project${pfCount === 1 ? '' : 's'} submitted:\n${pfTitles}\n• Please attach the corresponding portfolio images/media to this WhatsApp message.`
+      ? `• ${pfCount} portfolio project${pfCount === 1 ? '' : 's'} submitted:\n${pfDetails}\n• Please attach the corresponding portfolio images/media to this WhatsApp message.`
       : '—';
 
     const msg =
