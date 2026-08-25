@@ -2998,6 +2998,135 @@
 </div><!-- /view-portfolio-helper -->
 
 <!-- ============================================================
+     VIEW — PORTFOLIO PROJECT DESCRIPTION ASSISTANT (dedicated page)
+     Reached from the Description field of any Portfolio Project
+     block on the Post My Profile form. Same 3-step / progress-dot
+     pattern as the Summary Assistant above (view-summary-helper),
+     wired to a single project at a time via tbOpenPortfolioDescHelper.
+     ============================================================ -->
+<div id="view-portfolio-desc-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✦ Project Description Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft this project's description</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="tbClosePortfolioDescQA()">← Back to Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="qa-page-wrap">
+    <div class="qa-progress-wrap">
+      <div class="qa-progress-dots">
+        <div id="tb-pd-qa-d1" class="qa-progress-dot done"></div>
+        <div id="tb-pd-qa-d2" class="qa-progress-dot"></div>
+        <div id="tb-pd-qa-d3" class="qa-progress-dot"></div>
+      </div>
+      <div id="tb-pd-qa-step-label" class="qa-step-label">Step 1 of 3 — The project</div>
+      <div id="pd-qa-project-hint" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+    </div>
+
+    <!-- Step 1: The project -->
+    <section id="tb-pd-qa-step1" class="qa-step" aria-labelledby="tb-pd-qa-step1-h">
+      <h3 id="tb-pd-qa-step1-h" class="qa-step-title">The project</h3>
+
+      <div class="form-group">
+        <label for="pd-qa-what">What was the project?</label>
+        <div class="builder-tip">e.g. A rebrand and launch campaign for a local resort · An internal HR onboarding portal</div>
+        <textarea class="form-control" id="pd-qa-what" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="pd-qa-objective">What problem or objective was it solving?</label>
+        <div class="builder-tip">e.g. Increase online bookings · reduce onboarding time for new hires</div>
+        <textarea class="form-control" id="pd-qa-objective" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbClosePortfolioDescQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="tbPdQaGoTo(2)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Your contribution -->
+    <section id="tb-pd-qa-step2" class="qa-step" style="display:none" aria-labelledby="tb-pd-qa-step2-h">
+      <h3 id="tb-pd-qa-step2-h" class="qa-step-title">Your contribution</h3>
+
+      <div class="form-group">
+        <label for="pd-qa-contribution">What did you personally contribute?</label>
+        <div class="builder-tip">e.g. Designed the logo and all signage · built the site front-to-back</div>
+        <textarea class="form-control" id="pd-qa-contribution" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="pd-qa-responsibilities">What were your key responsibilities or role on the project?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Led a team of 3 · managed the client relationship · owned QA testing</div>
+        <textarea class="form-control" id="pd-qa-responsibilities" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="pd-qa-tech">What technologies, tools, or methods did you use?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Figma, Meta Ads, React · Agile sprints</div>
+        <input type="text" class="form-control" id="pd-qa-tech" placeholder="e.g. Figma, Meta Ads, Google Analytics">
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbClosePortfolioDescQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbPdQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbPdQaGoTo(3)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Challenges & results -->
+    <section id="tb-pd-qa-step3" class="qa-step" style="display:none" aria-labelledby="tb-pd-qa-step3-h">
+      <h3 id="tb-pd-qa-step3-h" class="qa-step-title">Challenges & results</h3>
+
+      <div class="form-group">
+        <label for="pd-qa-challenges">What key challenges did you encounter?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. A tight two-week deadline · limited budget · conflicting stakeholder requirements</div>
+        <textarea class="form-control" id="pd-qa-challenges" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="pd-qa-handled">How did you handle those challenges?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Reprioritised the scope · ran daily check-ins with the client</div>
+        <textarea class="form-control" id="pd-qa-handled" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="pd-qa-results">What were the results, outcomes, or measurable impact?</label>
+        <div class="builder-tip">e.g. 40% increase in bookings · delivered 2 weeks early · client renewed for another year</div>
+        <textarea class="form-control" id="pd-qa-results" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="pd-qa-achievements">Any notable achievements or lessons worth mentioning?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Won an internal award · first project I led end-to-end</div>
+        <textarea class="form-control" id="pd-qa-achievements" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbClosePortfolioDescQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbPdQaGoTo(2)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbPdQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-portfolio-desc-helper -->
+
+<!-- ============================================================
      VIEW — JOB DESCRIPTION ASSISTANT (dedicated page)
      Reached from the Post a Job form.
      ============================================================ -->
