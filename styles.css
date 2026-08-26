@@ -4373,9 +4373,17 @@ body.cookie-visible .wa-widget { bottom: 100px; }
 .ghj-pd-desc { font-size: 14px; color: var(--text2); line-height: 1.7; margin: 0 0 20px; }
 .ghj-pd-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 
-/* Portfolio image lightbox — full-size view on click, preserves
-   original aspect ratio (object-fit: contain), works on desktop
-   and mobile. See talent-board.js: tbOpenLightbox/tbCloseLightbox. */
+/* ============================================================
+   GHJ LIGHTBOX — site-wide image viewer. Full-size view on click
+   for every opted-in image on the site (company logos, talent
+   avatars, portfolio work samples, CV Builder photo, etc).
+   Preserves original aspect ratio (object-fit: contain), never
+   crops/stretches. Prev/Next + counter appear only when a
+   gallery group has more than one image. Click the image to
+   toggle zoom. Closes via ×, backdrop click, or Escape. Swipe
+   left/right on touch devices for Prev/Next. See script.js:
+   GHJLightbox for the click-delegation/gallery/keyboard logic.
+   ============================================================ */
 .ghj-lightbox-trigger { cursor: zoom-in; }
 
 .ghj-lightbox {
@@ -4393,9 +4401,20 @@ body.cookie-visible .wa-widget { bottom: 100px; }
   object-fit: contain;
   border-radius: 6px;
   box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  cursor: zoom-in;
+  transition: transform 0.2s ease;
+}
+.ghj-lightbox-img.ghj-lightbox-zoomed {
+  max-width: none; max-height: none;
+  width: auto; height: auto;
+  transform: scale(1.6);
+  cursor: zoom-out;
 }
 .ghj-lightbox-caption {
   color: #fff; font-size: 14px; margin-top: 14px; text-align: center; max-width: 90vw;
+}
+.ghj-lightbox-counter {
+  color: rgba(255,255,255,0.6); font-size: 12px; margin-top: 6px;
 }
 .ghj-lightbox-close {
   position: absolute; top: 16px; right: 20px;
@@ -4406,10 +4425,25 @@ body.cookie-visible .wa-widget { bottom: 100px; }
   transition: background 0.15s;
 }
 .ghj-lightbox-close:hover { background: rgba(255,255,255,0.2); }
+.ghj-lightbox-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  background: rgba(255,255,255,0.1); border: none; color: #fff;
+  width: 44px; height: 44px; border-radius: 50%;
+  font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.ghj-lightbox-nav:hover { background: rgba(255,255,255,0.2); }
+.ghj-lightbox-prev { left: 16px; }
+.ghj-lightbox-next { right: 16px; }
 
 @media (max-width: 640px) {
   .ghj-lightbox-close { top: 12px; right: 12px; width: 36px; height: 36px; font-size: 22px; }
+  .ghj-lightbox-nav { width: 38px; height: 38px; font-size: 14px; }
+  .ghj-lightbox-prev { left: 8px; }
+  .ghj-lightbox-next { right: 8px; }
   .ghj-lightbox-img { max-height: 78vh; }
+  .ghj-lightbox-img.ghj-lightbox-zoomed { transform: scale(1.3); }
 }
 
 @media (max-width: 640px) {
