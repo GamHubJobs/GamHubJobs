@@ -1034,7 +1034,7 @@ function tbShowPostForm() {
   if (formEl)    formEl.style.display    = '';
   if (successEl) successEl.style.display = 'none';
 
-  const btn    = document.getElementById('tp-submit-btn');
+  const btn    = document.getElementById('tp-submit-label')
   const noteEl = document.getElementById('tp-submit-note');
   if (btn)    btn.textContent    = '✦ Post My Profile Free';
   if (noteEl) noteEl.textContent = 'Free · Unlocked by sharing with 5 contacts on WhatsApp';
