@@ -126,7 +126,7 @@ function createCompanyCard(company) {
   card.className = 'co-card';
 
   const logoHTML = company.logo
-    ? '<img class="js-logo" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy">'
+    ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy">'
     : getCompanyLogoHTML(company.name, 56, 'js-logo');
 
   const jobCount = company.jobs.length;
@@ -180,7 +180,7 @@ function openCompanyProfile(companyId, opts) {
   trackCompanyProfileOpened(company.name);
 
   document.getElementById('cop-logo').innerHTML = company.logo
-    ? '<img class="js-logo" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy">'
+    ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy">'
     : getCompanyLogoHTML(company.name, 64, 'js-logo');
   document.getElementById('cop-name').textContent = company.name;
   document.getElementById('cop-tagline').textContent = company.industry
