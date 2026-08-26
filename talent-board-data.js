@@ -88,6 +88,7 @@ const TB_SAMPLE_PROFILES = [
       projects: [
         {
           title: 'Julbrew Ramadan Activation',
+          image: '/assets/portfolio/sample-1/julbrew-ramadan.jpg',
           category: 'Brand Campaign',
           description: 'Regional on-ground activation and social push across the Greater Banjul Area during Ramadan.',
           role: 'Marketing Officer',
@@ -95,6 +96,7 @@ const TB_SAMPLE_PROFILES = [
         },
         {
           title: 'Q1 Social Growth Report',
+          image: '/assets/portfolio/sample-1/q1-social-growth.jpg',
           category: 'Case Study',
           description: 'Quarterly breakdown of the campaign strategy behind a 40% social reach increase.',
           role: 'Campaign Lead',
