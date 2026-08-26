@@ -54,7 +54,7 @@ function tbGetAvatarHTML(profile, size) {
         src="${formats[0]}"
         data-fallbacks="${formats[1]}|${formats[2]}"
         alt="${tbEsc(profile.name || '')}"
-        class="tb-avatar-img"
+        class="tb-avatar-img ghj-lightbox-trigger"
         onerror="
           var fb = this.dataset.fallbacks ? this.dataset.fallbacks.split('|') : [];
           if (fb.length) {
@@ -1918,7 +1918,7 @@ function tbGetPortfolio(profile) {
  *  detail view. Never shows a broken image or a stock photo —
  *  onerror swaps to the same fallback used when there's no image
  *  at all. */
-function tbPortfolioMediaHTML(project, wrapperClass) {
+function tbPortfolioMediaHTML(project, wrapperClass, profileId) {
   const img = project.images && project.images[0];
   const fallback = `<div class="ghj-pf-card-fallback"><span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span></div>`;
   if (!img) return `<div class="${wrapperClass}">${fallback}</div>`;
@@ -1926,6 +1926,7 @@ function tbPortfolioMediaHTML(project, wrapperClass) {
     <div class="${wrapperClass}">
       <img src="${tbEsc(img)}" alt="${tbEsc(project.title)}" loading="lazy"
         class="ghj-lightbox-trigger" data-ghj-lightbox="${tbEsc(img)}" data-ghj-lightbox-caption="${tbEsc(project.title)}"
+        data-ghj-lightbox-group="portfolio-${tbEsc(profileId || '')}"
         onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
       <div class="ghj-pf-card-fallback" style="display:none">
         <span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span>
@@ -1962,7 +1963,7 @@ function tbRenderPortfolioSection(profile) {
     html += `
       <div class="ghj-pf-featured-label">Featured Project</div>
       <div class="ghj-pf-featured-card" data-ghj-project="featured" role="button" tabindex="0" aria-label="View project: ${tbEsc(featured.title)}">
-        ${tbPortfolioMediaHTML(featured, 'ghj-pf-featured-media')}
+        ${tbPortfolioMediaHTML(featured, 'ghj-pf-featured-media', profile.id)}
         <div class="ghj-pf-featured-body">
           ${featured.category ? `<div class="ghj-pf-featured-cat">${tbEsc(featured.category)}</div>` : ''}
           <h4 class="ghj-pf-featured-title">${tbEsc(featured.title)}</h4>
@@ -1977,7 +1978,7 @@ function tbRenderPortfolioSection(profile) {
     html += `<div class="ghj-pf-grid-label">${featured ? 'Other Projects' : 'Projects'}</div><div class="ghj-pf-grid">`;
     html += projects.map(p => `
       <div class="ghj-pf-card" data-ghj-project="${tbEsc(p.id)}" role="button" tabindex="0" aria-label="View project: ${tbEsc(p.title)}">
-        ${tbPortfolioMediaHTML(p, 'ghj-pf-card-media')}
+        ${tbPortfolioMediaHTML(p, 'ghj-pf-card-media', profile.id)}
         <div class="ghj-pf-card-body">
           ${p.category ? `<div class="ghj-pf-card-cat">${tbEsc(p.category)}</div>` : ''}
           <div class="ghj-pf-card-title">${tbEsc(p.title)}</div>
@@ -2004,7 +2005,7 @@ function tbRenderProjectDetailHTML(profile, project) {
 
   return `
     <button type="button" class="ghj-pd-back">← Back to Portfolio</button>
-    ${tbPortfolioMediaHTML(project, 'ghj-pd-media')}
+    ${tbPortfolioMediaHTML(project, 'ghj-pd-media', profile.id)}
     ${project.category ? `<div class="ghj-pd-cat">${tbEsc(project.category)}</div>` : ''}
     <h3 class="ghj-pd-title">${tbEsc(project.title)}</h3>
     <p class="ghj-pd-by">${tbEsc(profile.name || '')}${profile.title ? ' · ' + tbEsc(profile.title) : ''}</p>
@@ -2030,54 +2031,6 @@ function tbShowProjectDetail(profile, project) {
   el.innerHTML = tbRenderProjectDetailHTML(profile, project);
   el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
-
-/* ============================================================
-   PORTFOLIO IMAGE LIGHTBOX — full-size view-on-click for every
-   work-sample image (grid cards, featured card, project detail).
-   Preserves original aspect ratio (object-fit: contain), closes
-   via ×, backdrop click, or Escape. One instance, reused. Its
-   click listener is separate from — and runs independently of —
-   the Portfolio-tab delegated listener below, so opening the
-   lightbox never also triggers a project's "View Project" nav.
-   ============================================================ */
-function tbOpenLightbox(src, caption) {
-  let lb = document.getElementById('ghj-lightbox');
-  if (!lb) {
-    lb = document.createElement('div');
-    lb.id = 'ghj-lightbox';
-    lb.className = 'ghj-lightbox';
-    lb.innerHTML = `
-      <button type="button" class="ghj-lightbox-close" aria-label="Close">&times;</button>
-      <img class="ghj-lightbox-img" src="" alt="">
-      <div class="ghj-lightbox-caption"></div>
-    `;
-    document.body.appendChild(lb);
-  }
-  lb.querySelector('.ghj-lightbox-img').src = src;
-  lb.querySelector('.ghj-lightbox-img').alt = caption || '';
-  lb.querySelector('.ghj-lightbox-caption').textContent = caption || '';
-  lb.classList.add('ghj-lightbox-open');
-  document.body.style.overflow = 'hidden';
-}
-function tbCloseLightbox() {
-  const lb = document.getElementById('ghj-lightbox');
-  if (!lb) return;
-  lb.classList.remove('ghj-lightbox-open');
-  document.body.style.overflow = '';
-}
-document.addEventListener('click', (e) => {
-  const lbTrigger = e.target.closest('[data-ghj-lightbox]');
-  if (lbTrigger) {
-    tbOpenLightbox(lbTrigger.dataset.ghjLightbox, lbTrigger.dataset.ghjLightboxCaption);
-    return;
-  }
-  if (e.target.closest('.ghj-lightbox-close') || e.target.id === 'ghj-lightbox') {
-    tbCloseLightbox();
-  }
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') tbCloseLightbox();
-});
 
 /* Single delegated listener for all Portfolio-tab interactions
    (View Project / Back to Portfolio / Contact Talent) — attached
