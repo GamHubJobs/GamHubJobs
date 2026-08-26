@@ -4373,6 +4373,45 @@ body.cookie-visible .wa-widget { bottom: 100px; }
 .ghj-pd-desc { font-size: 14px; color: var(--text2); line-height: 1.7; margin: 0 0 20px; }
 .ghj-pd-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 
+/* Portfolio image lightbox — full-size view on click, preserves
+   original aspect ratio (object-fit: contain), works on desktop
+   and mobile. See talent-board.js: tbOpenLightbox/tbCloseLightbox. */
+.ghj-lightbox-trigger { cursor: zoom-in; }
+
+.ghj-lightbox {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,0.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.2s ease;
+}
+.ghj-lightbox.ghj-lightbox-open { opacity: 1; visibility: visible; }
+.ghj-lightbox-img {
+  max-width: 100%; max-height: 85vh;
+  width: auto; height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+.ghj-lightbox-caption {
+  color: #fff; font-size: 14px; margin-top: 14px; text-align: center; max-width: 90vw;
+}
+.ghj-lightbox-close {
+  position: absolute; top: 16px; right: 20px;
+  background: rgba(255,255,255,0.1); border: none; color: #fff;
+  width: 40px; height: 40px; border-radius: 50%;
+  font-size: 26px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.ghj-lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+@media (max-width: 640px) {
+  .ghj-lightbox-close { top: 12px; right: 12px; width: 36px; height: 36px; font-size: 22px; }
+  .ghj-lightbox-img { max-height: 78vh; }
+}
+
 @media (max-width: 640px) {
   .ghj-pf-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
   .ghj-pf-meta-row { gap: 14px; }
