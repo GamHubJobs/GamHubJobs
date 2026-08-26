@@ -147,6 +147,170 @@ function toast(msg, type='default', duration=3500) {
 function slug(s) {
   return (s||'unnamed').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 }
+
+/* ============================================================
+   GHJ LIGHTBOX — SITE-WIDE IMAGE VIEWER
+   One reusable full-size image viewer for every image on the
+   site (company logos, talent avatars, portfolio work samples,
+   CV Builder photo, etc). Any <img> opts in with just:
+     class="ghj-lightbox-trigger"
+   Optional extras:
+     data-ghj-lightbox="<url>"          — override the URL shown
+       in the viewer (default: the image's own current `src`, so
+       logos/avatars that swap through onerror fallback chains
+       always show whichever file actually loaded, not a stale
+       first guess).
+     data-ghj-lightbox-caption="<text>" — caption text (default:
+       the image's own `alt` text).
+     data-ghj-lightbox-group="<key>"    — images sharing the same
+       group key become one browsable gallery with Prev/Next
+       (e.g. every work-sample image in one talent's portfolio).
+       Omit for a standalone image.
+   No other markup or per-section wiring is needed anywhere else
+   in the codebase — every section just adds these attributes to
+   its own <img> tags.
+
+   Click handling runs on a CAPTURE-phase document listener, so it
+   always intercepts and stops the click before it can bubble into
+   a card's own "open profile/detail page" handler — regardless of
+   whether that handler is attached directly to the card or
+   delegated on document — so clicking a logo/avatar/photo opens
+   the viewer instead of navigating away, everywhere, with zero
+   changes needed to any existing card-click logic.
+   ============================================================ */
+const GHJLightbox = (function () {
+  let items = [];   // [{src, caption}, ...] currently open gallery
+  let index = 0;
+  let zoomed = false;
+  let touchStartX = null;
+
+  function el() {
+    let lb = document.getElementById('ghj-lightbox');
+    if (lb) return lb;
+    lb = document.createElement('div');
+    lb.id = 'ghj-lightbox';
+    lb.className = 'ghj-lightbox';
+    lb.innerHTML = `
+      <button type="button" class="ghj-lightbox-close" aria-label="Close">&times;</button>
+      <button type="button" class="ghj-lightbox-nav ghj-lightbox-prev" aria-label="Previous image">&#10094;</button>
+      <img class="ghj-lightbox-img" src="" alt="">
+      <button type="button" class="ghj-lightbox-nav ghj-lightbox-next" aria-label="Next image">&#10095;</button>
+      <div class="ghj-lightbox-caption"></div>
+      <div class="ghj-lightbox-counter"></div>
+    `;
+    document.body.appendChild(lb);
+    return lb;
+  }
+
+  function render() {
+    const lb = el();
+    const item = items[index];
+    if (!item) return;
+    const img = lb.querySelector('.ghj-lightbox-img');
+    img.src = item.src;
+    img.alt = item.caption || '';
+    img.classList.remove('ghj-lightbox-zoomed');
+    zoomed = false;
+    lb.querySelector('.ghj-lightbox-caption').textContent = item.caption || '';
+    const counter = lb.querySelector('.ghj-lightbox-counter');
+    counter.textContent = items.length > 1 ? (index + 1) + ' / ' + items.length : '';
+    const showNav = items.length > 1;
+    lb.querySelector('.ghj-lightbox-prev').style.display = showNav ? '' : 'none';
+    lb.querySelector('.ghj-lightbox-next').style.display = showNav ? '' : 'none';
+  }
+
+  function open(list, startIndex) {
+    items = (list || []).filter(it => it && it.src);
+    if (!items.length) return;
+    index = Math.min(Math.max(startIndex || 0, 0), items.length - 1);
+    render();
+    el().classList.add('ghj-lightbox-open');
+    document.body.style.overflow = 'hidden';
+  }
+  function openSingle(src, caption) { open([{ src, caption }], 0); }
+  function close() {
+    const lb = document.getElementById('ghj-lightbox');
+    if (!lb) return;
+    lb.classList.remove('ghj-lightbox-open');
+    document.body.style.overflow = '';
+  }
+  function prev() {
+    if (items.length < 2) return;
+    index = (index - 1 + items.length) % items.length;
+    render();
+  }
+  function next() {
+    if (items.length < 2) return;
+    index = (index + 1) % items.length;
+    render();
+  }
+  function toggleZoom() {
+    const lb = document.getElementById('ghj-lightbox');
+    if (!lb) return;
+    zoomed = !zoomed;
+    lb.querySelector('.ghj-lightbox-img').classList.toggle('ghj-lightbox-zoomed', zoomed);
+  }
+
+  function srcFor(node) {
+    if (node.dataset.ghjLightbox) return node.dataset.ghjLightbox;
+    return (node.tagName === 'IMG') ? (node.currentSrc || node.src) : '';
+  }
+  function captionFor(node) {
+    return node.dataset.ghjLightboxCaption || node.getAttribute('alt') || '';
+  }
+  /* Gathers every trigger sharing this element's group (in DOM
+     order) into a gallery list; an ungrouped/lone element just
+     becomes a 1-item "gallery" (no Prev/Next shown). */
+  function galleryFor(triggerEl) {
+    const group = triggerEl.dataset.ghjLightboxGroup;
+    if (!group) return { list: [{ src: srcFor(triggerEl), caption: captionFor(triggerEl) }], index: 0 };
+    const nodes = Array.from(document.querySelectorAll('.ghj-lightbox-trigger[data-ghj-lightbox-group="' + CSS.escape(group) + '"]'));
+    const list = nodes.map(n => ({ src: srcFor(n), caption: captionFor(n) }));
+    return { list, index: Math.max(nodes.indexOf(triggerEl), 0) };
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('.ghj-lightbox-trigger');
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      const { list, index: idx } = galleryFor(trigger);
+      open(list, idx);
+      return;
+    }
+    const lb = document.getElementById('ghj-lightbox');
+    if (!lb || !lb.classList.contains('ghj-lightbox-open')) return;
+    if (e.target.closest('.ghj-lightbox-close') || e.target.id === 'ghj-lightbox') { close(); return; }
+    if (e.target.closest('.ghj-lightbox-prev')) { prev(); return; }
+    if (e.target.closest('.ghj-lightbox-next')) { next(); return; }
+    if (e.target.classList.contains('ghj-lightbox-img')) { toggleZoom(); }
+  }, true); // capture phase — always wins over card-level click handlers
+
+  document.addEventListener('keydown', (e) => {
+    const lb = document.getElementById('ghj-lightbox');
+    if (!lb || !lb.classList.contains('ghj-lightbox-open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') prev();
+    if (e.key === 'ArrowRight') next();
+  });
+
+  /* Basic swipe support for mobile Prev/Next. */
+  document.addEventListener('touchstart', (e) => {
+    const lb = document.getElementById('ghj-lightbox');
+    if (!lb || !lb.classList.contains('ghj-lightbox-open')) return;
+    touchStartX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const lb = document.getElementById('ghj-lightbox');
+    if (!lb || !lb.classList.contains('ghj-lightbox-open') || touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(dx) >= 40) { if (dx > 0) prev(); else next(); }
+  }, { passive: true });
+
+  return { open, openSingle, close, prev, next };
+})();
+
 /* ============================================================
    COMPANY LOGO HELPER
    Tries to load assets/logos/{company-slug}.png/.jpg/.webp
@@ -182,7 +346,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
         src="${formats[0]}"
         data-fallbacks="${formats[1]}|${formats[2]}"
         alt="${h(companyName || '')} logo"
-        class="${cls} company-logo-img"
+        class="${cls} company-logo-img ghj-lightbox-trigger"
         onerror="
           var fb = this.dataset.fallbacks ? this.dataset.fallbacks.split('|') : [];
           if (fb.length) {
@@ -1609,7 +1773,7 @@ function buildCVHTML(d) {
   return `
     <div class="cv-header">
       <div class="cv-header-inner">
-        ${d.photo ? `<img class="cv-photo" src="${h(d.photo)}" alt="${h(d.fullname || 'Profile photo')}">` : ''}
+        ${d.photo ? `<img class="cv-photo ghj-lightbox-trigger" src="${h(d.photo)}" alt="${h(d.fullname || 'Profile photo')}">` : ''}
         <div class="cv-header-text">
           <div class="cv-name">${h(d.fullname||'Your Name')}</div>
           <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
@@ -2682,7 +2846,7 @@ function createJobCard(job, idx) {
 
   const initials = job.company.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const logoHTML = job.logo
-    ? `<img class="js-logo" src="${escHtml(job.logo)}" alt="${escHtml(job.company)} logo" loading="lazy">`
+    ? `<img class="js-logo ghj-lightbox-trigger" src="${escHtml(job.logo)}" alt="${escHtml(job.company)} logo" loading="lazy">`
     : getCompanyLogoHTML(job.company, 56, 'js-logo');
 
   const typeClass = {
@@ -2966,7 +3130,7 @@ function openJobModal(job) {
 
   const initials = job.company.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   document.getElementById('jd-logo-wrap').innerHTML = job.logo
-    ? `<img class="js-logo" src="${escHtml(job.logo)}" alt="${escHtml(job.company)} logo" loading="lazy">`
+    ? `<img class="js-logo ghj-lightbox-trigger" src="${escHtml(job.logo)}" alt="${escHtml(job.company)} logo" loading="lazy">`
     : getCompanyLogoHTML(job.company, 52, 'js-logo');
   document.getElementById('jd-title').textContent   = job.title;
   document.getElementById('jd-company').textContent = job.company + (job.industry ? ' · ' + job.industry : '');
@@ -3089,7 +3253,7 @@ function openJobPage(job, opts) {
   _selectedJobId = job.id;
   const initials = job.company.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
   document.getElementById('jd-page-logo').innerHTML = job.logo
-    ? '<img class="js-logo" src="'+escHtml(job.logo)+'" alt="'+escHtml(job.company)+' logo" loading="lazy">'
+    ? '<img class="js-logo ghj-lightbox-trigger" src="'+escHtml(job.logo)+'" alt="'+escHtml(job.company)+' logo" loading="lazy">'
     : getCompanyLogoHTML(job.company, 64, 'js-logo');
   document.getElementById('jd-page-title').textContent   = job.title;
   document.getElementById('jd-page-company').textContent = job.company+(job.industry?' · '+job.industry:'');
