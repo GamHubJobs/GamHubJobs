@@ -1925,6 +1925,7 @@ function tbPortfolioMediaHTML(project, wrapperClass) {
   return `
     <div class="${wrapperClass}">
       <img src="${tbEsc(img)}" alt="${tbEsc(project.title)}" loading="lazy"
+        class="ghj-lightbox-trigger" data-ghj-lightbox="${tbEsc(img)}" data-ghj-lightbox-caption="${tbEsc(project.title)}"
         onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
       <div class="ghj-pf-card-fallback" style="display:none">
         <span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span>
@@ -2029,6 +2030,54 @@ function tbShowProjectDetail(profile, project) {
   el.innerHTML = tbRenderProjectDetailHTML(profile, project);
   el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
+
+/* ============================================================
+   PORTFOLIO IMAGE LIGHTBOX — full-size view-on-click for every
+   work-sample image (grid cards, featured card, project detail).
+   Preserves original aspect ratio (object-fit: contain), closes
+   via ×, backdrop click, or Escape. One instance, reused. Its
+   click listener is separate from — and runs independently of —
+   the Portfolio-tab delegated listener below, so opening the
+   lightbox never also triggers a project's "View Project" nav.
+   ============================================================ */
+function tbOpenLightbox(src, caption) {
+  let lb = document.getElementById('ghj-lightbox');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'ghj-lightbox';
+    lb.className = 'ghj-lightbox';
+    lb.innerHTML = `
+      <button type="button" class="ghj-lightbox-close" aria-label="Close">&times;</button>
+      <img class="ghj-lightbox-img" src="" alt="">
+      <div class="ghj-lightbox-caption"></div>
+    `;
+    document.body.appendChild(lb);
+  }
+  lb.querySelector('.ghj-lightbox-img').src = src;
+  lb.querySelector('.ghj-lightbox-img').alt = caption || '';
+  lb.querySelector('.ghj-lightbox-caption').textContent = caption || '';
+  lb.classList.add('ghj-lightbox-open');
+  document.body.style.overflow = 'hidden';
+}
+function tbCloseLightbox() {
+  const lb = document.getElementById('ghj-lightbox');
+  if (!lb) return;
+  lb.classList.remove('ghj-lightbox-open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', (e) => {
+  const lbTrigger = e.target.closest('[data-ghj-lightbox]');
+  if (lbTrigger) {
+    tbOpenLightbox(lbTrigger.dataset.ghjLightbox, lbTrigger.dataset.ghjLightboxCaption);
+    return;
+  }
+  if (e.target.closest('.ghj-lightbox-close') || e.target.id === 'ghj-lightbox') {
+    tbCloseLightbox();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') tbCloseLightbox();
+});
 
 /* Single delegated listener for all Portfolio-tab interactions
    (View Project / Back to Portfolio / Contact Talent) — attached
