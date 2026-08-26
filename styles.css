@@ -4265,6 +4265,17 @@ body.cookie-visible .wa-widget { bottom: 100px; }
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(200,155,60,0.06);
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.ghj-pf-featured-card:hover {
+  border-color: rgba(200,155,60,0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgba(200,155,60,0.12);
+}
+.ghj-pf-featured-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .ghj-pf-featured-media {
   width: 100%;
@@ -4311,9 +4322,14 @@ body.cookie-visible .wa-widget { bottom: 100px; }
   border-radius: var(--radius);
   overflow: hidden;
   display: flex; flex-direction: column;
+  cursor: pointer;
   transition: border-color 0.2s, transform 0.2s;
 }
 .ghj-pf-card:hover { border-color: rgba(200,155,60,0.3); transform: translateY(-2px); }
+.ghj-pf-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .ghj-pf-card-media {
   width: 100%; aspect-ratio: 4 / 3; background: var(--bg3);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
