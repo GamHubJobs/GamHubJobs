@@ -78,7 +78,7 @@ const TB_SAMPLE_PROFILES = [
     portfolio: {
       featured: {
         title: 'Trust Bank "Bank From Home" Campaign',
-        image: 'assets/portfolio/sample-1/trust-bank-campaign.png',
+        image: 'assets/portfolio/sample-1/trust-bank-campaign.jpg',
         category: 'Marketing Campaign',
         description: 'Led strategy, creative direction, and paid media for a mobile-banking adoption campaign across social and radio.',
         role: 'Campaign Lead',
