@@ -360,6 +360,22 @@ body,
   background-position: top, top;
 }
 
+/* Talent Profile page — same literal-dark-scrim pattern as
+   #view-job-details / #view-company-profile above (see talent-board.css
+   #view-talent-profile), just missed when talent-board.css was added.
+   Without this, light mode leaves the background stuck on its original
+   near-black gradient while .jd-page-title / .jd-page-company / .jd-chip
+   text correctly switch to dark ink (--text/--text2) — dark-on-dark,
+   invisible, exactly like the company-profile bug above. */
+[data-theme="light"] #view-talent-profile {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99) 60%, rgba(255, 255, 255, 1) 100%),
+    radial-gradient(ellipse at 80% 0%, rgba(154, 107, 31, 0.06) 0%, transparent 50%);
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  background-position: top, top;
+}
+
 [data-theme="light"] #view-privacy,
 [data-theme="light"] #view-terms {
   background-image:
