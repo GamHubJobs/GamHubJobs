@@ -1960,14 +1960,14 @@ function tbRenderPortfolioSection(profile) {
   if (featured) {
     html += `
       <div class="ghj-pf-featured-label">Featured Project</div>
-      <div class="ghj-pf-featured-card">
+      <div class="ghj-pf-featured-card" data-ghj-project="featured" role="button" tabindex="0" aria-label="View project: ${tbEsc(featured.title)}">
         ${tbPortfolioMediaHTML(featured, 'ghj-pf-featured-media')}
         <div class="ghj-pf-featured-body">
           ${featured.category ? `<div class="ghj-pf-featured-cat">${tbEsc(featured.category)}</div>` : ''}
           <h4 class="ghj-pf-featured-title">${tbEsc(featured.title)}</h4>
           ${featured.description ? `<p class="ghj-pf-featured-desc">${tbEsc(featured.description)}</p>` : ''}
           ${tbPortfolioTechRow(featured)}
-          <button type="button" class="ghj-pf-card-link" data-ghj-project="featured">View Project →</button>
+          <span class="ghj-pf-card-link" aria-hidden="true">View Project →</span>
         </div>
       </div>
     `;
@@ -1975,13 +1975,13 @@ function tbRenderPortfolioSection(profile) {
   if (projects.length) {
     html += `<div class="ghj-pf-grid-label">${featured ? 'Other Projects' : 'Projects'}</div><div class="ghj-pf-grid">`;
     html += projects.map(p => `
-      <div class="ghj-pf-card">
+      <div class="ghj-pf-card" data-ghj-project="${tbEsc(p.id)}" role="button" tabindex="0" aria-label="View project: ${tbEsc(p.title)}">
         ${tbPortfolioMediaHTML(p, 'ghj-pf-card-media')}
         <div class="ghj-pf-card-body">
           ${p.category ? `<div class="ghj-pf-card-cat">${tbEsc(p.category)}</div>` : ''}
           <div class="ghj-pf-card-title">${tbEsc(p.title)}</div>
           ${p.description ? `<div class="ghj-pf-card-desc">${tbEsc(p.description)}</div>` : ''}
-          <button type="button" class="ghj-pf-card-link" data-ghj-project="${tbEsc(p.id)}">View Project →</button>
+          <span class="ghj-pf-card-link" aria-hidden="true">View Project →</span>
         </div>
       </div>
     `).join('');
@@ -2055,6 +2055,19 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-ghj-pd-contact]')) {
     if (_tbSelectedProfile) tbContactCandidate(_tbSelectedProfile.id);
   }
+});
+
+/* Keyboard support — the featured/grid project cards are whole-card
+   clickable via [data-ghj-project] (role="button", tabindex="0"), so
+   Enter/Space need to trigger the same behavior as a click. */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const panel = document.getElementById('tp-profile-portfolio');
+  if (!panel || !panel.contains(e.target)) return;
+  const card = e.target.closest('[data-ghj-project]');
+  if (!card) return;
+  e.preventDefault();
+  card.click();
 });
 
 function tbToast(msg, type, duration) {
