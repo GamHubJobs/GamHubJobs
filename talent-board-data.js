@@ -148,6 +148,7 @@ const TB_SAMPLE_PROFILES = [
     portfolio: {
       featured: {
         title: 'Gambia Market Connect',
+        image: '/assets/portfolio/sample-2/gambia-market-connect.jpg',
         category: 'Web Development',
         description: 'Full-stack marketplace app connecting local farmers to buyers — React front end, Supabase backend, real-time order tracking.',
         role: 'Frontend & Backend Developer',
@@ -157,6 +158,7 @@ const TB_SAMPLE_PROFILES = [
       projects: [
         {
           title: 'Payroll Automation Tool',
+          image: '/assets/portfolio/sample-2/payroll-automation.jpg',
           category: 'Web Development',
           description: 'Internal Node.js tool built for a Serrekunda SME that cut monthly payroll processing time from two days to under an hour.',
           role: 'Full-Stack Developer',
@@ -164,6 +166,7 @@ const TB_SAMPLE_PROFILES = [
         },
         {
           title: 'GamHub Jobs',
+          image: '/assets/portfolio/sample-2/gamhub-jobs.jpg',
           category: 'Web Development',
           description: 'Contributed frontend features and bug fixes to a Gambia-focused job marketplace platform.',
           role: 'Contributing Developer',
