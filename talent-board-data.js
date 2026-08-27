@@ -220,6 +220,7 @@ const TB_SAMPLE_PROFILES = [
     portfolio: {
       featured: {
         title: 'Donor Budget Compliance Framework',
+        image: '/assets/portfolio/sample-3/donor-budget-framework.jpg',
         category: 'Financial Analysis',
         description: 'Built a standardised monthly reporting template used across three donor-funded programmes, cutting reconciliation errors and audit prep time.',
         role: 'Finance Officer',
@@ -228,6 +229,7 @@ const TB_SAMPLE_PROFILES = [
       projects: [
         {
           title: 'Annual Budget Variance Report — FY2023',
+          image: '/assets/portfolio/sample-3/budget-variance-fy2023.jpg',
           category: 'Financial Report',
           description: 'End-of-year variance analysis presented to the country programme board.',
           role: 'Finance Officer',
@@ -274,6 +276,7 @@ const TB_SAMPLE_PROFILES = [
     portfolio: {
       featured: {
         title: 'QMoney Mobile App — UX Redesign',
+        image: '/assets/portfolio/sample-4/qmoney-redesign.jpg',
         category: 'UI/UX Design',
         description: 'End-to-end UX overhaul of a mobile money app, focused on simplifying transfers for first-time smartphone users.',
         role: 'UI/UX Designer',
@@ -283,6 +286,7 @@ const TB_SAMPLE_PROFILES = [
       projects: [
         {
           title: 'Ndebaan Foods — Brand Identity',
+          image: '/assets/portfolio/sample-4/ndebaan-foods.jpg',
           category: 'Branding',
           description: 'Full brand identity and packaging design for a Gambian food startup — logo, colour system, and retail packaging.',
           role: 'Brand Designer',
@@ -291,6 +295,7 @@ const TB_SAMPLE_PROFILES = [
         },
         {
           title: 'Kololi Beach Resort — Website Concept',
+          image: '/assets/portfolio/sample-4/kololi-beach-resort.jpg',
           category: 'UI/UX Design',
           description: 'Landing page concept and visual direction for a boutique hotel, presented as a pitch to win the client contract.',
           role: 'UI Designer',
@@ -343,6 +348,7 @@ const TB_SAMPLE_PROFILES = [
     portfolio: {
       featured: {
         title: 'Regional Youth Empowerment Scale-Up',
+        image: '/assets/portfolio/sample-5/youth-empowerment.jpg',
         category: 'Programme Work',
         description: 'Led the scale-up of a youth livelihoods programme from a single-region pilot to five regions, coordinating local partners and donor reporting.',
         role: 'Programme Officer',
@@ -351,6 +357,7 @@ const TB_SAMPLE_PROFILES = [
       projects: [
         {
           title: 'Maternal Health Outreach — Impact Case Study',
+          image: '/assets/portfolio/sample-5/maternal-health-outreach.jpg',
           category: 'Impact / Case Study',
           description: 'Case study documenting outcomes of a community health outreach initiative across rural health centres.',
           role: 'Project Assistant',
