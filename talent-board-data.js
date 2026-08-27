@@ -171,6 +171,7 @@ const TB_SAMPLE_PROFILES = [
           description: 'Contributed frontend features and bug fixes to a Gambia-focused job marketplace platform.',
           role: 'Contributing Developer',
           technologies: ['HTML', 'CSS', 'JavaScript', 'Supabase'],
+          liveUrl: 'https://www.gamhubjobs.com/',
         },
       ],
     },
