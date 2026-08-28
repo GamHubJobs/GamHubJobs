@@ -537,6 +537,260 @@ function tbCollectPortfolio() {
 }
 
 /* ============================================================
+   WORK EXPERIENCE BLOCKS — repeatable structured entries, same
+   dynamic-list pattern as Portfolio Projects above. Each block is
+   self-contained (own achievements tag list) and scoped via
+   closest()/querySelector from the block itself. Maps onto the
+   `workHistory: [{role,company,period,description,achievements,logo}]`
+   data model consumed by the Talent Profile Experience tab renderer
+   (tbRenderExperienceSection). There's no logo input here on purpose
+   — company logos are collected via WhatsApp attachment after
+   submit (see the note under the Work Experience section), same as
+   Portfolio images.
+   ============================================================ */
+function tbAddWorkEntry(d) {
+  d = d || {};
+  const list = document.getElementById('tpp-workhistory-list');
+  if (!list) return;
+  const div = document.createElement('div');
+  div.className = 'dynamic-item wh-entry';
+  div.innerHTML = `
+    <div class="dynamic-item-header">
+      <span class="dynamic-item-title">Work Experience</span>
+      <button type="button" class="btn-remove" onclick="this.closest('.wh-entry').remove()">✕ Remove</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Role / Job Title *</label>
+        <input type="text" class="form-control wh-role" value="${tbEsc(d.role || '')}"
+          placeholder="e.g. Senior Marketing Manager">
+      </div>
+      <div class="form-group">
+        <label>Company / Organisation *</label>
+        <input type="text" class="form-control wh-company" value="${tbEsc(d.company || '')}"
+          placeholder="e.g. Trust Bank Gambia">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Period</label>
+      <input type="text" class="form-control wh-period" value="${tbEsc(d.period || '')}"
+        placeholder="e.g. 2021 – Present">
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea class="form-control wh-description" rows="3"
+        placeholder="What did you own or manage in this role?">${tbEsc(d.description || '')}</textarea>
+    </div>
+    <div class="form-group">
+      <label>Key Achievements <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+      <div class="dynamic-list wh-achievements-list"></div>
+      <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px"
+        onclick="tbAddWorkAchievement(this)">+ Add Achievement</button>
+    </div>
+  `;
+  list.appendChild(div);
+
+  const achList = div.querySelector('.wh-achievements-list');
+  if (Array.isArray(d.achievements)) {
+    d.achievements.forEach(a => { if (a) tbAddWorkAchievement(achList, a); });
+  }
+}
+
+/** Adds one achievement row. Accepts either the "+ Add Achievement"
+ *  button (click, scoped via closest('.wh-entry')) or the
+ *  .wh-achievements-list element itself (programmatic prefill from
+ *  tbAddWorkEntry), so the same function serves both — mirrors
+ *  tbAddPortfolioTech(). */
+function tbAddWorkAchievement(source, value) {
+  const achList = (source && source.classList && source.classList.contains('wh-achievements-list'))
+    ? source
+    : source?.closest('.wh-entry')?.querySelector('.wh-achievements-list');
+  if (!achList) return;
+  const row = document.createElement('div');
+  row.className = 'skill-row wh-achievement-row';
+  row.innerHTML = `
+    <input type="text" class="form-control wh-achievement-input" value="${tbEsc(value || '')}"
+      placeholder="e.g. Grew social reach 40% year-on-year">
+    <button type="button" class="btn-remove" onclick="this.closest('.wh-achievement-row').remove()">✕</button>
+  `;
+  achList.appendChild(row);
+}
+
+/** Reads every .wh-entry block into a workHistory[] array, matching
+ *  the data model tbRenderExperienceSection() expects. A block left
+ *  completely untouched is skipped silently (the whole section is
+ *  optional); a block that's partly filled in but missing Role or
+ *  Company returns an { error } naming which entry needs finishing,
+ *  so the caller can block submission with a clear message. */
+function tbCollectWorkHistory() {
+  const blocks = Array.from(document.querySelectorAll('#tpp-workhistory-list .wh-entry'));
+  const workHistory = [];
+  let invalidAt = -1;
+
+  blocks.forEach((block, i) => {
+    const role        = block.querySelector('.wh-role')?.value.trim()        || '';
+    const company      = block.querySelector('.wh-company')?.value.trim()     || '';
+    const period        = block.querySelector('.wh-period')?.value.trim()      || '';
+    const description  = block.querySelector('.wh-description')?.value.trim() || '';
+    const achievements = Array.from(block.querySelectorAll('.wh-achievement-input'))
+      .map(a => a.value.trim()).filter(Boolean);
+
+    const isEmpty = !role && !company && !period && !description && !achievements.length;
+    if (isEmpty) return;
+
+    if (!role || !company) {
+      if (invalidAt === -1) invalidAt = i + 1;
+      return;
+    }
+
+    workHistory.push({
+      role:         tbSanitize(role, 100),
+      company:      tbSanitize(company, 100),
+      period:       tbSanitize(period, 60),
+      description:  tbSanitize(description, 600),
+      achievements: achievements.map(a => tbSanitize(a, 200)).slice(0, 10),
+    });
+  });
+
+  if (invalidAt !== -1) {
+    return { error: `Please complete the Role and Company for Work Experience entry ${invalidAt}.` };
+  }
+  return { workHistory };
+}
+
+/** Lenient reader for drafts only — mirrors tbCollectDraftPortfolio():
+ *  never validates or errors on an incomplete block, just saves back
+ *  whatever's been typed so far. */
+function tbCollectDraftWorkHistory() {
+  return Array.from(document.querySelectorAll('#tpp-workhistory-list .wh-entry')).map(block => ({
+    role:        block.querySelector('.wh-role')?.value        || '',
+    company:     block.querySelector('.wh-company')?.value     || '',
+    period:      block.querySelector('.wh-period')?.value      || '',
+    description: block.querySelector('.wh-description')?.value || '',
+    achievements: Array.from(block.querySelectorAll('.wh-achievement-input')).map(a => a.value || ''),
+  })).filter(w =>
+    w.role || w.company || w.period || w.description || w.achievements.some(Boolean)
+  );
+}
+
+/* ============================================================
+   EDUCATION HISTORY BLOCKS — repeatable structured entries, same
+   dynamic-list pattern as Work Experience above. Maps onto the
+   `educationHistory: [{degree,institution,year,type,logo}]` data
+   model consumed by the Talent Profile Education tab renderer
+   (tbRenderEducationSection). There's no logo input here on purpose
+   — institution logos are collected via WhatsApp attachment after
+   submit (see the note under the Education section), same as
+   Portfolio images and Company Logos.
+   ============================================================ */
+function tbAddEducationEntry(d) {
+  d = d || {};
+  const list = document.getElementById('tpp-education-list');
+  if (!list) return;
+  const div = document.createElement('div');
+  div.className = 'dynamic-item edu-entry';
+  const type = d.type || 'degree';
+  div.innerHTML = `
+    <div class="dynamic-item-header">
+      <span class="dynamic-item-title">Education</span>
+      <button type="button" class="btn-remove" onclick="this.closest('.edu-entry').remove()">✕ Remove</button>
+    </div>
+    <div class="form-group">
+      <label>Degree / Qualification *</label>
+      <input type="text" class="form-control edu-degree" value="${tbEsc(d.degree || '')}"
+        placeholder="e.g. BSc Computer Science">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Institution *</label>
+        <input type="text" class="form-control edu-institution" value="${tbEsc(d.institution || '')}"
+          placeholder="e.g. University of The Gambia">
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        <input type="text" class="form-control edu-year" value="${tbEsc(d.year || '')}"
+          placeholder="e.g. 2020">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Type</label>
+      <select class="form-control edu-type">
+        <option value="degree"${type === 'degree' ? ' selected' : ''}>Degree</option>
+        <option value="diploma"${type === 'diploma' ? ' selected' : ''}>Diploma</option>
+        <option value="certificate"${type === 'certificate' ? ' selected' : ''}>Certificate</option>
+        <option value="certification"${type === 'certification' ? ' selected' : ''}>Certification</option>
+        <option value="other"${type === 'other' ? ' selected' : ''}>Other</option>
+      </select>
+    </div>
+  `;
+  list.appendChild(div);
+}
+
+/** Reads every .edu-entry block into an educationHistory[] array,
+ *  matching the data model tbRenderEducationSection() expects. A
+ *  block left completely untouched is skipped silently (the whole
+ *  section is optional); a block that's partly filled in but
+ *  missing Degree or Institution returns an { error } naming which
+ *  entry needs finishing, so the caller can block submission with a
+ *  clear message. */
+function tbCollectEducationHistory() {
+  const blocks = Array.from(document.querySelectorAll('#tpp-education-list .edu-entry'));
+  const educationHistory = [];
+  let invalidAt = -1;
+
+  blocks.forEach((block, i) => {
+    const degree      = block.querySelector('.edu-degree')?.value.trim()      || '';
+    const institution  = block.querySelector('.edu-institution')?.value.trim() || '';
+    const year          = block.querySelector('.edu-year')?.value.trim()        || '';
+    const type           = block.querySelector('.edu-type')?.value              || 'degree';
+
+    const isEmpty = !degree && !institution && !year;
+    if (isEmpty) return;
+
+    if (!degree || !institution) {
+      if (invalidAt === -1) invalidAt = i + 1;
+      return;
+    }
+
+    educationHistory.push({
+      degree:      tbSanitize(degree, 120),
+      institution: tbSanitize(institution, 120),
+      year:        tbSanitize(year, 20),
+      type:        tbSanitize(type, 30),
+    });
+  });
+
+  if (invalidAt !== -1) {
+    return { error: `Please complete the Degree and Institution for Education entry ${invalidAt}.` };
+  }
+  return { educationHistory };
+}
+
+/** Lenient reader for drafts only — mirrors tbCollectDraftPortfolio()
+ *  / tbCollectDraftWorkHistory(): never validates or errors on an
+ *  incomplete block, just saves back whatever's been typed so far. */
+function tbCollectDraftEducationHistory() {
+  return Array.from(document.querySelectorAll('#tpp-education-list .edu-entry')).map(block => ({
+    degree:      block.querySelector('.edu-degree')?.value      || '',
+    institution: block.querySelector('.edu-institution')?.value || '',
+    year:        block.querySelector('.edu-year')?.value        || '',
+    type:        block.querySelector('.edu-type')?.value        || 'degree',
+  })).filter(e => e.degree || e.institution || e.year);
+}
+
+/** Formats the first educationHistory entry as a single-line string
+ *  (e.g. "BSc Computer Science — University of The Gambia, 2020"),
+ *  kept for backward compatibility with the flat `education` field
+ *  still used as a fallback wherever educationHistory isn't present
+ *  (see tbRenderEducationSection). */
+function tbFormatFlatEducation(educationHistory) {
+  const first = (educationHistory || [])[0];
+  if (!first) return '';
+  return [first.degree, [first.institution, first.year].filter(Boolean).join(', ')]
+    .filter(Boolean).join(' — ');
+}
+
+/* ============================================================
    BODY SCROLL LOCK HELPERS
    ============================================================ */
 let _tbScrollLockCount = 0;
@@ -1092,12 +1346,30 @@ function tbAutoFillFromCV() {
       }
     }
 
+    if (cv.experience && cv.experience.length) {
+      const list = document.getElementById('tpp-workhistory-list');
+      if (list && list.children.length === 0) {
+        cv.experience.forEach(e => {
+          if (e.title || e.org) {
+            tbAddWorkEntry({
+              role: e.title, company: e.org, period: e.duration, description: e.desc,
+            });
+          }
+        });
+      }
+    }
+
     if (cv.education && cv.education.length) {
-      const eduEl    = document.getElementById('tpp-education');
-      const firstEdu = cv.education[0];
-      if (eduEl && !eduEl.value && firstEdu)
-        eduEl.value = [firstEdu.qualification, firstEdu.institution, firstEdu.year]
-          .filter(Boolean).join(' — ');
+      const list = document.getElementById('tpp-education-list');
+      if (list && list.children.length === 0) {
+        cv.education.forEach(e => {
+          if (e.qualification || e.institution) {
+            tbAddEducationEntry({
+              degree: e.qualification, institution: e.institution, year: e.year,
+            });
+          }
+        });
+      }
     }
   } catch(e) {}
 }
@@ -1155,7 +1427,8 @@ function tbSaveDraft() {
       availability: document.querySelector('input[name="tpp-avail"]:checked')?.value || '',
       summary:      document.getElementById('tpp-summary')?.value     || '',
       skills:       Array.from(document.querySelectorAll('#tpp-skills-list .skill-name-input')).map(i => i.value || ''),
-      education:    document.getElementById('tpp-education')?.value   || '',
+      workHistory:      tbCollectDraftWorkHistory(),
+      educationHistory: tbCollectDraftEducationHistory(),
       portfolio:    tbCollectDraftPortfolio(),
       email:        document.getElementById('tpp-email')?.value       || '',
       phone:        document.getElementById('tpp-phone')?.value       || '',
@@ -1199,7 +1472,6 @@ function tbRestoreDraft() {
     setVal('tpp-experience', d.experience);
     setVal('tpp-location',   d.location);
     setVal('tpp-summary',    d.summary);
-    setVal('tpp-education',  d.education);
     setVal('tpp-email',      d.email);
     setVal('tpp-phone',      d.phone);
     setVal('tpp-link',       d.link);
@@ -1226,6 +1498,22 @@ function tbRestoreDraft() {
       if (list) {
         list.innerHTML = '';
         d.skills.forEach(s => tbAddSkill(s));
+      }
+    }
+
+    if (Array.isArray(d.workHistory) && d.workHistory.length) {
+      const list = document.getElementById('tpp-workhistory-list');
+      if (list) {
+        list.innerHTML = '';
+        d.workHistory.forEach(w => tbAddWorkEntry(w));
+      }
+    }
+
+    if (Array.isArray(d.educationHistory) && d.educationHistory.length) {
+      const list = document.getElementById('tpp-education-list');
+      if (list) {
+        list.innerHTML = '';
+        d.educationHistory.forEach(e => tbAddEducationEntry(e));
       }
     }
 
@@ -1301,6 +1589,15 @@ function tbSubmitProfile() {
   const portfolio = tbCollectPortfolio();
   if (portfolio.error) { tbToast(portfolio.error, 'error'); return; }
 
+  // Work Experience and Education History are both optional, but any
+  // entry that's been started must have its required fields filled
+  // in before submission (same partial-block rule as Portfolio).
+  const workHistoryResult = tbCollectWorkHistory();
+  if (workHistoryResult.error) { tbToast(workHistoryResult.error, 'error'); return; }
+
+  const educationHistoryResult = tbCollectEducationHistory();
+  if (educationHistoryResult.error) { tbToast(educationHistoryResult.error, 'error'); return; }
+
   const planMeta = tbGetSelectedPlanMeta();
   const plan     = planMeta.plan;
 
@@ -1337,7 +1634,12 @@ const payload = {
     availability: document.querySelector('input[name="tpp-avail"]:checked')?.value || 'Open to Offers',
     summary:      tbSanitize(summary, 1000),
     skills:       tbSanitize(tbCollectSkills(), 300),
-    education:    tbSanitize(document.getElementById('tpp-education')?.value.trim() || '', 200),
+    // Structured history is now the primary source; the flat `education`
+    // string is derived from the first entry and kept only for backward
+    // compatibility with tbRenderEducationSection()'s fallback path.
+    education:        tbSanitize(tbFormatFlatEducation(educationHistoryResult.educationHistory), 200),
+    educationHistory: educationHistoryResult.educationHistory,
+    workHistory:      workHistoryResult.workHistory,
     email:        tbSanitize(email, 254),
     phone:        tbSanitize(document.getElementById('tpp-phone')?.value.trim()     || '', 30),
     link:         tbSanitizeUrl(document.getElementById('tpp-link')?.value.trim()   || ''),
@@ -1420,6 +1722,27 @@ function tbSendAdminNotification(profile) {
       ? `• ${pfCount} portfolio project${pfCount === 1 ? '' : 's'} submitted:\n${pfDetails}\n• Please attach the corresponding portfolio images/media to this WhatsApp message.`
       : '—';
 
+    const workHistory  = Array.isArray(profile.workHistory) ? profile.workHistory.filter(Boolean) : [];
+    const whCount       = workHistory.length;
+    const whDetails      = workHistory.map((w, i) => {
+      const lines = [`  ${i + 1}. ${w.role || 'Untitled Role'}${w.company ? ' — ' + w.company : ''}${w.period ? ' (' + w.period + ')' : ''}`];
+      if (w.description)              lines.push('     Description: ' + w.description);
+      if (w.achievements?.length)     lines.push('     Achievements: ' + w.achievements.join('; '));
+      return lines.join('\n');
+    }).join('\n\n');
+    const workHistoryBlock = whCount > 0
+      ? `• ${whCount} work experience entr${whCount === 1 ? 'y' : 'ies'} submitted:\n${whDetails}\n• Please attach the corresponding company logo(s) to this WhatsApp message.`
+      : '—';
+
+    const educationHistory = Array.isArray(profile.educationHistory) ? profile.educationHistory.filter(Boolean) : [];
+    const eduCount           = educationHistory.length;
+    const eduDetails          = educationHistory.map((e, i) =>
+      `  ${i + 1}. ${e.degree || 'Untitled Qualification'}${e.institution ? ' — ' + e.institution : ''}${e.year ? ', ' + e.year : ''}${e.type ? ' (' + e.type + ')' : ''}`
+    ).join('\n');
+    const educationBlock = eduCount > 0
+      ? `${eduDetails}\n• Please attach the corresponding institution logo(s) to this WhatsApp message.`
+      : (profile.education || '—');
+
     const msg =
       '🌟 *NEW TALENT PROFILE — GamHub Jobs*\n' +
       '━━━━━━━━━━━━━━━━━━━━\n\n' +
@@ -1439,8 +1762,9 @@ function tbSendAdminNotification(profile) {
       '• Link: '         + (profile.link         || '—') + '\n\n' +
       '📝 *SUMMARY*\n'  + (profile.summary       || '—') + '\n\n' +
       '🛠 *SKILLS*\n'   + (profile.skills        || '—') + '\n\n' +
+      '💼 *WORK EXPERIENCE*\n' + workHistoryBlock + '\n\n' +
+      '🎓 *EDUCATION*\n'+ educationBlock + '\n\n' +
       '🗂 *PORTFOLIO / WORK SAMPLES*\n' + portfolioBlock + '\n\n' +
-      '🎓 *EDUCATION*\n'+ (profile.education     || '—') + '\n\n' +
       '🕐 Submitted: '  + submittedAt;
 
     const encoded = encodeURIComponent(msg);
@@ -1788,26 +2112,58 @@ function tbSanitizeUrl(val) {
    so every existing profile keeps working unmodified.
    ============================================================ */
 
-/** Experience tab — structured work history (profile.workHistory).
+/** Company logo (or clean fallback) for a work-history entry.
+ *  Accepts both local asset paths ('/assets/logos/...') and
+ *  external URLs ('https://...') — both render through this same
+ *  <img> markup, no separate handling needed. If `logo` is empty/
+ *  missing, or the image fails to load, a generic briefcase icon
+ *  is shown instead (never a broken-image icon). Company name is
+ *  used as the alt text for accessibility. Shares the .tb-edu-logo*
+ *  frame styling with the Education tab so both tabs stay visually
+ *  consistent. */
+function tbWorkLogoHTML(entry) {
+  const logo = (entry && entry.logo || '').trim();
+  const alt = tbEsc(entry && entry.company || 'Company');
+  const fallback = `<div class="tb-edu-logo-fallback"><span class="tb-edu-logo-fallback-icon">💼</span></div>`;
+  if (!logo) return `<div class="tb-edu-logo">${fallback}</div>`;
+  return `
+    <div class="tb-edu-logo">
+      <img src="${tbEsc(logo)}" alt="${alt}" loading="lazy"
+        onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
+      <div class="tb-edu-logo-fallback" style="display:none">
+        <span class="tb-edu-logo-fallback-icon">💼</span>
+      </div>
+    </div>
+  `;
+}
+
+/** Experience tab — structured work history (profile.workHistory:
+ *  [{role,company,period,description,achievements,logo}]).
  *  Tab itself is only shown when this returns non-empty content
  *  upstream in tbOpenProfilePage(); years-of-experience already
  *  appears in the Overview grid, so there's nothing to duplicate
- *  when a profile has no structured history. */
+ *  when a profile has no structured history. Each entry may carry
+ *  its own `logo` (local asset path or external URL) — rendered
+ *  beside that entry via tbWorkLogoHTML(), with a clean fallback
+ *  icon when absent. */
 function tbRenderExperienceSection(workHistory) {
   const el = document.getElementById('tp-profile-experience');
   if (!el) return;
   if (!workHistory.length) { el.innerHTML = ''; return; }
   el.innerHTML = workHistory.map(w => `
-    <div class="jd-detail-item" style="margin-bottom:14px">
-      ${w.period ? `<div class="jd-detail-label">${tbEsc(w.period)}</div>` : ''}
-      <div class="jd-detail-value" style="font-weight:700">
-        ${tbEsc(w.role || '')}${w.company ? ' · ' + tbEsc(w.company) : ''}
+    <div class="jd-detail-item tb-edu-item" style="margin-bottom:14px">
+      ${tbWorkLogoHTML(w)}
+      <div class="tb-edu-item-body">
+        ${w.period ? `<div class="jd-detail-label">${tbEsc(w.period)}</div>` : ''}
+        <div class="jd-detail-value" style="font-weight:700">
+          ${tbEsc(w.role || '')}${w.company ? ' · ' + tbEsc(w.company) : ''}
+        </div>
+        ${w.description ? `<div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.6">${tbEsc(w.description)}</div>` : ''}
+        ${Array.isArray(w.achievements) && w.achievements.length ? `
+          <div style="margin-top:8px">
+            ${w.achievements.filter(Boolean).map(a => `<div class="jd-list-item"><span class="jd-list-bullet">✦</span><span>${tbEsc(a)}</span></div>`).join('')}
+          </div>` : ''}
       </div>
-      ${w.description ? `<div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.6">${tbEsc(w.description)}</div>` : ''}
-      ${Array.isArray(w.achievements) && w.achievements.length ? `
-        <div style="margin-top:8px">
-          ${w.achievements.filter(Boolean).map(a => `<div class="jd-list-item"><span class="jd-list-bullet">✦</span><span>${tbEsc(a)}</span></div>`).join('')}
-        </div>` : ''}
     </div>
   `).join('');
 }
@@ -1844,10 +2200,36 @@ function tbRenderSkillsSection(profile) {
   return skills.length > 0;
 }
 
+/** Institution logo (or clean fallback) for an education entry.
+ *  Accepts both local asset paths ('/assets/logos/...') and
+ *  external URLs ('https://...') — both render through this same
+ *  <img> markup, no separate handling needed. If `logo` is empty/
+ *  missing, or the image fails to load, a generic education icon
+ *  is shown instead (never a broken-image icon). Institution name
+ *  is used as the alt text for accessibility. */
+function tbEducationLogoHTML(entry) {
+  const logo = (entry && entry.logo || '').trim();
+  const alt = tbEsc(entry && entry.institution || 'Institution');
+  const fallback = `<div class="tb-edu-logo-fallback"><span class="tb-edu-logo-fallback-icon">🎓</span></div>`;
+  if (!logo) return `<div class="tb-edu-logo">${fallback}</div>`;
+  return `
+    <div class="tb-edu-logo">
+      <img src="${tbEsc(logo)}" alt="${alt}" loading="lazy"
+        onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
+      <div class="tb-edu-logo-fallback" style="display:none">
+        <span class="tb-edu-logo-fallback-icon">🎓</span>
+      </div>
+    </div>
+  `;
+}
+
 /** Education tab — supports optional structured history
- *  (profile.educationHistory: [{degree,institution,year,type}]),
+ *  (profile.educationHistory: [{degree,institution,year,type,logo}]),
  *  falling back to the existing flat `education` string as a
  *  single item so every existing profile keeps working unmodified.
+ *  Each entry may carry its own `logo` (local asset path or
+ *  external URL) — rendered beside that entry via
+ *  tbEducationLogoHTML(), with a clean fallback icon when absent.
  *  Returns the resolved items array (caller uses its length to
  *  decide whether the tab exists). */
 function tbRenderEducationSection(profile) {
@@ -1857,9 +2239,12 @@ function tbRenderEducationSection(profile) {
     : (profile.education ? [{ degree: profile.education }] : []);
   if (el) {
     el.innerHTML = items.map(e => `
-      <div class="jd-detail-item" style="margin-bottom:12px">
-        <div class="jd-detail-value" style="font-weight:700">${tbEsc(e.degree || '')}${e.type ? ' <span style="font-weight:400;color:var(--text2)">· ' + tbEsc(e.type) + '</span>' : ''}</div>
-        ${(e.institution || e.year) ? `<div style="font-size:13px;color:var(--text2);margin-top:2px">${[e.institution, e.year].filter(Boolean).map(tbEsc).join(' · ')}</div>` : ''}
+      <div class="jd-detail-item tb-edu-item" style="margin-bottom:12px">
+        ${tbEducationLogoHTML(e)}
+        <div class="tb-edu-item-body">
+          <div class="jd-detail-value" style="font-weight:700">${tbEsc(e.degree || '')}${e.type ? ' <span style="font-weight:400;color:var(--text2)">· ' + tbEsc(e.type) + '</span>' : ''}</div>
+          ${(e.institution || e.year) ? `<div style="font-size:13px;color:var(--text2);margin-top:2px">${[e.institution, e.year].filter(Boolean).map(tbEsc).join(' · ')}</div>` : ''}
+        </div>
       </div>
     `).join('');
   }
