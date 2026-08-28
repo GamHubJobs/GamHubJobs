@@ -63,7 +63,7 @@ const TB_SAMPLE_PROFILES = [
     },
     education: 'BSc Business Administration — University of The Gambia, 2016',
     educationHistory: [
-      { degree: 'BSc Business Administration', institution: 'University of The Gambia', year: '2016', type: 'degree', logo: '/assets/logos/university-of-the-gambia.png' },
+      { degree: 'BSc Business Administration', institution: 'University of The Gambia', year: '2016', type: 'degree', logo: 'https://www.utg.edu.gm/wp-content/uploads/2022/11/unnamed.jpg' },
       { degree: 'Google Ads Certification', institution: 'Google Skillshop', year: '2022', type: 'certification', logo: 'https://www.gstatic.com/images/branding/product/2x/skillshop_48dp.png' },
     ],
     workHistory: [
@@ -71,7 +71,7 @@ const TB_SAMPLE_PROFILES = [
         role: 'Senior Marketing Manager', company: 'Trust Bank Gambia', period: '2021 – Present',
         description: 'Own digital strategy and brand campaigns across all consumer banking products.',
         achievements: ['Grew social reach 40% year-on-year', 'Launched the bank\'s first mobile-first campaign, driving a 15% uptick in app sign-ups'],
-        logo: '/assets/logos/trust-bank-gambia.png',
+        logo: 'assets/logos/trust-bank-gambia.png',
       },
       {
         role: 'Marketing Officer', company: 'Julbrew (Banjul Breweries)', period: '2018 – 2021',
