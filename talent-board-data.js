@@ -12,16 +12,23 @@
    renders exactly as before — these only add extra tabs when present.
 
    workHistory: [
-     { role, company, period, description, achievements: [string] }
-   ]                                              → "Experience" tab
+     { role, company, period, description,           // logo (optional): local
+       achievements: [string], logo }                 asset path ('/assets/
+   ]                                              → "Experience" tab          logos/…') or external
+                                                                               URL ('https://…') — both
+                                                                               render the same way; a
+                                                                               clean icon fallback is
+                                                                               shown when empty/missing.
 
    educationHistory: [
-     { degree, institution, year, type }           // type: 'degree' | 'certification' | ...
-   ]                                              → replaces the flat
-                                                     `education` string
-                                                     in the "Education" tab
-                                                     (falls back to it
-                                                     automatically if absent)
+     { degree, institution, year, type, logo }      // type: 'degree' | 'certification' | ...
+   ]                                              → replaces the flat        // logo (optional): local
+                                                     `education` string        asset path ('/assets/
+                                                     in the "Education" tab    logos/…') or external
+                                                     (falls back to it         URL ('https://…') — both
+                                                     automatically if absent)  render the same way; a
+                                                                               clean icon fallback is
+                                                                               shown when empty/missing.
 
    skillsCategories: { technical: [], professional: [], industry: [] }
                                                    → categorizes the
@@ -56,19 +63,21 @@ const TB_SAMPLE_PROFILES = [
     },
     education: 'BSc Business Administration — University of The Gambia, 2016',
     educationHistory: [
-      { degree: 'BSc Business Administration', institution: 'University of The Gambia', year: '2016', type: 'degree' },
-      { degree: 'Google Ads Certification', institution: 'Google Skillshop', year: '2022', type: 'certification' },
+      { degree: 'BSc Business Administration', institution: 'University of The Gambia', year: '2016', type: 'degree', logo: '/assets/logos/university-of-the-gambia.png' },
+      { degree: 'Google Ads Certification', institution: 'Google Skillshop', year: '2022', type: 'certification', logo: 'https://www.gstatic.com/images/branding/product/2x/skillshop_48dp.png' },
     ],
     workHistory: [
       {
         role: 'Senior Marketing Manager', company: 'Trust Bank Gambia', period: '2021 – Present',
         description: 'Own digital strategy and brand campaigns across all consumer banking products.',
         achievements: ['Grew social reach 40% year-on-year', 'Launched the bank\'s first mobile-first campaign, driving a 15% uptick in app sign-ups'],
+        logo: '/assets/logos/trust-bank-gambia.png',
       },
       {
         role: 'Marketing Officer', company: 'Julbrew (Banjul Breweries)', period: '2018 – 2021',
         description: 'Ran regional FMCG activation campaigns and managed distributor relationships.',
         achievements: ['Coordinated 12 on-ground activation events across the Greater Banjul Area'],
+        logo: 'https://example.com/julbrew-logo.png',
       },
     ],
     email: 'fatou.jallow@example.gm',
