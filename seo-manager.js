@@ -40,7 +40,7 @@
    indexable under the current architecture.
    ============================================================ */
 const GHJSEO = (() => {
-  const SITE_URL  = 'https://gamhubjobs.com'; // update here if the live domain differs
+  const SITE_URL  = 'https://www.gamhubjobs.com'; // update here if the live domain differs
   const SITE_NAME = 'GamHub Jobs';
   const DEFAULT_TITLE = "GamHub Jobs — Gambia's #1 Career Platform";
   const DEFAULT_DESC  = "GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.";
