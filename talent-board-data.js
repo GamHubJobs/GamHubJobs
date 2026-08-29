@@ -71,13 +71,13 @@ const TB_SAMPLE_PROFILES = [
         role: 'Senior Marketing Manager', company: 'Trust Bank Gambia', period: '2021 – Present',
         description: 'Own digital strategy and brand campaigns across all consumer banking products.',
         achievements: ['Grew social reach 40% year-on-year', 'Launched the bank\'s first mobile-first campaign, driving a 15% uptick in app sign-ups'],
-        logo: 'assets/logos/trust-bank-gambia.png',
+        logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6XUWIcsQqG0JuToUia7kdKstqdJJZn_109vTXm_VFlyug0vedJ0HNMsA&s=10',
       },
       {
         role: 'Marketing Officer', company: 'Julbrew (Banjul Breweries)', period: '2018 – 2021',
         description: 'Ran regional FMCG activation campaigns and managed distributor relationships.',
         achievements: ['Coordinated 12 on-ground activation events across the Greater Banjul Area'],
-        logo: 'https://example.com/julbrew-logo.png',
+        logo: 'https://beertasting.app/storage/media/fa5a39fa0a95a7d9e2e0489cc5f1f990/conversions/hsfyvqmrjkz8hsukawzi-optimized.jpg',
       },
     ],
     email: 'fatou.jallow@example.gm',
@@ -144,10 +144,12 @@ const TB_SAMPLE_PROFILES = [
         role: 'Full-Stack Developer', company: 'Freelance', period: '2021 – Present',
         description: 'Design, build, and deploy web applications end-to-end for Gambian SMEs and startups.',
         achievements: ['Shipped and maintain 6 production apps', 'Cut a client\'s payroll processing time from two days to under an hour'],
+        
       },
       {
         role: 'Junior Developer', company: 'GamTech Solutions', period: '2020 – 2021',
         description: 'Built internal tooling and maintained a Laravel/React inventory system.',
+        logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTadmG_Hfa0V5x56SyAfUkJnNQCV9zadqpzEPy7pDJHSAY4YV_oo0CQ60th&s=10',
       },
     ],
     email: 'omar.ceesay@example.gm',
