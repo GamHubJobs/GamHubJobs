@@ -15,7 +15,7 @@ import vm from 'node:vm';
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
 const ASSETS_OUT = path.join(DIST, 'assets');
-const SITE_URL = 'https://gamhubjobs.com'; // keep in sync with seo-manager.js SITE_URL
+const SITE_URL = 'https://www.gamhubjobs.com'; // keep in sync with seo-manager.js SITE_URL
 
 // Exact current load order, taken from index.html. ghj-router.js and
 // ghj-detail-nav.js must stay first — script.js/companies.js/talent-board.js
