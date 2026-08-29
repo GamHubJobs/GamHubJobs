@@ -579,7 +579,17 @@ function tbAddWorkEntry(d) {
     <div class="form-group">
       <label>Description</label>
       <textarea class="form-control wh-description" rows="3"
-        placeholder="What did you own or manage in this role?">${tbEsc(d.description || '')}</textarea>
+        placeholder="What did you own or manage in this role?"
+        oninput="tbWhDescCharCount(this)">${tbEsc(d.description || '')}</textarea>
+      <span class="char-counter wh-desc-count"
+        style="position:static;display:block;text-align:right;margin-top:4px;font-size:11px;color:var(--muted)">
+        ${(d.description || '').length} / 600
+      </span>
+      <button type="button" class="btn btn-outline btn-sm"
+        style="margin-top:10px;width:100%;text-align:left"
+        onclick="tbOpenWorkDescHelper(this)">
+        ✦ Tap here to answer questions to generate role description
+      </button>
     </div>
     <div class="form-group">
       <label>Key Achievements <span style="color:var(--muted);font-weight:400">(optional)</span></label>
@@ -1528,6 +1538,7 @@ function tbRestoreDraft() {
     // Char counters reflect the restored values rather than staying at "0 / N".
     tbCharCount('tpp-summary', 'tpp-sum-count', 600);
     document.querySelectorAll('#tpp-portfolio-list .pf-description').forEach(tbPfDescCharCount);
+    document.querySelectorAll('#tpp-workhistory-list .wh-description').forEach(tbWhDescCharCount);
   } catch(e) {}
 }
 
@@ -1562,6 +1573,16 @@ function tbPfDescCharCount(textarea) {
   const max     = 1000;
   const val     = textarea.value || '';
   const countEl = textarea.parentElement?.querySelector('.pf-desc-count');
+  if (countEl) {
+    countEl.textContent = `${val.length} / ${max}`;
+    countEl.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
+  }
+}
+
+function tbWhDescCharCount(textarea) {
+  const max     = 600;
+  const val     = textarea.value || '';
+  const countEl = textarea.parentElement?.querySelector('.wh-desc-count');
   if (countEl) {
     countEl.textContent = `${val.length} / ${max}`;
     countEl.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
@@ -2083,6 +2104,126 @@ async function tbPdQaGenerate() {
     toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
   }
   _tbPfDescTarget = null;
+}
+
+/* ============================================================
+   TB WORK EXPERIENCE DESCRIPTION QA HELPER
+   3-step modal, same dedicated-page pattern and progress-dot UI
+   as the Portfolio Project Description Assistant above
+   (tbOpenPortfolioDescHelper), but tailored to a single Work
+   Experience block's role description. Work History entries are
+   repeatable (see tbAddWorkEntry above) and deliberately carry no
+   per-block id, so the target textarea is captured by direct
+   element reference (_tbWhDescTarget) at open time rather than by
+   id — this lets multiple entries each open their own helper
+   without colliding, and the generated text always lands back in
+   the exact entry that opened it.
+   ============================================================ */
+let _tbWhDescTarget = null;
+
+function tbOpenWorkDescHelper(btn) {
+  const block = btn.closest('.wh-entry');
+  if (!block) return;
+  _tbWhDescTarget = block.querySelector('.wh-description');
+  if (!_tbWhDescTarget) return;
+
+  ['wd-qa-did', 'wd-qa-responsibilities', 'wd-qa-tools', 'wd-qa-scope',
+   'wd-qa-challenges', 'wd-qa-handled', 'wd-qa-results'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const role    = block.querySelector('.wh-role')?.value.trim()    || '';
+  const company = block.querySelector('.wh-company')?.value.trim() || '';
+  const hint    = document.getElementById('wd-qa-role-hint');
+  if (hint) hint.textContent = (role || company)
+    ? `Answering for “${[role, company].filter(Boolean).join(' at ')}”`
+    : 'Answering for this work experience entry';
+
+  showView('work-desc-helper');
+  tbWdQaGoTo(1);
+}
+
+function tbCloseWorkDescQA() {
+  showView('talent-post');
+  _tbWhDescTarget = null;
+}
+
+function tbWdQaGoTo(step) {
+  [1, 2, 3].forEach(n => {
+    const el = document.getElementById('tb-wd-qa-step' + n);
+    if (el) el.style.display = n === step ? '' : 'none';
+  });
+  ['tb-wd-qa-d1', 'tb-wd-qa-d2', 'tb-wd-qa-d3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('done', (i + 1) <= step);
+  });
+  const labels = [
+    'Step 1 of 3 — Your role',
+    'Step 2 of 3 — Tools & scope',
+    'Step 3 of 3 — Challenges & results',
+  ];
+  const labelEl = document.getElementById('tb-wd-qa-step-label');
+  if (labelEl) labelEl.textContent = labels[step - 1] || '';
+
+  const firstField = document.querySelector('#tb-wd-qa-step' + step + ' input, #tb-wd-qa-step' + step + ' textarea');
+  if (firstField) setTimeout(() => firstField.focus(), 50);
+}
+
+function tbWdQaBuildDescription() {
+  const did             = document.getElementById('wd-qa-did')?.value.trim()             || '';
+  const responsibilities = document.getElementById('wd-qa-responsibilities')?.value.trim() || '';
+  const tools             = document.getElementById('wd-qa-tools')?.value.trim()             || '';
+  const scope               = document.getElementById('wd-qa-scope')?.value.trim()               || '';
+  const challenges            = document.getElementById('wd-qa-challenges')?.value.trim()            || '';
+  const handled                 = document.getElementById('wd-qa-handled')?.value.trim()                || '';
+  const results                   = document.getElementById('wd-qa-results')?.value.trim()                  || '';
+
+  const strip = s => s.replace(/\.$/, '');
+  const cap   = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const parts = [];
+
+  if (did)              parts.push(cap(strip(did)) + '.');
+  if (responsibilities) parts.push(`Responsible for ${strip(responsibilities).toLowerCase()}.`);
+  if (tools)            parts.push(`Worked with ${tools}.`);
+  if (scope)            parts.push(cap(strip(scope)) + '.');
+
+  if (challenges && handled) {
+    parts.push(`A key challenge was ${strip(challenges).toLowerCase()}, which I addressed by ${strip(handled).toLowerCase()}.`);
+  } else if (challenges) {
+    parts.push(`A key challenge was ${strip(challenges).toLowerCase()}.`);
+  } else if (handled) {
+    parts.push(cap(strip(handled)) + '.');
+  }
+
+  if (results) parts.push(`As a result, ${strip(results).toLowerCase()}.`);
+
+  return parts.join(' ').trim();
+}
+
+async function tbWdQaGenerate() {
+  const did = document.getElementById('wd-qa-did')?.value.trim() || '';
+  if (!did) { tbToast('Please describe what you did in this role', 'error'); return; }
+
+  const text = tbSanitize(tbWdQaBuildDescription(), 600);
+  showView('talent-post');
+
+  const ta = _tbWhDescTarget;
+  if (!ta) return;
+
+  ta.value = '';
+  for (let i = 0; i < text.length; i++) {
+    ta.value += text[i];
+    if (i % 3 === 0) await new Promise(r => setTimeout(r, 12));
+  }
+  ta.value = text;
+  tbWhDescCharCount(ta);
+
+  if (typeof toast === 'function') {
+    toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
+  }
+  _tbWhDescTarget = null;
 }
 
 /* ============================================================
