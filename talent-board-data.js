@@ -64,7 +64,7 @@ const TB_SAMPLE_PROFILES = [
     education: 'BSc Business Administration — University of The Gambia, 2016',
     educationHistory: [
       { degree: 'BSc Business Administration', institution: 'University of The Gambia', year: '2016', type: 'degree', logo: 'https://www.utg.edu.gm/wp-content/uploads/2022/11/unnamed.jpg' },
-      { degree: 'Google Ads Certification', institution: 'Google Skillshop', year: '2022', type: 'certification', logo: 'https://www.gstatic.com/images/branding/product/2x/skillshop_48dp.png' },
+      { degree: 'Google Ads Certification', institution: 'Google Skillshop', year: '2022', type: 'certification', logo: 'https://yt3.googleusercontent.com/bAseQlKvNmjdLQrvYWm_q3QDp8C8YKyYI-nYJewgOkPi0JU1_3X9oFgjrEdzkOlXzLGFxFbnsw=s900-c-k-c0x00ffffff-no-rj' },
     ],
     workHistory: [
       {
@@ -137,7 +137,7 @@ const TB_SAMPLE_PROFILES = [
     },
     education: 'BSc Computer Science — University of The Gambia, 2020',
     educationHistory: [
-      { degree: 'BSc Computer Science', institution: 'University of The Gambia', year: '2020', type: 'degree' },
+      { degree: 'BSc Computer Science', institution: 'University of The Gambia', year: '2020', type: 'degree' , logo: 'https://www.utg.edu.gm/wp-content/uploads/2022/11/unnamed.jpg' },
     ],
     workHistory: [
       {
