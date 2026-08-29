@@ -3154,6 +3154,125 @@
 </div><!-- /view-portfolio-desc-helper -->
 
 <!-- ============================================================
+     VIEW — WORK EXPERIENCE DESCRIPTION ASSISTANT (dedicated page)
+     Reached from the Description field of any Work Experience
+     block on the Post My Profile form. Same 3-step / progress-dot
+     pattern as the Project Description Assistant above
+     (view-portfolio-desc-helper), wired to a single work-history
+     entry at a time via tbOpenWorkDescHelper.
+     ============================================================ -->
+<div id="view-work-desc-helper" class="view">
+  <div class="tb-topbar">
+    <div class="tb-topbar-inner">
+      <div class="tb-topbar-left">
+        <h2 class="tb-topbar-title">✦ Role Description Assistant</h2>
+        <p class="tb-topbar-sub">Answer a few questions and we'll draft this role's description</p>
+      </div>
+      <div class="tb-topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="tbCloseWorkDescQA()">← Back to Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="qa-page-wrap">
+    <div class="qa-progress-wrap">
+      <div class="qa-progress-dots">
+        <div id="tb-wd-qa-d1" class="qa-progress-dot done"></div>
+        <div id="tb-wd-qa-d2" class="qa-progress-dot"></div>
+        <div id="tb-wd-qa-d3" class="qa-progress-dot"></div>
+      </div>
+      <div id="tb-wd-qa-step-label" class="qa-step-label">Step 1 of 3 — Your role</div>
+      <div id="wd-qa-role-hint" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+    </div>
+
+    <!-- Step 1: Your role -->
+    <section id="tb-wd-qa-step1" class="qa-step" aria-labelledby="tb-wd-qa-step1-h">
+      <h3 id="tb-wd-qa-step1-h" class="qa-step-title">Your role</h3>
+
+      <div class="form-group">
+        <label for="wd-qa-did">What did you do in this role?</label>
+        <div class="builder-tip">e.g. Owned digital strategy and brand campaigns for consumer banking products</div>
+        <textarea class="form-control" id="wd-qa-did" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="wd-qa-responsibilities">What were your day-to-day responsibilities?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Managing the content calendar · briefing agencies · reporting to the CMO</div>
+        <textarea class="form-control" id="wd-qa-responsibilities" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbCloseWorkDescQA()">Cancel</button>
+        <button class="btn btn-gold" onclick="tbWdQaGoTo(2)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Tools & scope -->
+    <section id="tb-wd-qa-step2" class="qa-step" style="display:none" aria-labelledby="tb-wd-qa-step2-h">
+      <h3 id="tb-wd-qa-step2-h" class="qa-step-title">Tools &amp; scope</h3>
+
+      <div class="form-group">
+        <label for="wd-qa-tools">What tools, systems, or methods did you use?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Meta Ads Manager, Google Analytics, Sage Accounting</div>
+        <input type="text" class="form-control" id="wd-qa-tools" placeholder="e.g. Meta Ads, Google Analytics, Sage">
+      </div>
+
+      <div class="form-group">
+        <label for="wd-qa-scope">Who or what did you manage?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Led a team of 4 · managed a GMD 500,000 annual budget · oversaw 3 branch locations</div>
+        <textarea class="form-control" id="wd-qa-scope" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbCloseWorkDescQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbWdQaGoTo(1)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbWdQaGoTo(3)">Next →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Challenges & results -->
+    <section id="tb-wd-qa-step3" class="qa-step" style="display:none" aria-labelledby="tb-wd-qa-step3-h">
+      <h3 id="tb-wd-qa-step3-h" class="qa-step-title">Challenges &amp; results</h3>
+
+      <div class="form-group">
+        <label for="wd-qa-challenges">What key challenges did you encounter?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. A shrinking budget · a legacy system with no documentation</div>
+        <textarea class="form-control" id="wd-qa-challenges" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="wd-qa-handled">How did you handle those challenges?
+          <span style="color:var(--muted);font-weight:400">(optional)</span>
+        </label>
+        <div class="builder-tip">e.g. Reprioritised the campaign calendar · documented the system as I went</div>
+        <textarea class="form-control" id="wd-qa-handled" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="wd-qa-results">What results or achievements did you deliver?</label>
+        <div class="builder-tip">e.g. Grew social reach 40% year-on-year · cut processing time from 2 days to 1 hour</div>
+        <textarea class="form-control" id="wd-qa-results" rows="2" placeholder="Your answer…"></textarea>
+      </div>
+
+      <div class="qa-nav-row">
+        <button class="btn btn-ghost" onclick="tbCloseWorkDescQA()">Cancel</button>
+        <button class="btn btn-ghost" onclick="tbWdQaGoTo(2)">← Previous</button>
+        <button class="btn btn-gold" onclick="tbWdQaGenerate()">✦ Generate</button>
+      </div>
+    </section>
+  </main>
+</div><!-- /view-work-desc-helper -->
+
+
+<!-- ============================================================
      VIEW — JOB DESCRIPTION ASSISTANT (dedicated page)
      Reached from the Post a Job form.
      ============================================================ -->
