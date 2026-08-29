@@ -275,7 +275,7 @@ const TB_SAMPLE_PROFILES = [
     },
     education: 'HND Graphic Design — Management Development Institute, 2021',
     educationHistory: [
-      { degree: 'HND Graphic Design', institution: 'Management Development Institute', year: '2021', type: 'degree' },
+      { degree: 'HND Graphic Design', institution: 'Management Development Institute', year: '2021', type: 'degree', logo: 'https://www.developmentaid.org/files/organizationLogos/management-development-institute-mdi-303789.jpg' },
     ],
     workHistory: [
       {
@@ -341,18 +341,20 @@ const TB_SAMPLE_PROFILES = [
     },
     education: 'MA Development Studies — University of London (Distance), 2019',
     educationHistory: [
-      { degree: 'MA Development Studies', institution: 'University of London (Distance)', year: '2019', type: 'degree' },
-      { degree: 'BA Sociology', institution: 'University of The Gambia', year: '2014', type: 'degree' },
+      { degree: 'MA Development Studies', institution: 'University of London (Distance)', year: '2019', type: 'degree', logo: 'https://media.licdn.com/dms/image/v2/D4E0BAQEOzeRRDtb0PA/company-logo_200_200/B4EZfvR0X.GwAU-/0/1752066115520/university_of_london_logo?e=2147483647&v=beta&t=MBo2lvrEX60enCX3fj2SDmVAEsxlpX5PTjrmGGaLEC4' },
+      { degree: 'BA Sociology', institution: 'University of The Gambia', year: '2014', type: 'degree', logo: 'https://www.utg.edu.gm/wp-content/uploads/2022/11/unnamed.jpg' },
     ],
     workHistory: [
       {
         role: 'Programme Officer', company: 'UNFPA Gambia', period: '2019 – Present',
         description: 'Manage a portfolio of gender and youth empowerment programmes across three regions.',
         achievements: ['Scaled a pilot youth programme from 2 to 5 regions', 'Delivered donor reports rated "exemplary" for two consecutive cycles'],
+        logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRozXngGeJbdJ1o5AF1e1pr2svFwZqy_9Ptp1tOv9jSnq7jgTzTNTUSc8L8&s=10',
       },
       {
         role: 'Project Assistant', company: 'ChildFund The Gambia', period: '2016 – 2019',
         description: 'Supported community health outreach and monitoring for child welfare projects.',
+        logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRZlxm5UlLnDQP77K3y7KHnh3kgrXh4u9e7X13IR6vd2VY32zvGDCKaJWM&s=10',
       },
     ],
     email: 'isatou.baldeh@example.gm',
