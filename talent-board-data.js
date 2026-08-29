@@ -210,18 +210,21 @@ const TB_SAMPLE_PROFILES = [
     },
     education: 'ACCA Part 2 · BSc Accounting — Gambia College, 2018',
     educationHistory: [
-      { degree: 'BSc Accounting', institution: 'Gambia College', year: '2018', type: 'degree' },
-      { degree: 'ACCA — Part 2', institution: 'Association of Chartered Certified Accountants', year: 'In progress', type: 'certification' },
+      { degree: 'BSc Accounting', institution: 'Gambia College', year: '2018', type: 'degree' , logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWAFVMPVcM43eTEKdwXOZlNI2uNLFbxr1dbILjlztS2L_MCNMJoSP1-00&s=10'},
+      { degree: 'ACCA — Part 2', institution: 'Association of Chartered Certified Accountants', year: 'In progress', type: 'certification' , logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/ACCA_logo.svg/1280px-ACCA_logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=thumbnail' },
     ],
     workHistory: [
       {
         role: 'Finance Officer', company: 'ActionAid The Gambia', period: '2020 – Present',
         description: 'Manage monthly financial reporting and donor budget compliance for a portfolio of development programmes.',
         achievements: ['Reduced month-end close time from 10 days to 5', 'Passed two consecutive donor audits with zero major findings'],
+        logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSLgqS5SQgTQcIc8Q6bLC9kiK4kQVdWkfY4VN3WsysAFqdB5DfKnTd8hgY&s=10',
+        
       },
       {
         role: 'Accounts Assistant', company: 'Standard Chartered Bank Gambia', period: '2018 – 2020',
         description: 'Supported branch-level reconciliation and regulatory reporting.',
+        logo: 'https://upload.wikimedia.org/wikipedia/de/5/51/Standard_Chartered_Bank_logo.svg?utm_source=de.wikipedia.org&utm_campaign=index&utm_content=original',
       },
     ],
     email: 'mariama.sanneh@example.gm',
