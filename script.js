@@ -366,7 +366,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','companies','company-profile','add-company','add-company-desc-helper','not-found'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','companies','company-profile','add-company','add-company-desc-helper','not-found','update-company','update-job','update-talent'];
 
 /* ── Known deep-linkable path patterns ──────────────────────────
    Everything else typed/linked into the address bar (typos, dead
