@@ -46,6 +46,14 @@ function jdOpenQA() {
 }
 
 function jdCloseQA() {
+  // Reused by the Listing Update Request flow (update-request.js): when
+  // this wizard was opened from an update request instead of the normal
+  // Post a Job form, hand control back there instead of the employer
+  // portal — see the matching check in jdQaGenerate() below.
+  if (window._ghjUpdRedirect && typeof window.ghjUpdHelperCancelled === 'function') {
+    window.ghjUpdHelperCancelled();
+    return;
+  }
   showView('employer');
 }
 
@@ -118,6 +126,16 @@ function jdQaBuildDescription() {
 async function jdQaGenerate() {
   const text = jdQaBuildDescription();
 
+  // Reused by the Listing Update Request flow (update-request.js): when
+  // this wizard was launched from an update request rather than the
+  // normal Post a Job form, the generated text goes back to the update
+  // request's own field instead of #pj-description — see
+  // GHJUpd.launchAiHelper()/returnFromHelper().
+  if (window._ghjUpdRedirect && typeof window.ghjUpdReceiveGenerated === 'function') {
+    window.ghjUpdReceiveGenerated(text);
+    return;
+  }
+
   // showView() triggers initEmployerPortal(), which can throw for reasons
   // unrelated to this generator (e.g. a portal panel that isn't in the
   // DOM). That unrelated error must never stop the generated text below
@@ -169,6 +187,12 @@ function jrOpenQA() {
 }
 
 function jrCloseQA() {
+  // See the matching comment in jdCloseQA() — same redirect handling for
+  // the Listing Update Request flow (update-request.js).
+  if (window._ghjUpdRedirect && typeof window.ghjUpdHelperCancelled === 'function') {
+    window.ghjUpdHelperCancelled();
+    return;
+  }
   showView('employer');
 }
 
@@ -228,6 +252,13 @@ function jrQaBuildRequirements() {
 
 async function jrQaGenerate() {
   const text = jrQaBuildRequirements();
+
+  // See the matching comment in jdQaGenerate() — same redirect handling
+  // for the Listing Update Request flow (update-request.js).
+  if (window._ghjUpdRedirect && typeof window.ghjUpdReceiveGenerated === 'function') {
+    window.ghjUpdReceiveGenerated(text);
+    return;
+  }
 
   // See the matching comment in jdQaGenerate(): an unrelated error thrown
   // while switching views must never stop the generated text below from
