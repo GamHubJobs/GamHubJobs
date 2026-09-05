@@ -1,0 +1,51 @@
+/* ============================================================
+   GAMHUB JOBS — LISTING UPDATE REQUEST  (update-request.css)
+
+   Styling for the three dedicated Update Request pages
+   (#view-update-company / #view-update-job / #view-update-talent
+   in index.html). The page chrome itself (topbar, back button,
+   card, success state, section labels, form controls, char
+   counter, perk-chip field picker) all reuse the site's existing
+   classes as-is (.co-add-topbar, .co-add-body, .post-job-form,
+   .submission-success, .section-label, .form-control,
+   .char-counter, .perks-grid / .perk-chip) — this file only adds
+   the handful of classes that are new to this feature.
+   All CSS variables (--gold2, --border, --muted, etc.) come from
+   the :root tokens already defined in styles.css.
+   ============================================================ */
+
+.ghj-upd-hint {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: -4px 0 16px;
+}
+
+/* One block per field the user has chosen to update — appears
+   directly under the picker once its chip is selected. */
+.ghj-upd-field-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  background: rgba(255,255,255,0.02);
+  animation: ghjUpdFieldIn 0.22s var(--ease, ease);
+}
+.ghj-upd-field-block .ghj-upd-field-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold2);
+  margin-bottom: 10px;
+}
+@keyframes ghjUpdFieldIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.ghj-upd-ai-btn {
+  margin-top: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+[data-theme="light"] .ghj-upd-field-block { background: rgba(0,0,0,0.02); }
