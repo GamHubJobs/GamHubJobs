@@ -803,6 +803,14 @@ function acOpenQA() {
 }
 
 function acCloseQA() {
+  // Reused by the Listing Update Request flow (update-request.js): when
+  // this wizard was opened from an update request instead of the normal
+  // Add Company form, hand control back there instead — see the
+  // matching check in acQaGenerate() below.
+  if (window._ghjUpdRedirect && typeof window.ghjUpdHelperCancelled === 'function') {
+    window.ghjUpdHelperCancelled();
+    return;
+  }
   // Cancelling the assistant should return to the form exactly as the
   // user left it — not reset it. See the matching comment in
   // acQaGenerate().
@@ -867,6 +875,16 @@ function acQaBuildDescription() {
 
 async function acQaGenerate() {
   const text = acQaBuildDescription();
+
+  // Reused by the Listing Update Request flow (update-request.js): when
+  // this wizard was launched from an update request rather than the
+  // normal Add Company form, the generated text goes back to the update
+  // request's own field instead of #ac-description — see
+  // GHJUpd.launchAiHelper()/returnFromHelper().
+  if (window._ghjUpdRedirect && typeof window.ghjUpdReceiveGenerated === 'function') {
+    window.ghjUpdReceiveGenerated(text);
+    return;
+  }
 
   // showView() re-runs initAddCompanyForm(), which would otherwise reset
   // the whole form (see resetCompanyForm()). That reset must never wipe
