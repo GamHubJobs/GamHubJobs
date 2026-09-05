@@ -332,8 +332,8 @@ function tbUpdatePlanSubmitUI(el) {
 /* ============================================================
    SKILL BLOCKS — dynamic list identical to CV builder
    ============================================================ */
-function tbAddSkill(name) {
-  const list = document.getElementById('tpp-skills-list');
+function tbAddSkill(name, listId) {
+  const list = document.getElementById(listId || 'tpp-skills-list');
   if (!list) return;
   const div  = document.createElement('div');
   div.className = 'dynamic-item skill-entry';
@@ -358,9 +358,9 @@ function tbInitSkillBlocks() {
   }
 }
 
-function tbCollectSkills() {
+function tbCollectSkills(listId) {
   return Array.from(
-    document.querySelectorAll('#tpp-skills-list .skill-name-input')
+    document.querySelectorAll('#' + (listId || 'tpp-skills-list') + ' .skill-name-input')
   ).map(i => i.value.trim()).filter(Boolean).join(', ');
 }
 
@@ -374,9 +374,9 @@ function tbCollectSkills() {
    existing portfolio.{featured,projects} data model consumed by
    tbGetPortfolio() and the Talent Profile Portfolio renderer.
    ============================================================ */
-function tbAddPortfolioProject(d) {
+function tbAddPortfolioProject(d, listId) {
   d = d || {};
-  const list = document.getElementById('tpp-portfolio-list');
+  const list = document.getElementById(listId || 'tpp-portfolio-list');
   if (!list) return;
   const div = document.createElement('div');
   div.className = 'dynamic-item pf-entry';
@@ -469,11 +469,18 @@ function tbAddPortfolioTech(source, value) {
 
 /* Only one project may be marked Featured at a time — checking one
    box unchecks any other, via delegation so it survives every
-   add/remove of a .pf-entry block. */
+   add/remove of a .pf-entry block. Scoped to the enclosing
+   .dynamic-list (rather than the hardcoded #tpp-portfolio-list) so
+   the same delegated listener also governs any other Portfolio
+   Projects list rendered elsewhere on the page — e.g. the Update My
+   Profile Portfolio section, which reuses this exact block markup
+   via tbAddPortfolioProject(d, listId). */
 document.addEventListener('change', (e) => {
   if (!e.target.classList || !e.target.classList.contains('pf-featured-check')) return;
   if (e.target.checked) {
-    document.querySelectorAll('#tpp-portfolio-list .pf-featured-check').forEach(cb => {
+    const list = e.target.closest('.dynamic-list');
+    if (!list) return;
+    list.querySelectorAll('.pf-featured-check').forEach(cb => {
       if (cb !== e.target) cb.checked = false;
     });
   }
@@ -487,8 +494,8 @@ document.addEventListener('change', (e) => {
  *  { error } describing which project needs finishing, so the
  *  caller can block submission with a clear message. The featured
  *  project (if any) is excluded from `projects` — no duplication. */
-function tbCollectPortfolio() {
-  const blocks = Array.from(document.querySelectorAll('#tpp-portfolio-list .pf-entry'));
+function tbCollectPortfolio(listId) {
+  const blocks = Array.from(document.querySelectorAll('#' + (listId || 'tpp-portfolio-list') + ' .pf-entry'));
   const projects = [];
   let featured = null;
   let invalidAt = -1;
@@ -548,9 +555,9 @@ function tbCollectPortfolio() {
    submit (see the note under the Work Experience section), same as
    Portfolio images.
    ============================================================ */
-function tbAddWorkEntry(d) {
+function tbAddWorkEntry(d, listId) {
   d = d || {};
-  const list = document.getElementById('tpp-workhistory-list');
+  const list = document.getElementById(listId || 'tpp-workhistory-list');
   if (!list) return;
   const div = document.createElement('div');
   div.className = 'dynamic-item wh-entry';
@@ -632,8 +639,8 @@ function tbAddWorkAchievement(source, value) {
  *  optional); a block that's partly filled in but missing Role or
  *  Company returns an { error } naming which entry needs finishing,
  *  so the caller can block submission with a clear message. */
-function tbCollectWorkHistory() {
-  const blocks = Array.from(document.querySelectorAll('#tpp-workhistory-list .wh-entry'));
+function tbCollectWorkHistory(listId) {
+  const blocks = Array.from(document.querySelectorAll('#' + (listId || 'tpp-workhistory-list') + ' .wh-entry'));
   const workHistory = [];
   let invalidAt = -1;
 
@@ -693,9 +700,9 @@ function tbCollectDraftWorkHistory() {
    submit (see the note under the Education section), same as
    Portfolio images and Company Logos.
    ============================================================ */
-function tbAddEducationEntry(d) {
+function tbAddEducationEntry(d, listId) {
   d = d || {};
-  const list = document.getElementById('tpp-education-list');
+  const list = document.getElementById(listId || 'tpp-education-list');
   if (!list) return;
   const div = document.createElement('div');
   div.className = 'dynamic-item edu-entry';
@@ -743,8 +750,8 @@ function tbAddEducationEntry(d) {
  *  missing Degree or Institution returns an { error } naming which
  *  entry needs finishing, so the caller can block submission with a
  *  clear message. */
-function tbCollectEducationHistory() {
-  const blocks = Array.from(document.querySelectorAll('#tpp-education-list .edu-entry'));
+function tbCollectEducationHistory(listId) {
+  const blocks = Array.from(document.querySelectorAll('#' + (listId || 'tpp-education-list') + ' .edu-entry'));
   const educationHistory = [];
   let invalidAt = -1;
 
@@ -2047,7 +2054,14 @@ function tbOpenPortfolioDescHelper(btn) {
 }
 
 function tbClosePortfolioDescQA() {
-  showView('talent-post');
+  // Reused by the Listing Update Request flow (update-request.js): a
+  // Portfolio Project block opened from the Update My Profile page's
+  // Portfolio section returns there instead of the normal Post My
+  // Profile page — detected by direct-reference target instead of
+  // window._ghjUpdRedirect, since this helper (unlike the top-level
+  // Summary/Portfolio-notes helpers) is opened per-block via closest().
+  const back = (_tbPfDescTarget && _tbPfDescTarget.closest('#upd-tal-form')) ? 'update-talent' : 'talent-post';
+  showView(back);
   _tbPfDescTarget = null;
 }
 
@@ -2120,9 +2134,11 @@ async function tbPdQaGenerate() {
   if (!what) { tbToast('Please describe what the project was', 'error'); return; }
 
   const text = tbSanitize(tbPdQaBuildDescription(), 1000);
-  showView('talent-post');
-
   const ta = _tbPfDescTarget;
+
+  // See the matching comment in tbClosePortfolioDescQA() above.
+  showView((ta && ta.closest('#upd-tal-form')) ? 'update-talent' : 'talent-post');
+
   if (!ta) return;
 
   ta.value = '';
@@ -2178,7 +2194,11 @@ function tbOpenWorkDescHelper(btn) {
 }
 
 function tbCloseWorkDescQA() {
-  showView('talent-post');
+  // See the matching comment in tbClosePortfolioDescQA() above — same
+  // direct-reference redirect handling for the Listing Update Request
+  // flow (update-request.js).
+  const back = (_tbWhDescTarget && _tbWhDescTarget.closest('#upd-tal-form')) ? 'update-talent' : 'talent-post';
+  showView(back);
   _tbWhDescTarget = null;
 }
 
@@ -2240,9 +2260,11 @@ async function tbWdQaGenerate() {
   if (!did) { tbToast('Please describe what you did in this role', 'error'); return; }
 
   const text = tbSanitize(tbWdQaBuildDescription(), 600);
-  showView('talent-post');
-
   const ta = _tbWhDescTarget;
+
+  // See the matching comment in tbCloseWorkDescQA() above.
+  showView((ta && ta.closest('#upd-tal-form')) ? 'update-talent' : 'talent-post');
+
   if (!ta) return;
 
   ta.value = '';
