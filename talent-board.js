@@ -1814,6 +1814,14 @@ function tbOpenSummaryHelper() {
 }
 
 function tbCloseQA() {
+  // Reused by the Listing Update Request flow (update-request.js): when
+  // this wizard was opened from an update request instead of the normal
+  // Post My Profile form, hand control back there instead — see the
+  // matching check in tbQaGenerate() below.
+  if (window._ghjUpdRedirect && typeof window.ghjUpdHelperCancelled === 'function') {
+    window.ghjUpdHelperCancelled();
+    return;
+  }
   showView('talent-post');
 }
 
@@ -1884,6 +1892,17 @@ function tbQaBuildSummary() {
 
 async function tbQaGenerate() {
   const text = tbQaBuildSummary();
+
+  // Reused by the Listing Update Request flow (update-request.js): when
+  // this wizard was launched from an update request rather than the
+  // normal Post My Profile form, the generated text goes back to the
+  // update request's own field instead of #tpp-summary — see
+  // GHJUpd.launchAiHelper()/returnFromHelper().
+  if (window._ghjUpdRedirect && typeof window.ghjUpdReceiveGenerated === 'function') {
+    window.ghjUpdReceiveGenerated(text);
+    return;
+  }
+
   showView('talent-post');
 
   const ta = document.getElementById('tpp-summary');
@@ -1919,6 +1938,12 @@ function tbOpenPortfolioHelper() {
 }
 
 function tbClosePortfolioQA() {
+  // See the matching comment in tbCloseQA() — same redirect handling for
+  // the Listing Update Request flow (update-request.js).
+  if (window._ghjUpdRedirect && typeof window.ghjUpdHelperCancelled === 'function') {
+    window.ghjUpdHelperCancelled();
+    return;
+  }
   showView('talent-post');
 }
 
@@ -1960,6 +1985,14 @@ async function tbPfQaGenerate() {
   if (!name1) { tbToast('Please name at least one project or work sample', 'error'); return; }
 
   const text = tbPfQaBuildNotes();
+
+  // See the matching comment in tbQaGenerate() — same redirect handling
+  // for the Listing Update Request flow (update-request.js).
+  if (window._ghjUpdRedirect && typeof window.ghjUpdReceiveGenerated === 'function') {
+    window.ghjUpdReceiveGenerated(text);
+    return;
+  }
+
   showView('talent-post');
 
   const ta = document.getElementById('tpp-portfolio-notes');
