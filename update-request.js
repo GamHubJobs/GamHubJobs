@@ -31,6 +31,27 @@
        showView() call back to the update-request page — no modal
        machinery involved. No second guided-question system is
        created.
+     • Structured sections — Job Benefits/Perks, and Talent Skills /
+       Work Experience / Education / Portfolio — reuse the *actual*
+       normal-form controls and functions instead of a generic
+       textarea: the same perk-chip grid (togglePerk(), script.js)
+       and the same repeatable dynamic-list blocks talent-board.js
+       already renders for the Post My Profile form (tbAddSkill(),
+       tbAddWorkEntry(), tbAddEducationEntry(), tbAddPortfolioProject()
+       — each now accepts an optional target-list id as a second
+       argument so it can render into an Update page's own empty
+       list instead of the normal form's #tpp-*-list, with no change
+       to how the normal form calls them). Their matching
+       tbCollect*() readers accept the same optional list id and are
+       used here to build each field's "UPDATED VERSION" text for the
+       WhatsApp message via the ghjUpdFormat*() helpers below — the
+       exact same block formatting tbSendAdminNotification() uses.
+       Per-project/per-entry description helpers (Portfolio Project
+       description, Work Experience description) are opened straight
+       from their own block via closest() — see tbOpenPortfolioDescHelper()
+       / tbOpenWorkDescHelper() — and need no redirect flag of their
+       own; they already write back into the exact block that opened
+       them regardless of which page that block lives on.
 
    Everything here is namespaced under ghjUpd* to avoid colliding
    with the site's existing globals.
@@ -81,7 +102,7 @@ const GHJ_UPD_META = {
       { key: 'experience', label: 'Experience Required' },
       { key: 'description', label: 'Job Description', ai: 'job-description', max: 2000 },
       { key: 'requirements', label: 'Requirements', ai: 'job-requirements', max: 1000 },
-      { key: 'benefits', label: 'Benefits / Perks' },
+      { key: 'benefits', label: 'Benefits / Perks', kind: 'perks' },
       { key: 'apply_method', label: 'Application Method' },
       { key: 'deadline', label: 'Application Deadline' },
       { key: 'contact', label: 'Contact Information' },
@@ -99,10 +120,10 @@ const GHJ_UPD_META = {
       { key: 'location', label: 'Location' },
       { key: 'availability', label: 'Availability' },
       { key: 'summary', label: 'Professional Summary', ai: 'talent-summary', max: 600 },
-      { key: 'skills', label: 'Skills' },
-      { key: 'work_experience', label: 'Work Experience' },
-      { key: 'education', label: 'Education' },
-      { key: 'portfolio', label: 'Portfolio', ai: 'talent-portfolio', max: 500 },
+      { key: 'skills', label: 'Skills', kind: 'skills' },
+      { key: 'work_experience', label: 'Work Experience', kind: 'workhistory' },
+      { key: 'education', label: 'Education', kind: 'education' },
+      { key: 'portfolio', label: 'Portfolio', kind: 'portfolio' },
       { key: 'job_type', label: 'Job Type Preference' },
       { key: 'salary', label: 'Salary Expectation' },
       { key: 'email', label: 'Email' },
@@ -112,17 +133,24 @@ const GHJ_UPD_META = {
 };
 
 /* Opens the SAME existing QA wizard page the create forms use.
-   jdQaGenerate()/jrQaGenerate()/acQaGenerate()/tbQaGenerate()/
-   tbPfQaGenerate() (and their Cancel/Close counterparts) each
-   check window._ghjUpdRedirect and, when set, hand the generated
-   text back to ghjUpdReceiveGenerated() instead of writing into
-   the original create-form field. */
+   jdQaGenerate()/jrQaGenerate()/acQaGenerate()/tbQaGenerate()
+   (and their Cancel/Close counterparts) each check
+   window._ghjUpdRedirect and, when set, hand the generated text
+   back to ghjUpdReceiveGenerated() instead of writing into the
+   original create-form field.
+
+   Portfolio has no entry here on purpose: it's a repeatable
+   structured section (kind:'portfolio' below), and its AI helper
+   is the actual per-project "Tap here to answer questions to
+   generate project description" button already built into each
+   Portfolio Project block (tbOpenPortfolioDescHelper) — opened
+   straight off the block itself, same as on the normal Post My
+   Profile form. */
 const GHJ_UPD_AI_HELPERS = {
   'company-description': () => { if (typeof acOpenQA === 'function') acOpenQA(); },
   'job-description':     () => { if (typeof jdOpenQA === 'function') jdOpenQA(); },
   'job-requirements':    () => { if (typeof jrOpenQA === 'function') jrOpenQA(); },
   'talent-summary':      () => { if (typeof tbOpenSummaryHelper === 'function') tbOpenSummaryHelper(); },
-  'talent-portfolio':    () => { if (typeof tbOpenPortfolioHelper === 'function') tbOpenPortfolioHelper(); },
 };
 
 /* Global one-shot redirect flag consulted by the patched helper
@@ -218,16 +246,97 @@ function ghjUpdCollectIdentify(type) {
   return values;
 }
 
+/* Reads one selected field's value off the actual normal-form
+   control(s) it now uses. Plain fields (text/select/textarea) are
+   unchanged from before — read straight off #upd-<ns>-field-<key>.
+   Structured fields (kind set) are read via the same tbCollect*()
+   readers the normal Post My Profile form itself uses, scoped to
+   this page's own list via the optional listId argument those
+   readers now accept — see the note at the top of this file. A
+   reader that reports a partially-filled block returns that error
+   string back up so ghjUpdSubmit() can block submission with the
+   same message the normal form would show. */
+function ghjUpdCollectFieldValue(ns, f) {
+  switch (f.kind) {
+    case 'perks': {
+      const grid = document.getElementById(`upd-${ns}-field-${f.key}`);
+      const chips = grid ? grid.querySelectorAll('.perk-chip.selected') : [];
+      return Array.from(chips).map(c => c.textContent.trim()).join(', ');
+    }
+    case 'skills':
+      return typeof tbCollectSkills === 'function' ? tbCollectSkills(`upd-${ns}-${f.key}-list`) : '';
+    case 'workhistory': {
+      if (typeof tbCollectWorkHistory !== 'function') return '';
+      const r = tbCollectWorkHistory(`upd-${ns}-${f.key}-list`);
+      return r.error ? { error: r.error } : ghjUpdFormatWorkHistory(r.workHistory);
+    }
+    case 'education': {
+      if (typeof tbCollectEducationHistory !== 'function') return '';
+      const r = tbCollectEducationHistory(`upd-${ns}-${f.key}-list`);
+      return r.error ? { error: r.error } : ghjUpdFormatEducation(r.educationHistory);
+    }
+    case 'portfolio': {
+      if (typeof tbCollectPortfolio !== 'function') return '';
+      const r = tbCollectPortfolio(`upd-${ns}-${f.key}-list`);
+      return r.error ? { error: r.error } : ghjUpdFormatPortfolio(r);
+    }
+    default: {
+      const el = document.getElementById(`upd-${ns}-field-${f.key}`);
+      return (el?.value || '').trim();
+    }
+  }
+}
+
+/* Same block-per-entry formatting tbSendAdminNotification() (the
+   normal Post My Profile submit) already builds for these three
+   sections, minus its emoji section headers — ghjUpdBuildMessage()
+   below supplies its own "FIELD TO UPDATE" / "UPDATED VERSION"
+   framing around whichever of these it calls. */
+function ghjUpdFormatPortfolio(pf) {
+  const projects = [pf.featured, ...(pf.projects || [])].filter(Boolean);
+  if (!projects.length) return '';
+  return projects.map((p, i) => {
+    const lines = [`${i + 1}. ${p.title || 'Untitled Project'}${p === pf.featured ? ' (Featured)' : ''}`];
+    if (p.category)             lines.push('   Category: ' + p.category);
+    if (p.role)                 lines.push('   Role: ' + p.role);
+    if (p.description)          lines.push('   Description: ' + p.description);
+    if (p.technologies?.length) lines.push('   Tech: ' + p.technologies.join(', '));
+    if (p.liveUrl)               lines.push('   Live/Portfolio URL: ' + p.liveUrl);
+    if (p.githubUrl)             lines.push('   GitHub URL: ' + p.githubUrl);
+    if (p.caseStudyUrl)          lines.push('   Case Study URL: ' + p.caseStudyUrl);
+    return lines.join('\n');
+  }).join('\n\n');
+}
+
+function ghjUpdFormatWorkHistory(list) {
+  const items = (list || []).filter(Boolean);
+  if (!items.length) return '';
+  return items.map((w, i) => {
+    const lines = [`${i + 1}. ${w.role || 'Untitled Role'}${w.company ? ' — ' + w.company : ''}${w.period ? ' (' + w.period + ')' : ''}`];
+    if (w.description)          lines.push('   Description: ' + w.description);
+    if (w.achievements?.length) lines.push('   Achievements: ' + w.achievements.join('; '));
+    return lines.join('\n');
+  }).join('\n\n');
+}
+
+function ghjUpdFormatEducation(list) {
+  const items = (list || []).filter(Boolean);
+  if (!items.length) return '';
+  return items.map((e, i) =>
+    `${i + 1}. ${e.degree || 'Untitled Qualification'}${e.institution ? ' — ' + e.institution : ''}${e.year ? ', ' + e.year : ''}${e.type ? ' (' + e.type + ')' : ''}`
+  ).join('\n');
+}
+
 function ghjUpdCollectSelectedFields(type) {
   const ns = GHJ_UPD_NS[type];
   const selected = [];
-  GHJ_UPD_META[type].fields.forEach(f => {
-    if (ghjUpdIsSelected(type, f.key)) {
-      const el = document.getElementById(`upd-${ns}-field-${f.key}`);
-      selected.push({ key: f.key, label: f.label, value: (el?.value || '').trim() });
-    }
-  });
-  return selected;
+  for (const f of GHJ_UPD_META[type].fields) {
+    if (!ghjUpdIsSelected(type, f.key)) continue;
+    const result = ghjUpdCollectFieldValue(ns, f);
+    if (result && typeof result === 'object' && result.error) return { error: result.error };
+    selected.push({ key: f.key, label: f.label, value: result || '' });
+  }
+  return { selected };
 }
 
 function ghjUpdSubmit(type) {
@@ -241,7 +350,12 @@ function ghjUpdSubmit(type) {
     }
   }
 
-  const selected = ghjUpdCollectSelectedFields(type);
+  const collectResult = ghjUpdCollectSelectedFields(type);
+  if (collectResult.error) {
+    if (typeof toast === 'function') toast(collectResult.error, 'error', 4500);
+    return;
+  }
+  const selected = collectResult.selected;
   if (selected.length === 0) {
     if (typeof toast === 'function') toast('Please choose at least one field to update', 'error');
     return;
@@ -301,6 +415,34 @@ function ghjUpdBuildMessage(meta, identify, selected) {
 /* ============================================================
    RESET — "Submit Another Update" on the success screen.
    ============================================================ */
+/* Clears one field's control(s) back to empty. Structured fields
+   (kind set) have no single #upd-<ns>-field-<key> input to clear —
+   perks live as chip selections inside that id, and the four
+   dynamic-list sections live in their own #upd-<ns>-<key>-list
+   container — so each kind is cleared the same way the normal
+   Post My Profile form would clear it. */
+function ghjUpdResetFieldValue(ns, f) {
+  switch (f.kind) {
+    case 'perks': {
+      const grid = document.getElementById(`upd-${ns}-field-${f.key}`);
+      if (grid) grid.querySelectorAll('.perk-chip.selected').forEach(c => c.classList.remove('selected'));
+      return;
+    }
+    case 'skills':
+    case 'workhistory':
+    case 'education':
+    case 'portfolio': {
+      const list = document.getElementById(`upd-${ns}-${f.key}-list`);
+      if (list) list.innerHTML = '';
+      return;
+    }
+    default: {
+      const el = document.getElementById(`upd-${ns}-field-${f.key}`);
+      if (el) el.value = '';
+    }
+  }
+}
+
 function ghjUpdResetForm(type) {
   const ns = GHJ_UPD_NS[type];
   const meta = GHJ_UPD_META[type];
@@ -311,8 +453,7 @@ function ghjUpdResetForm(type) {
   });
 
   meta.fields.forEach(f => {
-    const el = document.getElementById(`upd-${ns}-field-${f.key}`);
-    if (el) el.value = '';
+    ghjUpdResetFieldValue(ns, f);
     ghjUpdSetFieldSelected(type, f.key, false);
     if (f.max) {
       const counter = document.getElementById(`upd-${ns}-count-${f.key}`);
