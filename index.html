@@ -2075,8 +2075,19 @@
         <div class="ghj-upd-field-block" id="upd-job-block-benefits" style="display:none">
           <div class="ghj-upd-field-title">Benefits / Perks</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
-            <input type="text" class="form-control" id="upd-job-field-benefits" placeholder="e.g. Health Insurance, Transport Allowance">
+            <label>Select all that apply for the updated version:</label>
+            <div class="perks-grid" id="upd-job-field-benefits">
+              <span class="perk-chip" onclick="togglePerk(this)">🏥 Health Insurance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">🚗 Transport Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">🍱 Meal Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">📱 Phone Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">🎓 Training &amp; Dev</span>
+              <span class="perk-chip" onclick="togglePerk(this)">🏖 Annual Leave</span>
+              <span class="perk-chip" onclick="togglePerk(this)">💰 Pension Scheme</span>
+              <span class="perk-chip" onclick="togglePerk(this)">🏠 Housing Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">🌍 International Travel</span>
+              <span class="perk-chip" onclick="togglePerk(this)">📈 Performance Bonus</span>
+            </div>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-apply_method" style="display:none">
@@ -3224,35 +3235,38 @@
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-skills" style="display:none">
           <div class="ghj-upd-field-title">Skills</div>
-          <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
-            <textarea class="form-control" id="upd-tal-field-skills" rows="5" placeholder="Comma-separated, e.g. Copywriting, SEO, Adobe Photoshop" oninput="updateCharCount('upd-tal-field-skills','upd-tal-count-skills',300)"></textarea>
-            <span class="char-counter" id="upd-tal-count-skills">0 / 300</span>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Key Skills — enter the updated version:</label>
+            <div class="dynamic-list" id="upd-tal-skills-list"></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:12px"
+              onclick="tbAddSkill(null,'upd-tal-skills-list')">+ Add Skill</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-work_experience" style="display:none">
           <div class="ghj-upd-field-title">Work Experience</div>
-          <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
-            <textarea class="form-control" id="upd-tal-field-work_experience" rows="5" placeholder="Role, company, period, description…" oninput="updateCharCount('upd-tal-field-work_experience','upd-tal-count-work_experience',800)"></textarea>
-            <span class="char-counter" id="upd-tal-count-work_experience">0 / 800</span>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Work History — enter the updated version:</label>
+            <div class="dynamic-list" id="upd-tal-work_experience-list"></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:12px"
+              onclick="tbAddWorkEntry(null,'upd-tal-work_experience-list')">+ Add Work Experience</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-education" style="display:none">
           <div class="ghj-upd-field-title">Education</div>
-          <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
-            <textarea class="form-control" id="upd-tal-field-education" rows="5" placeholder="Degree, institution, year…" oninput="updateCharCount('upd-tal-field-education','upd-tal-count-education',400)"></textarea>
-            <span class="char-counter" id="upd-tal-count-education">0 / 400</span>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Education History — enter the updated version:</label>
+            <div class="dynamic-list" id="upd-tal-education-list"></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:12px"
+              onclick="tbAddEducationEntry(null,'upd-tal-education-list')">+ Add Education</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-portfolio" style="display:none">
           <div class="ghj-upd-field-title">Portfolio</div>
-          <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
-            <textarea class="form-control" id="upd-tal-field-portfolio" rows="5" placeholder="" oninput="updateCharCount('upd-tal-field-portfolio','upd-tal-count-portfolio',500)"></textarea>
-            <span class="char-counter" id="upd-tal-count-portfolio">0 / 500</span>
-            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('talent','portfolio')">✨ Tap here to answer questions to generate portfolio</button>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Portfolio Projects — enter the updated version:</label>
+            <div class="dynamic-list" id="upd-tal-portfolio-list"></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-top:12px"
+              onclick="tbAddPortfolioProject(null,'upd-tal-portfolio-list')">+ Add Portfolio Project</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-job_type" style="display:none">
