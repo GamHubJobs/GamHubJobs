@@ -39,6 +39,7 @@ const JS_FILES = [
   'job-post-helpers.js',
   'smart-search.js',
   'theme-toggle.js',
+  'update-request.js',
 ];
 
 const CSS_FILES = [
@@ -52,6 +53,7 @@ const CSS_FILES = [
   'career-guide.css',
   'theme.css',
   'css/auth.css',
+  'update-request.css',
 ];
 
 // Third-party CDN tags stay exactly as-is — they're not ours to hide, and
