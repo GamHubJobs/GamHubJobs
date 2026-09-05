@@ -67,6 +67,7 @@
 <link rel="stylesheet" href="/career-guide.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/css/auth.css">
+<link rel="stylesheet" href="/update-request.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -215,33 +216,7 @@
     </button>
   </div>
 </div>
-<!-- ============================================================
-     COMING SOON OVERLAY — remove this whole block to restore site
-     ============================================================ -->
-<div id="coming-soon-overlay" style="
-  position: fixed;
-  inset: 0;
-  z-index: 999999;
-  background: #0b1120;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-family: system-ui, -apple-system, sans-serif;
-  padding: 24px;
-">
-  <img src="favicon.png" alt="GamHub Jobs" style="width: 64px; height: 64px; margin-bottom: 24px; border-radius: 12px;">
-  <h1 style="font-size: 28px; margin: 0 0 12px;">Coming Soon ⏳</h1>
-  
-</div>
-<style>
-  body > *:not(#coming-soon-overlay) { display: none !important; }
-</style>
-<!-- ============================================================
-     END COMING SOON OVERLAY
-     ============================================================ -->
+
 <!-- ============================================================
      VIEW 1 — LANDING PAGE
      ============================================================ -->
@@ -905,6 +880,7 @@
     <div class="co-hero-actions">
       <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
       <button class="btn btn-gold btn-sm" id="co-list-company-btn" onclick="showView('add-company')">+ List Your Company</button>
+      <button class="btn btn-outline btn-sm" id="co-update-company-btn" onclick="showView('update-company')">Update Your Company</button>
     </div>
   </div>
 
@@ -1253,6 +1229,133 @@
   </div>
 </div><!-- /view-add-company -->
 
+<div id="view-update-company" class="view">
+  <div class="co-add-topbar">
+    <h2>🏢 Update Your Company</h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick="showView('companies')">← Back to Companies</button>
+    </div>
+  </div>
+
+  <div class="co-add-body">
+
+    <!-- Success state -->
+    <div class="submission-success" id="upd-co-success">
+      <div class="success-icon">🎉</div>
+      <h3>Update Request Sent!</h3>
+      <p>We've opened WhatsApp with your company update request. Send the message and our team will action it shortly.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="ghjUpdResetForm('company')">Submit Another Update</button>
+      </div>
+    </div>
+
+    <!-- Update Request form -->
+    <div class="post-job-form" id="upd-co-form">
+      <h3>Update Your Company</h3>
+      <p class="form-subtitle">This sends an update request to our team on WhatsApp — it doesn't change your listing directly.</p>
+
+      <div class="section-label" style="margin-bottom:20px">Which company is this?</div>
+
+        <div class="form-group">
+          <label>Company Name *</label>
+          <input type="text" class="form-control" id="upd-co-idf-name" placeholder="e.g. Trust Bank Gambia">
+        </div>
+
+      <div class="section-label" style="margin-top:8px;margin-bottom:12px">What do you want to update?</div>
+      <p class="ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
+      <div class="perks-grid" id="upd-co-chip-grid">
+          <span class="perk-chip" id="upd-co-chip-name" onclick="ghjUpdToggleField('company','name')">☐ Company Name</span>
+          <span class="perk-chip" id="upd-co-chip-industry" onclick="ghjUpdToggleField('company','industry')">☐ Industry</span>
+          <span class="perk-chip" id="upd-co-chip-location" onclick="ghjUpdToggleField('company','location')">☐ Location</span>
+          <span class="perk-chip" id="upd-co-chip-description" onclick="ghjUpdToggleField('company','description')">☐ Company Description</span>
+          <span class="perk-chip" id="upd-co-chip-website" onclick="ghjUpdToggleField('company','website')">☐ Company Website</span>
+          <span class="perk-chip" id="upd-co-chip-email" onclick="ghjUpdToggleField('company','email')">☐ Company Email</span>
+          <span class="perk-chip" id="upd-co-chip-social" onclick="ghjUpdToggleField('company','social')">☐ Social Media Link</span>
+          <span class="perk-chip" id="upd-co-chip-size" onclick="ghjUpdToggleField('company','size')">☐ Company Size</span>
+          <span class="perk-chip" id="upd-co-chip-founded" onclick="ghjUpdToggleField('company','founded')">☐ Founded Year</span>
+      </div>
+
+      <div id="upd-co-fields" style="margin-top:20px">
+        <div class="ghj-upd-field-block" id="upd-co-block-name" style="display:none">
+          <div class="ghj-upd-field-title">Company Name</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-co-field-name" placeholder="e.g. Trust Bank Gambia">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-industry" style="display:none">
+          <div class="ghj-upd-field-title">Industry</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-co-field-industry">
+              <option value="">Select…</option><option value="Banking &amp; Finance">Banking &amp; Finance</option><option value="NGO / Development">NGO / Development</option><option value="Technology &amp; ICT">Technology &amp; ICT</option><option value="Healthcare">Healthcare</option><option value="Education">Education</option><option value="Government">Government</option><option value="Hospitality &amp; Tourism">Hospitality &amp; Tourism</option><option value="Media &amp; Communications">Media &amp; Communications</option><option value="Construction &amp; Engineering">Construction &amp; Engineering</option><option value="Agriculture">Agriculture</option><option value="Retail &amp; FMCG">Retail &amp; FMCG</option><option value="Transport &amp; Logistics">Transport &amp; Logistics</option><option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-location" style="display:none">
+          <div class="ghj-upd-field-title">Location</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-co-field-location">
+              <option value="">Select…</option><option value="Banjul">Banjul</option><option value="Serrekunda">Serrekunda</option><option value="Bakau">Bakau</option><option value="Fajara">Fajara</option><option value="Kololi">Kololi</option><option value="Kairaba Avenue">Kairaba Avenue</option><option value="Brikama">Brikama</option><option value="Kanifing">Kanifing</option><option value="Lamin">Lamin</option><option value="Basse">Basse</option><option value="Remote / Online">Remote / Online</option><option value="Multiple Locations">Multiple Locations</option><option value="The Gambia (Nationwide)">The Gambia (Nationwide)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-description" style="display:none">
+          <div class="ghj-upd-field-title">Company Description</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-co-field-description" rows="5" placeholder="" oninput="updateCharCount('upd-co-field-description','upd-co-count-description',1000)"></textarea>
+            <span class="char-counter" id="upd-co-count-description">0 / 1000</span>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('company','description')">✨ Tap here to answer questions to generate company description</button>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-website" style="display:none">
+          <div class="ghj-upd-field-title">Company Website</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-co-field-website" placeholder="https://yourcompany.gm">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-email" style="display:none">
+          <div class="ghj-upd-field-title">Company Email</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-co-field-email" placeholder="hr@yourcompany.gm">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-social" style="display:none">
+          <div class="ghj-upd-field-title">Social Media Link</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-co-field-social" placeholder="e.g. LinkedIn or Facebook page URL">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-size" style="display:none">
+          <div class="ghj-upd-field-title">Company Size</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-co-field-size">
+              <option value="">Select…</option><option value="1–10 employees">1–10 employees</option><option value="11–50 employees">11–50 employees</option><option value="51–200 employees">51–200 employees</option><option value="201–500 employees">201–500 employees</option><option value="500+ employees">500+ employees</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-co-block-founded" style="display:none">
+          <div class="ghj-upd-field-title">Founded Year</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-co-field-founded" placeholder="e.g. 2019">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-gold btn-lg btn-full" style="margin-top:24px" onclick="ghjUpdSubmit('company')">Submit Update</button>
+    </div>
+
+  </div>
+</div>
+
+
 <!-- ============================================================
      VIEW — COMPANY DESCRIPTION ASSISTANT (dedicated page)
      Reached from the Add Company form. Mirrors the Job Description
@@ -1545,9 +1648,12 @@
 
     
 
-    <div class="portal-tabs">
-      <button class="portal-tab active" onclick="switchPortalTab('post', this)">📝 Post a Job</button>
-      
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:40px">
+      <div class="portal-tabs" style="margin-bottom:0">
+        <button class="portal-tab active" onclick="switchPortalTab('post', this)">📝 Post a Job</button>
+        
+      </div>
+      <button class="btn btn-outline btn-sm" id="ep-update-job-btn" onclick="showView('update-job')">Update a Job</button>
     </div>
 
     <!-- TAB 1: Post a Job -->
@@ -1845,6 +1951,163 @@
 
   </div><!-- /employer-body -->
 </div><!-- /view-employer -->
+
+<div id="view-update-job" class="view">
+  <div class="co-add-topbar">
+    <h2>📝 Update a Job</h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick="showView('employer')">← Back to Employer Portal</button>
+    </div>
+  </div>
+
+  <div class="co-add-body">
+
+    <!-- Success state -->
+    <div class="submission-success" id="upd-job-success">
+      <div class="success-icon">🎉</div>
+      <h3>Update Request Sent!</h3>
+      <p>We've opened WhatsApp with your job update request. Send the message and our team will action it shortly.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="ghjUpdResetForm('job')">Submit Another Update</button>
+      </div>
+    </div>
+
+    <!-- Update Request form -->
+    <div class="post-job-form" id="upd-job-form">
+      <h3>Update a Job</h3>
+      <p class="form-subtitle">This sends an update request to our team on WhatsApp — it doesn't change your listing directly.</p>
+
+      <div class="section-label" style="margin-bottom:20px">Which job listing is this?</div>
+
+        <div class="form-group">
+          <label>Job Title *</label>
+          <input type="text" class="form-control" id="upd-job-idf-title" placeholder="e.g. Marketing Manager">
+        </div>
+        <div class="form-group">
+          <label>Company *</label>
+          <input type="text" class="form-control" id="upd-job-idf-company" placeholder="e.g. Trust Bank Gambia">
+        </div>
+
+      <div class="section-label" style="margin-top:8px;margin-bottom:12px">What do you want to update?</div>
+      <p class="ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
+      <div class="perks-grid" id="upd-job-chip-grid">
+          <span class="perk-chip" id="upd-job-chip-title" onclick="ghjUpdToggleField('job','title')">☐ Job Title</span>
+          <span class="perk-chip" id="upd-job-chip-company" onclick="ghjUpdToggleField('job','company')">☐ Company</span>
+          <span class="perk-chip" id="upd-job-chip-location" onclick="ghjUpdToggleField('job','location')">☐ Location</span>
+          <span class="perk-chip" id="upd-job-chip-employment_type" onclick="ghjUpdToggleField('job','employment_type')">☐ Employment Type</span>
+          <span class="perk-chip" id="upd-job-chip-salary" onclick="ghjUpdToggleField('job','salary')">☐ Salary</span>
+          <span class="perk-chip" id="upd-job-chip-experience" onclick="ghjUpdToggleField('job','experience')">☐ Experience Required</span>
+          <span class="perk-chip" id="upd-job-chip-description" onclick="ghjUpdToggleField('job','description')">☐ Job Description</span>
+          <span class="perk-chip" id="upd-job-chip-requirements" onclick="ghjUpdToggleField('job','requirements')">☐ Requirements</span>
+          <span class="perk-chip" id="upd-job-chip-benefits" onclick="ghjUpdToggleField('job','benefits')">☐ Benefits / Perks</span>
+          <span class="perk-chip" id="upd-job-chip-apply_method" onclick="ghjUpdToggleField('job','apply_method')">☐ Application Method</span>
+          <span class="perk-chip" id="upd-job-chip-deadline" onclick="ghjUpdToggleField('job','deadline')">☐ Application Deadline</span>
+          <span class="perk-chip" id="upd-job-chip-contact" onclick="ghjUpdToggleField('job','contact')">☐ Contact Information</span>
+      </div>
+
+      <div id="upd-job-fields" style="margin-top:20px">
+        <div class="ghj-upd-field-block" id="upd-job-block-title" style="display:none">
+          <div class="ghj-upd-field-title">Job Title</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-job-field-title" placeholder="e.g. Marketing Manager">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-company" style="display:none">
+          <div class="ghj-upd-field-title">Company</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-job-field-company" placeholder="e.g. Trust Bank Gambia">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-location" style="display:none">
+          <div class="ghj-upd-field-title">Location</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-job-field-location">
+              <option value="">Select…</option><option value="Banjul">Banjul</option><option value="Serrekunda">Serrekunda</option><option value="Bakau">Bakau</option><option value="Fajara">Fajara</option><option value="Kololi">Kololi</option><option value="Kairaba Avenue">Kairaba Avenue</option><option value="Brikama">Brikama</option><option value="Kanifing">Kanifing</option><option value="Lamin">Lamin</option><option value="Basse">Basse</option><option value="Remote / Online">Remote / Online</option><option value="Multiple Locations">Multiple Locations</option><option value="The Gambia (Nationwide)">The Gambia (Nationwide)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-employment_type" style="display:none">
+          <div class="ghj-upd-field-title">Employment Type</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-job-field-employment_type">
+              <option value="">Select…</option><option value="Full Time">Full Time</option><option value="Part Time">Part Time</option><option value="Contract">Contract</option><option value="Freelance">Freelance</option><option value="Internship">Internship</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-salary" style="display:none">
+          <div class="ghj-upd-field-title">Salary</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-job-field-salary" placeholder="e.g. GMD 25,000/month">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-experience" style="display:none">
+          <div class="ghj-upd-field-title">Experience Required</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-job-field-experience">
+              <option value="">Select…</option><option value="Any level">Any level</option><option value="Entry Level (0–1 yrs)">Entry Level (0–1 yrs)</option><option value="Junior (1–3 yrs)">Junior (1–3 yrs)</option><option value="Mid-Level (3–5 yrs)">Mid-Level (3–5 yrs)</option><option value="Senior (5–8 yrs)">Senior (5–8 yrs)</option><option value="Lead / Manager (8+ yrs)">Lead / Manager (8+ yrs)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-description" style="display:none">
+          <div class="ghj-upd-field-title">Job Description</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-job-field-description" rows="5" placeholder="" oninput="updateCharCount('upd-job-field-description','upd-job-count-description',2000)"></textarea>
+            <span class="char-counter" id="upd-job-count-description">0 / 2000</span>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('job','description')">✨ Tap here to answer questions to generate job description</button>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-requirements" style="display:none">
+          <div class="ghj-upd-field-title">Requirements</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-job-field-requirements" rows="5" placeholder="" oninput="updateCharCount('upd-job-field-requirements','upd-job-count-requirements',1000)"></textarea>
+            <span class="char-counter" id="upd-job-count-requirements">0 / 1000</span>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('job','requirements')">✨ Tap here to answer questions to generate requirements</button>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-benefits" style="display:none">
+          <div class="ghj-upd-field-title">Benefits / Perks</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-job-field-benefits" placeholder="e.g. Health Insurance, Transport Allowance">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-apply_method" style="display:none">
+          <div class="ghj-upd-field-title">Application Method</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-job-field-apply_method" placeholder="e.g. Email cv@yourcompany.gm">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-deadline" style="display:none">
+          <div class="ghj-upd-field-title">Application Deadline</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="date" class="form-control" id="upd-job-field-deadline">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-job-block-contact" style="display:none">
+          <div class="ghj-upd-field-title">Contact Information</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-job-field-contact" placeholder="e.g. hr@yourcompany.gm">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-gold btn-lg btn-full" style="margin-top:24px" onclick="ghjUpdSubmit('job')">Submit Update</button>
+    </div>
+
+  </div>
+</div>
+
 
 <!-- ============================================================
      VIEW 7 — COVER LETTER GENERATOR
@@ -2391,6 +2654,9 @@
         <button class="btn btn-gold btn-sm" id="tb-post-btn" onclick="tbShowPostForm()">
           + Post My Profile
         </button>
+        <button class="btn btn-outline btn-sm" id="tb-update-profile-btn" onclick="showView('update-talent')">
+          Update My Profile
+        </button>
       </div>
     </div>
   </div>
@@ -2851,6 +3117,182 @@
   </div>
 
 </div><!-- /view-talent-post -->
+
+<div id="view-update-talent" class="view">
+  <div class="co-add-topbar">
+    <h2>🌟 Update My Profile</h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick="showView('talent-board')">← Back to Talent Board</button>
+    </div>
+  </div>
+
+  <div class="co-add-body">
+
+    <!-- Success state -->
+    <div class="submission-success" id="upd-tal-success">
+      <div class="success-icon">🎉</div>
+      <h3>Update Request Sent!</h3>
+      <p>We've opened WhatsApp with your profile update request. Send the message and our team will action it shortly.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="ghjUpdResetForm('talent')">Submit Another Update</button>
+      </div>
+    </div>
+
+    <!-- Update Request form -->
+    <div class="post-job-form" id="upd-tal-form">
+      <h3>Update My Profile</h3>
+      <p class="form-subtitle">This sends an update request to our team on WhatsApp — it doesn't change your profile directly.</p>
+
+      <div class="section-label" style="margin-bottom:20px">Which talent profile is this?</div>
+
+        <div class="form-group">
+          <label>Full Name on the profile *</label>
+          <input type="text" class="form-control" id="upd-tal-idf-name" placeholder="e.g. Fatou Jallow">
+        </div>
+
+      <div class="section-label" style="margin-top:8px;margin-bottom:12px">What do you want to update?</div>
+      <p class="ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
+      <div class="perks-grid" id="upd-tal-chip-grid">
+          <span class="perk-chip" id="upd-tal-chip-title" onclick="ghjUpdToggleField('talent','title')">☐ Professional Title</span>
+          <span class="perk-chip" id="upd-tal-chip-category" onclick="ghjUpdToggleField('talent','category')">☐ Profession Category</span>
+          <span class="perk-chip" id="upd-tal-chip-experience" onclick="ghjUpdToggleField('talent','experience')">☐ Years of Experience</span>
+          <span class="perk-chip" id="upd-tal-chip-location" onclick="ghjUpdToggleField('talent','location')">☐ Location</span>
+          <span class="perk-chip" id="upd-tal-chip-availability" onclick="ghjUpdToggleField('talent','availability')">☐ Availability</span>
+          <span class="perk-chip" id="upd-tal-chip-summary" onclick="ghjUpdToggleField('talent','summary')">☐ Professional Summary</span>
+          <span class="perk-chip" id="upd-tal-chip-skills" onclick="ghjUpdToggleField('talent','skills')">☐ Skills</span>
+          <span class="perk-chip" id="upd-tal-chip-work_experience" onclick="ghjUpdToggleField('talent','work_experience')">☐ Work Experience</span>
+          <span class="perk-chip" id="upd-tal-chip-education" onclick="ghjUpdToggleField('talent','education')">☐ Education</span>
+          <span class="perk-chip" id="upd-tal-chip-portfolio" onclick="ghjUpdToggleField('talent','portfolio')">☐ Portfolio</span>
+          <span class="perk-chip" id="upd-tal-chip-job_type" onclick="ghjUpdToggleField('talent','job_type')">☐ Job Type Preference</span>
+          <span class="perk-chip" id="upd-tal-chip-salary" onclick="ghjUpdToggleField('talent','salary')">☐ Salary Expectation</span>
+          <span class="perk-chip" id="upd-tal-chip-email" onclick="ghjUpdToggleField('talent','email')">☐ Email</span>
+          <span class="perk-chip" id="upd-tal-chip-phone" onclick="ghjUpdToggleField('talent','phone')">☐ Phone</span>
+      </div>
+
+      <div id="upd-tal-fields" style="margin-top:20px">
+        <div class="ghj-upd-field-block" id="upd-tal-block-title" style="display:none">
+          <div class="ghj-upd-field-title">Professional Title</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-tal-field-title" placeholder="e.g. Senior Marketing Manager">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-category" style="display:none">
+          <div class="ghj-upd-field-title">Profession Category</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-tal-field-category">
+              <option value="">Select…</option><option value="IT &amp; Tech">IT &amp; Tech</option><option value="Marketing">Marketing</option><option value="Finance">Finance</option><option value="Design">Design</option><option value="NGO / Development">NGO / Development</option><option value="Healthcare">Healthcare</option><option value="Education">Education</option><option value="Hospitality">Hospitality</option><option value="Agriculture">Agriculture</option><option value="Media">Media</option><option value="Legal">Legal</option><option value="HR">HR</option><option value="Government">Government</option><option value="Sales">Sales</option><option value="Engineering">Engineering</option><option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-experience" style="display:none">
+          <div class="ghj-upd-field-title">Years of Experience</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-tal-field-experience">
+              <option value="">Select…</option><option value="Less than 1 year">Less than 1 year</option><option value="1–3 years">1–3 years</option><option value="3–5 years">3–5 years</option><option value="5–10 years">5–10 years</option><option value="10+ years">10+ years</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-location" style="display:none">
+          <div class="ghj-upd-field-title">Location</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-tal-field-location">
+              <option value="">Select…</option><option value="Banjul">Banjul</option><option value="Serrekunda">Serrekunda</option><option value="Bakau">Bakau</option><option value="Fajara">Fajara</option><option value="Kololi">Kololi</option><option value="Kairaba Avenue">Kairaba Avenue</option><option value="Brikama">Brikama</option><option value="Kanifing">Kanifing</option><option value="Lamin">Lamin</option><option value="Basse">Basse</option><option value="Remote / Online">Remote / Online</option><option value="Multiple Locations">Multiple Locations</option><option value="The Gambia (Nationwide)">The Gambia (Nationwide)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-availability" style="display:none">
+          <div class="ghj-upd-field-title">Availability</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-tal-field-availability">
+              <option value="">Select…</option><option value="Immediately">Immediately</option><option value="2 Weeks">2 Weeks</option><option value="1 Month">1 Month</option><option value="Open to Offers">Open to Offers</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-summary" style="display:none">
+          <div class="ghj-upd-field-title">Professional Summary</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-tal-field-summary" rows="5" placeholder="" oninput="updateCharCount('upd-tal-field-summary','upd-tal-count-summary',600)"></textarea>
+            <span class="char-counter" id="upd-tal-count-summary">0 / 600</span>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('talent','summary')">✨ Tap here to answer questions to generate professional summary</button>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-skills" style="display:none">
+          <div class="ghj-upd-field-title">Skills</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-tal-field-skills" rows="5" placeholder="Comma-separated, e.g. Copywriting, SEO, Adobe Photoshop" oninput="updateCharCount('upd-tal-field-skills','upd-tal-count-skills',300)"></textarea>
+            <span class="char-counter" id="upd-tal-count-skills">0 / 300</span>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-work_experience" style="display:none">
+          <div class="ghj-upd-field-title">Work Experience</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-tal-field-work_experience" rows="5" placeholder="Role, company, period, description…" oninput="updateCharCount('upd-tal-field-work_experience','upd-tal-count-work_experience',800)"></textarea>
+            <span class="char-counter" id="upd-tal-count-work_experience">0 / 800</span>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-education" style="display:none">
+          <div class="ghj-upd-field-title">Education</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-tal-field-education" rows="5" placeholder="Degree, institution, year…" oninput="updateCharCount('upd-tal-field-education','upd-tal-count-education',400)"></textarea>
+            <span class="char-counter" id="upd-tal-count-education">0 / 400</span>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-portfolio" style="display:none">
+          <div class="ghj-upd-field-title">Portfolio</div>
+          <div class="form-group form-group-counted" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <textarea class="form-control" id="upd-tal-field-portfolio" rows="5" placeholder="" oninput="updateCharCount('upd-tal-field-portfolio','upd-tal-count-portfolio',500)"></textarea>
+            <span class="char-counter" id="upd-tal-count-portfolio">0 / 500</span>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('talent','portfolio')">✨ Tap here to answer questions to generate portfolio</button>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-job_type" style="display:none">
+          <div class="ghj-upd-field-title">Job Type Preference</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <select class="form-control" id="upd-tal-field-job_type">
+              <option value="">Select…</option><option value="Full-Time">Full-Time</option><option value="Part-Time">Part-Time</option><option value="Remote">Remote</option><option value="Contract">Contract</option><option value="Any">Any</option>
+            </select>
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-salary" style="display:none">
+          <div class="ghj-upd-field-title">Salary Expectation</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-tal-field-salary" placeholder="e.g. GMD 25,000 – 35,000 / month">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-email" style="display:none">
+          <div class="ghj-upd-field-title">Email</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-tal-field-email" placeholder="you@email.com">
+          </div>
+        </div>
+        <div class="ghj-upd-field-block" id="upd-tal-block-phone" style="display:none">
+          <div class="ghj-upd-field-title">Phone</div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Enter the updated version:</label>
+            <input type="text" class="form-control" id="upd-tal-field-phone" placeholder="e.g. +220 xxx xxxx">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-gold btn-lg btn-full" style="margin-top:24px" onclick="ghjUpdSubmit('talent')">Submit Update</button>
+    </div>
+
+  </div>
+</div>
+
 
 <!-- ============================================================
      VIEW — PROFESSIONAL SUMMARY ASSISTANT (dedicated page)
@@ -4304,6 +4746,7 @@
 <script src="/talent-board-data.js" defer></script>
 <script src="/talent-board.js" defer></script>
 <script src="/job-post-helpers.js" defer></script>
+<script src="/update-request.js" defer></script>
 <script src="/smart-search.js" defer></script>
 <script src="/theme-toggle.js" defer></script>
 </body>
