@@ -170,9 +170,8 @@ body.it-lock-scroll {
   opacity: 0.8;
 }
 
-/* ── Shared "promo card" (opening + share screens) ────────────── */
-#it-opening-screen .it-promo-card,
-#it-share-screen .it-promo-card {
+/* ── "Promo card" (opening screen) ────────────────────────────── */
+#it-opening-screen .it-promo-card {
   width: 90%;
   margin: 20px auto;
   background-color: rgba(31, 38, 48, 0.75);
@@ -184,8 +183,7 @@ body.it-lock-scroll {
   animation: it-pulse-animation 3s infinite;
 }
 
-#it-opening-screen .it-promo-text,
-#it-share-screen .it-promo-text {
+#it-opening-screen .it-promo-text {
   font-weight: bold;
   text-align: center;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
@@ -194,13 +192,10 @@ body.it-lock-scroll {
   opacity: 0;
   transform: translateY(20px);
   transition: opacity 1s, transform 1s;
+  font-size: 2.1rem;
 }
 
-#it-opening-screen .it-promo-text { font-size: 2.1rem; }
-#it-share-screen .it-promo-text { font-size: 1.75rem; }
-
-#it-opening-screen .it-promo-text.visible,
-#it-share-screen .it-promo-text.visible {
+#it-opening-screen .it-promo-text.visible {
   opacity: 1;
   transform: translateY(0);
 }
