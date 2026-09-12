@@ -462,7 +462,16 @@ function itOpen() {
   _gtagSafe('interview_tips_open', { event_category: 'engagement' });
 }
 
-function itClose() {
+/* ── Teardown ─────────────────────────────────────────────────
+   Stops audio/timers and hides the reel instantly, without
+   navigating anywhere. This is what showView() calls (via
+   script.js) when the user leaves the Interview Prep page for
+   any other view — e.g. clicking a different nav link — so the
+   session always stops cleanly even when itClose() itself isn't
+   the thing that triggered the navigation. itClose() below reuses
+   this and then also sends the user back to the Home view, for
+   the in-page ✕ button and the Escape key. */
+function itTeardown() {
   if (!itOverlayOpen) return;
   itOverlayOpen = false;
   itSessionToken++; // invalidates every deferred callback still in flight
@@ -474,9 +483,15 @@ function itClose() {
   const overlay = document.getElementById('it-overlay');
   if (overlay) {
     overlay.classList.remove('active');
-    setTimeout(() => { overlay.style.display = 'none'; }, 400);
+    overlay.style.display = 'none';
   }
   document.body.classList.remove('it-lock-scroll');
+}
+
+function itClose() {
+  if (!itOverlayOpen) return;
+  itTeardown();
+  if (typeof showView === 'function') showView('landing');
 }
 
 document.addEventListener('keydown', (e) => {
