@@ -366,7 +366,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','companies','company-profile','add-company','add-company-desc-helper','not-found','update-company','update-job','update-talent'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','interview-prep','companies','company-profile','add-company','add-company-desc-helper','not-found','update-company','update-job','update-talent'];
 
 /* ── Known deep-linkable path patterns ──────────────────────────
    Everything else typed/linked into the address bar (typos, dead
@@ -435,6 +435,14 @@ function showView(id) {
   // other drawer link) never leaves the menu open over the new page.
   closeMobileNav();
 
+  // Leaving the Interview Prep page for anywhere else must stop its
+  // audio/timers immediately, even when the navigation didn't go
+  // through itClose() (e.g. clicking a different nav link while a
+  // tip is playing).
+  if (currentView === 'interview-prep' && id !== 'interview-prep' && typeof itTeardown === 'function') {
+    itTeardown();
+  }
+
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (!el) return;
@@ -483,6 +491,7 @@ function showView(id) {
   if (id === 'coverletter') initCoverLetter();
   if (id === 'job-search')  initJobSearchView();
   if (id === 'career-guide' && typeof cgInit === 'function') cgInit();
+  if (id === 'interview-prep' && typeof itOpen === 'function') itOpen();
   if (id === 'companies'    && typeof initCompaniesView === 'function')  initCompaniesView();
   if (id === 'add-company'  && typeof initAddCompanyForm === 'function') initAddCompanyForm();
 
@@ -635,6 +644,7 @@ const NAV_GROUP_MAP = {
   'talent-profile': 'talent-board',
   'summary-helper': 'talent-board',
   'career-guide':   'career-guide',
+  'interview-prep': 'interview-prep',
   'employer':       'employer',
   'job-desc-helper': 'employer',
   'job-req-helper':  'employer',
