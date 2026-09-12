@@ -25,7 +25,7 @@
      - itShuffle()      — general-purpose Fisher\u2013Yates helper
      - Session state    — random tip order, position, overlay open/closed
      - Stage sequencing — hook \u2192 two-box reveal \u2192 why-it-works
-     - Screen switching — opening hook / tip content / share CTA
+     - Screen switching — opening hook / tip content
    ============================================================ */
 
 /* ── Shared Web Audio context ────────────────────────────────
@@ -525,10 +525,8 @@ function itResetVisualState() {
 function itShowScreen(name) {
   const opening = document.getElementById('it-opening-screen');
   const content = document.getElementById('it-content-screen');
-  const share = document.getElementById('it-share-screen');
   if (opening) opening.classList.toggle('active', name === 'opening');
   if (content) content.classList.toggle('active', name === 'content');
-  if (share) share.classList.toggle('active', name === 'share');
 }
 
 /* ── Screen 1: opening hook ───────────────────────────────────── */
@@ -559,35 +557,6 @@ function itRunOpening(token) {
 function itStartTips() {
   itShowScreen('content');
   itLoadTip();
-}
-
-/* ── Screen 3: engagement / share screen ──────────────────────── */
-function itRunShareScreen(onComplete, token) {
-  itShowScreen('share');
-  const texts = document.querySelectorAll('#it-share-screen .it-promo-text');
-  const staggerMs = 2000;
-
-  texts.forEach((text, index) => {
-    setTimeout(() => {
-      if (token !== itSessionToken) return;
-      text.classList.add('visible');
-      if (index === texts.length - 1) {
-        text.style.animation = 'it-fade-in-up 1.5s forwards';
-      }
-    }, index * staggerMs);
-  });
-
-  const holdAfterReveal = 3000;
-  const totalShareTime = (texts.length - 1) * staggerMs + holdAfterReveal + 1500;
-
-  setTimeout(() => {
-    if (token !== itSessionToken) return;
-    texts.forEach((t) => {
-      t.classList.remove('visible');
-      t.style.animation = '';
-    });
-    onComplete();
-  }, totalShareTime);
 }
 
 /* ── Screen 2: the interview tips themselves ──────────────────── */
@@ -844,14 +813,7 @@ function itTransitionToNextTip() {
   setTimeout(() => {
     if (token !== itSessionToken) return;
     IT_POS++;
-
-    // Right before the last tip of this playthrough's order, cut to
-    // the engagement screen, then come back and load it.
-    if (IT_POS === IT_ORDER.length - 1) {
-      itRunShareScreen(itLoadTip, token);
-    } else {
-      itLoadTip();
-    }
+    itLoadTip();
   }, 500);
 }
 
