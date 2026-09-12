@@ -25,7 +25,9 @@
      - itShuffle()      — general-purpose Fisher\u2013Yates helper
      - Session state    — random tip order, position, overlay open/closed
      - Stage sequencing — hook \u2192 two-box reveal \u2192 why-it-works
-     - Screen switching — opening hook / tip content
+     - Playback controls — Start / Pause-Resume / Stop / Restart, and
+       the end-of-session screen once a playthrough's tips run out
+     - Screen switching — opening hook / tip content / end
    ============================================================ */
 
 /* ── Shared Web Audio context ────────────────────────────────
@@ -216,7 +218,30 @@ const ITMusicManager = (function () {
     }, holdMs || 350);
   }
 
-  return { start, stop, duck };
+  // Indefinite pause/resume for the ▶/⏸ control — unlike stop(),
+  // the pad/arp oscillators keep running silently underneath rather
+  // than being torn down, so resume() is an instant, seamless fade
+  // back in with no restart glitch (the arp simply continues wherever
+  // the loop naturally is by then, since it's just an ambient pad).
+  function pause() {
+    if (!playing || !masterGain) return;
+    const context = itGetSharedAudioContext();
+    if (!context) return;
+    clearTimeout(duckResetTimeout);
+    masterGain.gain.cancelScheduledValues(context.currentTime);
+    masterGain.gain.setTargetAtTime(0.0001, context.currentTime, 0.15);
+  }
+
+  function resume() {
+    if (!playing || !masterGain) return;
+    const context = itGetSharedAudioContext();
+    if (!context) return;
+    clearTimeout(duckResetTimeout);
+    masterGain.gain.cancelScheduledValues(context.currentTime);
+    masterGain.gain.setTargetAtTime(BASE_VOLUME, context.currentTime, 0.4);
+  }
+
+  return { start, stop, duck, pause, resume };
 })();
 
 /* ── Audio manager (sound effects) ───────────────────────────────
@@ -413,10 +438,26 @@ let IT_ORDER = []; // shuffled indices into IT_TIPS for the current playthrough
 let IT_POS = 0; // position within IT_ORDER
 let IT_LAST_SHOWN_IDX = null; // index of the most recently displayed tip, across opens/laps
 let itOverlayOpen = false;
-let itSessionToken = 0; // bumped on open/close; guards every deferred callback below
+let itSessionToken = 0; // bumped on open/close/stop; guards every deferred callback below
 let itStageTimeout = null;
 let itCountdownInterval = null;
 let itCurrentStageToken = 0;
+
+// Pause/resume bookkeeping for the hook/why stage timer (see
+// itStartTimerBar/itPauseTimer/itResumeTimer). itTimerActive is only
+// true while a resumable stage timer is running or paused — false
+// during the brief reveal/transition windows between stages, so a
+// stray Pause click there is a harmless no-op instead of resuming
+// a timer that already finished.
+let itTimerActive = false;
+let itPaused = false;
+let itActiveOnComplete = null;
+let itActiveDuration = 0;
+let itActiveStartedAt = 0;
+let itActiveToken = 0;
+let itActiveSessionToken = 0;
+let itPauseRemainingMs = 0;
+let itPauseSecondsLeft = 0;
 
 // Builds one playthrough's tip order: a shuffled subset (or a full
 // shuffle, once the pool is smaller than IT_SESSION_LENGTH) of
@@ -448,9 +489,12 @@ function itOpen() {
 
   itOverlayOpen = true;
   itSessionToken++;
+  itPaused = false;
+  itTimerActive = false;
   IT_ORDER = itBuildSession();
   IT_POS = 0;
   itResetVisualState();
+  itSetPauseButtonState(false);
 
   overlay.style.display = 'flex';
   document.body.classList.add('it-lock-scroll');
@@ -475,6 +519,8 @@ function itTeardown() {
   if (!itOverlayOpen) return;
   itOverlayOpen = false;
   itSessionToken++; // invalidates every deferred callback still in flight
+  itPaused = false;
+  itTimerActive = false;
 
   itClearStageTimer();
   ITAudioManager.stopAll();
@@ -521,12 +567,34 @@ function itResetVisualState() {
   });
 }
 
+// Instantly shows the opening screen's promo text (no stagger
+// animation) — used when returning to it after Stop, since the
+// viewer has already seen the animated version once this visit.
+function itRevealOpeningStatic() {
+  document.querySelectorAll('#it-opening-screen .it-promo-text').forEach((t) => {
+    t.classList.add('visible');
+    t.style.animation = '';
+  });
+}
+
 /* ── Screen switching ─────────────────────────────────────────── */
 function itShowScreen(name) {
   const opening = document.getElementById('it-opening-screen');
   const content = document.getElementById('it-content-screen');
+  const end = document.getElementById('it-end-screen');
   if (opening) opening.classList.toggle('active', name === 'opening');
   if (content) content.classList.toggle('active', name === 'content');
+  if (end) end.classList.toggle('active', name === 'end');
+}
+
+// Resets the Pause/Resume button back to its default label — used
+// whenever a fresh session (or stage) starts so a leftover "Resume"
+// label from a previous playthrough never lingers.
+function itSetPauseButtonState(paused) {
+  const btn = document.getElementById('it-pause-btn');
+  if (!btn) return;
+  btn.textContent = paused ? '▶ Resume' : '⏸ Pause';
+  btn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
 }
 
 /* ── Screen 1: opening hook ───────────────────────────────────── */
@@ -546,16 +614,15 @@ function itRunOpening(token) {
     }, index * staggerMs);
   });
 
-  const holdAfterReveal = 3000;
-  const totalOpeningTime = (texts.length - 1) * staggerMs + holdAfterReveal + 1500;
-  setTimeout(() => {
-    if (token !== itSessionToken) return;
-    itStartTips();
-  }, totalOpeningTime);
+  // No auto-advance — the viewer starts the tips themselves via the
+  // ▶ Start button (always clickable; they don't have to wait for
+  // the reveal animation above to finish).
 }
 
 function itStartTips() {
+  if (!itOverlayOpen) return;
   itShowScreen('content');
+  itSetPauseButtonState(false);
   itLoadTip();
 }
 
@@ -633,17 +700,9 @@ function itGetContentStageDuration(tip) {
 }
 
 function itLoadTip() {
-  // Exhausted this playthrough's order: shuffle a fresh one (biased
-  // away from repeating the tip that just finished) and keep going
-  // \u2014 the experience loops for as long as the overlay stays open.
-  if (IT_POS >= IT_ORDER.length) {
-    IT_ORDER = itBuildSession();
-    IT_POS = 0;
-  }
-
-  // Make sure the content screen is the one showing \u2014 this matters
-  // right after the share screen, which switches away from it.
+  // Make sure the content screen is the one showing.
   itShowScreen('content');
+  itTimerActive = false;
 
   const tipIdx = IT_ORDER[IT_POS];
   const tip = IT_TIPS[tipIdx];
@@ -739,36 +798,19 @@ function itClearStageTimer() {
   ITAudioManager.stop('timerTick');
 }
 
-function itStartTimerBar(duration, onComplete) {
-  // Bumping the token invalidates any callback still in flight from
-  // a previous stage/tip, so it can never fire against the stage
-  // that's replacing it.
-  const token = ++itCurrentStageToken;
-  const sessionToken = itSessionToken;
-  itClearStageTimer();
-
+// Runs the once-per-second countdown display/tick-sound loop for the
+// current stage timer. Shared by a fresh itStartTimerBar() call and
+// by itResumeTimer() picking a paused one back up, so both use the
+// exact same tick/label/ending-class logic.
+function itRunCountdown(secondsLeft, token, sessionToken) {
   const timerEl = document.getElementById('it-timer');
   const countdownEl = document.getElementById('it-countdown');
   if (!timerEl || !countdownEl) return;
 
-  timerEl.classList.remove('ending');
-  timerEl.style.transition = 'none';
-  timerEl.style.width = '100%';
-
-  void timerEl.offsetWidth;
-
-  timerEl.style.transition = `width ${duration / 1000}s linear, background-color 0.5s`;
-  timerEl.style.width = '0%';
-
-  let secondsLeft = Math.ceil(duration / 1000);
   countdownEl.textContent = secondsLeft;
   countdownEl.classList.remove('hidden');
-
-  // One tick per displayed second, synced to the same value the
-  // countdown is showing \u2014 never a continuous/overlapping sound.
-  if (secondsLeft >= 1) {
-    ITAudioManager.playTick('timerTick');
-  }
+  if (secondsLeft <= 2) timerEl.classList.add('ending');
+  if (secondsLeft >= 1) ITAudioManager.playTick('timerTick');
 
   itCountdownInterval = setInterval(() => {
     if (token !== itCurrentStageToken || sessionToken !== itSessionToken) {
@@ -790,6 +832,39 @@ function itStartTimerBar(duration, onComplete) {
       ITAudioManager.stop('timerTick');
     }
   }, 1000);
+}
+
+function itStartTimerBar(duration, onComplete) {
+  // Bumping the token invalidates any callback still in flight from
+  // a previous stage/tip, so it can never fire against the stage
+  // that's replacing it.
+  const token = ++itCurrentStageToken;
+  const sessionToken = itSessionToken;
+  itClearStageTimer();
+
+  const timerEl = document.getElementById('it-timer');
+  const countdownEl = document.getElementById('it-countdown');
+  if (!timerEl || !countdownEl) return;
+
+  // Remembered so itPauseTimer()/itResumeTimer() can freeze and
+  // later pick this exact stage timer back up.
+  itTimerActive = true;
+  itActiveOnComplete = onComplete;
+  itActiveDuration = duration;
+  itActiveStartedAt = Date.now();
+  itActiveToken = token;
+  itActiveSessionToken = sessionToken;
+
+  timerEl.classList.remove('ending');
+  timerEl.style.transition = 'none';
+  timerEl.style.width = '100%';
+
+  void timerEl.offsetWidth;
+
+  timerEl.style.transition = `width ${duration / 1000}s linear, background-color 0.5s`;
+  timerEl.style.width = '0%';
+
+  itRunCountdown(Math.ceil(duration / 1000), token, sessionToken);
 
   itStageTimeout = setTimeout(() => {
     if (token !== itCurrentStageToken || sessionToken !== itSessionToken) {
@@ -798,10 +873,119 @@ function itStartTimerBar(duration, onComplete) {
       // exists.
       return;
     }
+    itTimerActive = false;
     clearInterval(itCountdownInterval);
     ITAudioManager.stop('timerTick');
     onComplete();
   }, duration);
+}
+
+// Freezes the current hook/why stage timer exactly where it is —
+// bar width, countdown seconds, and both scheduled callbacks —
+// without discarding any of it. Returns false (no-op) if there's
+// nothing resumable to pause right now (e.g. mid-transition between
+// stages, or already paused).
+function itPauseTimer() {
+  if (itPaused || !itTimerActive || !itOverlayOpen) return false;
+
+  const elapsed = Date.now() - itActiveStartedAt;
+  itPauseRemainingMs = Math.max(250, itActiveDuration - elapsed);
+  itPauseSecondsLeft = Math.ceil(itPauseRemainingMs / 1000);
+  itPaused = true;
+
+  clearTimeout(itStageTimeout);
+  clearInterval(itCountdownInterval);
+  ITAudioManager.stop('timerTick');
+  ITMusicManager.pause();
+
+  const timerEl = document.getElementById('it-timer');
+  if (timerEl) {
+    const frac = itActiveDuration > 0 ? itPauseRemainingMs / itActiveDuration : 0;
+    timerEl.style.transition = 'none';
+    timerEl.style.width = `${Math.max(0, Math.min(100, frac * 100))}%`;
+  }
+  return true;
+}
+
+// Picks a paused stage timer back up from exactly where itPauseTimer()
+// froze it — same token/onComplete, remaining time only.
+function itResumeTimer() {
+  if (!itPaused) return;
+  itPaused = false;
+
+  const token = itActiveToken;
+  const sessionToken = itActiveSessionToken;
+  const remaining = itPauseRemainingMs;
+  const onComplete = itActiveOnComplete;
+
+  const timerEl = document.getElementById('it-timer');
+  if (timerEl) {
+    void timerEl.offsetWidth;
+    timerEl.style.transition = `width ${remaining / 1000}s linear, background-color 0.5s`;
+    timerEl.style.width = '0%';
+  }
+
+  itActiveStartedAt = Date.now() - (itActiveDuration - remaining);
+  itRunCountdown(itPauseSecondsLeft, token, sessionToken);
+  ITMusicManager.resume();
+
+  itStageTimeout = setTimeout(() => {
+    if (token !== itCurrentStageToken || sessionToken !== itSessionToken) return;
+    itTimerActive = false;
+    clearInterval(itCountdownInterval);
+    ITAudioManager.stop('timerTick');
+    if (onComplete) onComplete();
+  }, remaining);
+}
+
+// Wired to the Pause/Resume button in the tip screen's control bar.
+function itTogglePause() {
+  if (itPaused) {
+    itResumeTimer();
+    itSetPauseButtonState(false);
+  } else {
+    const paused = itPauseTimer();
+    if (paused) itSetPauseButtonState(true);
+  }
+}
+
+// Wired to the Stop button — ends the current playthrough early and
+// drops the viewer back on the (already-revealed) opening screen,
+// ready to hit Start again, without leaving the Interview Prep page.
+function itStopSession() {
+  if (!itOverlayOpen) return;
+  itPaused = false;
+  itTimerActive = false;
+  itClearStageTimer();
+  ITMusicManager.stop();
+  itSessionToken++; // invalidates every deferred callback from the stopped session
+  itResetVisualState();
+  itSetPauseButtonState(false);
+  itShowScreen('opening');
+  itRevealOpeningStatic();
+  _gtagSafe('interview_tips_stop', { event_category: 'engagement' });
+}
+
+// Shown once the viewer reaches the last tip in this playthrough's
+// order — replaces the old infinite-loop behavior.
+function itShowEndScreen() {
+  itTimerActive = false;
+  itShowScreen('end');
+  _gtagSafe('interview_tips_complete', { event_category: 'engagement' });
+}
+
+// Wired to the Restart button on the end screen — jumps straight
+// back into a fresh shuffled session (skips replaying the opening
+// screen, since the viewer has already seen it this visit).
+function itRestartSession() {
+  if (!itOverlayOpen) return;
+  itSessionToken++;
+  itPaused = false;
+  itTimerActive = false;
+  IT_ORDER = itBuildSession();
+  IT_POS = 0;
+  itResetVisualState();
+  itStartTips();
 }
 
 function itTransitionToNextTip() {
@@ -813,7 +997,11 @@ function itTransitionToNextTip() {
   setTimeout(() => {
     if (token !== itSessionToken) return;
     IT_POS++;
-    itLoadTip();
+    if (IT_POS >= IT_ORDER.length) {
+      itShowEndScreen();
+    } else {
+      itLoadTip();
+    }
   }, 500);
 }
 
