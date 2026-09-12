@@ -170,8 +170,9 @@ body.it-lock-scroll {
   opacity: 0.8;
 }
 
-/* ── "Promo card" (opening screen) ────────────────────────────── */
-#it-opening-screen .it-promo-card {
+/* ── "Promo card" (opening + end screens) ─────────────────────── */
+#it-opening-screen .it-promo-card,
+#it-end-screen .it-promo-card {
   width: 90%;
   margin: 20px auto;
   background-color: rgba(31, 38, 48, 0.75);
@@ -198,6 +199,19 @@ body.it-lock-scroll {
 #it-opening-screen .it-promo-text.visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* The end screen's text is just shown outright — no stagger-reveal
+   choreography needed for a screen the viewer only sees once, right
+   as they finish. */
+#it-end-screen .it-promo-text {
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+  line-height: 1.4;
+  margin-bottom: 18px;
+  font-size: 1.7rem;
+  opacity: 1;
 }
 
 #it-overlay .it-highlight {
@@ -230,7 +244,80 @@ body.it-lock-scroll {
   margin-top: 4px;
 }
 
-/* ── Icon panel (opening + share screens) ─────────────────────── */
+/* ── Playback control buttons (Start / Pause / Stop / Restart / Exit) ── */
+#it-overlay .it-btn {
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 999px;
+  cursor: pointer;
+  border: none;
+  padding: 12px 28px;
+  font-size: 1rem;
+  transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+#it-overlay .it-btn:active {
+  transform: scale(0.96);
+}
+
+#it-overlay .it-btn-start {
+  display: block;
+  margin: 22px auto 0;
+  background: linear-gradient(135deg, var(--gold, #C89B3C), var(--gold2, #E5B64A));
+  color: #171008;
+  box-shadow: 0 4px 16px rgba(200, 155, 60, 0.45);
+}
+
+#it-overlay .it-btn-start:hover {
+  box-shadow: 0 6px 20px rgba(200, 155, 60, 0.6);
+}
+
+#it-overlay .it-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+#it-overlay .it-btn-ctrl {
+  background-color: rgba(14, 17, 23, 0.65);
+  color: var(--text, #fff);
+  border: 1px solid rgba(200, 155, 60, 0.45);
+  padding: 10px 22px;
+  font-size: 0.95rem;
+}
+
+#it-overlay .it-btn-ctrl:hover {
+  background-color: rgba(14, 17, 23, 0.85);
+  border-color: rgba(200, 155, 60, 0.75);
+}
+
+#it-overlay .it-btn-stop {
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+#it-overlay .it-btn-stop:hover {
+  background-color: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.8);
+}
+
+#it-overlay .it-end-controls {
+  position: static;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+#it-overlay .it-controls .it-btn-start {
+  display: inline-block;
+  margin: 0;
+}
+
+/* ── Icon panel (opening + end screens) ───────────────────────── */
 #it-overlay .it-icon-row {
   width: 100%;
   height: 150px;
