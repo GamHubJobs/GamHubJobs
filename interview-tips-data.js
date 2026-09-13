@@ -13,20 +13,17 @@
                      without restructuring this array
      title         — shown in the progress badge's type-tag
      prompt        — the hook-stage question
-     mistake       — { text?, image?, imageAlt? } — box "A"
-     approach      — { text?, image?, imageAlt? } — box "B" (the
-                     one spotlighted when the timer hits zero)
+     mistake       — { text } — box "A"
+     approach      — { text } — box "B" (the one spotlighted when
+                     the timer hits zero)
      whyItWorks    — { text, source?, readTime? }
-     readTime      — ms the two-box stage holds if it has text
-                     (falls back to IT_DEFAULT_TEXT_READ_TIME)
-     imageReadTime — ms the two-box stage holds if it has an image
-                     (falls back to IT_DEFAULT_IMAGE_READ_TIME)
+     readTime      — ms the two-box stage holds (falls back to
+                     IT_DEFAULT_TEXT_READ_TIME)
      hookReadTime  — ms the hook stage holds (falls back to
                      IT_DEFAULT_HOOK_READ_TIME)
 
-   A box with both text and an image holds for whichever of
-   readTime/imageReadTime is longer (see itGetContentStageDuration
-   in interview-tips.js).
+   Text-only variant: every mistake/approach box is { text }, no
+   image/imageAlt/imageReadTime fields anywhere in this array.
    ============================================================ */
 
 // How many tips make up one playthrough, picked at random each
@@ -67,36 +64,31 @@ const IT_TIPS = [
       text: '\u201cI\u2019m a hard worker and a team player.\u201d'
     },
     approach: {
-      text: '\u201cWhen our project fell behind (Situation), I reorganised the schedule (Action) and we delivered 3 days early (Result).\u201d',
-      image: 'https://picsum.photos/seed/gamhub-interview-star/800/450',
-      imageAlt: 'Example of a STAR-method interview answer structure'
+      text: '\u201cWhen our project fell behind (Situation), I reorganised the schedule (Action) and we delivered 3 days early (Result).\u201d'
     },
     whyItWorks: {
       text: 'The STAR method \u2014 Situation, Task, Action, Result \u2014 gives interviewers real evidence of your skills instead of a general claim.',
       source: 'University Career Services, STAR Method Guidance',
       readTime: 9000
     },
-    readTime: 5500,
-    imageReadTime: 4000
+    readTime: 6000
   },
   {
     type: 'interview',
     title: 'INTERVIEW TIP #3',
     prompt: 'Which answer to \u201cwhat\u2019s your weakness\u201d lands better?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-deflect/800/450',
-      imageAlt: 'A candidate deflecting the weakness question'
+      text: '\u201cI can\u2019t really think of one \u2014 I guess I work too hard?\u201d'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-selfaware/800/450',
-      imageAlt: 'A candidate naming a real weakness alongside how they manage it'
+      text: '\u201cI tend to over-explain in writing, so I\u2019ve started drafting shorter and cutting it down.\u201d'
     },
     whyItWorks: {
       text: 'Interviewers use this question to gauge self-awareness \u2014 a specific weakness paired with a concrete fix reads as far more credible than a deflection.',
       source: 'Society for Human Resource Management (SHRM)',
       readTime: 9000
     },
-    imageReadTime: 4500
+    readTime: 5500
   },
   {
     type: 'interview',
@@ -106,17 +98,14 @@ const IT_TIPS = [
       text: 'Blurting out a number the moment they ask.'
     },
     approach: {
-      text: 'Asking for the budgeted range first, then negotiating within it.',
-      image: 'assets/images/interview-salary-example.jpg',
-      imageAlt: 'Example of asking for the budgeted salary range before negotiating'
+      text: 'Asking for the budgeted range first, then negotiating within it.'
     },
     whyItWorks: {
       text: 'Job seekers who understand the market range before negotiating tend to secure stronger final offers.',
       source: 'Glassdoor Salary Research',
       readTime: 8000
     },
-    readTime: 6000,
-    imageReadTime: 4000
+    readTime: 6000
   },
   {
     type: 'interview',
@@ -157,19 +146,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #7',
     prompt: 'Which body language reads as confident?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-slouch/800/450',
-      imageAlt: 'A candidate slouched with arms crossed avoiding eye contact'
+      text: 'Slouching with arms crossed and avoiding eye contact.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-posture/800/450',
-      imageAlt: 'A candidate sitting upright with open posture and eye contact'
+      text: 'Sitting upright with open posture and steady eye contact.'
     },
     whyItWorks: {
       text: 'Open posture, steady eye contact, and a firm handshake are consistently linked to higher perceived competence in interview settings.',
       source: 'Journal of Nonverbal Behavior',
       readTime: 8500
     },
-    imageReadTime: 4500
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -193,19 +180,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #9',
     prompt: 'Whose video call actually looks ready?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-badcall/800/450',
-      imageAlt: 'A candidate on a video call with poor lighting and a messy background'
+      text: 'Joining a video call with poor lighting and a cluttered background.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-goodcall/800/450',
-      imageAlt: 'A candidate on a video call with good lighting, framing, and a tidy background'
+      text: 'Joining with good lighting, a clean frame, and a tidy background.'
     },
     whyItWorks: {
       text: 'Good lighting, a stable connection, and a tidy background remove distractions so interviewers focus on your answers instead of your setup.',
       source: 'Indeed Career Guide',
       readTime: 8000
     },
-    imageReadTime: 4500
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -263,19 +248,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #13',
     prompt: 'Which outfit choice actually helps?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-casual/800/450',
-      imageAlt: 'A candidate dressed too casually for the interview setting'
+      text: 'Dressing far too casually for the setting.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-dressed/800/450',
-      imageAlt: 'A candidate dressed one notch above the company\u2019s everyday dress code'
+      text: 'Dressing one notch above the company\u2019s everyday dress code.'
     },
     whyItWorks: {
       text: 'Dressing one level above the company\u2019s everyday norm signals effort and respect for the process without looking out of place.',
       source: 'Indeed Career Guide',
       readTime: 8000
     },
-    imageReadTime: 4500
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -469,19 +452,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #25',
     prompt: 'Whose application actually gets read?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-genericapp/800/450',
-      imageAlt: 'A generic application ignoring a specific instruction in the job posting'
+      text: 'Sending a generic application that skips a small instruction buried in the posting.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-followed/800/450',
-      imageAlt: 'An application that followed a specific hidden instruction in the job posting'
+      text: 'Following that buried instruction exactly, even a tiny one like a specific subject line.'
     },
     whyItWorks: {
       text: 'Some postings bury a small instruction on purpose to filter out applicants who skim \u2014 following it is a quick, low-effort way to signal real attention to detail.',
       source: 'Society for Human Resource Management (SHRM)',
       readTime: 8500
     },
-    imageReadTime: 4500
+    readTime: 5500
   },
   {
     type: 'interview',
@@ -590,19 +571,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #32',
     prompt: 'Whose LinkedIn helps them more?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-oldprofile/800/450',
-      imageAlt: 'An outdated LinkedIn profile with an old job title and no recent activity'
+      text: 'An outdated LinkedIn profile with an old title and no recent activity.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-freshprofile/800/450',
-      imageAlt: 'An updated LinkedIn profile matching the resume with recent activity'
+      text: 'A profile updated to match the resume, with recent activity visible.'
     },
     whyItWorks: {
       text: 'Interviewers frequently check LinkedIn before or after meeting you \u2014 a profile that matches your resume and shows recent activity reinforces the story you told in the room.',
       source: 'LinkedIn Talent Solutions',
       readTime: 8500
     },
-    imageReadTime: 4500
+    readTime: 5500
   },
   {
     type: 'interview',
@@ -626,19 +605,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #34',
     prompt: 'Whose interview goes uninterrupted?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-phonebuzz/800/450',
-      imageAlt: 'A phone buzzing on the table during an interview, distracting the candidate'
+      text: 'Leaving the phone on the table, buzzing throughout the interview.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-phoneaway/800/450',
-      imageAlt: 'A phone switched off and put away before the interview begins'
+      text: 'Switching the phone off and putting it away before the interview starts.'
     },
     whyItWorks: {
       text: 'A single buzz or glance at a phone can break your focus and signal divided attention \u2014 switching it off beforehand removes the temptation entirely.',
       source: 'Society for Human Resource Management (SHRM)',
       readTime: 8000
     },
-    imageReadTime: 4000
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -730,19 +707,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #40',
     prompt: 'Whose camera setup looks more confident?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-lowcam/800/450',
-      imageAlt: 'A candidate on a video call with the camera angled up from below'
+      text: 'A laptop camera angled up from below, looking up the candidate\u2019s chin.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-eyecam/800/450',
-      imageAlt: 'A candidate on a video call with the camera at eye level'
+      text: 'A camera raised to eye level, so the framing matches natural eye contact.'
     },
     whyItWorks: {
       text: 'A camera positioned at eye level creates the closest approximation of real eye contact, which reads as more engaged than an angle looking up or down at you.',
       source: 'Journal of Nonverbal Behavior',
       readTime: 8000
     },
-    imageReadTime: 4000
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -905,15 +880,14 @@ const IT_TIPS = [
       text: 'Relying on memory to recall details from each interview.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-notebook/800/450',
-      imageAlt: 'A candidate jotting brief notes in a notebook during the interview'
+      text: 'Jotting a few brief notes in a notebook during the interview.'
     },
     whyItWorks: {
       text: 'Jotting a few key points during the interview makes your thank-you note and any follow-up far more specific than trying to remember details later.',
       source: 'Indeed Career Guide',
       readTime: 8000
     },
-    imageReadTime: 4000
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -957,15 +931,14 @@ const IT_TIPS = [
       text: 'Assuming everyone in the room already has your resume open.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-printedresume/800/450',
-      imageAlt: 'A candidate handing over a printed copy of their resume in an interview'
+      text: 'Bringing a few printed copies of the resume and offering them at the start.'
     },
     whyItWorks: {
       text: 'Bringing a few printed copies covers you when someone in the room hasn\u2019t seen your resume yet, and it\u2019s a small gesture that reads as prepared.',
       source: 'CareerBuilder Hiring Survey',
       readTime: 8000
     },
-    imageReadTime: 4000
+    readTime: 5000
   },
   {
     type: 'interview',
@@ -1465,19 +1438,17 @@ const IT_TIPS = [
     title: 'INTERVIEW TIP #83',
     prompt: 'Whose outfit fits the industry better?',
     mistake: {
-      image: 'https://picsum.photos/seed/gamhub-interview-mismatch/800/450',
-      imageAlt: 'A candidate dressed in a formal suit for a casual creative studio interview'
+      text: 'A full formal suit for a casual, creative studio interview.'
     },
     approach: {
-      image: 'https://picsum.photos/seed/gamhub-interview-industryfit/800/450',
-      imageAlt: 'A candidate dressed smart-casual, matching the norms of a creative studio'
+      text: 'Smart-casual attire that matches the studio\u2019s everyday norms.'
     },
     whyItWorks: {
       text: 'Matching the industry\u2019s norms \u2014 not just \u201cdressing up\u201d in general \u2014 shows you understand the culture you\u2019re walking into.',
       source: 'Indeed Career Guide',
       readTime: 8000
     },
-    imageReadTime: 4000
+    readTime: 5000
   },
   {
     type: 'interview',
