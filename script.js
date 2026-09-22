@@ -381,6 +381,10 @@ function ghjIsKnownPath(pathname) {
   // Company and Talent profile pages share the same clean-path
   // scheme as /job/<id> — see js/ghj-router.js.
   if (typeof GHJRouter !== 'undefined' && GHJRouter.isKnownEntityPath(p)) return true;
+  // Main-nav pages (Smart AI Search, Cover Letter, Job Search,
+  // Companies, Talent Board, Career Guide, Interview Prep, Post a
+  // Job, CV Builder) — see VIEW_ROUTES/GHJ_PATH_TO_VIEW above.
+  if (Object.prototype.hasOwnProperty.call(GHJ_PATH_TO_VIEW, p)) return true;
   return false;
 }
 
@@ -428,6 +432,42 @@ const GHJ_RESTORABLE_VIEWS = [
   'coverletter', 'privacy', 'terms', 'talent-board', 'talent-post',
   'smart-search', 'account', 'career-guide', 'companies',
 ];
+
+/* ── Main-nav pages: one clean, shareable, bookmarkable path per
+   top-level section, so the address bar shows /cover-letter,
+   /job-search, etc instead of staying on '/' (or a bare '#') for
+   every section. Entity detail pages (/job/<id> etc, ghj-router.js)
+   and the QA helper pages (QA_HELPER_ROUTES, hash-based) already
+   manage their own URL, so they're deliberately left out of this
+   map — showView() below only applies VIEW_ROUTES to ids that
+   aren't one of those. 'landing' → '/' is included so Back/Forward
+   into the homepage (see popstate handler) is handled the same way
+   as every other nav page. */
+const VIEW_ROUTES = {
+  'landing':        '/',
+  'smart-search':   '/smart-ai-search',
+  'coverletter':    '/cover-letter',
+  'job-search':     '/job-search',
+  'companies':      '/companies',
+  'talent-board':   '/talent-board',
+  'career-guide':   '/career-guide',
+  'interview-prep': '/interview-prep',
+  'employer':       '/post-a-job',
+  'wizard':         '/cv-builder',
+};
+const GHJ_PATH_TO_VIEW = Object.keys(VIEW_ROUTES).reduce((map, viewId) => {
+  map[VIEW_ROUTES[viewId]] = viewId;
+  return map;
+}, {});
+function ghjNormalizedPathname(pathname) {
+  return pathname.replace(/\/$/, '') || '/';
+}
+/* Set true only while the initial-load restorer (bottom of this
+   file) is calling showView() for a path already in the address
+   bar — makes showView() replaceState instead of pushState so a
+   plain refresh doesn't grow browser history. Every real click/nav
+   call leaves this false and gets its own Back/Forward entry. */
+let _ghjRestoringRoute = false;
 
 function showView(id) {
   // Always close the mobile drawer on navigation — guaranteed, even if
@@ -519,6 +559,23 @@ function showView(id) {
     GHJRouter.clearEntityUrl();
   }
 
+  /* ── Main-nav pages: sync the address bar to VIEW_ROUTES[id] ──
+     (Smart AI Search, Cover Letter, Job Search, Companies, Talent
+     Board, Career Guide, Interview Prep, Post a Job, CV Builder,
+     Home). Skipped when the URL already matches — that covers both
+     "already on this page" clicks and popstate restores, where the
+     browser has already moved the address bar for us. Runs after
+     the entity-URL cleanup above so leaving a /job/<id> page for,
+     say, Companies ends on '/companies', not '/'. */
+  if (VIEW_ROUTES[id]) {
+    const targetPath = VIEW_ROUTES[id];
+    if (ghjNormalizedPathname(location.pathname) !== targetPath) {
+      const state = { ghjView: id };
+      if (_ghjRestoringRoute) history.replaceState(state, '', targetPath);
+      else history.pushState(state, '', targetPath);
+    }
+  }
+
   /* ── fire tour hints for every view ── */
   if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
 
@@ -568,6 +625,17 @@ window.addEventListener('popstate', (e) => {
   // the old entity content on screen under a bare '/' URL.
   if (ENTITY_VIEW_TYPE[currentView]) {
     showView(ENTITY_LIST_VIEW[ENTITY_VIEW_TYPE[currentView]]);
+    return;
+  }
+
+  // Back/Forward landed on (or between) plain main-nav pages —
+  // Smart AI Search, Cover Letter, Job Search, Companies, Talent
+  // Board, Career Guide, Interview Prep, Post a Job, CV Builder, or
+  // Home. showView() itself won't re-push here since the browser
+  // has already moved the address bar to this exact path.
+  const navViewId = GHJ_PATH_TO_VIEW[ghjNormalizedPathname(location.pathname)];
+  if (navViewId && navViewId !== currentView) {
+    showView(navViewId);
   }
 });
 
@@ -4657,11 +4725,25 @@ document.addEventListener('DOMContentLoaded', () => {
      the Career Guide page directly instead of the homepage. ────── */
   const _isCareerGuideLink = window.location.pathname.replace(/\/$/, '') === '/career-guidance';
 
+  /* ── Main-nav page loaded/refreshed directly ─────────────────────
+     e.g. someone opens, bookmarks, or refreshes on /cover-letter or
+     /job-search. '/' itself is excluded — that's already the default
+     active view, so no showView() call (and its GA4 event/localStorage
+     write) is needed just to stay put. _ghjRestoringRoute makes
+     showView() replaceState instead of pushState, so this restore
+     doesn't add an extra Back-button step. */
+  const _navPath = ghjNormalizedPathname(window.location.pathname);
+  const _navViewId = _navPath !== '/' ? GHJ_PATH_TO_VIEW[_navPath] : null;
+
   if (_route) {
     ghjOpenEntityFromRoute(_route, { isRestore: true });
   } else if (_isCareerGuideLink) {
     showView('career-guide');
     window.history.replaceState({}, '', window.location.pathname);
+  } else if (_navViewId) {
+    _ghjRestoringRoute = true;
+    showView(_navViewId);
+    _ghjRestoringRoute = false;
   } else if (!ghjIsKnownPath(window.location.pathname)) {
     /* Unrecognised path (typo, dead/removed link, bad share URL,
        etc) — show the 404 view instead of silently falling back
