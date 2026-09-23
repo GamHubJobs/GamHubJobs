@@ -3473,13 +3473,32 @@ document.addEventListener('DOMContentLoaded',()=>{
 /* ============================================================
    SHARE FUNCTIONS
    ============================================================ */
+
+/* ── Application-prep CTAs appended to every shared job ──
+   Requirement: every time a job is shared, invite the recipient to
+   build a CV / Cover Letter for that specific job. Kept as its own
+   helper so both WhatsApp and Email share content stay in sync and
+   existing share formatting/links are left untouched above it. */
+const GHJ_JOB_SHARE_CV_CTA =
+  'Click this link ➡️ https://www.gamhubjobs.com/cv-builder to generate your CV for this job.';
+const GHJ_JOB_SHARE_COVERLETTER_CTA =
+  'Click this link ➡️ https://www.gamhubjobs.com/cover-letter to generate your Cover Letter for this job.';
+
+function ghjAppendJobShareCTAs(message) {
+  return message +
+    '\n\n' + GHJ_JOB_SHARE_CV_CTA +
+    '\n' + GHJ_JOB_SHARE_COVERLETTER_CTA;
+}
+
 function shareWhatsApp(job, jobUrl, jobText) {
   const msg = encodeURIComponent(
-    '🎯 *Job Opportunity*\n\n' +
-    '*' + jobText + '*\n' +
-    '📍 ' + job.location + '  |  ' + job.type + '\n\n' +
-    job.description.slice(0, 200) + (job.description.length > 200 ? '…' : '') + '\n\n' +
-    '👉 ' + jobUrl
+    ghjAppendJobShareCTAs(
+      '🎯 *Job Opportunity*\n\n' +
+      '*' + jobText + '*\n' +
+      '📍 ' + job.location + '  |  ' + job.type + '\n\n' +
+      job.description.slice(0, 200) + (job.description.length > 200 ? '…' : '') + '\n\n' +
+      '👉 ' + jobUrl
+    )
   );
   window.open('https://wa.me/?text=' + msg, '_blank', 'noopener,noreferrer');
 }
@@ -3526,10 +3545,12 @@ function legacyCopy(text, cb) {
 function shareEmail(job, jobUrl, jobText) {
   const subject = encodeURIComponent('Job Opportunity: ' + jobText);
   const body    = encodeURIComponent(
-    'Hi,\n\nI thought you might be interested in this job:\n\n' +
-    job.title + ' at ' + job.company + '\n' +
-    '📍 ' + job.location + '  |  ' + job.type + '\n\n' +
-    job.description + '\n\nApply here: ' + jobUrl
+    ghjAppendJobShareCTAs(
+      'Hi,\n\nI thought you might be interested in this job:\n\n' +
+      job.title + ' at ' + job.company + '\n' +
+      '📍 ' + job.location + '  |  ' + job.type + '\n\n' +
+      job.description + '\n\nApply here: ' + jobUrl
+    )
   );
   window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
 }
