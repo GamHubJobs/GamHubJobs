@@ -3497,7 +3497,7 @@ function shareWhatsApp(job, jobUrl, jobText) {
       '*' + jobText + '*\n' +
       '📍 ' + job.location + '  |  ' + job.type + '\n\n' +
       job.description.slice(0, 200) + (job.description.length > 200 ? '…' : '') + '\n\n' +
-      '👉 ' + jobUrl
+      'For more information, visit:\n' + jobUrl
     )
   );
   window.open('https://wa.me/?text=' + msg, '_blank', 'noopener,noreferrer');
