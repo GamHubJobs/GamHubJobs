@@ -468,6 +468,16 @@ function ghjNormalizedPathname(pathname) {
    plain refresh doesn't grow browser history. Every real click/nav
    call leaves this false and gets its own Back/Forward entry. */
 let _ghjRestoringRoute = false;
+/* Set true only while opening a shared Career Guidance results
+   link (window.location.pathname === '/career-guidance'). That
+   path is a distinct, pre-existing share-link format for a specific
+   quiz result (see cgShareResults()/GHJSEO's 'career-guide' entry)
+   — separate from '/career-guide', the plain nav-page path this
+   same view id now also owns. Without this guard the VIEW_ROUTES
+   block below would immediately overwrite a visitor's shared
+   /career-guidance link with /career-guide the moment the page
+   they landed on called showView('career-guide'). */
+let _ghjSuppressViewRoute = false;
 
 function showView(id) {
   // Always close the mobile drawer on navigation — guaranteed, even if
@@ -567,7 +577,7 @@ function showView(id) {
      browser has already moved the address bar for us. Runs after
      the entity-URL cleanup above so leaving a /job/<id> page for,
      say, Companies ends on '/companies', not '/'. */
-  if (VIEW_ROUTES[id]) {
+  if (VIEW_ROUTES[id] && !_ghjSuppressViewRoute) {
     const targetPath = VIEW_ROUTES[id];
     if (ghjNormalizedPathname(location.pathname) !== targetPath) {
       const state = { ghjView: id };
@@ -4738,7 +4748,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (_route) {
     ghjOpenEntityFromRoute(_route, { isRestore: true });
   } else if (_isCareerGuideLink) {
+    _ghjSuppressViewRoute = true;
     showView('career-guide');
+    _ghjSuppressViewRoute = false;
     window.history.replaceState({}, '', window.location.pathname);
   } else if (_navViewId) {
     _ghjRestoringRoute = true;
