@@ -2589,6 +2589,15 @@ function resetPostForm() {
 
 function renderManageJobs() {
   const container = document.getElementById('manage-jobs-list');
+  // The Manage Jobs tab/panel has been removed from the current
+  // Employer Portal markup (only the Post a Job panel remains) —
+  // this container no longer exists. Bail out quietly instead of
+  // throwing, the same way updatePortalStats() below already
+  // guards its own optional stat elements. Without this guard the
+  // uncaught TypeError here aborted the rest of showView('employer')
+  // every time — including the VIEW_ROUTES address-bar update — so
+  // Post a Job silently never picked up its /post-a-job URL.
+  if (!container) return;
   const jobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
 
   if (!jobs.length) {
