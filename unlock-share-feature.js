@@ -108,7 +108,11 @@ function ghjBuildJobShareMessage(job) {
       `\nFor more information, visit:\n${link}`;
   }
 
-  return msg;
+  // Reuses the CV/Cover Letter CTA appender already defined in script.js
+  // (loaded before this file) so every job shared here — including via
+  // the "Unlock Your Free CV/Cover Letter" WhatsApp-share modal — gets
+  // the same two application-prep CTAs as the "Share this job" button.
+  return (typeof ghjAppendJobShareCTAs === 'function') ? ghjAppendJobShareCTAs(msg) : msg;
 }
 
 /** Generates a new random job advertisement each time it's called. */
