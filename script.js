@@ -649,6 +649,27 @@ window.addEventListener('popstate', (e) => {
   }
 });
 
+/* ── Stop bare href="#" nav links from also following their own
+   default action ─────────────────────────────────────────────
+   Every top-nav link (desktop bar + mobile drawer) is written as
+   <a href="#" onclick="showView('...')"> with no `return false`.
+   The onclick runs first and correctly pushes the clean path
+   (e.g. /post-a-job) — but immediately afterward, since nothing
+   cancelled it, the browser still carries out the anchor's own
+   default action: navigating to the empty in-page fragment on
+   TOP of whatever showView() just pushed. That's what turns
+   /post-a-job into /post-a-job#, and it also adds a SECOND,
+   redundant history entry beside the one showView() already
+   pushed — so Back needed two presses instead of one. Delegated
+   + capture-phase so it covers every such link (including any
+   added later) without editing 50+ individual onclick attributes.
+   Exact match only — in-page anchors like #priv-3/#terms-7 (the
+   Privacy/Terms table of contents) are left to navigate normally. */
+document.addEventListener('click', function (e) {
+  const a = e.target.closest('a[href="#"]');
+  if (a) e.preventDefault();
+}, true);
+
 /* ── Single dispatch point for opening a Job/Company/Talent page
    from a route: initial page load, browser Back/Forward, or a
    plain in-app deep link. Looks the id up in each entity's own
