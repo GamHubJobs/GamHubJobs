@@ -114,7 +114,7 @@ const jobListings = [
 {
   id: 'nawec-gambia',
   title: 'Senior Regional Manager (NBR / LRR)',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Westfield, Gambia',
   category: 'Facility Management',
   type: 'Full-Time',
@@ -454,9 +454,9 @@ const jobListings = [
   postedDate: '2026-09-10',
 },
 {
-  id: 'hse-manager-nawec',
+  id: 'nawec-gambia',
   title: 'Health, Safety & Environment (HSE) Manager',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'The Gambia',
   category: 'Health & Safety',
   type: 'Full-Time',
@@ -532,7 +532,7 @@ const jobListings = [
 {
   id: 'nawec-gambia',
   title: 'Group Projects & Planning Director',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
   category: 'Project Management',
   type: 'Full-Time',
@@ -551,7 +551,7 @@ const jobListings = [
 {
   id: 'nawec-gambia',
   title: 'Group Human Resources Director',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
   category: 'Human Resources',
   type: 'Full-Time',
@@ -570,7 +570,7 @@ const jobListings = [
 {
   id: 'nawec-gambia',
   title: 'Group Customer Services Director',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
   category: 'Customer Service',
   type: 'Full-Time',
@@ -589,7 +589,7 @@ const jobListings = [
 {
   id: 'nawec-gambia',
   title: 'Chief Operating Officer (COO) — Electricity',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
   category: 'Engineering',
   type: 'Full-Time',
@@ -608,7 +608,7 @@ const jobListings = [
 {
   id: 'nawec-gambia',
   title: 'Chief Operating Officer (COO) — Water',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
   category: 'Engineering',
   type: 'Full-Time',
