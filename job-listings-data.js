@@ -513,7 +513,7 @@ const jobListings = [
 {
   id: 'group-internal-audit-director-nawec',
   title: 'Group Internal Audit Director',
-  companyId: 'national-water-and-electricity-company',
+  companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
   category: 'Finance',
   type: 'Full-Time',
