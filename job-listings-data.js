@@ -416,9 +416,9 @@ const jobListings = [
   postedDate: '2026-09-16',
 },
 {
-  id: 'human-resources-assistant-sos-childrens-villages',
+  id: 'sos-childrens-village-gambia',
   title: 'Human Resources Assistant',
-  companyId: 'sos-childrens-villages-the-gambia',
+  companyId: 'sos-childrens-village-gambia',
   location: 'Bakoteh, Gambia',
   category: 'Human Resources',
   type: 'Full-Time',
