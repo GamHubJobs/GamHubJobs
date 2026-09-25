@@ -112,7 +112,7 @@ const jobListings = [
   postedDate: '2026-09-24',
 },
 {
-  id: 'nawec-gambia',
+  id: 'senior-regional-manager-nbr-lrr-nawec',
   title: 'Senior Regional Manager (NBR / LRR)',
   companyId: 'nawec-gambia',
   location: 'Westfield, Gambia',
@@ -454,7 +454,7 @@ const jobListings = [
   postedDate: '2026-09-10',
 },
 {
-  id: 'nawec-gambia',
+  id: 'hse-manager-nawec',
   title: 'Health, Safety & Environment (HSE) Manager',
   companyId: 'nawec-gambia',
   location: 'The Gambia',
@@ -511,7 +511,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'nawec-gambia',
+  id: 'group-internal-audit-director-nawec',
   title: 'Group Internal Audit Director',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
@@ -530,7 +530,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'nawec-gambia',
+  id: 'group-projects-planning-director-nawec',
   title: 'Group Projects & Planning Director',
   companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
@@ -549,7 +549,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'nawec-gambia',
+  id: 'group-human-resources-director-nawec',
   title: 'Group Human Resources Director',
   companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
@@ -568,7 +568,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'nawec-gambia',
+  id: 'group-customer-services-director-nawec',
   title: 'Group Customer Services Director',
   companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
@@ -587,7 +587,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'nawec-gambia',
+  id: 'chief-operating-officer-electricity-nawec',
   title: 'Chief Operating Officer (COO) — Electricity',
   companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
@@ -606,7 +606,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'nawec-gambia',
+  id: 'chief-operating-officer-water-nawec',
   title: 'Chief Operating Officer (COO) — Water',
   companyId: 'nawec-gambia',
   location: 'Kanifing, Gambia',
