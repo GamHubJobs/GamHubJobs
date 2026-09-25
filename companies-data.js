@@ -72,7 +72,7 @@ const companyListings = [
     id: 'nawec-gambia',
     name: 'NAWEC Gambia',
     description: 'The National Water and Electricity Company (NAWEC) is The Gambia’s primary public utility company, responsible for the generation, transmission and distribution of electricity, as well as the provision of water and sewerage services across the country.',
-    logo: 'https://gamjobs.com/wp-content/uploads/2025/02/logo-NAWEC.jpg/',
+    logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFfEVj3jRzqUHwc1rNb6FY1QFZ5vnW9RSz2ZvuIkorGg&s=10',
     industry: 'Utilities',
     location: 'Kanifing, Gambia',
     email: 'info@nawec.gm',
