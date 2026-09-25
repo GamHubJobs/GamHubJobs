@@ -112,7 +112,7 @@ const jobListings = [
   postedDate: '2026-09-24',
 },
 {
-  id: 'senior-regional-manager-nbr-lrr-nawec',
+  id: 'nawec-gambia',
   title: 'Senior Regional Manager (NBR / LRR)',
   companyId: 'national-water-and-electricity-company',
   location: 'Westfield, Gambia',
@@ -511,7 +511,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'group-internal-audit-director-nawec',
+  id: 'nawec-gambia',
   title: 'Group Internal Audit Director',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
@@ -530,7 +530,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'group-projects-planning-director-nawec',
+  id: 'nawec-gambia',
   title: 'Group Projects & Planning Director',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
@@ -549,7 +549,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'group-human-resources-director-nawec',
+  id: 'nawec-gambia',
   title: 'Group Human Resources Director',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
@@ -568,7 +568,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'group-customer-services-director-nawec',
+  id: 'nawec-gambia',
   title: 'Group Customer Services Director',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
@@ -587,7 +587,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'chief-operating-officer-electricity-nawec',
+  id: 'nawec-gambia',
   title: 'Chief Operating Officer (COO) — Electricity',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
@@ -606,7 +606,7 @@ const jobListings = [
   postedDate: '2026-09-07',
 },
 {
-  id: 'chief-operating-officer-water-nawec',
+  id: 'nawec-gambia',
   title: 'Chief Operating Officer (COO) — Water',
   companyId: 'national-water-and-electricity-company',
   location: 'Kanifing, Gambia',
