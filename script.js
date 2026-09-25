@@ -3487,7 +3487,7 @@ const GHJ_JOB_SHARE_COVERLETTER_CTA =
 function ghjAppendJobShareCTAs(message) {
   return message +
     '\n\n' + GHJ_JOB_SHARE_CV_CTA +
-    '\n' + GHJ_JOB_SHARE_COVERLETTER_CTA;
+    '\n\n' + GHJ_JOB_SHARE_COVERLETTER_CTA;
 }
 
 function shareWhatsApp(job, jobUrl, jobText) {
