@@ -91,7 +91,25 @@
    ============================================================ */
 
 const jobListings = [
-
+{
+  id: 'communication-logistics-officer-ciss-green2growth',
+  title: 'Communication and Logistics Officer',
+  companyId: 'ciss-gambia',
+  location: 'Kanifing, Gambia',
+  category: 'Communication & Public Relations',
+  type: 'Full-Time',
+  deadline: '02 Oct 2026',
+  salary: '',
+  experience: '5+ years',
+  plan: 'free',
+  logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBwm1YCcG_DvmFYo_CKrvR52jWZNMFq_9cyFGdAaM2rQ&s=10',
+  applyLink: 'https://gamhubjobs.com',
+  applyInfo: 'Email a one-page cover letter, an updated CV (max 3 pages, with 3 referees) and copies of certificates to l.gibba@cissong.org and g.illescas@cissong.org by 2 October 2026, 12:00 midnight. Only shortlisted candidates will be contacted. Female candidates are strongly encouraged to apply.',
+  description: 'CISS – Cooperazione Internazionale Sud-Sud, an Italian NGO founded in 1985 and committed to human rights, social justice and sustainable development, is implementing the EU-funded Green-2-Growth Project to promote the production and use of organic fertilizer among smallholder farmers in The Gambia. CISS is hiring a Communication and Logistics Officer, reporting to the Project Coordinator, to manage the project\'s communication and visibility — social media, IEC materials, media and stakeholder engagement — and to coordinate all field logistics: workshops, procurement support, travel arrangements and the project\'s asset and materials inventory.',
+  requirements: '• Bachelor\'s degree in Communication, Journalism, Public Relations, Logistics or Development Studies\n• Minimum of 5 years\' proven experience in a similar role with NGOs/CSOs\n• Excellent written and verbal communication in English; local languages an added advantage\n• Strong experience managing social media and digital communication\n• Ability to work independently under pressure and in the field\n• High level of integrity, creativity and attention to detail',
+  perks: '',
+  postedDate: '2026-09-25',
+},
 {
   id: 'consultancy-crab-island-business-plan-bcc',
   title: 'Consultancy to Develop a Business Plan and Management Structure – Crab Island Sustainable Development Centre',
