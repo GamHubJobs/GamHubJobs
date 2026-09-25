@@ -68,6 +68,21 @@
    ============================================================ */
 
 const companyListings = [  
+    {
+    id: 'nawec-gambia',
+    name: 'NAWEC Gambia',
+    description: 'The National Water and Electricity Company (NAWEC) is The Gambia’s primary public utility company, responsible for the generation, transmission and distribution of electricity, as well as the provision of water and sewerage services across the country.',
+    logo: 'https://gamjobs.com/wp-content/uploads/2025/02/logo-NAWEC.jpg/',
+    industry: 'Utilities',
+    location: 'Kanifing, Gambia',
+    email: 'info@nawec.gm',
+    phone: '+220 437 6090',
+    website: 'https://nawec.gm',
+    social: {},
+    size: '1,001–5,000 employees',
+    founded: '1996',
+    featured: false,
+  },
   {
     id: 'actionaid-gambia',
     name: 'ActionAid Gambia',
