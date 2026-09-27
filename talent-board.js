@@ -1044,6 +1044,15 @@ function tbCreateCard(profile) {
               <span class="js-share-item-icon">✉️</span>
               <span class="js-share-item-label">Email a Friend</span>
             </button>
+            <div class="js-share-divider"></div>
+            <button class="js-share-item" role="menuitem" data-action="linkedin" data-id="${tbEsc(profile.id)}">
+              <span class="js-share-item-icon">🔵</span>
+              <span class="js-share-item-label">LinkedIn</span>
+            </button>
+            <button class="js-share-item" role="menuitem" data-action="twitter" data-id="${tbEsc(profile.id)}">
+              <span class="js-share-item-icon">🐦</span>
+              <span class="js-share-item-label">X / Twitter</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1077,6 +1086,8 @@ function tbCreateCard(profile) {
         if (action === 'whatsapp') tbShareProfileWhatsApp(profile, profileUrl);
         if (action === 'copy')     tbCopyProfileLink(profileUrl, item);
         if (action === 'email')    tbShareProfileEmail(profile, profileUrl, shareText);
+        if (action === 'linkedin') tbShareProfileLinkedIn(profile, profileUrl);
+        if (action === 'twitter')  tbShareProfileTwitter(profile, profileUrl);
 
         if (action !== 'copy') closeShareDropdown(tbDrop);
       });
@@ -1215,6 +1226,19 @@ function tbOpenProfilePage(profile, opts) {
     contactBtn.textContent = '✉ Send Email →';
     contactBtn.addEventListener('click', () => tbContactCandidate(profile.id));
     actionsEl.appendChild(contactBtn);
+
+    // Mirrors the "Share Job" ghost button on the job detail page
+    // (see openJobPage() in script.js) — same style, same
+    // WhatsApp-first behavior, reusing tbGetProfileUrl/
+    // tbShareProfileWhatsApp so the message format matches the
+    // Share Profile dropdown on the talent card exactly.
+    const shareBtn = document.createElement('button');
+    shareBtn.className   = 'jd-apply-btn jd-apply-btn-ghost';
+    shareBtn.textContent = 'Share Profile';
+    shareBtn.addEventListener('click', () =>
+      tbShareProfileWhatsApp(profile, tbGetProfileUrl(profile.id))
+    );
+    actionsEl.appendChild(shareBtn);
 
     const backBtn = document.createElement('button');
     backBtn.className   = 'jd-apply-btn jd-apply-btn-ghost';
@@ -2747,6 +2771,27 @@ function tbShareProfileEmail(profile, profileUrl, shareText) {
     'View their full profile here:\n' + profileUrl
   );
   window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
+}
+
+/** Share profile via LinkedIn */
+function tbShareProfileLinkedIn(profile, profileUrl) {
+  const url = encodeURIComponent(profileUrl);
+  window.open(
+    'https://www.linkedin.com/sharing/share-offsite/?url=' + url,
+    '_blank', 'noopener,noreferrer,width=600,height=500'
+  );
+}
+
+/** Share profile via X / Twitter */
+function tbShareProfileTwitter(profile, profileUrl) {
+  const text = encodeURIComponent(
+    '🌟 ' + profile.name + ' — ' + profile.title + ' | check out this talent profile!'
+  );
+  const url = encodeURIComponent(profileUrl);
+  window.open(
+    'https://twitter.com/intent/tweet?text=' + text + '&url=' + url,
+    '_blank', 'noopener,noreferrer,width=600,height=400'
+  );
 }
 /* ============================================================
    HOOK INTO showView() — universal safety net
