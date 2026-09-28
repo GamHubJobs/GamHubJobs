@@ -28,31 +28,49 @@ function tbGetAvatarHTML(profile, size) {
   const initials = (profile.name || 'XX').split(' ')
     .slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('');
 
-  /* Build a base path that works whether the site is at the root
-     or served from a GitHub Pages subdirectory like /GamHubJobs/,
-     and — importantly — whether the current URL is a real static
-     path or one of our virtual /talent/<id> routes (see
+  /* Asset base dir that works whether the site is at the root or
+     served from a GitHub Pages subdirectory like /GamHubJobs/, and
+     — importantly — whether the current URL is a real static path
+     or one of our virtual /talent/<id> routes (see
      js/ghj-router.js#getAssetBaseDir). */
-  const basePath = (function() {
-    const dir = (typeof GHJRouter !== 'undefined')
-      ? GHJRouter.getAssetBaseDir()
-      : (function () {
-          const path = window.location.pathname;
-          return path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
-        })();
-    return dir + 'assets/avatars/' + (profile.id || 'unknown');
-  })();
+  const baseDir = (typeof GHJRouter !== 'undefined')
+    ? GHJRouter.getAssetBaseDir()
+    : (function () {
+        const path = window.location.pathname;
+        return path.endsWith('/') ? path : path.substring(0, path.lastIndexOf('/') + 1);
+      })();
 
-  /* Try jpg → png → webp in sequence using a data attribute chain.
-     When one format 404s we move to the next; if all fail show initials. */
-  const formats = [basePath + '.jpg', basePath + '.png', basePath + '.webp'];
+  /* Source order:
+       1. profile.image — optional. Accepts a full URL (https://…,
+          //cdn…, data:image/…) OR a local path ("assets/avatars/me.jpg",
+          "/assets/avatars/me.jpg", "./me.jpg"), which is resolved
+          against the site's asset base so it works under a
+          subdirectory and on /talent/<id> routes.
+       2. assets/avatars/{id}.jpg → .png → .webp (existing behavior,
+          zero setup for profiles without an `image` field).
+       3. Initials, if every source fails.
+     Each 404 advances to the next source via the data-fallbacks chain. */
+  const idBase  = baseDir + 'assets/avatars/' + (profile.id || 'unknown');
+  const sources = [];
+
+  const customImage = (typeof profile.image === 'string') ? profile.image.trim() : '';
+  if (customImage) {
+    const isRemote = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(customImage);
+    sources.push(isRemote
+      ? customImage
+      : baseDir + customImage.replace(/^(?:\.\/|\/)+/, ''));
+  }
+  sources.push(idBase + '.jpg', idBase + '.png', idBase + '.webp');
+
+  /* '|' separates the fallback chain, so escape it inside any URL. */
+  const formats = sources.map(u => u.replace(/\|/g, '%7C'));
 
   return `
     <div class="tb-avatar tb-avatar-wrap" style="width:${sz}px;height:${sz}px;"
          aria-label="${tbEsc(profile.name || 'Candidate')} profile photo">
       <img
-        src="${formats[0]}"
-        data-fallbacks="${formats[1]}|${formats[2]}"
+        src="${tbEsc(formats[0])}"
+        data-fallbacks="${tbEsc(formats.slice(1).join('|'))}"
         alt="${tbEsc(profile.name || '')}"
         class="tb-avatar-img ghj-lightbox-trigger"
         onerror="
