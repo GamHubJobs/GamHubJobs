@@ -7,6 +7,16 @@
    this one array — to add, edit, or remove a profile, just edit
    TB_SAMPLE_PROFILES below; talent-board.js never needs to change.
 
+   ── PROFILE PHOTO (optional) ──
+   image: 'https://…/photo.jpg'                   → profile photo shown on the
+          'assets/avatars/amie.jpg'                 card and profile page. Accepts a
+          '/assets/avatars/amie.jpg'                full URL (https://, //cdn, data:) OR
+          './amie.png'                              a local path (resolved against the
+                                                    site's asset base, so it works under
+                                                    a subdirectory too). Leave '' / omit
+                                                    to use assets/avatars/{id}.jpg|png|
+                                                    webp, then the initials fallback.
+
    ── OPTIONAL STRUCTURED FIELDS (Talent Profile section tabs) ──
    Every field below is optional. A profile with none of them still
    renders exactly as before — these only add extra tabs when present.
@@ -49,6 +59,7 @@ const TB_SAMPLE_PROFILES = [
   {
     id: 'sample-1',
     name: 'Fatou Jallow',
+    image: '',
     title: 'Senior Marketing Manager',
     category: 'Marketing',
     experience: '5–10 years',
@@ -123,6 +134,7 @@ const TB_SAMPLE_PROFILES = [
   {
     id: 'sample-2',
     name: 'Omar Ceesay',
+    image: '',
     title: 'Full-Stack Developer',
     category: 'IT & Tech',
     experience: '3–5 years',
@@ -196,6 +208,7 @@ const TB_SAMPLE_PROFILES = [
   {
     id: 'sample-3',
     name: 'Mariama Sanneh',
+    image: '',
     title: 'Finance Officer',
     category: 'Finance',
     experience: '3–5 years',
@@ -261,6 +274,7 @@ const TB_SAMPLE_PROFILES = [
   {
     id: 'sample-4',
     name: 'Lamin Touray',
+    image: '',
     title: 'UI/UX Designer',
     category: 'Design',
     experience: '1–3 years',
@@ -327,6 +341,7 @@ const TB_SAMPLE_PROFILES = [
   {
     id: 'sample-5',
     name: 'Isatou Baldeh',
+    image: '',
     title: 'Programme Officer — NGO',
     category: 'NGO / Development',
     experience: '5–10 years',
@@ -391,6 +406,7 @@ const TB_SAMPLE_PROFILES = [
   {
     id: 'sample-6',
     name: 'Yankuba Drammeh',
+    image: '',
     title: 'IT Support Technician',
     category: 'IT & Tech',
     experience: '1–3 years',
