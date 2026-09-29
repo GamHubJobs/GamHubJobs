@@ -19,7 +19,7 @@ const DEVELOPER_PROFILE = {
   name:    'Muhammed Baba Suno',                        // ✏️ your name as you want it shown
   role:    'Founder & Developer',         // ✏️ shown under the name and in the sign-off
   badge:   '💻 Independent Developer',    // ✏️ small pill under the name
-  avatar:  '',                            // ✏️ photo URL or local path (optional)
+  avatar:  'assets/avatars/omar-ceesay.jpg',                            // ✏️ photo URL or local path (optional)
 
   eyebrow: 'BUILT IN THE GAMBIA',
   intro:   'I am Muhammed Baba Suno, a freelance web developer building platforms for The Gambia. This is why I created GamHub Jobs.',
