@@ -16,13 +16,13 @@
    ============================================================ */
 
 const DEVELOPER_PROFILE = {
-  name:    'ZOEX',                        // ✏️ your name as you want it shown
+  name:    'Suno',                        // ✏️ your name as you want it shown
   role:    'Founder & Developer',         // ✏️ shown under the name and in the sign-off
   badge:   '💻 Independent Developer',    // ✏️ small pill under the name
   avatar:  '',                            // ✏️ photo URL or local path (optional)
 
   eyebrow: 'BUILT IN THE GAMBIA',
-  intro:   'I am ZOEX, a freelance web developer building platforms for The Gambia. This is why I created GamHub Jobs.',
+  intro:   'I am Suno, a freelance web developer building platforms for The Gambia. This is why I created GamHub Jobs.',
 
   /* ── Section 1: the personal story ── */
   story: {
