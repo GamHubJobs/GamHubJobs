@@ -800,6 +800,9 @@ const GHJTour = (() => {
         ${skipHTML}
         <div class="ghj-tour-nav-btns">${navBtnsHTML}</div>
       </div>
+      <div class="ghj-tour-close-row">
+        <button class="ghj-tour-close-btn" onclick="GHJTour.close()">Close</button>
+      </div>
       <svg class="ghj-tour-arrow" viewBox="0 0 28 28" fill="none"
         xmlns="http://www.w3.org/2000/svg">
         <path d="M4 14 L22 14 M22 14 L14 6 M22 14 L14 22"
