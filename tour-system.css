@@ -101,15 +101,18 @@
 .ghj-tour-dismiss {
   position: absolute;
   top: 8px; right: 8px;
-  /* Minimum 44×44 tap target (iOS HIG) using padding trick */
-  width: 20px; height: 20px;
-  padding: 12px;
-  margin: -12px;
+  /* Minimum 44×44 tap target (iOS HIG) using padding trick.
+     Visual icon bumped from 20px/11px to 24px/14px so it's easier
+     to notice and tap, tap-target math (width + 2×padding = 44)
+     kept exactly as before. */
+  width: 24px; height: 24px;
+  padding: 10px;
+  margin: -10px;
   background: rgba(0, 0, 0, 0.07);
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 14px;
   color: #666;
   display: flex; align-items: center; justify-content: center;
   line-height: 1;
@@ -128,7 +131,7 @@
   font-size: 13px;
   line-height: 1.55;
   color: #1a1a1a;
-  margin-right: 18px;
+  margin-right: 22px;
   font-weight: 500;
 }
 .ghj-tour-text em {
@@ -214,6 +217,36 @@
 }
 .ghj-tour-btn-next:hover { background: #B8860B; }
 
+/* ── Explicit "Close" button — an additional, clearly-labelled
+   way to dismiss the tour, separate from the ✕ icon. Its own row
+   below the existing Skip/Back/Next footer so that row's layout
+   is untouched; right-aligned to sit at the bottom-right corner
+   of the card. Comfortable 40px-tall tap target on a short label,
+   easy to hit without crowding the Back/Next buttons above it. */
+.ghj-tour-close-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.ghj-tour-close-btn {
+  min-height: 40px;
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 100px;
+  border: 1px solid #e2ddd0;
+  background: #fff;
+  color: #666;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.ghj-tour-close-btn:hover  { background: #f7f5f0; color: #333; border-color: #d8d2c2; }
+.ghj-tour-close-btn:active { transform: scale(0.96); }
+
 /* ── Scroll lock — engaged only while a helper-text popover is
    actually visible (not while waiting for the next target or
    auto-scrolling it into view, since that itself needs scrolling
@@ -291,6 +324,11 @@ body.ghj-tour-scroll-lock {
   .ghj-tour-step-pill {
     font-size: 9px;
     padding: 2px 7px;
+  }
+  .ghj-tour-close-btn {
+    min-height: 36px;
+    padding: 8px 14px;
+    font-size: 11.5px;
   }
   /* On very small screens the arrow can clip — hide it */
   .ghj-tour-popover[data-arrow="left"] .ghj-tour-arrow,
