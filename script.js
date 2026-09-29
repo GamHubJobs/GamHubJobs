@@ -378,6 +378,12 @@ function ghjIsKnownPath(pathname) {
   if (p === '/' || p === '/index.html') return true;
   if (/^\/job\/.+/.test(p)) return true;
   if (p === '/career-guidance') return true;
+  // "Meet the Developer" overlay (developer.js) manages its own
+  // history entries independently of showView()/VIEW_ROUTES — this
+  // just stops a direct load or refresh on /developer from being
+  // treated as an unrecognised path and showing the 404 view
+  // underneath the overlay.
+  if (p === '/developer') return true;
   // Company and Talent profile pages share the same clean-path
   // scheme as /job/<id> — see js/ghj-router.js.
   if (typeof GHJRouter !== 'undefined' && GHJRouter.isKnownEntityPath(p)) return true;
