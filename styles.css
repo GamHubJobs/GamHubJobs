@@ -376,13 +376,29 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   box-shadow: 0 4px 14px rgba(200,155,60,0.3);
 }
 
-.nav-links { display: flex; align-items: center; gap: 8px; }
+/* flex:1 1 auto + min-width:0 lets this group shrink to whatever
+   space is left after the logo and nav-actions (both flex-shrink:0)
+   claim theirs; overflow-x:auto means that if the links still don't
+   fit at a given width, THIS row scrolls internally instead of the
+   whole #navbar overflowing — which is what was pushing Account /
+   Build CV / the theme toggle off the right edge of the screen on
+   many laptop-width viewports. Those controls are now guaranteed to
+   stay on-screen at every width; see the two breakpoints below for
+   the (more common) case where everything still fits, just tighter. */
+.nav-links {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1 1 auto; min-width: 0;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.nav-links::-webkit-scrollbar { display: none; }
 .nav-links a {
   position: relative;
   display: flex; align-items: center; gap: 6px;
   font-size: 14px; font-weight: 500; color: var(--text2);
   padding: 8px 14px;
   border-radius: 10px;
+  white-space: nowrap; flex-shrink: 0;
   transition: color 0.2s, background 0.2s;
 }
 .nav-links a::after {
@@ -3298,6 +3314,29 @@ footer {
   
   .cv-body { grid-template-columns: 1fr; }
   .cv-side { border-top: 1px solid #eee; }
+}
+
+/* Laptop/tablet-landscape widths (above the 768px point where the
+   nav switches to the hamburger drawer): the full 8-link nav plus
+   the user pill/Account/Build CV button is wider than the navbar
+   on most laptop screens (a 1366–1440px display, minus browser
+   chrome, is often narrower than the nav's natural content width).
+   Tighten link spacing and the user pill here so the row fits
+   without scrolling on as many of those widths as possible; the
+   overflow-x:auto on .nav-links above is the fallback for whatever
+   width this still isn't enough for. */
+@media (max-width: 1400px) and (min-width: 769px) {
+  #navbar { padding: 0 28px; gap: 16px; }
+  .nav-links { gap: 2px; }
+  .nav-links a { padding: 8px 10px; font-size: 13.5px; }
+  .nav-actions { gap: 6px; }
+  .nav-user-email { max-width: 90px; }
+}
+@media (max-width: 1150px) and (min-width: 769px) {
+  #navbar { padding: 0 20px; gap: 10px; }
+  .nav-links a { padding: 7px 8px; font-size: 13px; }
+  .nav-user-email { display: none; }
+  .nav-user-pill { padding: 5px 8px; }
 }
 
 @media (max-width: 768px) {
