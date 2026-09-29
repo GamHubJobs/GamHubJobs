@@ -132,7 +132,7 @@ const TB_SAMPLE_PROFILES = [
     submitted_at: new Date(Date.now() - 86400000 * 2).toISOString(),
   },
   {
-    id: 'sample-2',
+    id: 'omar-ceesay',
     name: 'Omar Ceesay',
     image: '',
     title: 'Full-Stack Developer',
