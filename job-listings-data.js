@@ -140,7 +140,7 @@ const jobListings = [
   salary: 'Competitive',
   experience: '3+ years',
   plan: 'free',
-  logo: 'https://gamjobs.com/wp-content/uploads/2026/08/logo-3-100x80.png',
+  logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVyo4A69FTvoA5Pyg4WQjmqiNMpRXegmtj0XHjePh7S1uJbMASRd_u2I8&s=10',
   applyLink: 'https://gamhubjobs.com',
   applyInfo: 'Email a detailed CV, copies of academic and professional certificates, a cover letter, and contact details of at least three professional referees to saikou@pasmacompanyltd.com and Maimuna.platt@pasmacompanyltd.com. Deadline: 30 October 2026. Only shortlisted candidates will be contacted.',
   description: 'PASMA Company Limited, a supplier and distributor of staple food commodities (rice, sugar, onions, tea, potatoes, cooking oil) operating a 10,000m² warehouse and distributing across The Gambia, Senegal and Guinea-Bissau, is hiring an Operations Manager reporting to the CEO/General Manager. The role oversees operations planning and coordination, warehouse and inventory management, logistics and distribution, fleet and asset management (maintenance schedules, fuel and utilisation monitoring), procurement and supply-chain support, health, safety and compliance, and operational reporting and M&E. Full-time, with an initial 3-month probation.',
