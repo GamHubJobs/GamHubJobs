@@ -117,7 +117,7 @@ const jobListings = [
   location: 'Brusubi, Gambia',
   category: 'Agriculture',
   type: 'Full-Time',
-  deadline: '12 Oct 2026',
+  deadline: '12 October 2026',
   salary: '',
   experience: '3+ years',
   plan: 'free',
