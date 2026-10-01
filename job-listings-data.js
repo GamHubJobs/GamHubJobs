@@ -92,6 +92,25 @@
 
 const jobListings = [
 {
+  id: 'human-resources-manager-crs',
+  title: 'Human Resources Manager',
+  companyId: 'catholic-relief-services',
+  location: 'Kairaba Avenue, Gambia',
+  category: 'Human Resources',
+  type: 'Full-Time',
+  deadline: '10 Oct 2026',
+  salary: 'Salary Grade 9',
+  experience: '5+ years (incl. 3 years managing an HR function)',
+  plan: 'free',
+  logo: 'https://gamjobs.com/wp-content/uploads/2020/07/crs-catholic-relief-services-100x100.jpg',
+  applyLink: 'https://gamhubjobs.com',
+  applyInfo: 'Email your application to GM_HR@crs.org. Applications will be reviewed on a rolling basis. Qualified women are strongly encouraged to apply.',
+  description: 'Catholic Relief Services (CRS), the official international humanitarian agency of the Catholic community in the United States, is hiring a Human Resources Manager for its Country Program, reporting to the Senior Operations Manager (Operations department). The role partners with the Country Program Senior Management Team to provide strategic HR direction across recruitment, staff development, performance management, employee relations, compensation and benefits, onboarding, policies, staff care and employee administration. It ensures HR processes meet agency, donor and local legal requirements, gives HR advice and coaching to managers, staff and partners, leads training needs assessment and development programmes, drives staff retention and engagement, acts as the Country Program focal point on HR matters (and possibly Code of Conduct and Safeguarding), oversees personnel records and HR analytics, and supports partners\' capacity as local actors. Travel of up to 25% is required.',
+  requirements: '• Bachelor\'s degree in Human Resources Management or Business Administration (required); a Master\'s in HR Management, Business Administration or Organizational Development is preferred\n• Minimum 5 years\' HR experience, preferably with an international or local NGO, including at least 3 years managing an HR function and strong knowledge of HR best practices and standards\n• Thorough knowledge of local labour law and ability to analyse and interpret employment laws, regulations and policies\n• Strong experience presenting, facilitating and coaching on HR topics; proficient in MS Office, web conferencing tools and HRIS\n• Strong relationship management, strategic, analytical, planning and negotiation skills; able to maintain confidentiality\n• Fluent English; willing and able to travel up to 25%',
+  perks: '',
+  postedDate: '2026-10-01',
+},
+{
   id: 'resource-mobilization-business-development-manager-grcs',
   title: 'Resource Mobilization & Business Development Manager',
   companyId: 'gambia-red-cross-society',
