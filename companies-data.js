@@ -68,6 +68,36 @@
    ============================================================ */
 
 const companyListings = [  
+      {
+    id: 'giz',
+    name: 'GIZ (Deutsche Gesellschaft für Internationale Zusammenarbeit)',
+    description: 'The German Agency for International Cooperation (GIZ) supports sustainable development and international cooperation. It works with governments, organizations and other partners on projects related to economic development, governance, climate, education and employment.',
+    logo: 'https://gamjobs.com/wp-content/uploads/2020/11/Germany-giz-1-200x170.png',
+    industry: 'International Development',
+    location: 'The Gambia',
+    email: '',
+    phone: '',
+    website: 'https://www.giz.de/en',
+    social: {},
+    size: '',
+    founded: '1975',
+    featured: false,
+    },
+    {
+    id: 'world-food-programme-wfp',
+    name: 'World Food Programme (WFP)',
+    description: 'The United Nations World Food Programme (WFP) is the world’s largest humanitarian organization addressing hunger and food insecurity. It provides food assistance during emergencies and works with communities to improve nutrition, resilience and long-term food security.',
+    logo: 'https://gamjobs.com/wp-content/uploads/2026/04/word-200x300.webp',
+    industry: 'Humanitarian Aid & International Development',
+    location: 'The Gambia',
+    email: '',
+    phone: '',
+    website: 'https://www.wfp.org/countries/gambia',
+    social: {},
+    size: '',
+    founded: '1961',
+    featured: false,
+    },
     {
     id: 'nawec-gambia',
     name: 'NAWEC Gambia',
