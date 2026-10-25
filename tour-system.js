@@ -31,6 +31,17 @@ const GHJTour = (() => {
       side      'top' | 'bottom' | 'left' | 'right' | 'auto'
       view      page id this belongs to ('*' = every page)
       noOverlay true = skip the dim background for this step
+      device    OPTIONAL 'desktop' | 'mobile' — step only exists on
+                that layout (breakpoint matches styles.css: <=768px
+                is mobile). Steps for the other layout are left out
+                of the page's sequence entirely, so counts, dots and
+                Back/Next stay correct and nothing waits 15s on a
+                hidden target.
+      resolve   OPTIONAL function returning the target element.
+                Used instead of a stamped id when the target has no
+                stable id (or its id can't be changed here).
+      text      may also be a function returning the HTML string, for
+                copy that depends on state (e.g. logged in or out).
 
     `trigger`, `delay`, `threshold`, `scrollDelay`, `group`,
     `groupIndex`, `groupTotal` are leftover from the old
@@ -46,15 +57,90 @@ const GHJTour = (() => {
        LANDING PAGE
        ══════════════════════════════════════════════════════ */
 
-    /* Hamburger / nav — always visible on mobile */
+    /* Hamburger / nav — mobile layout only (hidden above 768px) */
     {
       id: 'landing-hamburger',
       targetId: 'hamburger',
-      text: 'Tap here to open the <em>main menu</em> — jump to Job Search, Talent Board, or Career Guide, log in, or download your CV',
+      text: 'Tap here to open the <em>main menu</em> — jump to Job Search, Talent Board, or Career Guide, post a job, log in, or download your CV',
       side: 'left',
+      view: 'landing',
+      device: 'mobile',
+      trigger: 'timer',
+      delay: 1600,
+    },
+
+    /* Desktop nav bar: Post a Job link */
+    {
+      id: 'landing-nav-post-job',
+      targetId: 'nav-post-job-link',
+      resolve: () => document.querySelector('.nav-links a[data-view="employer"]'),
+      text: 'Hiring? Tap <em>Post a Job</em> in the menu bar to list your vacancy on GamHub Jobs — a free listing is available',
+      side: 'bottom',
+      view: 'landing',
+      device: 'desktop',
+      trigger: 'timer',
+      delay: 1600,
+    },
+
+    /* Desktop nav bar: Log in (signed out) / Account (signed in) */
+    {
+      id: 'landing-nav-auth',
+      targetId: 'nav-auth-target',
+      resolve: () => _authNavTarget().el,
+      text: () => _authNavTarget().signedIn
+        ? 'Tap <em>👤 Account</em> to see your account details, change your password, or sign out'
+        : 'Tap <em>Log in</em> to sign in or create a free account — you\'ll need one to generate your CV',
+      side: 'bottom',
+      view: 'landing',
+      device: 'desktop',
+      trigger: 'timer',
+      delay: 1600,
+    },
+
+    /* Desktop nav bar: Build CV */
+    {
+      id: 'landing-nav-build-cv',
+      targetId: 'nav-build-cv-btn',
+      text: '<em>Build CV</em> is always up here, on every page — tap it to start designing your CV',
+      side: 'bottom',
+      view: 'landing',
+      device: 'desktop',
+      trigger: 'timer',
+      delay: 1600,
+    },
+
+    /* Hero call-to-action buttons (both layouts) */
+    {
+      id: 'landing-hero-build',
+      targetId: 'landing-hero-build-btn',
+      resolve: () => document.querySelector('#view-landing .hero-ctas .btn-gold'),
+      text: 'Start here — tap <em>Build My CV Free →</em> and your CV can be ready in about 3 minutes',
+      side: 'top',
       view: 'landing',
       trigger: 'timer',
       delay: 1600,
+    },
+    {
+      id: 'landing-hero-browse',
+      targetId: 'landing-hero-browse-btn',
+      resolve: () => document.querySelector('#view-landing .hero-ctas .btn-outline'),
+      text: 'Just looking for work? Tap <em>Browse Jobs →</em> to see current openings across The Gambia',
+      side: 'top',
+      view: 'landing',
+      trigger: 'timer',
+      delay: 1600,
+    },
+
+    /* Employer Job Portal card — Post a Job button (both layouts) */
+    {
+      id: 'landing-post-job-card',
+      targetId: 'landing-post-job-btn',
+      resolve: () => document.querySelector('#features .bento-card .btn-gold'),
+      text: 'Employers — tap <em>Post a Job →</em> to advertise a vacancy on GamHub Jobs. Free basic listing, reviewed within 24 hours',
+      side: 'top',
+      view: 'landing',
+      trigger: 'scroll',
+      threshold: 0.5,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -135,6 +221,20 @@ const GHJTour = (() => {
     /* ══════════════════════════════════════════════════════
        JOB SEARCH
        ══════════════════════════════════════════════════════ */
+    {
+      id: 'jobsearch-post-job',
+      targetId: 'js-post-job-btn',
+      resolve: () => document.querySelector('#view-job-search .js-topbar-right .btn-gold'),
+      text: 'Hiring? Tap <em>Post a Job</em> to open the Employer Portal and list your vacancy',
+      side: 'bottom',
+      view: 'job-search',
+      trigger: 'timer',
+      delay: 900,
+      noOverlay: true,
+      group: 'jobsearch',
+      groupIndex: 1,
+      groupTotal: 3,
+    },
     {
       id: 'jobsearch-filters',
       targetId: 'js-keyword',
@@ -238,6 +338,19 @@ const GHJTour = (() => {
        EMPLOYER PORTAL
        ══════════════════════════════════════════════════════ */
     {
+      id: 'employer-update-job',
+      targetId: 'ep-update-job-btn',
+      text: 'Already posted a job? Tap <em>Update a Job</em> to request changes — your request is sent to our team on <em>WhatsApp</em>, the live listing isn\'t edited directly',
+      side: 'bottom',
+      view: 'employer',
+      trigger: 'timer',
+      delay: 900,
+      noOverlay: true,
+      group: 'employer',
+      groupIndex: 1,
+      groupTotal: 6,
+    },
+    {
       id: 'employer-livepreview',
       targetId: 'post-job-sidebar',
       text: 'Watch the <em>Live Preview</em> update as you type — see exactly how your listing will look to job seekers',
@@ -247,8 +360,49 @@ const GHJTour = (() => {
       delay: 900,
       noOverlay: true,
       group: 'employer',
-      groupIndex: 1,
-      groupTotal: 2,
+      groupIndex: 2,
+      groupTotal: 6,
+    },
+    {
+      id: 'employer-ai-description',
+      targetId: 'employer-ai-desc-btn',
+      resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jdOpenQA()"]'),
+      text: 'No time to write? Tap <em>✨ Tap here to answer questions</em> to generate your <em>job description</em> automatically',
+      side: 'top',
+      view: 'employer',
+      trigger: 'scroll',
+      threshold: 0.5,
+      noOverlay: true,
+      group: 'employer',
+      groupIndex: 3,
+      groupTotal: 6,
+    },
+    {
+      id: 'employer-ai-requirements',
+      targetId: 'employer-ai-req-btn',
+      resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jrOpenQA()"]'),
+      text: 'Same here — answer a few questions and we\'ll generate the <em>requirements</em> for the role',
+      side: 'top',
+      view: 'employer',
+      trigger: 'scroll',
+      threshold: 0.5,
+      noOverlay: true,
+      group: 'employer',
+      groupIndex: 4,
+      groupTotal: 6,
+    },
+    {
+      id: 'employer-plan-cards',
+      targetId: 'job-plan-cards',
+      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — you\'ll attach it on WhatsApp after submitting',
+      side: 'top',
+      view: 'employer',
+      trigger: 'scroll',
+      threshold: 0.4,
+      noOverlay: true,
+      group: 'employer',
+      groupIndex: 5,
+      groupTotal: 6,
     },
     {
       id: 'employer-plan',
@@ -260,8 +414,8 @@ const GHJTour = (() => {
       threshold: 0.6,
       noOverlay: true,
       group: 'employer',
-      groupIndex: 2,
-      groupTotal: 2,
+      groupIndex: 6,
+      groupTotal: 6,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -281,6 +435,15 @@ const GHJTour = (() => {
       id: 'companies-list-yours',
       targetId: 'co-list-company-btn',
       text: 'Running a business? Tap <em>+ List Your Company</em> to get a free mini careers page on GamHub Jobs',
+      side: 'left',
+      view: 'companies',
+      trigger: 'timer',
+      delay: 1200,
+    },
+    {
+      id: 'companies-update-yours',
+      targetId: 'co-update-company-btn',
+      text: 'Already listed? Tap <em>Update Your Company</em> to request changes — your request is sent to our team on <em>WhatsApp</em>',
       side: 'left',
       view: 'companies',
       trigger: 'timer',
@@ -386,6 +549,18 @@ const GHJTour = (() => {
       groupTotal: 3,
     },
     {
+      id: 'talentboard-update-profile',
+      targetId: 'tb-update-profile-btn',
+      text: 'Already posted? Tap <em>Update My Profile</em> to request changes — your request is sent to our team on <em>WhatsApp</em>',
+      side: 'bottom',
+      view: 'talent-board',
+      trigger: 'timer',
+      delay: 1000,
+      group: 'talentboard',
+      groupIndex: 2,
+      groupTotal: 4,
+    },
+    {
       id: 'talentboard-search',
       targetId: 'tb-keyword',
       text: 'Employers — search by <em>name, profession, or skill</em> to find the right candidate',
@@ -446,6 +621,39 @@ const GHJTour = (() => {
     /* ══════════════════════════════════════════════════════
        TALENT PROFILE (full-page view)
        ══════════════════════════════════════════════════════ */
+    /* ══════════════════════════════════════════════════════
+       MY ACCOUNT (logged-in users only — opened via 👤 Account)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'account-password',
+      targetId: 'ghj-acct-pw',
+      text: 'Want a new password? Enter it here, confirm it, then tap <em>✦ Update Password</em>',
+      side: 'bottom',
+      view: 'account',
+      trigger: 'timer',
+      delay: 900,
+    },
+    {
+      id: 'account-signout',
+      targetId: 'account-signout-btn',
+      resolve: () => document.querySelector('#view-account .ghj-profile-card .btn-outline'),
+      text: 'Tap <em>Sign Out</em> to log out of GamHub Jobs on this device',
+      side: 'top',
+      view: 'account',
+      trigger: 'scroll',
+      threshold: 0.5,
+    },
+    {
+      id: 'account-delete',
+      targetId: 'account-delete-btn',
+      resolve: () => document.querySelector('#view-account .ghj-btn-danger'),
+      text: '<em>Delete My Account</em> permanently removes your account and all associated data — this cannot be undone',
+      side: 'top',
+      view: 'account',
+      trigger: 'scroll',
+      threshold: 0.5,
+    },
+
     {
       id: 'talentprofile-back',
       targetId: 'tp-profile-back-btn',
@@ -498,8 +706,33 @@ const GHJTour = (() => {
   _loadState();
 
   /* ── Steps for a page, in the order they're defined above ── */
+  function _isMobileLayout() {
+    return window.matchMedia('(max-width: 768px)').matches;
+  }
+  function _appliesToDevice(step) {
+    if (!step.device) return true;
+    return step.device === 'mobile' ? _isMobileLayout() : !_isMobileLayout();
+  }
   function _stepsForView(viewId) {
-    return TOURS.filter(s => s.view === viewId || s.view === '*');
+    return TOURS.filter(s => (s.view === viewId || s.view === '*') && _appliesToDevice(s));
+  }
+
+  /* Desktop nav: whichever of Log in / 👤 Account is showing now.
+     (script.js updateAuthUI() toggles their display on auth state.) */
+  function _authNavTarget() {
+    const acct  = document.getElementById('nav-account-btn');
+    const login = document.getElementById('nav-login-btn');
+    if (acct && _isReady(acct))   return { el: acct,  signedIn: true  };
+    if (login && _isReady(login)) return { el: login, signedIn: false };
+    return { el: null, signedIn: false };
+  }
+
+  /* Resolve a step's target: custom resolver first, else its id. */
+  function _getTarget(step) {
+    if (typeof step.resolve === 'function') {
+      try { return step.resolve() || null; } catch { return null; }
+    }
+    return document.getElementById(step.targetId);
   }
   function _firstPendingStep(viewId) {
     return _stepsForView(viewId).find(s => !_isDismissed(s.id)) || null;
@@ -637,7 +870,7 @@ const GHJTour = (() => {
   function _waitForStep(step, cb) {
     const token = _waitToken;
     _ensureTargetIds();
-    const el = document.getElementById(step.targetId);
+    const el = _getTarget(step);
     if (el && _isReady(el)) { cb(el); return; }
 
     _pendingStepId = step.id;
@@ -647,7 +880,7 @@ const GHJTour = (() => {
       if (token !== _waitToken) { clearInterval(_pollTimer); _pollTimer = null; return; }
       tries++;
       _ensureTargetIds();
-      const found = document.getElementById(step.targetId);
+      const found = _getTarget(step);
       if (found && _isReady(found)) {
         clearInterval(_pollTimer); _pollTimer = null;
         cb(found);
@@ -748,7 +981,7 @@ const GHJTour = (() => {
   /* ── Build & show exactly one popover for `step` ─────────── */
   function _renderStep(step) {
     _ensureTargetIds();
-    const targetEl = document.getElementById(step.targetId);
+    const targetEl = _getTarget(step);
     if (!targetEl || !_isReady(targetEl)) return;
 
     const steps   = _stepsForView(_currentView);
@@ -794,7 +1027,7 @@ const GHJTour = (() => {
     pop.innerHTML = `
       <button class="ghj-tour-dismiss" aria-label="Close tour"
         onclick="GHJTour.close()">✕</button>
-      <div class="ghj-tour-text">${step.text}</div>
+      <div class="ghj-tour-text">${typeof step.text === 'function' ? step.text() : step.text}</div>
       ${pillHTML}
       <div class="ghj-tour-footer">
         ${skipHTML}
@@ -941,7 +1174,7 @@ const GHJTour = (() => {
   window.addEventListener('resize', () => {
     if (!_active) return;
     _ensureTargetIds();
-    const targetEl = document.getElementById(_active.step.targetId);
+    const targetEl = _getTarget(_active.step);
     if (!targetEl) return;
     _positionPopover(_active.pop, targetEl, _active.step.side || 'auto');
     _positionRing(_active.ring, targetEl);
@@ -955,7 +1188,7 @@ const GHJTour = (() => {
     _scrollRaf = requestAnimationFrame(() => {
       _scrollRaf = null;
       if (!_active) return;
-      const targetEl = document.getElementById(_active.step.targetId);
+      const targetEl = _getTarget(_active.step);
       if (!targetEl) return;
       _positionPopover(_active.pop, targetEl, _active.step.side || 'auto');
       _positionRing(_active.ring, targetEl);
