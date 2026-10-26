@@ -92,6 +92,25 @@
 
 const jobListings = [
 {
+  id: 'social-safeguard-gender-specialist-gbos',
+  title: 'Social Safeguard and Gender Specialist',
+  companyId: 'gambia-bureau-of-statistics',
+  location: 'Bijilo, Gambia',
+  category: 'Social Development',
+  type: 'Full-Time',
+  deadline: '06 Nov 2026',
+  salary: '',
+  experience: '5+ years',
+  plan: 'free',
+  logo: 'https://gamjobs.com/wp-content/uploads/2025/02/GBOS-100x100.jpeg',
+  applyLink: 'https://gamhubjobs.com',
+  applyInfo: 'Email your application by close of business on Monday 6 November 2026 to mjannehhiswaca@gbosgov.org, smendyhiswaca@gbosgov.org, hydarakutubhiswaca@gbosgov.org, ejabanghiswaca@gbosgov.org and b.baldehyaya@gmail.com. Hard copies can be delivered to Mr. Mohammed L. Janneh, HISWACA Project, Mansa Musa Faal Complex, Bijilo, The Gambia.',
+  description: 'The Gambia Bureau of Statistics (GBoS), with World Bank (IDA) support, is hiring a Social Safeguard and Gender Specialist for the Harmonizing and Improving Statistics in West and Central Africa (HISWACA-SOP1) project, which aims to modernize the National Statistical System and improve data quality. Reporting to the Project Coordinator and working closely with the M&E, Environmental and Communication Specialists, the specialist assesses, manages and monitors the social and gender impacts of project activities. The role covers carrying out Social and Gender Impact Assessments, developing the Social Safeguard and Gender Framework and a Gender Mainstreaming Strategy, integrating gender-sensitive indicators into project monitoring and evaluation, leading spot checks on safeguard implementation, preparing monthly, quarterly, biannual and annual safeguard reports, facilitating consultations with communities, local authorities and stakeholders, supporting worker and community grievance mechanisms and the training of regional GRM committee members and focal persons, promoting non-discrimination and compliance with the project Code of Conduct, training project staff and partners, and ensuring safeguarding incidents are handled and reported properly. Duty station: Banjul. Availability: immediate. One-year contract renewable on satisfactory performance, with a 6-month probation. Selection is by national competition.',
+  requirements: '• Master\'s degree in Social Sciences, Gender Studies, Social Protection or a related field\n• At least 5 years\' proven experience conducting Social Impact Assessments and developing Social Safeguard Frameworks for development projects\n• In-depth knowledge of the World Bank\'s Environmental and Social Framework (ESF) and gender requirements (or those of other agencies such as the African Development Bank)\n• Knowledge of social and gender employment policies, laws and regulations in The Gambia, including land acquisition and involuntary resettlement procedures\n• Understanding of pastoralist and traditional communities (including transhumance), conflict risks, inclusive engagement practices, gender-related risks and other vulnerable groups\n• Experience in inclusive and accessible public consultations, including complaint management and disclosure mechanisms\n• Knowledge of the Gambian context on gender-based violence, sexual exploitation and abuse, child labour, trafficking, labour exploitation, community health and safety, land and livelihood issues, and youth and women unemployment\n• Strong communication and interpersonal skills; fluent English (written and spoken); knowledge of local languages is an asset\n• Added advantage: previous engagement in establishing Social Safeguard and Gender committee(s)',
+  perks: '',
+  postedDate: '2026-10-26',
+},
+{
   id: 'drivers-grcs',
   title: 'Drivers',
   companyId: 'gambia-red-cross-society',
