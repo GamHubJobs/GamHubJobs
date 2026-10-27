@@ -223,6 +223,30 @@ function showUnlockModal(type, onUnlock) {
       benefitSub: 'Posts after 5 WhatsApp shares',
       proceedLabel: 'Post My Profile →',
     },
+    'update-company': {
+      icon: '✏️',
+      title: 'Unlock Your Company Update Request',
+      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your company update request.',
+      benefit: 'Company Update — Reviewed by our team',
+      benefitSub: 'Sends after 5 WhatsApp shares',
+      proceedLabel: 'Send My Update Request →',
+    },
+    'update-job': {
+      icon: '✏️',
+      title: 'Unlock Your Job Update Request',
+      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your job listing update request.',
+      benefit: 'Job Update — Reviewed by our team',
+      benefitSub: 'Sends after 5 WhatsApp shares',
+      proceedLabel: 'Send My Update Request →',
+    },
+    'update-talent': {
+      icon: '✏️',
+      title: 'Unlock Your Profile Update Request',
+      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your profile update request.',
+      benefit: 'Profile Update — Reviewed by our team',
+      benefitSub: 'Sends after 5 WhatsApp shares',
+      proceedLabel: 'Send My Update Request →',
+    },
   };
 
   const cfg          = typeConfig[type] || typeConfig.cv;
