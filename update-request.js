@@ -366,19 +366,33 @@ function ghjUpdSubmit(type) {
     return;
   }
 
-  const msg = ghjUpdBuildMessage(meta, identify, selected);
-  const waUrl = 'https://wa.me/' + GHJ_UPDATE_WA_NUM + '?text=' + encodeURIComponent(msg);
-  window.open(waUrl, '_blank', 'noopener,noreferrer');
+  /* Share-to-Unlock gate — the SAME showUnlockModal() (unlock-share-feature.js)
+     and the SAME shared progress counter used by CV / Cover Letter / Post a
+     Job / List Company / Post Profile. All validation above has already
+     passed, so the gate only fires for a request that is ready to send.
+     If the user's shared count already sits at the goal, showUnlockModal()
+     runs the callback immediately with no new sharing requirement. */
+  const sendUpdate = () => {
+    const msg = ghjUpdBuildMessage(meta, identify, selected);
+    const waUrl = 'https://wa.me/' + GHJ_UPDATE_WA_NUM + '?text=' + encodeURIComponent(msg);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
 
-  if (typeof toast === 'function') {
-    toast('Update request sent ✦ We\'ll review it shortly.', 'success', 5000);
+    if (typeof toast === 'function') {
+      toast('Update request sent ✦ We\'ll review it shortly.', 'success', 5000);
+    }
+
+    const ns = GHJ_UPD_NS[type];
+    const formEl = document.getElementById(`upd-${ns}-form`);
+    const successEl = document.getElementById(`upd-${ns}-success`);
+    if (formEl) formEl.style.display = 'none';
+    if (successEl) successEl.classList.add('show');
+  };
+
+  if (typeof showUnlockModal === 'function') {
+    showUnlockModal('update-' + type, sendUpdate);
+  } else {
+    sendUpdate(); // gate script failed to load — never block the request
   }
-
-  const ns = GHJ_UPD_NS[type];
-  const formEl = document.getElementById(`upd-${ns}-form`);
-  const successEl = document.getElementById(`upd-${ns}-success`);
-  if (formEl) formEl.style.display = 'none';
-  if (successEl) successEl.classList.add('show');
 }
 
 function ghjUpdBuildMessage(meta, identify, selected) {
