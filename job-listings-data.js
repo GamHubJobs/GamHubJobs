@@ -92,6 +92,27 @@
 
 const jobListings = [
 {
+  id: 'call-center-agents-comium',
+  title: 'Call Center Agents (8 Positions)',
+  companyId: 'comium-gambia',
+  company: 'Comium',
+  industry: 'Telecommunications',
+  location: 'Gambia',
+  category: 'Customer Service',
+  type: 'Full-Time',
+  deadline: '',
+  salary: '',
+  experience: '1–2 years',
+  plan: 'free',
+  logo: 'https://portal.powertec.com.au/sites/default/files/styles/scale_square/public/2024-01/Comium-logo.jpg.webp?itok=lIb8tZVm',
+  applyLink: 'https://comium.gm',
+  applyInfo: 'Email your application to hr@comium.gm or apply via comium.gm. Rolling applications — no fixed deadline. Comium is an equal opportunity employer.',
+  description: 'Comium is hiring 8 Call Center Agents across Customer Service, Sales and Retail Operations. Passionate about customer service? Join the Comium team and help deliver exceptional customer experiences.',
+  requirements: '• Relevant certificate or diploma\n• 1–2 years of experience in Customer Service, Sales, or Call Center Operations\n• Strong communication and problem-solving skills\n• Fluency in English and at least two local languages',
+  perks: '',
+  postedDate: '2026-10-28',
+},
+{
   id: 'deputy-ceo-szrecc',
   title: 'Deputy Chief Executive Officer (Grade 11.1)',
   companyId: 'sheikh-zayed-regional-eye-care-centre-szrecc',
