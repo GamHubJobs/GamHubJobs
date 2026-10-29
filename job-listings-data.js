@@ -92,6 +92,27 @@
 
 const jobListings = [
 {
+  id: 'it-assistant-nhrc',
+  title: 'Information Technology Assistant',
+  companyId: 'national-human-rights-commission-nhrc',
+  company: 'National Human Rights Commission (NHRC)',
+  industry: 'Government / Human Rights',
+  location: 'Kotu, Gambia',
+  category: 'IT & Tech',
+  type: 'Full-Time',
+  deadline: '13 Nov 2026',
+  salary: '',
+  experience: '3–5 years',
+  plan: 'free',
+  logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcReUH2w2RkRbnJ-XzjN-slT9N3-dLjF2tmD1NxXthtlnA&s=10',
+  applyLink: 'mailto:advert@gm-nhrc.org',
+  applyInfo: 'Email your application to advert@gm-nhrc.org or hand-deliver it to the NHRC National Secretariat, Kotu (opposite DSTV). Address it to the Executive Secretary, National Human Rights Commission, and mark it \"Application for Information Technology Assistant\". Include supporting documents and the names and contact details of two referees. Deadline: Friday, 13 November 2026 at 12pm. Late or incomplete applications will not be considered; only shortlisted candidates will be contacted. Tel: 4461713 / 4461717.',
+  description: 'The National Human Rights Commission (NHRC) is hiring an Information Technology Assistant to provide first-line technical support and keep the Commission\'s computing systems running smoothly. Reporting to the Senior IT Officer, the IT Assistant supports the management and maintenance of the NHRC\'s IT infrastructure, including LAN, telephony and telecom systems, internet access, audiovisual and conferencing equipment, servers and cloud-based solutions. Key duties: user support and basic computer, printer and hardware repair; network and connectivity troubleshooting (LAN/WAN/Wi-Fi); installing and configuring hardware, software and mobile devices; IT security, antivirus updates and routine data backups; IT asset and licence inventory management; maintaining Microsoft 365 and email systems, including shared Outlook/Teams calendars and cloud storage; preventive maintenance and a knowledge base of recurring issues; performance reports; staff training in ICT and cybersecurity; and supporting the technical upkeep of the Commission\'s website and online portals, alongside CCTV support. The NHRC is an equal-opportunity employer and female candidates are strongly encouraged to apply. A competitive compensation and benefits package will be offered.',
+  requirements: '• Bachelor\'s degree in Information Technology, Information Systems, Computer Science or a related field with at least 3 years\' relevant experience in IT support, network administration or systems administration; OR a Diploma in the same fields with at least 5 years\' professional experience\n• Strong working knowledge of operating systems (Windows, Linux, macOS), computer networking, computer security and Microsoft 365 administration\n• Basic hardware repair and troubleshooting skills and familiarity with cybersecurity tools\n• Strong analytical, diagnostic and problem-solving abilities and excellent interpersonal skills\n• Strong knowledge of IT infrastructure, including servers, network infrastructure, wireless applications and security systems\n• Knowledge of data protection regulations and compliance requirements\n• Preferred certifications: CompTIA A+, Network+, CCNA, Microsoft Certified Professional (MCP), Azure Administrator\n• Added advantages: web and application development, website hosting and maintenance, full-stack development, Java and Python, Git and DevOps practices, audiovisual and interactive technologies',
+  perks: '',
+  postedDate: '2026-10-28',
+},
+{
   id: 'call-center-agents-comium',
   title: 'Call Center Agents (8 Positions)',
   companyId: 'comium-gambia',
