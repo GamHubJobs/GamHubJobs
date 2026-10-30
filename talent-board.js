@@ -16,6 +16,24 @@
 let TB_PROFILES        = [...TB_SAMPLE_PROFILES];
 let _tbSelectedProfile = null;   // currently open profile page
 
+/* Line icons for the Talent Board UI (inline SVG; inherit text colour).
+   WhatsApp / share message bodies deliberately keep their emoji. */
+const TB_ICON = {
+  target: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+  briefcase: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  star: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  cash: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>',
+  clipboard: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>',
+  wrench: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+  cap: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+  palette: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg>',
+  rocket: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
+  clock: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  layers: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>',
+  folder: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg>',
+};
+
 const TB_STORAGE_KEY  = 'ghj_talent_profiles';
 const TB_ADMIN_WA_NUM = '2206371941';
 /* ============================================================
@@ -996,7 +1014,7 @@ function tbCreateCard(profile) {
 
   card.innerHTML = `
     ${profile.featured
-      ? '<div class="tb-plan-badge-featured" style="margin-bottom:10px">⭐ Featured</div>'
+      ? '<div class="tb-plan-badge-featured" style="margin-bottom:10px">' + TB_ICON.star + ' Featured</div>'
       : ''}
     <div class="tb-card-head">
       ${tbGetAvatarHTML(profile, 52)}
@@ -1007,11 +1025,11 @@ function tbCreateCard(profile) {
       <div class="tb-avail-badge ${availClass}">${tbEsc(profile.availability || 'Open')}</div>
     </div>
     <div class="tb-card-meta">
-      ${profile.category   ? `<span class="tb-meta-item">🎯 ${tbEsc(profile.category)}</span>` : ''}
-      ${profile.experience ? `<span class="tb-meta-item">⏱ ${tbEsc(profile.experience)}</span>` : ''}
-      ${profile.location   ? `<span class="tb-meta-item">📍 ${tbEsc(profile.location)}</span>`  : ''}
-      ${profile.job_type   ? `<span class="tb-meta-item">💼 ${tbEsc(profile.job_type)}</span>`  : ''}
-      ${portfolioCount > 0 ? `<span class="tb-meta-item tb-portfolio-indicator">▣ ${portfolioCount} Project${portfolioCount === 1 ? '' : 's'}</span>` : ''}
+      ${profile.category   ? `<span class="tb-meta-item">${TB_ICON.target} ${tbEsc(profile.category)}</span>` : ''}
+      ${profile.experience ? `<span class="tb-meta-item">${TB_ICON.clock} ${tbEsc(profile.experience)}</span>` : ''}
+      ${profile.location   ? `<span class="tb-meta-item">${TB_ICON.pin} ${tbEsc(profile.location)}</span>`  : ''}
+      ${profile.job_type   ? `<span class="tb-meta-item">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`  : ''}
+      ${portfolioCount > 0 ? `<span class="tb-meta-item tb-portfolio-indicator">${TB_ICON.layers} ${portfolioCount} Project${portfolioCount === 1 ? '' : 's'}</span>` : ''}
     </div>
     <p class="tb-card-summary">${tbEsc(profile.summary || '')}</p>
     ${skills.length ? `
@@ -1159,10 +1177,10 @@ function tbOpenProfilePage(profile, opts) {
 
   const chipsEl = document.getElementById('tp-profile-chips');
   if (chipsEl) chipsEl.innerHTML = [
-    profile.featured     && `<span class="jd-chip" style="background:rgba(200,155,60,0.12);border:1px solid rgba(200,155,60,0.35);color:var(--gold2)">⭐ Featured</span>`,
+    profile.featured     && `<span class="jd-chip" style="background:rgba(200,155,60,0.12);border:1px solid rgba(200,155,60,0.35);color:var(--gold2)">${TB_ICON.star} Featured</span>`,
     profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">⚡ ${tbEsc(profile.availability)}</span>`,
-    profile.job_type     && `<span class="jd-chip jd-chip-type">💼 ${tbEsc(profile.job_type)}</span>`,
-    profile.salary       && `<span class="jd-chip jd-chip-salary">💰 ${tbEsc(profile.salary)}</span>`,
+    profile.job_type     && `<span class="jd-chip jd-chip-type">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`,
+    profile.salary       && `<span class="jd-chip jd-chip-salary">${TB_ICON.cash} ${tbEsc(profile.salary)}</span>`,
   ].filter(Boolean).join('');
 
   /* Details grid — Overview tab. Education moved to its own tab
@@ -1279,11 +1297,11 @@ function tbOpenProfilePage(profile, opts) {
      js/ghj-detail-nav.js). Links/Document/Contact stay outside
      every panel so they're accessible no matter the active tab. ── */
   const tpTabsAll = [
-    { id: 'overview',   label: 'Overview',   icon: '📋', has: true }, // hero + hero-details always meaningful
-    { id: 'experience', label: 'Experience', icon: '💼', has: workHistory.length > 0 },
-    { id: 'skills',     label: 'Skills',     icon: '🛠', has: skillsHasContent },
-    { id: 'education',  label: 'Education',  icon: '🎓', has: educationItems.length > 0 },
-    { id: 'portfolio',  label: 'Portfolio',  icon: '🎨', has: hasPortfolio },
+    { id: 'overview',   label: 'Overview',   icon: TB_ICON.clipboard, has: true }, // hero + hero-details always meaningful
+    { id: 'experience', label: 'Experience', icon: TB_ICON.briefcase, has: workHistory.length > 0 },
+    { id: 'skills',     label: 'Skills',     icon: TB_ICON.wrench, has: skillsHasContent },
+    { id: 'education',  label: 'Education',  icon: TB_ICON.cap, has: educationItems.length > 0 },
+    { id: 'portfolio',  label: 'Portfolio',  icon: TB_ICON.palette, has: hasPortfolio },
   ];
   const tpTabs = tpTabsAll.filter(t => t.has);
   if (tpTabs.length && typeof GHJDetailNav !== 'undefined') {
@@ -2362,14 +2380,14 @@ function tbSanitizeUrl(val) {
 function tbWorkLogoHTML(entry) {
   const logo = (entry && entry.logo || '').trim();
   const alt = tbEsc(entry && entry.company || 'Company');
-  const fallback = `<div class="tb-edu-logo-fallback"><span class="tb-edu-logo-fallback-icon">💼</span></div>`;
+  const fallback = `<div class="tb-edu-logo-fallback"><span class="tb-edu-logo-fallback-icon">${TB_ICON.briefcase}</span></div>`;
   if (!logo) return `<div class="tb-edu-logo">${fallback}</div>`;
   return `
     <div class="tb-edu-logo">
       <img src="${tbEsc(logo)}" alt="${alt}" loading="lazy"
         onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
       <div class="tb-edu-logo-fallback" style="display:none">
-        <span class="tb-edu-logo-fallback-icon">💼</span>
+        <span class="tb-edu-logo-fallback-icon">${TB_ICON.briefcase}</span>
       </div>
     </div>
   `;
@@ -2448,14 +2466,14 @@ function tbRenderSkillsSection(profile) {
 function tbEducationLogoHTML(entry) {
   const logo = (entry && entry.logo || '').trim();
   const alt = tbEsc(entry && entry.institution || 'Institution');
-  const fallback = `<div class="tb-edu-logo-fallback"><span class="tb-edu-logo-fallback-icon">🎓</span></div>`;
+  const fallback = `<div class="tb-edu-logo-fallback"><span class="tb-edu-logo-fallback-icon">${TB_ICON.cap}</span></div>`;
   if (!logo) return `<div class="tb-edu-logo">${fallback}</div>`;
   return `
     <div class="tb-edu-logo">
       <img src="${tbEsc(logo)}" alt="${alt}" loading="lazy"
         onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
       <div class="tb-edu-logo-fallback" style="display:none">
-        <span class="tb-edu-logo-fallback-icon">🎓</span>
+        <span class="tb-edu-logo-fallback-icon">${TB_ICON.cap}</span>
       </div>
     </div>
   `;
@@ -2543,7 +2561,7 @@ function tbGetPortfolio(profile) {
  *  at all. */
 function tbPortfolioMediaHTML(project, wrapperClass, profileId) {
   const img = project.images && project.images[0];
-  const fallback = `<div class="ghj-pf-card-fallback"><span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span></div>`;
+  const fallback = `<div class="ghj-pf-card-fallback"><span class="ghj-pf-card-fallback-icon">${TB_ICON.folder}</span><span>Work Sample</span></div>`;
   if (!img) return `<div class="${wrapperClass}">${fallback}</div>`;
   return `
     <div class="${wrapperClass}">
@@ -2552,7 +2570,7 @@ function tbPortfolioMediaHTML(project, wrapperClass, profileId) {
         data-ghj-lightbox-group="portfolio-${tbEsc(profileId || '')}"
         onerror="this.style.display='none'; var f=this.nextElementSibling; if (f) f.style.display='flex';">
       <div class="ghj-pf-card-fallback" style="display:none">
-        <span class="ghj-pf-card-fallback-icon">🗂️</span><span>Work Sample</span>
+        <span class="ghj-pf-card-fallback-icon">${TB_ICON.folder}</span><span>Work Sample</span>
       </div>
     </div>
   `;
@@ -2640,7 +2658,7 @@ function tbRenderProjectDetailHTML(profile, project) {
       </div>
     ` : ''}
     <section class="jd-section jd-section-apply" style="margin-top:24px">
-      <h3 class="jd-section-title"><span class="jd-section-icon">🚀</span> Interested in working with this talent?</h3>
+      <h3 class="jd-section-title"><span class="jd-section-icon">${TB_ICON.rocket}</span> Interested in working with this talent?</h3>
       <div class="jd-apply-actions">
         <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-ghj-pd-contact>Contact Talent →</button>
       </div>
