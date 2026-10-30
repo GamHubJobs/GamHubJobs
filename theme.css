@@ -225,8 +225,59 @@ body,
    image stays fully visible and text stays readable.
    ============================================================ */
 
-/* Landing hero, #how and CTA banner are now flat surfaces driven by the
-   tokens above (photo hotlinks removed), so they need no light override. */
+[data-theme="light"] .hero {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(248, 249, 251, 0.93) 0%,
+      rgba(248, 249, 251, 0.84) 40%,
+      rgba(241, 242, 245, 0.74) 70%,
+      rgba(248, 249, 251, 0.89) 100%
+    ),
+    radial-gradient(
+      ellipse at 70% 50%,
+      rgba(154, 107, 31, 0.07) 0%,
+      transparent 60%
+    ),
+    url('https://duws858oznvmq.cloudfront.net/how_to_switch_jobs_in_it_sector_ffa31ad420.webp');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  border-bottom: 1px solid var(--border);
+}
+
+[data-theme="light"] #how {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(248, 249, 251, 0.95) 0%,
+      rgba(248, 249, 251, 0.88) 50%,
+      rgba(248, 249, 251, 0.95) 100%
+    ),
+    url('https://news.westbranch.org/wp-content/uploads/2023/01/Job-Tips-for-Student-Workers.jpg');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+
+[data-theme="light"] .section-cta {
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(248, 249, 251, 0.87) 0%,
+      rgba(241, 242, 245, 0.78) 50%,
+      rgba(248, 249, 251, 0.87) 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 60%,
+      rgba(154, 107, 31, 0.14) 0%,
+      transparent 70%
+    ),
+    url('https://www.dice.com/binaries/medium/content/gallery/dice/insights/2020/07/shutterstock_1662148657.jpg');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 40%;
+  background-repeat: no-repeat;
+}
 
 [data-theme="light"] .employer-topbar {
   background-image:
