@@ -66,7 +66,7 @@ body.dev-open { overflow: hidden; }
 }
 .dev-role  { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
 .dev-badge {
-  display: inline-block; padding: 6px 14px; border-radius: 999px;
+  display: inline-block; padding: 6px 14px; border-radius: var(--radius);
   border: 1px solid var(--border); background: var(--surface);
   font-size: 13px; font-weight: 600; color: var(--gold2);
 }
