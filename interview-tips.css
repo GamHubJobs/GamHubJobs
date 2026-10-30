@@ -249,7 +249,7 @@ body.it-lock-scroll {
   font: inherit;
   font-weight: 700;
   letter-spacing: 0.5px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   cursor: pointer;
   border: none;
   padding: 12px 28px;
@@ -264,13 +264,13 @@ body.it-lock-scroll {
 #it-overlay .it-btn-start {
   display: block;
   margin: 22px auto 0;
-  background: linear-gradient(135deg, var(--gold, #C89B3C), var(--gold2, #E5B64A));
+  background: var(--gold);
   color: #171008;
-  box-shadow: 0 4px 16px rgba(200, 155, 60, 0.45);
+  box-shadow: var(--shadow-sm);
 }
 
 #it-overlay .it-btn-start:hover {
-  box-shadow: 0 6px 20px rgba(200, 155, 60, 0.6);
+  box-shadow: var(--shadow-sm);
 }
 
 #it-overlay .it-controls {
