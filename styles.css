@@ -541,8 +541,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   display: flex; align-items: center;
   padding: 136px 40px 96px;
   overflow: hidden;
-  background: var(--bg);
   border-bottom: 1px solid var(--border);
+
+  background-image:
+    /* Primary layered dark gradient overlay — per design system spec */
+    linear-gradient(
+      180deg,
+      rgba(14, 17, 23, 0.90) 0%,
+      rgba(14, 17, 23, 0.70) 100%
+    ),
+    /* Golden glow — subtle atmospheric accent, not a spotlight */
+    radial-gradient(
+      ellipse at 72% 38%,
+      rgba(200, 155, 60, 0.10) 0%,
+      transparent 58%
+    ),
+    /* Background photo: professional African skyline / urban scene */
+    url('https://duws858oznvmq.cloudfront.net/how_to_switch_jobs_in_it_sector_ffa31ad420.webp');
+
+  background-size: cover, cover, cover;
+  background-position: center, center, center 30%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed;
+}
+
+/* Disable parallax on mobile for performance */
+@media (max-width: 768px) {
+  .hero {
+    background-attachment: scroll;
+    background-position: center, center, center 20%;
+  }
 }
 
 .hero-inner {
@@ -710,7 +738,31 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 }
 
 /* Wrapper applying the full-bleed background to this section */
-#how { position: relative; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+/* Wrapper applying the full-bleed background to this section */
+#how {
+  position: relative;
+  background-image:
+    /* Heavy dark overlay — text must always be legible */
+    linear-gradient(
+      180deg,
+      rgba(14, 17, 23, 0.96) 0%,
+      rgba(14, 17, 23, 0.91) 50%,
+      rgba(14, 17, 23, 0.96) 100%
+    ),
+    /* Professional desk / workspace background — Unsplash */
+    url('https://news.westbranch.org/wp-content/uploads/2023/01/Job-Tips-for-Student-Workers.jpg');
+
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-attachment: fixed;
+}
+
+@media (max-width: 768px) {
+  #how {
+    background-attachment: scroll;
+  }
+}
 
 .how-steps {
   display: grid;
@@ -759,7 +811,26 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   text-align: center;
   position: relative; overflow: hidden;
 
-  background: var(--bg2);
+  /* Background: warm golden Gambia beach/coast scene with rich overlay */
+  background-image:
+    /* Layered gradient: dark editorial on top with gold tint at center */
+    linear-gradient(
+      135deg,
+      rgba(14, 17, 23, 0.88) 0%,
+      rgba(15, 10, 5, 0.80) 50%,
+      rgba(14, 17, 23, 0.88) 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 60%,
+      rgba(200, 155, 60, 0.18) 0%,
+      transparent 70%
+    ),
+    /* Warm Gambia beach / West African coastline — Unsplash */
+    url('https://www.dice.com/binaries/medium/content/gallery/dice/insights/2020/07/shutterstock_1662148657.jpg');
+
+  background-size: cover, cover, cover;
+  background-position: center, center, center 40%;
+  background-repeat: no-repeat;
 }
 .section-cta h2 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.2; margin-bottom: 16px; }
 .section-cta p { color: var(--text2); font-size: 17px; margin-bottom: 36px; }
