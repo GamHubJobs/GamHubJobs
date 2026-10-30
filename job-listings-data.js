@@ -92,6 +92,25 @@
 
 const jobListings = [
 {
+  id: 'me-assistant-roots-project',
+  title: 'M&E Assistant (Consultant)',
+  companyId: 'roots-project-gambia',
+  location: 'Abuko, Gambia',
+  category: 'IT & Tech',
+  type: 'Contract',
+  deadline: '06 Nov 2026',
+  salary: '',
+  experience: '5+ years (MIS management, .NET Framework)',
+  plan: 'free',
+  logo: 'https://gamjobs.com/wp-content/uploads/2026/06/roots_logo_main_522x179-100x100.png',
+  applyLink: 'mailto:procurement@rootsprojectgm.com?cc=b.saidy@rootsprojectgm.com&subject=Application%20for%20M%26E%20Assistant%20(Consultant)',
+  applyInfo: 'Email your Application Letter and CV to procurement@rootsprojectgm.com, copying b.saidy@rootsprojectgm.com. Deadline: Friday, 6 November 2026 at 16:00 hrs.',
+  description: 'The Resilience of Organisations for Transformative Smallholder Agriculture (ROOTS) Project is hiring a short-term M&E Assistant (Consultant), reporting to the Planning, M&E Officer (PM&EO), to support the design, operation and maintenance of the project\'s digital MIS / M&E database and interactive dashboard. The role ensures data quality, consistency and accessibility across regions, and supports data collection, storage, analysis, visualization and reporting. Key duties: operating, maintaining and troubleshooting the ROOTS M&E/MIS platform; ensuring timely data synchronization between field collection tools and central databases; regular updates, backups and version upgrades; first-line IT support for digital data collection devices; managing the flow of project data from field to central databases; supporting data cleaning, validation and aggregation for quarterly and annual progress reports; operating and updating interactive KPI dashboards; training and mentoring regional staff and field assistants on data collection tools and MIS usage; field missions for troubleshooting and hands-on coaching; liaising with regional coordinators and technical specialists; and contributing to baseline, midline and endline surveys and special studies. Deliverables: an operational MIS and dashboard system with regular data updates, monthly data quality assurance reports, and contributions to quarterly and annual M&E progress reports.',
+  requirements: '• Bachelor\'s degree in IT, Computer Science, Software Engineering, social sciences or a related field; OR a Diploma in a related field with at least 2 additional years of relevant experience; OR a technical certificate in software engineering plus 5 years of MIS management experience may be considered\n• Minimum 5 years\' experience in MIS management using the Dot Net Framework\n• At least 2 years\' experience in programming (JavaScript) and SQL Server\n• Experience with interactive dashboards\n• Experience in device management, database backup and user registration\n• Desirable: prior experience with government, IFAD, UN or donor-funded agriculture projects\n• Advantage: proficiency in Kobo Collect, SurveyCTO or ODK\n• Strong analytical and troubleshooting skills; proficiency in Power BI or similar data visualization platforms\n• Excellent communication and coordination skills',
+  perks: '',
+  postedDate: '2026-10-30',
+},
+{
   id: 'it-assistant-nhrc',
   title: 'Information Technology Assistant',
   companyId: 'national-human-rights-commission-nhrc',
