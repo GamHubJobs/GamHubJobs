@@ -150,7 +150,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 5px 12px;
-  border-radius: 100px;
+  border-radius: var(--radius);
   white-space: nowrap;
 }
 .co-badge-open   { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: #6ee7b7; }
