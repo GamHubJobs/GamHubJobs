@@ -92,6 +92,25 @@
 
 const jobListings = [
 {
+  id: 'staff-network-security-engineer-qcell',
+  title: 'Staff Network Security Engineer',
+  companyId: 'qcell-gambia',
+  location: 'Gambia',
+  category: 'IT & Tech',
+  type: 'Full-Time',
+  deadline: '11 Nov 2026',
+  salary: '',
+  experience: '5+ years (incl. 3+ years in telecom, ISP or large enterprise)',
+  plan: 'free',
+  logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfCSNTxS2y4obfFaz62uLEXIVlmJi88ckC9EJ-nqB5qg&s=10',
+  applyLink: 'mailto:recruitment@qgroup.gm?subject=Application%20for%20Staff%20Network%20Security%20Engineer',
+  applyInfo: 'Email your CV, copies of academic certificates and evidence of a valid motorcycle riding licence to recruitment@qgroup.gm. Deadline: 11 November 2026.',
+  description: 'QCell is hiring a Staff Network Security Engineer to protect and secure its telecom and internet infrastructure, including core networks and enterprise systems. The role includes responding to security incidents, managing vulnerabilities and supporting network reliability. Key responsibilities: designing and maintaining network security across ISP and GSM/LTE/5G systems; investigating security incidents and performing vulnerability assessments; supporting DDoS mitigation, firmware updates and security improvements; and mentoring junior engineers and maintaining technical documentation. Applicants must submit evidence of a valid motorcycle riding licence with their application.',
+  requirements: '• Bachelor\'s or Master\'s degree in Computer Science, Telecommunications, Cybersecurity or a related field\n• 5+ years\' network engineering or information security experience, including 3+ years in telecom, ISP or large enterprise environments\n• Strong knowledge of TCP/IP, BGP, OSPF, MPLS, IPv6 and telecom protocols\n• Experience with security tools and scripting in Python, Bash or Go\n• Valid motorcycle riding licence (evidence required with application)\n• Preferred: CISSP, CCNP Security or CCIE certification',
+  perks: '',
+  postedDate: '2026-11-07',
+},
+{
   id: 'executive-assistant-tbc',
   title: 'Executive Assistant',
   companyId: 'transgambia-bridge-company',
