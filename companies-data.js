@@ -165,7 +165,7 @@ const companyListings = [
     logo: '',
     industry: 'IT & Tech',
     location: 'Banjul, Gambia',
-    email: 'internships@qcell.gm',
+    email: 'recruitment@qgroup.gm',
     phone: '',
     website: 'https://qcell.gm',
     social: {},
