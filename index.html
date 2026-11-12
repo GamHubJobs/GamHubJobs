@@ -1722,7 +1722,7 @@
             <div class="form-group">
   <label>Company Logo <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Job Listing)</span></label>
   <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-    📎 After submitting, you'll be redirected to WhatsApp with your job details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that WhatsApp message before sending — no upload link needed.
+    📎 After submitting, you'll be redirected to WhatsApp (or to a prepared email if you choose Gmail) with your job details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that message before sending — no upload link needed.
   </div>
 </div>
 
@@ -1893,14 +1893,42 @@
               </div>
             </div>
 
-            <div style="margin-top:32px;">
-              <button class="btn btn-gold btn-lg btn-full" id="submit-job-btn" onclick="submitJobPost()">
-                <div class="submit-btn-inner">
-                  <div class="submit-spinner" id="submit-spinner"></div>
-                  <span class="submit-text" id="submit-btn-label">✦ Submit Free Listing</span>
-                </div>
-              </button>
-              <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px" id="submit-btn-note">
+            <div class="pj-submit-options" role="group" aria-labelledby="pj-submit-heading">
+              <div class="section-label" id="pj-submit-heading">Choose how to submit</div>
+
+              <div class="pj-submit-option">
+                <button class="btn btn-gold btn-lg btn-full" id="submit-job-btn" onclick="submitJobPost()">
+                  <div class="submit-btn-inner">
+                    <svg class="pj-submit-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.8h-.01a9.9 9.9 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zM20.52 3.45A11.8 11.8 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.46z"/></svg>
+                    <div class="submit-spinner" id="submit-spinner"></div>
+                    <span class="submit-text" id="submit-btn-label">✦ Submit Free Listing</span>
+                  </div>
+                </button>
+                <p class="pj-submit-caption">Submits your listing and opens WhatsApp with your job details pre-filled.</p>
+              </div>
+
+              <div class="pj-submit-option">
+                <button type="button" class="btn btn-outline btn-lg btn-full" id="submit-job-gmail-btn" onclick="ghjSubmitJobViaGmail()">
+                  <div class="submit-btn-inner">
+                    <svg class="pj-submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    <span class="submit-text">Submit via Gmail</span>
+                  </div>
+                </button>
+                <p class="pj-submit-caption">Opens a prepared email in Gmail. Review it, then press <strong>Send</strong> in Gmail to complete your submission.</p>
+              </div>
+
+              <div class="pj-gmail-status" id="pj-gmail-status" role="status" aria-live="polite" hidden>
+                <p class="pj-gmail-lead" id="pj-gmail-lead">Gmail has opened with your email ready. Your listing is not submitted yet.</p>
+                <p>Review the email, attach your company logo if you have one, then press <strong>Send</strong> in Gmail. Opening Gmail does not submit your job &mdash; we only receive it once the email is sent.</p>
+                <p id="pj-gmail-long-note" hidden>Your listing is long, so the email may be shortened. The complete text was copied to your clipboard &mdash; paste it into the email body.</p>
+                <p class="pj-gmail-fallbacks">
+                  <a id="pj-gmail-reopen" href="#" target="_blank" rel="noopener noreferrer">Open Gmail again</a>
+                  <span aria-hidden="true">&middot;</span>
+                  <a id="pj-gmail-mailto" href="#">Use your default email app</a>
+                </p>
+              </div>
+
+              <p class="pj-submit-note" id="submit-btn-note">
                 Free listings are reviewed manually within 24 hours. No payment required.
               </p>
             </div>
