@@ -546,47 +546,11 @@ async function submitJobPost() {
     }
   }
 
-  const title       = document.getElementById('pj-title')?.value.trim()        || '';
-  const company     = document.getElementById('pj-company')?.value.trim()      || '';
-  const email       = document.getElementById('pj-email')?.value.trim()        || '';
-  const location    = document.getElementById('pj-location')?.value            || '';
-  const deadline    = document.getElementById('pj-deadline')?.value            || '';
-  const description = document.getElementById('pj-description')?.value.trim()  || '';
-
-  if (!title)                         { toast('Please enter a job title', 'error');              return; }
-  if (!company)                       { toast('Please enter your company name', 'error');        return; }
-  if (!email || !email.includes('@')) { toast('Please enter a valid contact email', 'error');    return; }
-  if (!location)                      { toast('Please select a location', 'error');              return; }
-  if (!deadline)                      { toast('Please set an application deadline', 'error');    return; }
-  if (description.length < 100)       { toast('Description must be at least 100 characters', 'error'); return; }
-
-  const jobType      = document.querySelector('input[name="jobtype"]:checked')?.value || 'Full Time';
-  const salary       = document.getElementById('pj-salary')?.value.trim()       || '';
-  const experience   = document.getElementById('pj-experience')?.value          || '';
-  const industry     = document.getElementById('pj-industry')?.value            || '';
-  const website      = document.getElementById('pj-website')?.value.trim()      || '';
-  const applyUrl     = document.getElementById('pj-apply-url')?.value.trim()    || '';
-  const requirements = document.getElementById('pj-requirements')?.value.trim() || '';
-  const perks        = getSelectedPerks();
-  const planMeta      = typeof getSelectedJobPlanMeta === 'function'
-    ? getSelectedJobPlanMeta()
-    : { plan: getSelectedPlan(), label: 'Free Listing', price: 0 };
-  const plan          = planMeta.plan;
-  const rawPayload = {
-    title, company, email, location, deadline,
-    description, requirements,
-    type:     jobType,
-    salary, experience, industry,
-    website,  apply_url: applyUrl,
-    logo_url: '',
-    perks:    JSON.stringify(perks),
-    plan,
-    plan_label: planMeta.label,
-    plan_price: planMeta.price,
-    approved:     false,
-    submitted_at: new Date().toISOString(),
-  };
-  const jobPayload = sanitizeJobPayload(rawPayload);
+  // Validation + payload construction live in ghjCollectJobFormData()
+  // (script.js) so the WhatsApp and Gmail channels share one source of truth.
+  const collected = ghjCollectJobFormData();
+  if (!collected) return;
+  const { jobPayload, plan } = collected;
 
   // Rate limit check FIRST, then share gate, then save
   // Free-tier weekly/session cap only applies to the Free plan —
