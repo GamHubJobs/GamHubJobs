@@ -2631,6 +2631,37 @@ footer {
 .btn-submitting .submit-spinner { display: block; }
 .btn-submitting .submit-text { opacity: 0.6; }
 
+/* Post a Job — submission channels (WhatsApp / Gmail) */
+.pj-submit-options { display: flex; flex-direction: column; gap: 18px; margin-top: 32px; }
+.pj-submit-options .section-label { margin-bottom: 0; }
+.pj-submit-option { display: flex; flex-direction: column; gap: 8px; }
+.pj-submit-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.pj-submit-options .btn { white-space: normal; text-align: center; min-width: 0; }
+.pj-submit-caption { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-align: center; }
+.pj-submit-caption strong { color: var(--gold); font-weight: 600; }
+.pj-submit-note { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+.pj-gmail-status {
+  background: rgba(200,155,60,0.08);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 13px; line-height: 1.65; color: var(--text2);
+}
+.pj-gmail-status[hidden] { display: none; }
+.pj-gmail-status p { margin: 0 0 8px; }
+.pj-gmail-status p:last-child { margin-bottom: 0; }
+.pj-gmail-status p[hidden] { display: none; }
+.pj-gmail-status strong { color: var(--text); font-weight: 600; }
+.pj-gmail-status .pj-gmail-lead { color: var(--gold); font-weight: 600; }
+.pj-gmail-status.is-blocked { border-left-color: var(--warning); }
+.pj-gmail-fallbacks { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.pj-gmail-fallbacks a { color: var(--gold); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pj-gmail-fallbacks a:hover { color: var(--gold2); }
+@media (max-width: 480px) {
+  .pj-gmail-status { padding: 12px 14px; }
+}
+
 .btn-spinner {
   display: inline-block;
   width: 14px; height: 14px;
