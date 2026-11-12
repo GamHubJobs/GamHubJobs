@@ -142,6 +142,7 @@ function updateJobPlanSubmitUI(el) {
   // form control, so it's invisible to the delegated draft-save
   // listener — save explicitly on every plan change.
   if (typeof pjSaveDraftDebounced === 'function') pjSaveDraftDebounced();
+  if (typeof ghjHideGmailStatus === 'function') ghjHideGmailStatus();
 }
 
 function toast(msg, type='default', duration=3500) {
@@ -2400,6 +2401,7 @@ function selectPill(radio) {
 function togglePerk(chip) {
   chip.classList.toggle('selected');
   if (typeof pjSaveDraftDebounced === 'function') pjSaveDraftDebounced();
+  if (typeof ghjHideGmailStatus === 'function') ghjHideGmailStatus();
 }
 
 function getSelectedPlan() {
@@ -2524,6 +2526,10 @@ function pjRestoreDraft() {
 
 document.addEventListener('input',  (e) => { if (e.target.closest?.('#post-job-form')) pjSaveDraftDebounced(); });
 document.addEventListener('change', (e) => { if (e.target.closest?.('#post-job-form')) pjSaveDraftDebounced(); });
+// Gmail links are built from a snapshot of the form; hide the instructions
+// once the employer edits anything so they never act on a stale email.
+document.addEventListener('input',  (e) => { if (e.target.closest?.('#post-job-form')) ghjHideGmailStatus(); });
+document.addEventListener('change', (e) => { if (e.target.closest?.('#post-job-form')) ghjHideGmailStatus(); });
 
 /* ============================================================
    WHATSAPP JOB NOTIFICATION
@@ -2584,6 +2590,255 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
   }
 }
 
+/* ============================================================
+   POST A JOB — SHARED FORM COLLECTION + VALIDATION
+   Single source of truth for the Post a Job form. Both submission
+   channels (WhatsApp via submitJobPost() in unlock-share-feature.js,
+   and Gmail via ghjSubmitJobViaGmail() below) read the form through
+   this one function, so validation rules and the payload shape can
+   never drift apart. Returns { jobPayload, plan, planMeta } or null
+   (after showing the relevant error toast) when validation fails.
+   ============================================================ */
+function ghjCollectJobFormData() {
+  const title       = document.getElementById('pj-title')?.value.trim()        || '';
+  const company     = document.getElementById('pj-company')?.value.trim()      || '';
+  const email       = document.getElementById('pj-email')?.value.trim()        || '';
+  const location    = document.getElementById('pj-location')?.value            || '';
+  const deadline    = document.getElementById('pj-deadline')?.value            || '';
+  const description = document.getElementById('pj-description')?.value.trim()  || '';
+
+  if (!title)                         { toast('Please enter a job title', 'error');              return null; }
+  if (!company)                       { toast('Please enter your company name', 'error');        return null; }
+  if (!email || !email.includes('@')) { toast('Please enter a valid contact email', 'error');    return null; }
+  if (!location)                      { toast('Please select a location', 'error');              return null; }
+  if (!deadline)                      { toast('Please set an application deadline', 'error');    return null; }
+  if (description.length < 100)       { toast('Description must be at least 100 characters', 'error'); return null; }
+
+  const jobType      = document.querySelector('input[name="jobtype"]:checked')?.value || 'Full Time';
+  const salary       = document.getElementById('pj-salary')?.value.trim()       || '';
+  const experience   = document.getElementById('pj-experience')?.value          || '';
+  const industry     = document.getElementById('pj-industry')?.value            || '';
+  const website      = document.getElementById('pj-website')?.value.trim()      || '';
+  const applyUrl     = document.getElementById('pj-apply-url')?.value.trim()    || '';
+  const requirements = document.getElementById('pj-requirements')?.value.trim() || '';
+  const perks        = getSelectedPerks();
+  const planMeta     = typeof getSelectedJobPlanMeta === 'function'
+    ? getSelectedJobPlanMeta()
+    : { plan: getSelectedPlan(), label: 'Free Listing', price: 0 };
+  const plan         = planMeta.plan;
+
+  const rawPayload = {
+    title, company, email, location, deadline,
+    description, requirements,
+    type:     jobType,
+    salary, experience, industry,
+    website,  apply_url: applyUrl,
+    logo_url: '',
+    perks:    JSON.stringify(perks),
+    plan,
+    plan_label: planMeta.label,
+    plan_price: planMeta.price,
+    approved:     false,
+    submitted_at: new Date().toISOString(),
+  };
+
+  return { jobPayload: sanitizeJobPayload(rawPayload), plan, planMeta };
+}
+
+/* ============================================================
+   GMAIL JOB SUBMISSION
+   Second submission channel next to WhatsApp. Builds a prepared
+   email from the same sanitized payload the WhatsApp message uses
+   and opens Gmail's compose window. It never sends anything, never
+   writes to Supabase / local storage, never clears the form and
+   never marks the job as submitted — the employer must press Send
+   in Gmail themselves.
+   ============================================================ */
+const GHJ_SUBMISSION_EMAIL    = 'gamhubjobs@gmail.com';
+const GHJ_GMAIL_COMPOSE_BASE  = 'https://mail.google.com/mail/?view=cm&fs=1';
+// Gmail/browsers reject very long URLs; stay well under the practical limit.
+const GHJ_GMAIL_URL_MAX_LEN   = 7500;
+const GHJ_EMAIL_TOO_LONG_NOTE =
+  '\n\n[This message was too long to fit in a link. The complete submission has been ' +
+  'copied to your clipboard — please paste it here, replacing this note.]';
+
+/* Builds { to, subject, body } from the sanitized job payload.
+   Fields mirror sendJobNotificationWhatsApp() one-for-one. */
+function ghjBuildJobEmail(jobPayload, plan) {
+  const perks = (() => {
+    try { return JSON.parse(jobPayload.perks || '[]').join(', '); }
+    catch { return ''; }
+  })();
+
+  const submittedAt = new Date().toLocaleString('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  const isFreePlan    = (plan || 'free') === 'free';
+  const planLabel     = jobPayload.plan_label || (isFreePlan ? 'Free Listing' : plan);
+  const paymentStatus = isFreePlan
+    ? 'FREE LISTING — No payment required'
+    : `PAID — GMD ${Number(jobPayload.plan_price || 0).toLocaleString()} (payment to be arranged)`;
+
+  const v = (s, fallback) => (s && String(s).trim()) ? s : (fallback || '—');
+
+  const subject =
+    'New Job Submission – ' + v(jobPayload.title) + ' – ' + v(jobPayload.company);
+
+  const body = [
+    'NEW JOB POSTING SUBMISSION',
+    '',
+    'Submitted through GamHub Jobs',
+    'Website: https://gamhubjobs.com',
+    '',
+    'COMPANY INFORMATION',
+    '- Company Name: ' + v(jobPayload.company),
+    '- Industry: ' + v(jobPayload.industry),
+    '- Company Email: ' + v(jobPayload.email),
+    '- Company Website: ' + v(jobPayload.website),
+    '',
+    'JOB INFORMATION',
+    '- Job Title: ' + v(jobPayload.title),
+    '- Employment Type: ' + v(jobPayload.type),
+    '- Job Location: ' + v(jobPayload.location),
+    '- Salary / Compensation: ' + v(jobPayload.salary, 'Not specified'),
+    '- Experience Required: ' + v(jobPayload.experience),
+    '- Application Deadline: ' + v(jobPayload.deadline),
+    '',
+    'JOB DESCRIPTION',
+    v(jobPayload.description),
+    '',
+    'JOB REQUIREMENTS',
+    v(jobPayload.requirements),
+    '',
+    'PERKS & BENEFITS',
+    v(perks),
+    '',
+    'APPLICATION INFORMATION',
+    '- How to Apply (Email / URL): ' + v(jobPayload.apply_url),
+    '',
+    'LISTING PLAN',
+    '- Plan: ' + planLabel,
+    '- Payment: ' + paymentStatus,
+    '',
+    'Submitted: ' + submittedAt,
+    '',
+    'ATTACHMENT: Please attach your company logo image to this email before sending.',
+    '',
+    'Please review this submission for publication on GamHub Jobs.',
+    '',
+    'End of submission.'
+  ].join('\n');
+
+  return { to: GHJ_SUBMISSION_EMAIL, subject, body };
+}
+
+/* Reusable URL builders. Every dynamic value goes through
+   encodeURIComponent(); newlines become %0A so multiline text keeps
+   its formatting. */
+function ghjBuildGmailComposeUrl(email) {
+  return GHJ_GMAIL_COMPOSE_BASE +
+    '&to='   + encodeURIComponent(email.to) +
+    '&su='   + encodeURIComponent(email.subject) +
+    '&body=' + encodeURIComponent(email.body);
+}
+
+function ghjBuildMailtoUrl(email) {
+  // mailto bodies use CRLF line breaks per RFC 6068.
+  return 'mailto:' + encodeURIComponent(email.to) +
+    '?subject=' + encodeURIComponent(email.subject) +
+    '&body='    + encodeURIComponent(email.body.replace(/\n/g, '\r\n'));
+}
+
+/* Returns { gmailUrl, mailtoUrl, truncated }. When the full email would
+   make the URL too long, the body is trimmed (never mid-character) and a
+   note tells the employer to paste the full text, which the caller copies
+   to the clipboard. */
+function ghjPrepareEmailLinks(email) {
+  let gmailUrl = ghjBuildGmailComposeUrl(email);
+  if (gmailUrl.length <= GHJ_GMAIL_URL_MAX_LEN) {
+    return { gmailUrl, mailtoUrl: ghjBuildMailtoUrl(email), truncated: false };
+  }
+
+  let cut = email.body.length;
+  let trimmed = email;
+  while (cut > 500) {
+    cut = Math.floor(cut * 0.9);
+    let end = cut;
+    const code = email.body.charCodeAt(end - 1);
+    if (code >= 0xD800 && code <= 0xDBFF) end--; // don't split a surrogate pair
+    trimmed = { ...email, body: email.body.slice(0, end) + GHJ_EMAIL_TOO_LONG_NOTE };
+    gmailUrl = ghjBuildGmailComposeUrl(trimmed);
+    if (gmailUrl.length <= GHJ_GMAIL_URL_MAX_LEN) break;
+  }
+  return { gmailUrl, mailtoUrl: ghjBuildMailtoUrl(trimmed), truncated: true };
+}
+
+function ghjHideGmailStatus() {
+  const box = document.getElementById('pj-gmail-status');
+  if (box) box.hidden = true;
+}
+
+/* Click handler for "Submit via Gmail". window.open() runs synchronously
+   inside the click so popup blockers allow it. */
+function ghjSubmitJobViaGmail() {
+  const collected = ghjCollectJobFormData();
+  if (!collected) return;
+
+  let email, links;
+  try {
+    email = ghjBuildJobEmail(collected.jobPayload, collected.plan);
+    links = ghjPrepareEmailLinks(email);
+  } catch (err) {
+    console.error('[Gmail submit] Could not build email:', err);
+    toast('Could not prepare the email. Please check your text for unusual characters.', 'error', 5000);
+    return;
+  }
+
+  if (links.truncated && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(email.body).catch(() => {});
+  }
+
+  // Not using the 'noopener' feature: it makes window.open() always return
+  // null, which would hide whether the tab was blocked. Opener is severed
+  // manually instead.
+  let win = null;
+  try {
+    win = window.open(links.gmailUrl, '_blank');
+    if (win) { try { win.opener = null; } catch (e) {} }
+  } catch (err) {
+    console.warn('[Gmail submit] window.open failed:', err);
+  }
+
+  // Inline instructions + fallback links (plain anchors are never blocked).
+  const box      = document.getElementById('pj-gmail-status');
+  const reopen   = document.getElementById('pj-gmail-reopen');
+  const mailtoEl = document.getElementById('pj-gmail-mailto');
+  const longNote = document.getElementById('pj-gmail-long-note');
+  if (reopen)   reopen.href   = links.gmailUrl;
+  if (mailtoEl) mailtoEl.href = links.mailtoUrl;
+  if (longNote) longNote.hidden = !links.truncated;
+  if (box) {
+    box.hidden = false;
+    box.classList.toggle('is-blocked', !win);
+    const lead = document.getElementById('pj-gmail-lead');
+    if (lead) {
+      lead.textContent = win
+        ? 'Gmail has opened with your email ready. Your listing is not submitted yet.'
+        : 'Gmail could not be opened automatically. Use one of the links below. Your listing is not submitted yet.';
+    }
+  }
+
+  // Gmail blocked or unavailable: fall back to the default mail app.
+  if (!win) {
+    try { window.location.href = links.mailtoUrl; } catch (e) {}
+  }
+
+  // Deliberately no save, no success screen, no draft clear, no form reset:
+  // an open compose window is not proof that the email was sent.
+}
+
 function resetPostForm() {
   document.getElementById('pj-title').value       = '';
   document.getElementById('pj-company').value     = '';
@@ -2606,6 +2861,7 @@ function resetPostForm() {
 
   const submitBtn = document.getElementById('submit-job-btn');
   if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
+  if (typeof ghjHideGmailStatus === 'function') ghjHideGmailStatus();
 }
 
 function renderManageJobs() {
