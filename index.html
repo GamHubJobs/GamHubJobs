@@ -1722,7 +1722,7 @@
             <div class="form-group">
   <label>Company Logo <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Job Listing)</span></label>
   <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-    📎 After submitting, you'll be redirected to WhatsApp (or to a prepared email if you choose Gmail) with your job details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that message before sending — no upload link needed.
+    📎 After submitting, you'll be redirected to WhatsApp (or to a prepared email if you choose Email) with your job details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that message before sending — no upload link needed.
   </div>
 </div>
 
@@ -1911,20 +1911,20 @@
                 <button type="button" class="btn btn-outline btn-lg btn-full" id="submit-job-gmail-btn" onclick="ghjSubmitJobViaGmail()">
                   <div class="submit-btn-inner">
                     <svg class="pj-submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                    <span class="submit-text">Submit via Gmail</span>
+                    <span class="submit-text">Submit via Email</span>
                   </div>
                 </button>
-                <p class="pj-submit-caption">Opens a prepared email in Gmail. Review it, then press <strong>Send</strong> in Gmail to complete your submission.</p>
+                <p class="pj-submit-caption">Opens a prepared email in your device's default email app. Review it, then press <strong>Send</strong> to complete your submission.</p>
               </div>
 
               <div class="pj-gmail-status" id="pj-gmail-status" role="status" aria-live="polite" hidden>
-                <p class="pj-gmail-lead" id="pj-gmail-lead">Gmail has opened with your email ready. Your listing is not submitted yet.</p>
-                <p>Review the email, attach your company logo if you have one, then press <strong>Send</strong> in Gmail. Opening Gmail does not submit your job &mdash; we only receive it once the email is sent.</p>
+                <p class="pj-gmail-lead" id="pj-gmail-lead">Your email app should now be open with the email ready. Your listing is not submitted yet.</p>
+                <p>Review the email, attach your company logo if you have one, then press <strong>Send</strong>. Opening your email app does not submit your job &mdash; we only receive it once the email is sent.</p>
                 <p id="pj-gmail-long-note" hidden>Your listing is long, so the email may be shortened. The complete text was copied to your clipboard &mdash; paste it into the email body.</p>
                 <p class="pj-gmail-fallbacks">
-                  <a id="pj-gmail-reopen" href="#" target="_blank" rel="noopener noreferrer">Open Gmail again</a>
+                  <a id="pj-gmail-mailto" href="#">Open email app again</a>
                   <span aria-hidden="true">&middot;</span>
-                  <a id="pj-gmail-mailto" href="#">Use your default email app</a>
+                  <a id="pj-gmail-reopen" href="#" target="_blank" rel="noopener noreferrer">No email app? Open in Gmail instead</a>
                 </p>
               </div>
 
