@@ -2656,8 +2656,9 @@ function ghjCollectJobFormData() {
    ============================================================ */
 const GHJ_SUBMISSION_EMAIL    = 'gamhubjobs@gmail.com';
 const GHJ_GMAIL_COMPOSE_BASE  = 'https://mail.google.com/mail/?view=cm&fs=1';
-// Gmail/browsers reject very long URLs; stay well under the practical limit.
+// Mail apps/browsers reject very long URLs; stay under practical limits.
 const GHJ_GMAIL_URL_MAX_LEN   = 7500;
+const GHJ_MAILTO_URL_MAX_LEN  = 6000;
 const GHJ_EMAIL_TOO_LONG_NOTE =
   '\n\n[This message was too long to fit in a link. The complete submission has been ' +
   'copied to your clipboard — please paste it here, replacing this note.]';
@@ -2752,27 +2753,26 @@ function ghjBuildMailtoUrl(email) {
 }
 
 /* Returns { gmailUrl, mailtoUrl, truncated }. When the full email would
-   make the URL too long, the body is trimmed (never mid-character) and a
-   note tells the employer to paste the full text, which the caller copies
-   to the clipboard. */
+   make either URL too long, the body is trimmed (never mid-character) and
+   a note tells the employer to paste the full text, which the caller
+   copies to the clipboard. */
 function ghjPrepareEmailLinks(email) {
-  let gmailUrl = ghjBuildGmailComposeUrl(email);
-  if (gmailUrl.length <= GHJ_GMAIL_URL_MAX_LEN) {
-    return { gmailUrl, mailtoUrl: ghjBuildMailtoUrl(email), truncated: false };
-  }
+  const build = (e) => ({ gmailUrl: ghjBuildGmailComposeUrl(e), mailtoUrl: ghjBuildMailtoUrl(e) });
+  const fits  = (l) => l.gmailUrl.length <= GHJ_GMAIL_URL_MAX_LEN && l.mailtoUrl.length <= GHJ_MAILTO_URL_MAX_LEN;
+
+  let links = build(email);
+  if (fits(links)) return { ...links, truncated: false };
 
   let cut = email.body.length;
-  let trimmed = email;
   while (cut > 500) {
     cut = Math.floor(cut * 0.9);
     let end = cut;
     const code = email.body.charCodeAt(end - 1);
     if (code >= 0xD800 && code <= 0xDBFF) end--; // don't split a surrogate pair
-    trimmed = { ...email, body: email.body.slice(0, end) + GHJ_EMAIL_TOO_LONG_NOTE };
-    gmailUrl = ghjBuildGmailComposeUrl(trimmed);
-    if (gmailUrl.length <= GHJ_GMAIL_URL_MAX_LEN) break;
+    links = build({ ...email, body: email.body.slice(0, end) + GHJ_EMAIL_TOO_LONG_NOTE });
+    if (fits(links)) break;
   }
-  return { gmailUrl, mailtoUrl: ghjBuildMailtoUrl(trimmed), truncated: true };
+  return { ...links, truncated: true };
 }
 
 function ghjHideGmailStatus() {
@@ -2780,8 +2780,11 @@ function ghjHideGmailStatus() {
   if (box) box.hidden = true;
 }
 
-/* Click handler for "Submit via Gmail". window.open() runs synchronously
-   inside the click so popup blockers allow it. */
+/* Click handler for "Submit via Email". Opens the device's DEFAULT email
+   app through a mailto: link (Gmail app, Apple Mail, Outlook, ...). The
+   navigation happens synchronously inside the click, so nothing can be
+   popup-blocked and no new tab is needed. Gmail in the browser is offered
+   only as a secondary link. */
 function ghjSubmitJobViaGmail() {
   const collected = ghjCollectJobFormData();
   if (!collected) return;
@@ -2791,24 +2794,13 @@ function ghjSubmitJobViaGmail() {
     email = ghjBuildJobEmail(collected.jobPayload, collected.plan);
     links = ghjPrepareEmailLinks(email);
   } catch (err) {
-    console.error('[Gmail submit] Could not build email:', err);
+    console.error('[Email submit] Could not build email:', err);
     toast('Could not prepare the email. Please check your text for unusual characters.', 'error', 5000);
     return;
   }
 
   if (links.truncated && navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(email.body).catch(() => {});
-  }
-
-  // Not using the 'noopener' feature: it makes window.open() always return
-  // null, which would hide whether the tab was blocked. Opener is severed
-  // manually instead.
-  let win = null;
-  try {
-    win = window.open(links.gmailUrl, '_blank');
-    if (win) { try { win.opener = null; } catch (e) {} }
-  } catch (err) {
-    console.warn('[Gmail submit] window.open failed:', err);
   }
 
   // Inline instructions + fallback links (plain anchors are never blocked).
@@ -2819,20 +2811,19 @@ function ghjSubmitJobViaGmail() {
   if (reopen)   reopen.href   = links.gmailUrl;
   if (mailtoEl) mailtoEl.href = links.mailtoUrl;
   if (longNote) longNote.hidden = !links.truncated;
-  if (box) {
-    box.hidden = false;
-    box.classList.toggle('is-blocked', !win);
-    const lead = document.getElementById('pj-gmail-lead');
-    if (lead) {
-      lead.textContent = win
-        ? 'Gmail has opened with your email ready. Your listing is not submitted yet.'
-        : 'Gmail could not be opened automatically. Use one of the links below. Your listing is not submitted yet.';
-    }
-  }
+  if (box) box.hidden = false;
 
-  // Gmail blocked or unavailable: fall back to the default mail app.
-  if (!win) {
-    try { window.location.href = links.mailtoUrl; } catch (e) {}
+  // Hand off to the default mail app. A temporary anchor click behaves like
+  // a normal link tap and never unloads or resets the page.
+  try {
+    const a = document.createElement('a');
+    a.href = links.mailtoUrl;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (err) {
+    console.warn('[Email submit] mailto hand-off failed:', err);
   }
 
   // Deliberately no save, no success screen, no draft clear, no form reset:
