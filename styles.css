@@ -2662,6 +2662,9 @@ footer {
 @media (max-width: 480px) {
   .pj-gmail-status { padding: 12px 14px; }
 }
+@media (max-width: 340px) {
+  .pj-submit-options .btn { padding-left: 14px; padding-right: 14px; font-size: 14px; }
+}
 
 .btn-spinner {
   display: inline-block;
