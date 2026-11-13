@@ -37,6 +37,12 @@ const GHJTour = (() => {
                 of the page's sequence entirely, so counts, dots and
                 Back/Next stay correct and nothing waits 15s on a
                 hidden target.
+      available OPTIONAL function returning false when the step's
+                target is not shown on the current layout/state (e.g.
+                a sidebar that is display:none on narrow screens). The
+                step is then left out of the page's sequence entirely,
+                exactly like a `device` mismatch, so it never stalls
+                the tour waiting ~15s for a target that cannot appear.
       resolve   OPTIONAL function returning the target element.
                 Used instead of a stamped id when the target has no
                 stable id (or its id can't be changed here).
@@ -340,7 +346,7 @@ const GHJTour = (() => {
     {
       id: 'employer-update-job',
       targetId: 'ep-update-job-btn',
-      text: 'Already posted a job? Tap <em>Update a Job</em> to request changes — your request is sent to our team on <em>WhatsApp</em>, the live listing isn\'t edited directly',
+      text: 'Already posted a job? Tap <em>Update a Job</em> to request changes — your request is sent to our team by <em>WhatsApp</em> or <em>email</em>, the live listing isn\'t edited directly',
       side: 'bottom',
       view: 'employer',
       trigger: 'timer',
@@ -348,11 +354,17 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'employer',
       groupIndex: 1,
-      groupTotal: 6,
+      groupTotal: 7,
     },
     {
       id: 'employer-livepreview',
       targetId: 'post-job-sidebar',
+      /* The sidebar is display:none on narrow screens (styles.css), so
+         this step only exists while it is actually showing. */
+      available: () => {
+        const el = document.getElementById('post-job-sidebar');
+        return !!el && window.getComputedStyle(el).display !== 'none';
+      },
       text: 'Watch the <em>Live Preview</em> update as you type — see exactly how your listing will look to job seekers',
       side: 'left',
       view: 'employer',
@@ -361,7 +373,7 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'employer',
       groupIndex: 2,
-      groupTotal: 6,
+      groupTotal: 7,
     },
     {
       id: 'employer-ai-description',
@@ -375,7 +387,7 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'employer',
       groupIndex: 3,
-      groupTotal: 6,
+      groupTotal: 7,
     },
     {
       id: 'employer-ai-requirements',
@@ -389,12 +401,12 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'employer',
       groupIndex: 4,
-      groupTotal: 6,
+      groupTotal: 7,
     },
     {
       id: 'employer-plan-cards',
       targetId: 'job-plan-cards',
-      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — you\'ll attach it on WhatsApp after submitting',
+      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — you\'ll attach it to your WhatsApp message or email before sending',
       side: 'top',
       view: 'employer',
       trigger: 'scroll',
@@ -402,12 +414,12 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'employer',
       groupIndex: 5,
-      groupTotal: 6,
+      groupTotal: 7,
     },
     {
       id: 'employer-plan',
       targetId: 'submit-job-btn',
-      text: 'Free listing, <em>no payment required</em> — share GamHub Jobs with 5 WhatsApp contacts to submit, then it\'s reviewed within 24 hours',
+      text: 'Tap <em>Submit via WhatsApp</em> to send your listing — a free listing needs <em>no payment</em>, just share GamHub Jobs with 5 WhatsApp contacts, then it\'s reviewed within 24 hours',
       side: 'top',
       view: 'employer',
       trigger: 'scroll',
@@ -415,7 +427,42 @@ const GHJTour = (() => {
       noOverlay: true,
       group: 'employer',
       groupIndex: 6,
-      groupTotal: 6,
+      groupTotal: 7,
+    },
+    {
+      id: 'employer-submit-email',
+      targetId: 'submit-job-gmail-btn',
+      text: 'Prefer email? Tap <em>Submit via Email</em> to open a prepared email in your device\'s default email app — review it, then press <em>Send</em> to complete your submission',
+      side: 'top',
+      view: 'employer',
+      trigger: 'scroll',
+      threshold: 0.6,
+      noOverlay: true,
+      group: 'employer',
+      groupIndex: 7,
+      groupTotal: 7,
+    },
+
+    /* ══════════════════════════════════════════════════════
+       UPDATE A JOB (request page reached from the Employer Portal)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'updatejob-fields',
+      targetId: 'upd-job-chip-grid',
+      text: 'Pick only the <em>fields you want to change</em> — nothing is pre-filled, and only what you choose is sent to our team',
+      side: 'bottom',
+      view: 'update-job',
+      trigger: 'timer',
+      delay: 900,
+    },
+    {
+      id: 'updatejob-submit',
+      targetId: 'upd-job-submit-options',
+      text: 'Send your request by <em>WhatsApp</em> or by <em>email</em>. With email, review the prepared message and press <em>Send</em> — your request isn\'t sent until you do',
+      side: 'top',
+      view: 'update-job',
+      trigger: 'scroll',
+      threshold: 0.6,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -713,8 +760,12 @@ const GHJTour = (() => {
     if (!step.device) return true;
     return step.device === 'mobile' ? _isMobileLayout() : !_isMobileLayout();
   }
+  function _isAvailable(step) {
+    if (typeof step.available !== 'function') return true;
+    try { return !!step.available(); } catch { return true; }
+  }
   function _stepsForView(viewId) {
-    return TOURS.filter(s => (s.view === viewId || s.view === '*') && _appliesToDevice(s));
+    return TOURS.filter(s => (s.view === viewId || s.view === '*') && _appliesToDevice(s) && _isAvailable(s));
   }
 
   /* Desktop nav: whichever of Log in / 👤 Account is showing now.
@@ -795,34 +846,59 @@ const GHJTour = (() => {
     const vw  = window.innerWidth;
     const vh  = window.innerHeight;
 
-    const s = (side === 'auto') ? _bestSide(tr, pw, ph) : side;
-    let top, left, arrowDir;
+    /* Place the popover on side `s`, clamped inside the viewport. */
+    const place = (s) => {
+      let top, left, arrowDir;
+      switch (s) {
+        case 'top':
+          top      = tr.top  - ph - GAP;
+          left     = tr.left + tr.width  / 2 - pw / 2;
+          arrowDir = 'bottom'; break;
+        case 'bottom':
+          top      = tr.bottom + GAP;
+          left     = tr.left + tr.width  / 2 - pw / 2;
+          arrowDir = 'top';    break;
+        case 'left':
+          top      = tr.top  + tr.height / 2 - ph / 2;
+          left     = tr.left - pw - GAP;
+          arrowDir = 'right';  break;
+        default: /* right */
+          top      = tr.top  + tr.height / 2 - ph / 2;
+          left     = tr.right + GAP;
+          arrowDir = 'left';
+      }
+      top  = Math.max(M, Math.min(top,  vh - ph - M));
+      left = Math.max(M, Math.min(left, vw - pw - M));
+      return { top, left, arrowDir };
+    };
 
-    switch (s) {
-      case 'top':
-        top      = tr.top  - ph - GAP;
-        left     = tr.left + tr.width  / 2 - pw / 2;
-        arrowDir = 'bottom'; break;
-      case 'bottom':
-        top      = tr.bottom + GAP;
-        left     = tr.left + tr.width  / 2 - pw / 2;
-        arrowDir = 'top';    break;
-      case 'left':
-        top      = tr.top  + tr.height / 2 - ph / 2;
-        left     = tr.left - pw - GAP;
-        arrowDir = 'right';  break;
-      default: /* right */
-        top      = tr.top  + tr.height / 2 - ph / 2;
-        left     = tr.right + GAP;
-        arrowDir = 'left';
+    /* Area of the target the popover would cover once clamped. */
+    const overlap = (p) => {
+      const ix = Math.max(0, Math.min(p.left + pw, tr.right)  - Math.max(p.left, tr.left));
+      const iy = Math.max(0, Math.min(p.top  + ph, tr.bottom) - Math.max(p.top,  tr.top));
+      return ix * iy;
+    };
+
+    /* Use the step's preferred side unless clamping would push the popover
+       on top of the very element it describes (typical on narrow phones,
+       where a full-width button leaves no room at its left/right). In that
+       case take whichever side covers the least of the target, preferring
+       the original order. */
+    const preferred = (side === 'auto') ? _bestSide(tr, pw, ph) : side;
+    let best = place(preferred);
+    if (overlap(best) > 0) {
+      let bestOverlap = overlap(best);
+      for (const s of ['bottom', 'top', 'right', 'left']) {
+        if (s === preferred) continue;
+        const cand = place(s);
+        const o = overlap(cand);
+        if (o < bestOverlap) { best = cand; bestOverlap = o; if (o === 0) break; }
+      }
     }
 
-    top  = Math.max(M, Math.min(top,  vh - ph - M));
-    left = Math.max(M, Math.min(left, vw - pw - M));
-
-    el.style.top  = top  + 'px';
-    el.style.left = left + 'px';
-    el.setAttribute('data-arrow', arrowDir);
+    el.style.top  = best.top  + 'px';
+    el.style.left = best.left + 'px';
+    el.setAttribute('data-arrow', best.arrowDir);
   }
 
   function _positionRing(ringEl, targetEl) {
