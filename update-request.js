@@ -88,6 +88,7 @@ const GHJ_UPD_META = {
   },
   job: {
     waTitle: 'JOB LISTING UPDATE REQUEST',
+    emailTitle: 'Job Listing Update Request',
     listingWord: 'job listing',
     identify: [
       { key: 'title', label: 'Job Title', required: true },
@@ -339,32 +340,42 @@ function ghjUpdCollectSelectedFields(type) {
   return { selected };
 }
 
-function ghjUpdSubmit(type) {
+/* Shared validation + collection for every update channel (WhatsApp and
+   Email). Returns { meta, identify, selected } or null after showing the
+   relevant error toast. */
+function ghjUpdCollectAndValidate(type) {
   const meta = GHJ_UPD_META[type];
   const identify = ghjUpdCollectIdentify(type);
 
   for (const idf of meta.identify) {
     if (idf.required && !identify[idf.key]) {
       if (typeof toast === 'function') toast('Please tell us which ' + meta.listingWord + ' this is', 'error');
-      return;
+      return null;
     }
   }
 
   const collectResult = ghjUpdCollectSelectedFields(type);
   if (collectResult.error) {
     if (typeof toast === 'function') toast(collectResult.error, 'error', 4500);
-    return;
+    return null;
   }
   const selected = collectResult.selected;
   if (selected.length === 0) {
     if (typeof toast === 'function') toast('Please choose at least one field to update', 'error');
-    return;
+    return null;
   }
   const empty = selected.filter(f => !f.value).map(f => f.label);
   if (empty.length) {
     if (typeof toast === 'function') toast('Please fill in: ' + empty.join(', '), 'error', 4500);
-    return;
+    return null;
   }
+  return { meta, identify, selected };
+}
+
+function ghjUpdSubmit(type) {
+  const collected = ghjUpdCollectAndValidate(type);
+  if (!collected) return;
+  const { meta, identify, selected } = collected;
 
   /* Share-to-Unlock gate — the SAME showUnlockModal() (unlock-share-feature.js)
      and the SAME shared progress counter used by CV / Cover Letter / Post a
@@ -427,6 +438,110 @@ function ghjUpdBuildMessage(meta, identify, selected) {
 }
 
 /* ============================================================
+   EMAIL CHANNEL — "Submit via Email"
+   Same validated data as the WhatsApp request, sent as a prepared
+   email through the device's DEFAULT email app (mailto:), with
+   Gmail in the browser offered as a secondary link. Reuses the
+   email helpers in script.js. It never sends anything, never shows
+   the "Request Sent" screen, never clears the form and skips the
+   share gate: opening an email app is not proof the email was sent.
+   ============================================================ */
+function ghjUpdBuildEmail(meta, identify, selected) {
+  const submittedAt = new Date().toLocaleString('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  const title = meta.emailTitle || meta.waTitle;
+
+  const subject = title + ' – ' +
+    meta.identify.map(idf => identify[idf.key]).filter(Boolean).join(' – ');
+
+  const lines = [
+    title.toUpperCase(),
+    '',
+    'Submitted through GamHub Jobs',
+    'Website: https://gamhubjobs.com',
+    '',
+    'LISTING TO UPDATE',
+  ];
+  meta.identify.forEach(idf => {
+    const val = identify[idf.key] || '';
+    if (!val && !idf.required) return;
+    lines.push('- ' + idf.label + ': ' + (val || '—'));
+  });
+  lines.push('');
+
+  if (selected.length === 1) {
+    lines.push('FIELD TO UPDATE', selected[0].label, '', 'UPDATED VERSION', selected[0].value);
+  } else {
+    lines.push('FIELDS TO UPDATE', '');
+    selected.forEach((f, i) => {
+      lines.push((i + 1) + '. ' + f.label, 'UPDATED VERSION', f.value, '');
+    });
+    lines.pop(); // trailing blank line
+  }
+
+  lines.push(
+    '',
+    'Submitted: ' + submittedAt,
+    '',
+    'Please review this update request for the listing on GamHub Jobs.',
+    '',
+    'End of request.'
+  );
+
+  return { to: GHJ_SUBMISSION_EMAIL, subject, body: lines.join('\n') };
+}
+
+function ghjUpdHideEmailStatus(type) {
+  const box = document.getElementById(`upd-${GHJ_UPD_NS[type]}-email-status`);
+  if (box) box.hidden = true;
+}
+
+function ghjUpdSubmitViaEmail(type) {
+  const collected = ghjUpdCollectAndValidate(type);
+  if (!collected) return;
+
+  let email, links;
+  try {
+    email = ghjUpdBuildEmail(collected.meta, collected.identify, collected.selected);
+    links = ghjPrepareEmailLinks(email);
+  } catch (err) {
+    console.error('[Update email] Could not build email:', err);
+    if (typeof toast === 'function') toast('Could not prepare the email. Please check your text for unusual characters.', 'error', 5000);
+    return;
+  }
+
+  if (links.truncated && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(email.body).catch(() => {});
+  }
+
+  const ns = GHJ_UPD_NS[type];
+  const box      = document.getElementById(`upd-${ns}-email-status`);
+  const mailtoEl = document.getElementById(`upd-${ns}-email-mailto`);
+  const gmailEl  = document.getElementById(`upd-${ns}-email-gmail`);
+  const longNote = document.getElementById(`upd-${ns}-email-long`);
+  if (mailtoEl) mailtoEl.href = links.mailtoUrl;
+  if (gmailEl)  gmailEl.href  = links.gmailUrl;
+  if (longNote) longNote.hidden = !links.truncated;
+  if (box) box.hidden = false;
+
+  ghjOpenMailtoLink(links.mailtoUrl);
+}
+
+// The prepared links are a snapshot of the form: hide the instructions as
+// soon as anything changes so nobody acts on a stale email.
+['input', 'change'].forEach(evt => {
+  document.addEventListener(evt, (e) => {
+    if (e.target.closest?.('#upd-job-form')) ghjUpdHideEmailStatus('job');
+  });
+});
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t.closest?.('#upd-job-form') || t.closest('.ghj-upd-email-status')) return;
+  if (t.closest('.perk-chip, .ghj-upd-chip, [onclick*="ghjUpdToggleField"]')) ghjUpdHideEmailStatus('job');
+});
+
+/* ============================================================
    RESET — "Submit Another Update" on the success screen.
    ============================================================ */
 /* Clears one field's control(s) back to empty. Structured fields
@@ -475,6 +590,7 @@ function ghjUpdResetForm(type) {
     }
   });
 
+  ghjUpdHideEmailStatus(type);
   const formEl = document.getElementById(`upd-${ns}-form`);
   const successEl = document.getElementById(`upd-${ns}-success`);
   if (formEl) formEl.style.display = '';
