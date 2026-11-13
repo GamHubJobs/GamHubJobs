@@ -2775,6 +2775,22 @@ function ghjPrepareEmailLinks(email) {
   return { ...links, truncated: true };
 }
 
+/* Hands a mailto: URL to the device's default email app. A temporary anchor
+   click behaves like a normal link tap and never unloads or resets the page.
+   Shared by Post a Job and Update a Job. */
+function ghjOpenMailtoLink(url) {
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (err) {
+    console.warn('[Email submit] mailto hand-off failed:', err);
+  }
+}
+
 function ghjHideGmailStatus() {
   const box = document.getElementById('pj-gmail-status');
   if (box) box.hidden = true;
@@ -2813,18 +2829,7 @@ function ghjSubmitJobViaGmail() {
   if (longNote) longNote.hidden = !links.truncated;
   if (box) box.hidden = false;
 
-  // Hand off to the default mail app. A temporary anchor click behaves like
-  // a normal link tap and never unloads or resets the page.
-  try {
-    const a = document.createElement('a');
-    a.href = links.mailtoUrl;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } catch (err) {
-    console.warn('[Email submit] mailto hand-off failed:', err);
-  }
+  ghjOpenMailtoLink(links.mailtoUrl);
 
   // Deliberately no save, no success screen, no draft clear, no form reset:
   // an open compose window is not proof that the email was sent.
