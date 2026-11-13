@@ -67,7 +67,22 @@
    are actually present.
    ============================================================ */
 
-const companyListings = [  
+const companyListings = [
+     {
+    id: 'insist-global',
+    name: 'InSIST Global',
+    description: 'InSIST Global is a technology company focused on solving local challenges with technology. It offers ICT solutions and services to clients and partners in The Gambia.',
+    logo: 'https://www.insistglobal.com/assets/img/InSIST%20Logo2.png',
+    industry: 'IT & Tech',
+    location: 'The Gambia',
+    email: 'insistcommunications@gmail.com',
+    phone: '',
+    website: 'https://www.insistglobal.com',
+    social: {},
+    size: '',
+    founded: '',
+    featured: false,
+      },
       {
     id: 'giz',
     name: 'GIZ (Deutsche Gesellschaft für Internationale Zusammenarbeit)',
