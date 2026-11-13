@@ -132,11 +132,13 @@ function updateJobPlanSubmitUI(el) {
   const price = Number(el.dataset.price || 0);
   const labelEl = document.getElementById('submit-btn-label');
   const noteEl  = document.getElementById('submit-btn-note');
-  if (labelEl) labelEl.textContent = plan === 'free' ? '✦ Submit Free Listing' : `✦ Submit ${label}`;
+  // Short, fixed button label so it never overflows on small screens. The
+  // plan name (which used to make the label long) now lives in the note.
+  if (labelEl) labelEl.textContent = 'Submit via WhatsApp';
   if (noteEl) {
     noteEl.textContent = plan === 'free'
       ? 'Free listings are reviewed manually within 24 hours. No payment required.'
-      : `Reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
+      : `${label}: reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
   }
   // Plan card selection is a click-toggled CSS class, not a native
   // form control, so it's invisible to the delegated draft-save
