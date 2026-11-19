@@ -70,7 +70,6 @@
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/css/auth.css">
 <link rel="stylesheet" href="/update-request.css">
-<link rel="stylesheet" href="/form-wizard.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -1680,23 +1679,11 @@
           </div>
 
           <!-- Post form -->
-          <!-- Multi-step wizard (form-wizard.js) — same pattern as the CV Builder.
-               Every field id / handler below is unchanged; only regrouped into steps. -->
-          <div class="post-job-form ghj-fw" id="post-job-form">
-            <div class="ghj-fw-head">
-              <div class="ghj-fw-head-row">
-                <h3 class="ghj-fw-head-title" style="margin:0">✦ Post a Job</h3>
-                <span class="ghj-fw-kicker">Step <span data-fw-current>1</span> of <span data-fw-total>6</span> · <span data-fw-title>Company</span></span>
-              </div>
-              <div class="wizard-progress-strip"><div class="wizard-progress-fill" data-fw-fill style="width:17%"></div></div>
-              <div class="ghj-fw-progress" data-fw-progress role="list" aria-label="Post a Job steps"></div>
-            </div>
+          <div class="post-job-form" id="post-job-form">
+            <h3>Post a Job</h3>
+            <p class="form-subtitle">Reach thousands of qualified Gambian professionals. Free basic listing, no credit card required.</p>
 
-            <!-- STEP 1 — Company -->
-            <section class="ghj-fw-step active" data-fw-label="Company" aria-label="Step 1: Company">
-            <div class="section-label">Step 01</div>
-            <h2 class="builder-step-title">Company details</h2>
-            <p class="builder-step-desc form-subtitle">Reach thousands of qualified Gambian professionals. Free basic listing, no credit card required.</p>
+            <div class="section-label" style="margin-bottom:20px">Company Details</div>
             <div class="form-row">
               <div class="form-group">
                 <label>Company Name *</label>
@@ -1738,14 +1725,10 @@
     📎 After submitting, you'll be redirected to WhatsApp (or to a prepared email if you choose Email) with your job details pre-filled. Simply <strong style="color:#22C55E">attach your company logo image</strong> to that message before sending — no upload link needed.
   </div>
 </div>
-            </section>
 
-            <!-- STEP 2 — Job details -->
-            <section class="ghj-fw-step" data-fw-label="Job Details" aria-label="Step 2: Job details">
-            <div class="section-label">Step 02</div>
-            <h2 class="builder-step-title">Job details</h2>
-            <p class="builder-step-desc">The essentials job seekers filter by — title, location, type and pay.</p>
-            <div class="builder-tip"><strong>💡 Tip:</strong> Jobs with a clear salary range get 3× more applications. Always include a specific application deadline.</div>
+            <div class="divider"></div>
+
+            <div class="section-label" style="margin-bottom:20px">Job Details</div>
             <div class="form-group">
               <label>Job Title *</label>
               <input type="text" class="form-control" id="pj-title" placeholder="e.g. Marketing Manager" oninput="updateJobPreview()">
@@ -1804,14 +1787,6 @@
                 </select>
               </div>
             </div>
-            </section>
-
-            <!-- STEP 3 — Description & requirements (AI helpers unchanged) -->
-            <section class="ghj-fw-step" data-fw-label="Description" aria-label="Step 3: Description and requirements">
-            <div class="section-label">Step 03</div>
-            <h2 class="builder-step-title">Description &amp; requirements</h2>
-            <p class="builder-step-desc">Tell candidates what the role involves and what you're looking for — or let our assistant draft it from a few answers.</p>
-            <div class="builder-tip"><strong>💡 Tip:</strong> Listings with 150+ word descriptions see 60% higher engagement.</div>
 
             <div class="form-group form-group-counted">
               <label>Job Description * <span style="color:var(--muted);font-weight:400">(min 100 characters)</span></label>
@@ -1838,13 +1813,6 @@
                 ✨ Tap here to answer questions to generate requirements
               </button>
             </div>
-            </section>
-
-            <!-- STEP 4 — Perks & how to apply -->
-            <section class="ghj-fw-step" data-fw-label="Perks &amp; Apply" aria-label="Step 4: Perks and how to apply">
-            <div class="section-label">Step 04</div>
-            <h2 class="builder-step-title">Perks &amp; how to apply</h2>
-            <p class="builder-step-desc">Highlight the benefits that come with the role and tell candidates how to reach you.</p>
 
             <div class="form-group">
               <label>Perks &amp; Benefits <span style="color:var(--muted);font-weight:400">(select all that apply)</span></label>
@@ -1867,13 +1835,10 @@
               <input type="text" class="form-control" id="pj-apply-url"
                 placeholder="e.g. Email cv@yourcompany.gm or https://yourcompany.gm/careers">
             </div>
-            </section>
 
-            <!-- STEP 5 — Listing package (pricing unchanged) -->
-            <section class="ghj-fw-step" data-fw-label="Listing" aria-label="Step 5: Listing package">
-            <div class="section-label">Step 05</div>
-            <h2 class="builder-step-title">Choose your listing</h2>
-            <p class="builder-step-desc">Start free, or boost your reach with a Standard or Premium listing. A company logo is shown on Premium listings only.</p>
+            <div class="divider"></div>
+
+            <div class="section-label" style="margin-bottom:20px">Your Listing</div>
             <div class="plan-cards" id="job-plan-cards">
               <div class="plan-card selected" data-plan="free" data-label="Free Listing" data-price="0"
                 onclick="selectPlanCard(this,'job')">
@@ -1927,14 +1892,6 @@
                 </ul>
               </div>
             </div>
-            </section>
-
-            <!-- STEP 6 — Review & submit (WhatsApp + Email channels unchanged) -->
-            <section class="ghj-fw-step" data-fw-label="Review &amp; Submit" aria-label="Step 6: Review and submit">
-            <div class="section-label">Step 06</div>
-            <h2 class="builder-step-title">Review &amp; submit</h2>
-            <p class="builder-step-desc">Check your listing below, then choose how to send it. Tap <strong>Edit</strong> on any section to change it.</p>
-            <div class="ghj-fw-review" id="pj-fw-review" aria-live="polite"></div>
 
             <div class="pj-submit-options" role="group" aria-labelledby="pj-submit-heading">
               <div class="section-label" id="pj-submit-heading">Choose how to submit</div>
@@ -1974,16 +1931,6 @@
               <p class="pj-submit-note" id="submit-btn-note">
                 Free listings are reviewed manually within 24 hours. No payment required.
               </p>
-            </div>
-            </section>
-
-            <!-- Fixed bottom nav — same as the CV Builder's .builder-nav -->
-            <div class="builder-nav ghj-fw-nav">
-              <div class="ghj-fw-nav-inner">
-                <button type="button" class="btn btn-ghost" data-fw-prev>← Back</button>
-                <div class="ghj-fw-count">Step <span data-fw-current>1</span> of <span data-fw-total>6</span></div>
-                <button type="button" class="btn btn-gold" data-fw-next>Continue →</button>
-              </div>
             </div>
           </div><!-- /post-job-form -->
         </div>
@@ -2057,23 +2004,11 @@
     </div>
 
     <!-- Update Request form -->
-    <!-- Multi-step wizard (form-wizard.js). Update-request behaviour is unchanged:
-         nothing is pre-filled and nothing is written to the live listing. -->
-    <div class="post-job-form ghj-fw" id="upd-job-form">
-      <div class="ghj-fw-head">
-        <div class="ghj-fw-head-row">
-          <h3 class="ghj-fw-head-title">✦ Update a Job</h3>
-          <span class="ghj-fw-kicker">Step <span data-fw-current>1</span> of <span data-fw-total>4</span> · <span data-fw-title>Listing</span></span>
-        </div>
-        <div class="wizard-progress-strip"><div class="wizard-progress-fill" data-fw-fill style="width:25%"></div></div>
-        <div class="ghj-fw-progress" data-fw-progress role="list" aria-label="Update a Job steps"></div>
-      </div>
+    <div class="post-job-form" id="upd-job-form">
+      <h3>Update a Job</h3>
+      <p class="form-subtitle">This sends an update request to our team on WhatsApp or by email — it doesn't change your listing directly.</p>
 
-      <!-- STEP 1 — Identify the listing -->
-      <section class="ghj-fw-step active" data-fw-label="Listing" aria-label="Step 1: Which job listing">
-      <div class="section-label">Step 01</div>
-      <h2 class="builder-step-title">Which job listing is this?</h2>
-      <p class="builder-step-desc form-subtitle">This sends an update request to our team on WhatsApp or by email — it doesn't change your listing directly.</p>
+      <div class="section-label" style="margin-bottom:20px">Which job listing is this?</div>
 
         <div class="form-group">
           <label>Job Title *</label>
@@ -2083,13 +2018,9 @@
           <label>Company *</label>
           <input type="text" class="form-control" id="upd-job-idf-company" placeholder="e.g. Trust Bank Gambia">
         </div>
-      </section>
 
-      <!-- STEP 2 — Choose fields -->
-      <section class="ghj-fw-step" data-fw-label="Choose Fields" aria-label="Step 2: Choose fields to update">
-      <div class="section-label">Step 02</div>
-      <h2 class="builder-step-title">What do you want to update?</h2>
-      <p class="builder-step-desc ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
+      <div class="section-label" style="margin-top:8px;margin-bottom:12px">What do you want to update?</div>
+      <p class="ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
       <div class="perks-grid" id="upd-job-chip-grid">
           <span class="perk-chip" id="upd-job-chip-title" onclick="ghjUpdToggleField('job','title')">☐ Job Title</span>
           <span class="perk-chip" id="upd-job-chip-company" onclick="ghjUpdToggleField('job','company')">☐ Company</span>
@@ -2104,15 +2035,8 @@
           <span class="perk-chip" id="upd-job-chip-deadline" onclick="ghjUpdToggleField('job','deadline')">☐ Application Deadline</span>
           <span class="perk-chip" id="upd-job-chip-contact" onclick="ghjUpdToggleField('job','contact')">☐ Contact Information</span>
       </div>
-      </section>
 
-      <!-- STEP 3 — Enter the updated values (AI helpers unchanged) -->
-      <section class="ghj-fw-step" data-fw-label="New Details" aria-label="Step 3: Enter the updated details">
-      <div class="section-label">Step 03</div>
-      <h2 class="builder-step-title">Enter the updated details</h2>
-      <p class="builder-step-desc">Only the fields you selected are shown. Type the new version of each one.</p>
-      <div class="ghj-fw-empty-note" id="upd-job-fw-none" hidden>No fields selected yet — go back and choose what you want to update.</div>
-      <div id="upd-job-fields">
+      <div id="upd-job-fields" style="margin-top:20px">
         <div class="ghj-upd-field-block" id="upd-job-block-title" style="display:none">
           <div class="ghj-upd-field-title">Job Title</div>
           <div class="form-group" style="margin-bottom:0">
@@ -2219,14 +2143,6 @@
           </div>
         </div>
       </div>
-      </section>
-
-      <!-- STEP 4 — Review & send (WhatsApp + Email channels unchanged) -->
-      <section class="ghj-fw-step" data-fw-label="Review &amp; Send" aria-label="Step 4: Review and send">
-      <div class="section-label">Step 04</div>
-      <h2 class="builder-step-title">Review &amp; send</h2>
-      <p class="builder-step-desc">Check your update request, then choose how to send it to our team.</p>
-      <div class="ghj-fw-review" id="upd-job-fw-review" aria-live="polite"></div>
 
       <div class="pj-submit-options" id="upd-job-submit-options" role="group" aria-labelledby="upd-job-submit-heading">
         <div class="section-label" id="upd-job-submit-heading">Choose how to send your request</div>
@@ -2260,15 +2176,6 @@
             <span aria-hidden="true">&middot;</span>
             <a id="upd-job-email-gmail" href="#" target="_blank" rel="noopener noreferrer">No email app? Open in Gmail instead</a>
           </p>
-        </div>
-      </div>
-      </section>
-
-      <div class="builder-nav ghj-fw-nav">
-        <div class="ghj-fw-nav-inner">
-          <button type="button" class="btn btn-ghost" data-fw-prev>← Back</button>
-          <div class="ghj-fw-count">Step <span data-fw-current>1</span> of <span data-fw-total>4</span></div>
-          <button type="button" class="btn btn-gold" data-fw-next>Continue →</button>
         </div>
       </div>
     </div>
@@ -2969,23 +2876,12 @@
     </div>
 
     <!-- Form -->
-    <!-- Multi-step wizard (form-wizard.js) — same pattern as the CV Builder.
-         Every field id / handler below is unchanged; only regrouped into steps. -->
-    <div id="tp-page-form" class="ghj-fw">
-      <div class="ghj-fw-head">
-        <div class="ghj-fw-head-row">
-          <h3 class="ghj-fw-head-title">✦ Post My Profile</h3>
-          <span class="ghj-fw-kicker">Step <span data-fw-current>1</span> of <span data-fw-total>7</span> · <span data-fw-title>Personal</span></span>
-        </div>
-        <div class="wizard-progress-strip"><div class="wizard-progress-fill" data-fw-fill style="width:14%"></div></div>
-        <div class="ghj-fw-progress" data-fw-progress role="list" aria-label="Post My Profile steps"></div>
-      </div>
+    <div id="tp-page-form">
+      <p class="tb-post-subtitle" style="margin-bottom:28px">
+        Fill in your details and let Gambian employers discover you.
+      </p>
 
-      <!-- STEP 1 — Personal details -->
-      <section class="ghj-fw-step active" data-fw-label="Personal" aria-label="Step 1: Your details">
-      <div class="section-label">Step 01</div>
-      <h2 class="builder-step-title">Your details</h2>
-      <p class="builder-step-desc tb-post-subtitle">Fill in your details and let Gambian employers discover you.</p>
+      <div class="tb-form-section-label">Your Details</div>
 
       <div class="form-group">
         <label>Full Name *</label>
@@ -3081,14 +2977,8 @@
           </label>
         </div>
       </div>
-      </section>
 
-      <!-- STEP 2 — Summary & skills (AI helper unchanged) -->
-      <section class="ghj-fw-step" data-fw-label="Summary &amp; Skills" aria-label="Step 2: Professional profile">
-      <div class="section-label">Step 02</div>
-      <h2 class="builder-step-title">Professional profile</h2>
-      <p class="builder-step-desc">Your summary is the first thing employers read. Add the skills you want to be found for.</p>
-      <div class="builder-tip"><strong>💡 Tip:</strong> Write 2–3 sentences on your background, key strengths and the kind of role you want. Not sure where to start? Answer a few questions and we'll draft it.</div>
+      <div class="tb-form-section-label" style="margin-top:24px">Professional Profile</div>
 
       <!-- Professional Summary with QA helper -->
       <div class="form-group">
@@ -3116,13 +3006,8 @@
         <button class="btn btn-ghost btn-sm" style="margin-top:12px"
           onclick="tbAddSkill()">+ Add Skill</button>
       </div>
-      </section>
 
-      <!-- STEP 3 — Work experience -->
-      <section class="ghj-fw-step" data-fw-label="Experience" aria-label="Step 3: Work experience">
-      <div class="section-label">Step 03</div>
-      <h2 class="builder-step-title">Work experience</h2>
-      <p class="builder-step-desc">List your positions starting with the most recent. Optional — but any entry you start needs a role and company.</p>
+      <div class="tb-form-section-label" style="margin-top:24px">Work Experience</div>
 
       <div class="form-group">
         <label>Work History <span style="color:var(--muted);font-weight:400">(optional)</span></label>
@@ -3137,13 +3022,8 @@
           📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the companies you've worked for</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
-      </section>
 
-      <!-- STEP 4 — Education -->
-      <section class="ghj-fw-step" data-fw-label="Education" aria-label="Step 4: Education">
-      <div class="section-label">Step 04</div>
-      <h2 class="builder-step-title">Education</h2>
-      <p class="builder-step-desc">Add your qualifications, most recent first. Optional — but any entry you start needs a degree and institution.</p>
+      <div class="tb-form-section-label" style="margin-top:24px">Education</div>
 
       <div class="form-group">
         <label>Education History <span style="color:var(--muted);font-weight:400">(optional)</span></label>
@@ -3158,13 +3038,11 @@
           📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the school(s) or institution(s) you attended</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
-      </section>
 
-      <!-- STEP 5 — Portfolio -->
-      <section class="ghj-fw-step" data-fw-label="Portfolio" aria-label="Step 5: Portfolio and work samples">
-      <div class="section-label">Step 05</div>
-      <h2 class="builder-step-title">Portfolio &amp; work samples</h2>
-      <p class="builder-step-desc">Showcase your best projects. <span style="color:var(--muted)">(Note: Only For Premium Profile Listing)</span></p>
+      <div class="tb-form-section-label" style="margin-top:24px">
+        Portfolio &amp; Work Samples
+        <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:normal">(Note: Only For Premium Profile Listing)</span>
+      </div>
 
       <div class="form-group">
         <label>Portfolio Projects</label>
@@ -3179,15 +3057,8 @@
           📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your portfolio images or media</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
-      </section>
 
-      <!-- STEP 6 — Contact & preferences -->
-      <section class="ghj-fw-step" data-fw-label="Contact &amp; Preferences" aria-label="Step 6: Contact and preferences">
-      <div class="section-label">Step 06</div>
-      <h2 class="builder-step-title">Contact &amp; preferences</h2>
-      <p class="builder-step-desc">How employers can reach you, and the kind of work you're looking for.</p>
-
-      <div class="tb-form-section-label">Contact &amp; Links</div>
+      <div class="tb-form-section-label" style="margin-top:24px">Contact &amp; Links</div>
 
       <div class="form-row">
         <div class="form-group">
@@ -3254,15 +3125,9 @@
         <input type="text" class="form-control" id="tpp-salary"
           placeholder="e.g. GMD 25,000 – 35,000 / month">
       </div>
-      </section>
 
-      <!-- STEP 7 — Plan, review & submit (pricing + submit unchanged) -->
-      <section class="ghj-fw-step" data-fw-label="Plan &amp; Submit" aria-label="Step 7: Plan, review and submit">
-      <div class="section-label">Step 07</div>
-      <h2 class="builder-step-title">Choose your plan &amp; submit</h2>
-      <p class="builder-step-desc">Pick a profile plan, check your details, then post. Tap <strong>Edit</strong> on any section to change it.</p>
-
-      <div class="tb-form-section-label">Your Profile</div>
+      <!-- Plan -->
+      <div class="tb-form-section-label" style="margin-top:32px">Your Profile</div>
       <div class="plan-cards" id="tb-plan-cards" style="margin-bottom:8px">
         <div class="plan-card tb-plan-card selected" data-plan="free" data-label="Free Profile" data-price="0"
           onclick="selectPlanCard(this,'talent')">
@@ -3318,9 +3183,6 @@
         </div>
       </div>
 
-      <div class="tb-form-section-label" style="margin-top:28px">Review</div>
-      <div class="ghj-fw-review" id="tpp-fw-review" aria-live="polite"></div>
-
       <div style="margin-top:28px">
         <button class="btn btn-gold btn-lg btn-full" id="tp-submit-btn"
           onclick="tbSubmitProfile()">
@@ -3330,15 +3192,6 @@
           style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px">
           Free · Unlocked by sharing with 5 contacts on WhatsApp
         </p>
-      </div>
-      </section>
-
-      <div class="builder-nav ghj-fw-nav">
-        <div class="ghj-fw-nav-inner">
-          <button type="button" class="btn btn-ghost" data-fw-prev>← Back</button>
-          <div class="ghj-fw-count">Step <span data-fw-current>1</span> of <span data-fw-total>7</span></div>
-          <button type="button" class="btn btn-gold" data-fw-next>Continue →</button>
-        </div>
       </div>
     </div><!-- /tp-page-form -->
 
@@ -3367,35 +3220,19 @@
     </div>
 
     <!-- Update Request form -->
-    <!-- Multi-step wizard (form-wizard.js). Update-request behaviour is unchanged:
-         nothing is pre-filled and nothing is written to the live profile. -->
-    <div class="post-job-form ghj-fw" id="upd-tal-form">
-      <div class="ghj-fw-head">
-        <div class="ghj-fw-head-row">
-          <h3 class="ghj-fw-head-title">✦ Update My Profile</h3>
-          <span class="ghj-fw-kicker">Step <span data-fw-current>1</span> of <span data-fw-total>4</span> · <span data-fw-title>Profile</span></span>
-        </div>
-        <div class="wizard-progress-strip"><div class="wizard-progress-fill" data-fw-fill style="width:25%"></div></div>
-        <div class="ghj-fw-progress" data-fw-progress role="list" aria-label="Update My Profile steps"></div>
-      </div>
+    <div class="post-job-form" id="upd-tal-form">
+      <h3>Update My Profile</h3>
+      <p class="form-subtitle">This sends an update request to our team on WhatsApp — it doesn't change your profile directly.</p>
 
-      <!-- STEP 1 — Identify the profile -->
-      <section class="ghj-fw-step active" data-fw-label="Profile" aria-label="Step 1: Which talent profile">
-      <div class="section-label">Step 01</div>
-      <h2 class="builder-step-title">Which talent profile is this?</h2>
-      <p class="builder-step-desc form-subtitle">This sends an update request to our team on WhatsApp — it doesn't change your profile directly.</p>
+      <div class="section-label" style="margin-bottom:20px">Which talent profile is this?</div>
 
         <div class="form-group">
           <label>Full Name on the profile *</label>
           <input type="text" class="form-control" id="upd-tal-idf-name" placeholder="e.g. Fatou Jallow">
         </div>
-      </section>
 
-      <!-- STEP 2 — Choose fields -->
-      <section class="ghj-fw-step" data-fw-label="Choose Fields" aria-label="Step 2: Choose fields to update">
-      <div class="section-label">Step 02</div>
-      <h2 class="builder-step-title">What do you want to update?</h2>
-      <p class="builder-step-desc ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
+      <div class="section-label" style="margin-top:8px;margin-bottom:12px">What do you want to update?</div>
+      <p class="ghj-upd-hint">Select one or more fields below, then enter only the new version — leave nothing pre-filled. We'll only change what you provide here.</p>
       <div class="perks-grid" id="upd-tal-chip-grid">
           <span class="perk-chip" id="upd-tal-chip-title" onclick="ghjUpdToggleField('talent','title')">☐ Professional Title</span>
           <span class="perk-chip" id="upd-tal-chip-category" onclick="ghjUpdToggleField('talent','category')">☐ Profession Category</span>
@@ -3412,15 +3249,8 @@
           <span class="perk-chip" id="upd-tal-chip-email" onclick="ghjUpdToggleField('talent','email')">☐ Email</span>
           <span class="perk-chip" id="upd-tal-chip-phone" onclick="ghjUpdToggleField('talent','phone')">☐ Phone</span>
       </div>
-      </section>
 
-      <!-- STEP 3 — Enter the updated values (AI + structured blocks unchanged) -->
-      <section class="ghj-fw-step" data-fw-label="New Details" aria-label="Step 3: Enter the updated details">
-      <div class="section-label">Step 03</div>
-      <h2 class="builder-step-title">Enter the updated details</h2>
-      <p class="builder-step-desc">Only the fields you selected are shown. Type the new version of each one.</p>
-      <div class="ghj-fw-empty-note" id="upd-tal-fw-none" hidden>No fields selected yet — go back and choose what you want to update.</div>
-      <div id="upd-tal-fields">
+      <div id="upd-tal-fields" style="margin-top:20px">
         <div class="ghj-upd-field-block" id="upd-tal-block-title" style="display:none">
           <div class="ghj-upd-field-title">Professional Title</div>
           <div class="form-group" style="margin-bottom:0">
@@ -3541,25 +3371,7 @@
         </div>
       </div>
 
-      </section>
-
-      <!-- STEP 4 — Review & send (WhatsApp submit unchanged) -->
-      <section class="ghj-fw-step" data-fw-label="Review &amp; Send" aria-label="Step 4: Review and send">
-      <div class="section-label">Step 04</div>
-      <h2 class="builder-step-title">Review &amp; send</h2>
-      <p class="builder-step-desc">Check your update request, then send it to our team on WhatsApp.</p>
-      <div class="ghj-fw-review" id="upd-tal-fw-review" aria-live="polite"></div>
-
       <button class="btn btn-gold btn-lg btn-full" style="margin-top:24px" onclick="ghjUpdSubmit('talent')">Submit Update</button>
-      </section>
-
-      <div class="builder-nav ghj-fw-nav">
-        <div class="ghj-fw-nav-inner">
-          <button type="button" class="btn btn-ghost" data-fw-prev>← Back</button>
-          <div class="ghj-fw-count">Step <span data-fw-current>1</span> of <span data-fw-total>4</span></div>
-          <button type="button" class="btn btn-gold" data-fw-next>Continue →</button>
-        </div>
-      </div>
     </div>
 
   </div>
@@ -5143,8 +4955,6 @@
 <script src="/developer.js" defer></script>
 <script src="/job-post-helpers.js" defer></script>
 <script src="/update-request.js" defer></script>
-<script src="/form-wizard.js" defer></script>
-<script src="/ui-a11y.js" defer></script>
 <script src="/smart-search.js" defer></script>
 <script src="/theme-toggle.js" defer></script>
 </body>
