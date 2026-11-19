@@ -44,8 +44,6 @@ const JS_FILES = [
   'smart-search.js',
   'theme-toggle.js',
   'update-request.js',
-  'form-wizard.js',
-  'ui-a11y.js',
 ];
 
 const CSS_FILES = [
@@ -62,7 +60,6 @@ const CSS_FILES = [
   'theme.css',
   'css/auth.css',
   'update-request.css',
-  'form-wizard.css',
 ];
 
 // Third-party CDN tags stay exactly as-is — they're not ours to hide, and
