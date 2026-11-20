@@ -4,7 +4,10 @@
      1. Share gate works correctly for CV + Cover Letter downloads
      2. Free download counter properly decrements (localStorage fallback)
      3. PDF export waits long enough + uses a clean off-screen clone
-     4. Employer free listing respects the same share gate
+     4. Share gate scope: the WhatsApp share requirement now applies
+        ONLY to Profile (talent) listings. Job and Company listings —
+        including editing/updating an existing one — are never gated
+        (see GHJ_SHARE_GATE_EXEMPT_TYPES).
    ============================================================ */
 
 /* ============================================================
@@ -12,6 +15,26 @@
    ============================================================ */
 const SHARE_UNLOCK_KEY       = 'ghj_share_unlock_count';
 const SHARE_UNLOCK_GOAL      = 5;
+
+/* ------------------------------------------------------------
+   SHARE-GATE SCOPE (single source of truth)
+   Listing types that must NEVER be blocked by the WhatsApp share
+   gate. Job and Company listings are free to submit AND to
+   update/edit with no share requirement; only Profile ('talent')
+   listings keep the 5-share unlock. showUnlockModal() enforces this centrally, so even if a
+   caller still passes one of these types the gate lets it straight
+   through — without touching the shared progress count, so a
+   user's profile-unlock progress is never consumed or reset by
+   posting a job or company.
+   ------------------------------------------------------------ */
+const GHJ_SHARE_GATE_EXEMPT_TYPES = [
+  'job', 'company',                 // new listings
+  'update-job', 'update-company',   // edits to existing listings
+];
+
+function ghjIsShareGateRequired(type) {
+  return !GHJ_SHARE_GATE_EXEMPT_TYPES.includes(type);
+}
 
 const GHJ_SHARE_MESSAGE_MAX_LEN = 700;
 const GHJ_SHARE_FALLBACK_COMPANY = 'A reputable company';
@@ -166,6 +189,15 @@ function clearSessionUnlock() {
    SHOW UNLOCK MODAL
    ============================================================ */
 function showUnlockModal(type, onUnlock) {
+  // Job & Company listings (new or update requests) have no share
+  // requirement: run immediately.
+  // Return BEFORE any gate state (session flag / share count) is read
+  // or modified, so profile-unlock progress is left fully intact.
+  if (!ghjIsShareGateRequired(type)) {
+    if (typeof onUnlock === 'function') onUnlock();
+    return;
+  }
+
   // If already unlocked in this session → run callback immediately
   if (isShareUnlockPending()) {
     clearSessionUnlock();
@@ -199,22 +231,6 @@ function showUnlockModal(type, onUnlock) {
       benefitSub: 'Unlocks after 5 WhatsApp shares',
       proceedLabel: 'Download My Cover Letter →',
     },
-    job: {
-      icon: '🚀',
-      title: 'Submit Your Job Listing',
-      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to publish your job listing.',
-      benefit: 'Job Listing — Live within 24hrs',
-      benefitSub: 'Submits after 5 WhatsApp shares',
-      proceedLabel: 'Submit My Job Listing →',
-    },
-    company: {
-      icon: '🏢',
-      title: 'Submit Your Company Listing',
-      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to publish your company listing.',
-      benefit: 'Company Listing — Live within 24hrs',
-      benefitSub: 'Submits after 5 WhatsApp shares',
-      proceedLabel: 'Submit My Company Listing →',
-    },
     talent: {
       icon: '🌟',
       title: 'Post Your Profile',
@@ -222,22 +238,6 @@ function showUnlockModal(type, onUnlock) {
       benefit: 'Talent Profile — Visible to employers',
       benefitSub: 'Posts after 5 WhatsApp shares',
       proceedLabel: 'Post My Profile →',
-    },
-    'update-company': {
-      icon: '✏️',
-      title: 'Unlock Your Company Update Request',
-      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your company update request.',
-      benefit: 'Company Update — Reviewed by our team',
-      benefitSub: 'Sends after 5 WhatsApp shares',
-      proceedLabel: 'Send My Update Request →',
-    },
-    'update-job': {
-      icon: '✏️',
-      title: 'Unlock Your Job Update Request',
-      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your job listing update request.',
-      benefit: 'Job Update — Reviewed by our team',
-      benefitSub: 'Sends after 5 WhatsApp shares',
-      proceedLabel: 'Send My Update Request →',
     },
     'update-talent': {
       icon: '✏️',
@@ -536,7 +536,9 @@ async function downloadCoverLetter() {
 
 /* ============================================================
    PATCHED submitJobPost
-   Share gate fires BEFORE saving.
+   NO share gate — job listings are free to post without any
+   WhatsApp sharing. (Only Profile listings are share-gated.)
+   Flow: auth → validation → free-plan rate limit → save.
    ============================================================ */
 async function submitJobPost() {
   if (typeof currentUser !== 'undefined' && !currentUser) {
@@ -552,7 +554,6 @@ async function submitJobPost() {
   if (!collected) return;
   const { jobPayload, plan } = collected;
 
-  // Rate limit check FIRST, then share gate, then save
   // Free-tier weekly/session cap only applies to the Free plan —
   // Premium listings are paid and are never subject to it.
   if (plan === 'free') {
@@ -572,23 +573,21 @@ async function submitJobPost() {
     }
   }
 
-  showUnlockModal('job', async () => {
-    const btn = document.getElementById('submit-job-btn');
-    if (btn) { btn.classList.add('btn-submitting'); btn.disabled = true; }
-    try {
-      await _saveJobAndNotify(jobPayload);
-    } catch (err) {
-      console.error('[Post a Job] Submission failed:', err);
-      toast('Something went wrong submitting your job. Please try again.', 'error', 5000);
-    } finally {
-      if (btn) { btn.classList.remove('btn-submitting'); btn.disabled = false; }
-    }
-  });
+  const btn = document.getElementById('submit-job-btn');
+  if (btn) { btn.classList.add('btn-submitting'); btn.disabled = true; }
+  try {
+    await _saveJobAndNotify(jobPayload);
+  } catch (err) {
+    console.error('[Post a Job] Submission failed:', err);
+    toast('Something went wrong submitting your job. Please try again.', 'error', 5000);
+  } finally {
+    if (btn) { btn.classList.remove('btn-submitting'); btn.disabled = false; }
+  }
 }
 
 /* ============================================================
    INTERNAL: save job + send admin WhatsApp notification
-   Only called after the share gate passes.
+   Called directly from submitJobPost() — job listings have no share gate.
    ============================================================ */
 async function _saveJobAndNotify(jobPayload) {
   let savedRemotely = false;
@@ -631,11 +630,11 @@ async function _saveJobAndNotify(jobPayload) {
 }
 
 /* ============================================================
-   Stub out saveJobDirectly — the free-listing flow now lives
-   entirely in _saveJobAndNotify() via the share gate.
+   Stub out saveJobDirectly — the free-listing flow lives
+   entirely in _saveJobAndNotify() (no share gate for jobs).
    ============================================================ */
 async function saveJobDirectly(jobPayload) {
-  console.log('[GHJ] saveJobDirectly() suppressed — share gate is active');
+  console.log('[GHJ] saveJobDirectly() suppressed — jobs save via _saveJobAndNotify()');
 }
 async function downloadBundle() {
   if (!currentUser) {
