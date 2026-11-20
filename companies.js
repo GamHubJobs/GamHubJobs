@@ -485,10 +485,9 @@ function getSelectedCompanyPlanMeta() {
    the same FREE_LISTING_RULES rate limiter (script.js) — one free
    company listing per user, exactly like one free job listing,
    Premium Company Listings are paid and are never subject to that
-   limit — AND the same WhatsApp share-to-unlock gate
-   (showUnlockModal('company', …), unlock-share-feature.js) that
-   job posts go through via showUnlockModal('job', …): rate-limit
-   check first, then the share gate, then save — see
+   limit. Like job posts, company listings have NO WhatsApp
+   share-to-unlock gate (only Profile listings are share-gated):
+   rate-limit check, then save — see
    submitJobPost()/_saveJobAndNotify() for the reference
    implementation this mirrors line for line.
 
@@ -632,7 +631,7 @@ function resetCompanyForm() {
   if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
 }
 
-function submitCompanyForm() {
+async function submitCompanyForm() {
   // Same login requirement as Post a Job (unlock-share-feature.js:
   // submitJobPost()) — company listings go through the same admin
   // review/WhatsApp flow, so they need a real user behind them too.
@@ -679,13 +678,12 @@ function submitCompanyForm() {
     submitted_at: new Date().toISOString(),
   };
 
-  // Rate limit check FIRST, then share gate, then save — same order
-  // as submitJobPost() (unlock-share-feature.js). Same rate limiter
-  // as the Free Job Listing (script.js: FREE_LISTING_RULES) — one
-  // free company listing per user, checked before the share gate so
-  // a limited-out submitter never has to share on WhatsApp for
-  // nothing. Premium plans are paid and are never subject to this
-  // limit, exactly like Premium Job Listings.
+  // Rate limit check, then save — same flow as submitJobPost()
+  // (unlock-share-feature.js). NO WhatsApp share gate for company
+  // listings. Same rate limiter as the Free Job Listing (script.js:
+  // FREE_LISTING_RULES) — one free company listing per user.
+  // Premium plans are paid and are never subject to this limit,
+  // exactly like Premium Job Listings.
   if (plan === 'free') {
     const companySlotsLeft = freeListingCountRemaining('company');
     if (companySlotsLeft <= 0) {
@@ -697,23 +695,21 @@ function submitCompanyForm() {
     }
   }
 
-  showUnlockModal('company', async () => {
-    const submitBtn = document.getElementById('submit-company-btn');
-    if (submitBtn) { submitBtn.classList.add('btn-submitting'); submitBtn.disabled = true; }
-    try {
-      await _saveCompanyAndNotify(payload);
-    } catch (err) {
-      console.error('[Add Company] Submission failed:', err);
-      toast('Something went wrong submitting your company. Please try again.', 'error', 5000);
-    } finally {
-      if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
-    }
-  });
+  const submitBtn = document.getElementById('submit-company-btn');
+  if (submitBtn) { submitBtn.classList.add('btn-submitting'); submitBtn.disabled = true; }
+  try {
+    await _saveCompanyAndNotify(payload);
+  } catch (err) {
+    console.error('[Add Company] Submission failed:', err);
+    toast('Something went wrong submitting your company. Please try again.', 'error', 5000);
+  } finally {
+    if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
+  }
 }
 
 /* ============================================================
    INTERNAL: save company + send admin WhatsApp notification.
-   Only called after the share gate passes — mirrors
+   Called directly (no share gate) — mirrors
    _saveJobAndNotify() (unlock-share-feature.js) exactly.
    ============================================================ */
 async function _saveCompanyAndNotify(payload) {
