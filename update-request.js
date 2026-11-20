@@ -377,12 +377,13 @@ function ghjUpdSubmit(type) {
   if (!collected) return;
   const { meta, identify, selected } = collected;
 
-  /* Share-to-Unlock gate — the SAME showUnlockModal() (unlock-share-feature.js)
-     and the SAME shared progress counter used by CV / Cover Letter / Post a
-     Job / List Company / Post Profile. All validation above has already
-     passed, so the gate only fires for a request that is ready to send.
-     If the user's shared count already sits at the goal, showUnlockModal()
-     runs the callback immediately with no new sharing requirement. */
+  /* Share-to-Unlock gate — applies ONLY to Profile (talent) update
+     requests. Updating an existing Company or Job listing never needs
+     WhatsApp shares (showUnlockModal() also exempts 'update-company' /
+     'update-job' centrally, unlock-share-feature.js). Profile updates
+     keep the same shared progress counter as Post Profile. All
+     validation above has already passed, so the gate only fires for a
+     request that is ready to send. */
   const sendUpdate = () => {
     const msg = ghjUpdBuildMessage(meta, identify, selected);
     const waUrl = 'https://wa.me/' + GHJ_UPDATE_WA_NUM + '?text=' + encodeURIComponent(msg);
@@ -399,7 +400,9 @@ function ghjUpdSubmit(type) {
     if (successEl) successEl.classList.add('show');
   };
 
-  if (typeof showUnlockModal === 'function') {
+  if (type === 'company' || type === 'job') {
+    sendUpdate(); // no share requirement for company/job updates
+  } else if (typeof showUnlockModal === 'function') {
     showUnlockModal('update-' + type, sendUpdate);
   } else {
     sendUpdate(); // gate script failed to load — never block the request
