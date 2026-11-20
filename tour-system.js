@@ -419,7 +419,7 @@ const GHJTour = (() => {
     {
       id: 'employer-plan',
       targetId: 'submit-job-btn',
-      text: 'Tap <em>Submit via WhatsApp</em> to send your listing — a free listing needs <em>no payment</em>, just share GamHub Jobs with 5 WhatsApp contacts, then it\'s reviewed within 24 hours',
+      text: 'Tap <em>Submit via WhatsApp</em> to send your listing — a free listing needs <em>no payment</em> and no sharing — it\'s reviewed within 24 hours',
       side: 'top',
       view: 'employer',
       trigger: 'scroll',
@@ -558,7 +558,7 @@ const GHJTour = (() => {
     {
       id: 'addcompany-submit',
       targetId: 'submit-company-btn',
-      text: 'Free listing, no payment required — share GamHub Jobs with 5 WhatsApp contacts to submit, then it\'s reviewed within 24 hours',
+      text: 'Free listing, no payment and no sharing required — it\'s reviewed within 24 hours',
       side: 'top',
       view: 'add-company',
       trigger: 'scroll',
