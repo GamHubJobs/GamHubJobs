@@ -12,6 +12,38 @@
   } catch(e) { document.documentElement.setAttribute('data-theme', 'dark'); }
 })();
 </script>
+<!-- Opening experience (motion.css / motion.js). Decides, before first
+     paint, whether to show:
+       intro → very first visit on the homepage: short brand reveal
+       route → refresh or direct link to an inner page: a skeleton of
+               that page, so the homepage never flashes first
+     Returning visitors on "/" get nothing. Self-removes after 6s as a
+     failsafe even if JavaScript later fails. -->
+<script>
+(function(){
+  try {
+    var d = document.documentElement;
+    var p = location.pathname.replace(/\/$/, '') || '/';
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var saved = null, seen = null;
+    try { saved = localStorage.getItem('ghj_last_view'); seen = localStorage.getItem('ghj_intro_seen'); } catch(e) {}
+    var mode = null;
+    var plainHome = p === '/' && !location.hash && !/[?&](job|company|profile)=/.test(location.search) && (!saved || saved === 'landing');
+    if (plainHome) { if (!seen && !reduce) mode = 'intro'; }
+    else mode = 'route';
+    if (!mode) return;
+    if (mode === 'intro') { try { localStorage.setItem('ghj_intro_seen', '1'); } catch(e) {} }
+    d.setAttribute('data-ghj-boot', mode);
+    window.__ghjBootStart = (window.performance && performance.now) ? performance.now() : 0;
+    setTimeout(function(){
+      if (d.getAttribute('data-ghj-boot')) {
+        d.removeAttribute('data-ghj-boot');
+        var b = document.getElementById('ghj-boot'); if (b) b.remove();
+      }
+    }, 6000);
+  } catch(e) {}
+})();
+</script>
 <title>GamHub Jobs — Gambia's #1 Career Platform</title>
 <meta name="description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
 
@@ -70,6 +102,7 @@
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/css/auth.css">
 <link rel="stylesheet" href="/update-request.css">
+<link rel="stylesheet" href="/motion.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -122,6 +155,61 @@
 </script>
 </head>
 <body>
+
+<!-- ============================================================
+     OPENING EXPERIENCE (shown only when <html data-ghj-boot> is set
+     by the inline script in <head>; removed by motion.js)
+     ============================================================ -->
+<div id="ghj-boot" role="status" aria-label="Loading GamHub Jobs">
+  <div class="ghj-boot-glow"></div>
+  <div class="ghj-boot-brand" aria-hidden="true">
+    <div class="ghj-boot-mark">&#10022;</div>
+    <div class="ghj-boot-name">GamHub <span>Jobs</span></div>
+    <div class="ghj-boot-tag">Gambia's #1 Career Platform</div>
+    <div class="ghj-boot-bar"></div>
+  </div>
+  <button type="button" class="ghj-boot-skip">Skip intro</button>
+  <div class="ghj-boot-page" id="ghj-boot-page" aria-hidden="true"></div>
+</div>
+<script>
+(function(){
+  try {
+    if (document.documentElement.getAttribute('data-ghj-boot') !== 'route') return;
+    var page = document.getElementById('ghj-boot-page');
+    if (!page) return;
+    var p = location.pathname.replace(/\/$/, '') || '/';
+    var saved = null; try { saved = localStorage.getItem('ghj_last_view'); } catch(e) {}
+    var kind = /^\/(job|company|talent)\//.test(p) ? 'detail'
+             : (p === '/job-search' || (p === '/' && saved === 'job-search')) ? 'job'
+             : (p === '/companies' || (p === '/' && saved === 'companies')) ? 'company'
+             : (p === '/talent-board' || (p === '/' && saved === 'talent-board')) ? 'talent'
+             : 'page';
+    var S = function(c, st){ return '<div class="ghj-skel ' + c + '"' + (st ? ' style="' + st + '"' : '') + '></div>'; };
+    var card = function(round){
+      return '<div class="ghj-skel-card"><div class="ghj-skel-card-head">' + S(round ? 'ghj-skel-circle' : 'ghj-skel-logo') +
+        '<div>' + S('ghj-skel-line lg w70') + S('ghj-skel-line w40', 'margin:0') + '</div></div>' +
+        S('ghj-skel-line w90') + S('ghj-skel-line w60') +
+        '<div class="ghj-skel-card-foot">' + S('ghj-skel-line w30', 'margin:0') + S('ghj-skel-btn') + '</div></div>';
+    };
+    var body = '';
+    if (kind === 'detail') {
+      body = '<div class="ghj-skel-detail"><div class="ghj-skel-hero">' + S('ghj-skel-logo') + '<div>' + S('ghj-skel-line lg w60') + S('ghj-skel-line w40') + S('ghj-skel-line w30', 'margin:0') + '</div></div>' +
+        '<div class="ghj-skel-row">' + S('') + S('') + S('') + S('') + '</div>' +
+        S('ghj-skel-line lg w30') + S('ghj-skel-line w90') + S('ghj-skel-line w80') + S('ghj-skel-line w90') + S('ghj-skel-line w50') + '</div>';
+    } else if (kind === 'page') {
+      body = S('ghj-skel-line lg w40', 'height:28px;margin-bottom:16px') + S('ghj-skel-line w60', 'margin-bottom:28px') +
+        S('ghj-skel-line w90') + S('ghj-skel-line w80') + S('ghj-skel-line w90') + S('ghj-skel-line w70');
+    } else {
+      body = S('ghj-skel-line lg w30', 'height:28px;margin-bottom:12px') + S('ghj-skel-line w50', 'margin-bottom:24px') +
+        S('', 'height:46px;border-radius:10px;margin-bottom:24px') + '<div class="ghj-skel-grid">';
+      for (var i = 0; i < 6; i++) body += card(kind === 'talent');
+      body += '</div>';
+    }
+    page.innerHTML = '<div class="ghj-boot-nav">' + S('', 'width:34px;height:34px;border-radius:8px') + S('ghj-skel-line w30', 'max-width:140px;margin:0') + '</div>' +
+      '<div class="ghj-boot-body">' + body + '</div>';
+  } catch(e) {}
+})();
+</script>
 
 <!-- ============================================================
      TOAST CONTAINER
@@ -5014,5 +5102,6 @@
 <script src="/update-request.js" defer></script>
 <script src="/smart-search.js" defer></script>
 <script src="/theme-toggle.js" defer></script>
+<script src="/motion.js" defer></script>
 </body>
 </html>
