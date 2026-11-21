@@ -90,6 +90,7 @@ function tbGetAvatarHTML(profile, size) {
         src="${tbEsc(formats[0])}"
         data-fallbacks="${tbEsc(formats.slice(1).join('|'))}"
         alt="${tbEsc(profile.name || '')}"
+        loading="lazy" decoding="async"
         class="tb-avatar-img ghj-lightbox-trigger"
         onerror="
           var fb = this.dataset.fallbacks ? this.dataset.fallbacks.split('|') : [];
@@ -1666,11 +1667,11 @@ function tbSubmitProfile() {
   const email    = document.getElementById('tpp-email')?.value.trim()   || '';
   const summary  = document.getElementById('tpp-summary')?.value.trim() || '';
 
-  if (!name)                          { tbToast('Please enter your full name', 'error');            return; }
-  if (!title)                         { tbToast('Please enter your professional title', 'error');   return; }
-  if (!category)                      { tbToast('Please select a profession category', 'error');    return; }
-  if (!email || !email.includes('@')) { tbToast('Please enter a valid email', 'error');             return; }
-  if (summary.length < 80)            { tbToast('Summary must be at least 80 characters', 'error'); return; }
+  if (!name)                          { ghjInvalid('tpp-name',     'Please enter your full name');            return; }
+  if (!title)                         { ghjInvalid('tpp-title',    'Please enter your professional title');   return; }
+  if (!category)                      { ghjInvalid('tpp-category', 'Please select a profession category');    return; }
+  if (!email || !email.includes('@')) { ghjInvalid('tpp-email',    'Please enter a valid email');             return; }
+  if (summary.length < 80)            { ghjInvalid('tpp-summary',  'Summary must be at least 80 characters (' + summary.length + ' so far)'); return; }
 
   // Portfolio is optional, but any project that's been started must
   // at least have a Title and Description before submission.
