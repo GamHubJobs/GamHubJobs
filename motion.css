@@ -1,0 +1,573 @@
+/* ============================================================
+   GAMHUB JOBS — MOTION & FEEDBACK DESIGN SYSTEM   (motion.css)
+
+   One shared layer for: opening experience, page transitions,
+   progress bar, skeletons, button busy states, toasts, error /
+   empty / success states and micro-interactions.
+
+   Rules this file follows:
+     • Loaded LAST (see build.mjs CSS_FILES / index.html) so it can
+       refine earlier styles without editing them.
+     • Animates only transform + opacity (GPU-friendly). Entrance
+       animations use fill-mode "backwards" so no transform is left
+       on an element afterwards — a lingering transform would create
+       a containing block and break position:fixed children (see the
+       positionShareDropdown() note in script.js).
+     • Hover lifts only on real hover devices, so taps on phones
+       never leave a card "stuck" in its hover state.
+     • Everything collapses to instant under prefers-reduced-motion.
+     • Uses the existing brand tokens (--gold, --bg2, --surface, …).
+   ============================================================ */
+
+:root {
+  --m-fast: 140ms;
+  --m-base: 240ms;
+  --m-view: 320ms;
+  --m-slow: 480ms;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --m-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --skel-base: rgba(255, 255, 255, 0.05);
+  --skel-shine: rgba(200, 155, 60, 0.10);
+  --m-card-shadow-hover: 0 14px 34px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(200, 155, 60, 0.22);
+}
+[data-theme="light"] {
+  --skel-base: rgba(17, 24, 39, 0.06);
+  --skel-shine: rgba(200, 155, 60, 0.14);
+  --m-card-shadow-hover: 0 14px 30px rgba(17, 24, 39, 0.10), 0 0 0 1px rgba(200, 155, 60, 0.30);
+}
+
+/* ── Shared keyframes ───────────────────────────────────────── */
+@keyframes ghjFadeIn   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ghjFadeOut  { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ghjRiseIn   { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+@keyframes ghjSlideInR { from { opacity: 0; transform: translate3d(22px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes ghjSlideInL { from { opacity: 0; transform: translate3d(-22px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes ghjScaleIn  { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes ghjPop      { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes ghjShake    { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+@keyframes ghjSpin     { to { transform: rotate(360deg); } }
+@keyframes ghjShimmer  { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes ghjDraw     { to { stroke-dashoffset: 0; } }
+
+/* ============================================================
+   1. OPENING EXPERIENCE  (#ghj-boot — markup at top of <body>)
+   html[data-ghj-boot] is set by the tiny inline script in <head>,
+   only when needed:
+     intro → first visit this browser session: brand reveal
+     route → refresh / deep link: skeleton of the page being opened
+   Returning visitors on the homepage get no overlay at all.
+   ============================================================ */
+#ghj-boot { display: none; }
+html[data-ghj-boot] #ghj-boot {
+  display: flex;
+  position: fixed; inset: 0;
+  z-index: 2147483000;
+  background: var(--bg);
+  color: var(--text);
+  align-items: center; justify-content: center;
+  flex-direction: column;
+}
+html[data-ghj-boot] body { overflow: hidden; }
+#ghj-boot.ghj-boot-leaving {
+  animation: ghjBootOut 420ms var(--m-ease) forwards;
+  pointer-events: none;
+}
+@keyframes ghjBootOut {
+  to { opacity: 0; transform: scale(1.015); visibility: hidden; }
+}
+
+/* Soft gold glow behind the mark */
+.ghj-boot-glow {
+  position: absolute; width: 520px; height: 520px; max-width: 90vw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,155,60,0.16) 0%, rgba(200,155,60,0) 62%);
+  animation: ghjFadeIn 900ms var(--m-ease) both;
+  pointer-events: none;
+}
+.ghj-boot-brand { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.ghj-boot-mark {
+  width: 64px; height: 64px; border-radius: 16px;
+  background: var(--gold); color: #0E1117;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; line-height: 1;
+  box-shadow: 0 18px 50px rgba(200,155,60,0.28);
+  animation: ghjBootMark 700ms var(--m-spring) both;
+}
+@keyframes ghjBootMark {
+  0%   { opacity: 0; transform: scale(0.55) rotate(-25deg); }
+  100% { opacity: 1; transform: none; }
+}
+.ghj-boot-name {
+  font-family: var(--font-display); font-weight: 800;
+  font-size: 26px; letter-spacing: -0.02em;
+  animation: ghjRiseIn 520ms var(--m-ease) 180ms both;
+}
+.ghj-boot-name span { color: var(--gold); }
+.ghj-boot-tag {
+  font-size: 13px; color: var(--text2); letter-spacing: 0.04em;
+  animation: ghjRiseIn 520ms var(--m-ease) 300ms both;
+}
+.ghj-boot-bar {
+  width: 140px; height: 3px; border-radius: 3px; overflow: hidden;
+  background: rgba(200,155,60,0.16); margin-top: 6px;
+  animation: ghjFadeIn 400ms ease 360ms both;
+}
+.ghj-boot-bar::after {
+  content: ''; display: block; height: 100%; width: 40%;
+  border-radius: 3px; background: var(--gold);
+  animation: ghjBootBar 1.1s var(--m-ease) infinite;
+}
+@keyframes ghjBootBar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+.ghj-boot-skip {
+  position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: none; border: 0; color: var(--text2); font: inherit; font-size: 12px;
+  cursor: pointer; padding: 8px 14px; border-radius: 20px; opacity: 0.8;
+  animation: ghjFadeIn 300ms ease 900ms both;
+}
+.ghj-boot-skip:hover { color: var(--gold); }
+
+/* route mode: page-shaped skeleton instead of the brand intro */
+html[data-ghj-boot="route"] .ghj-boot-glow,
+html[data-ghj-boot="route"] .ghj-boot-brand,
+html[data-ghj-boot="route"] .ghj-boot-skip { display: none; }
+html[data-ghj-boot="route"] #ghj-boot { justify-content: flex-start; align-items: stretch; animation: ghjFadeIn 160ms ease both; }
+.ghj-boot-page { display: none; width: 100%; }
+html[data-ghj-boot="route"] .ghj-boot-page { display: block; }
+.ghj-boot-nav {
+  height: 72px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px; padding: 0 28px;
+}
+.ghj-boot-body { max-width: 1200px; margin: 0 auto; padding: 36px 24px; }
+
+/* ============================================================
+   2. PAGE TRANSITIONS
+   Replaces the old fadeUp on .view.active with a shorter, calmer
+   enter. Direction classes are added by motion.js:
+     ghj-enter-detail → list → detail (slides in from the right)
+     ghj-enter-back   → browser Back (slides in from the left)
+   ============================================================ */
+.view.active {
+  animation: ghjRiseIn var(--m-view) var(--m-ease) backwards;
+}
+.view.active.ghj-enter-detail { animation-name: ghjSlideInR; }
+.view.active.ghj-enter-back   { animation-name: ghjSlideInL; }
+.view.active.ghj-enter-none   { animation: none; }
+
+/* Staggered reveal of the homepage hero after the intro */
+html.ghj-hero-stagger #view-landing .hero-inner > * {
+  animation: ghjRiseIn 560ms var(--m-ease) backwards;
+}
+html.ghj-hero-stagger #view-landing .hero-inner > *:nth-child(1) { animation-delay: 60ms; }
+html.ghj-hero-stagger #view-landing .hero-inner > *:nth-child(2) { animation-delay: 130ms; }
+html.ghj-hero-stagger #view-landing .hero-inner > *:nth-child(3) { animation-delay: 200ms; }
+html.ghj-hero-stagger #view-landing .hero-inner > *:nth-child(4) { animation-delay: 270ms; }
+html.ghj-hero-stagger #view-landing .hero-inner > *:nth-child(5) { animation-delay: 340ms; }
+html.ghj-hero-stagger #view-landing .hero-inner > *:nth-child(n+6) { animation-delay: 400ms; }
+html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
+
+/* Card lists: every (re)render — page open, search, filter — eases
+   cards in with a short stagger, capped so long lists never wait. */
+.js-card, .co-card, .tb-card {
+  animation: ghjRiseIn 360ms var(--m-ease) backwards;
+}
+.js-card:nth-child(2), .co-card:nth-child(2), .tb-card:nth-child(2) { animation-delay: 35ms; }
+.js-card:nth-child(3), .co-card:nth-child(3), .tb-card:nth-child(3) { animation-delay: 70ms; }
+.js-card:nth-child(4), .co-card:nth-child(4), .tb-card:nth-child(4) { animation-delay: 105ms; }
+.js-card:nth-child(5), .co-card:nth-child(5), .tb-card:nth-child(5) { animation-delay: 140ms; }
+.js-card:nth-child(6), .co-card:nth-child(6), .tb-card:nth-child(6) { animation-delay: 175ms; }
+.js-card:nth-child(7), .co-card:nth-child(7), .tb-card:nth-child(7) { animation-delay: 210ms; }
+.js-card:nth-child(n+8), .co-card:nth-child(n+8), .tb-card:nth-child(n+8) { animation-delay: 240ms; }
+
+/* Detail-page section tabs swap with a quick fade */
+[data-ghj-panel] { animation: ghjFadeIn 220ms ease backwards; }
+
+
+/* ============================================================
+   3. TOP PROGRESS BAR  (#ghj-progress — created by motion.js)
+   Shows only for REAL work: page switches and network requests
+   that take longer than ~250ms. Never faked.
+   ============================================================ */
+#ghj-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px;
+  z-index: 2147482000; pointer-events: none;
+  opacity: 0; transition: opacity 260ms ease;
+}
+#ghj-progress.active { opacity: 1; }
+#ghj-progress .ghj-progress-fill {
+  height: 100%; width: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  box-shadow: 0 0 10px rgba(229, 182, 74, 0.55);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 400ms var(--m-ease);
+}
+
+/* ============================================================
+   4. SKELETON LOADERS
+   .ghj-skel is one shimmering block; the presets below compose it
+   into shapes that match the real cards (logo + title + meta
+   lines + tags), so content drops in without a layout jump.
+   ============================================================ */
+.ghj-skel {
+  position: relative; overflow: hidden;
+  background: var(--skel-base);
+  border-radius: 6px;
+  min-height: 10px;
+}
+.ghj-skel::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skel-shine), transparent);
+  transform: translateX(-100%);
+  animation: ghjShimmer 1.4s ease-in-out infinite;
+}
+.ghj-skel-circle { border-radius: 50%; }
+.ghj-skel-line   { height: 12px; margin-bottom: 10px; }
+.ghj-skel-line.lg { height: 18px; }
+.ghj-skel-line.w30 { width: 30%; } .ghj-skel-line.w40 { width: 40%; }
+.ghj-skel-line.w50 { width: 50%; } .ghj-skel-line.w60 { width: 60%; }
+.ghj-skel-line.w70 { width: 70%; } .ghj-skel-line.w80 { width: 80%; }
+.ghj-skel-line.w90 { width: 90%; }
+.ghj-skel-pill { display: inline-block; height: 24px; width: 72px; border-radius: 20px; margin-right: 8px; }
+
+.ghj-skel-grid {
+  display: grid; gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+.ghj-skel-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+.ghj-skel-card-head { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+.ghj-skel-card-head .ghj-skel-logo { width: 52px; height: 52px; border-radius: 12px; flex: 0 0 52px; }
+.ghj-skel-card-head .ghj-skel-circle { width: 56px; height: 56px; flex: 0 0 56px; }
+.ghj-skel-card-head > div { flex: 1; }
+.ghj-skel-card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.ghj-skel-btn { height: 36px; width: 110px; border-radius: var(--radius-btn); }
+
+.ghj-skel-detail { max-width: 860px; }
+.ghj-skel-detail .ghj-skel-hero {
+  display: flex; gap: 18px; align-items: center;
+  padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-xl);
+  background: var(--bg2); margin-bottom: 22px;
+}
+.ghj-skel-detail .ghj-skel-hero .ghj-skel-logo { width: 72px; height: 72px; border-radius: 16px; flex: 0 0 72px; }
+.ghj-skel-detail .ghj-skel-hero > div { flex: 1; }
+.ghj-skel-row { display: flex; gap: 10px; margin: 0 0 22px; }
+.ghj-skel-row .ghj-skel { height: 34px; flex: 1; border-radius: 20px; }
+
+.ghj-skel-doc {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.ghj-skel-doc > div { flex: 1; }
+.ghj-skel-doc .ghj-skel-line { margin-bottom: 6px; }
+
+/* Screen-reader text for "Loading…" announcements */
+.ghj-sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 640px) {
+  .ghj-skel-grid { grid-template-columns: 1fr; gap: 14px; }
+  .ghj-boot-nav { padding: 0 16px; height: 64px; }
+  .ghj-boot-body { padding: 24px 16px; }
+}
+
+/* ============================================================
+   5. BUTTONS — hover, press, focus and busy states
+   ============================================================ */
+.btn, .ghj-auth-submit, .ghj-google-btn, .jd-apply-btn {
+  transition:
+    transform var(--m-fast) var(--m-ease),
+    box-shadow var(--m-base) var(--m-ease),
+    background-color var(--m-base) ease,
+    border-color var(--m-base) ease,
+    color var(--m-base) ease,
+    opacity var(--m-base) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-gold:hover:not(:disabled), .ghj-auth-submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(200, 155, 60, 0.28);
+  }
+  .btn-outline:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { transform: translateY(-1px); }
+}
+.btn:active:not(:disabled),
+.ghj-auth-submit:active:not(:disabled),
+.ghj-google-btn:active:not(:disabled),
+.jd-apply-btn:active:not(:disabled) {
+  transform: scale(0.975);
+  transition-duration: 60ms;
+}
+.btn:focus-visible, .ghj-auth-submit:focus-visible, .ghj-google-btn:focus-visible {
+  outline: var(--focus-ring); outline-offset: 2px;
+}
+.btn:disabled, .ghj-auth-submit:disabled { cursor: not-allowed; }
+
+/* Busy state (motion.js → GHJFeedback.busy / auto-wrapped async
+   actions). Buttons that already draw their own spinner
+   (.ghj-spin / .submit-spinner / .btn-submitting) keep it — motion.js
+   only inserts .ghj-btn-spinner into the generic ones, so a button
+   never shows two spinners. */
+.ghj-busy { cursor: progress !important; pointer-events: none; opacity: 0.88; }
+.ghj-btn-spinner {
+  display: inline-block; flex: 0 0 auto;
+  width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px;
+  border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: ghjSpin 0.7s linear infinite;
+}
+
+/* Brief green confirmation flash after a successful action */
+.ghj-done { animation: ghjDonePulse 900ms ease; }
+@keyframes ghjDonePulse {
+  0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(34,197,94,0); }
+}
+
+/* ============================================================
+   6. CARDS, INPUTS, NAV & OTHER MICRO-INTERACTIONS
+   ============================================================ */
+.js-card, .co-card, .tb-card {
+  transition: box-shadow var(--m-base) var(--m-ease), border-color var(--m-base) ease, transform var(--m-base) var(--m-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .js-card:hover, .co-card:hover, .tb-card:hover {
+    box-shadow: var(--m-card-shadow-hover);
+    border-color: rgba(200, 155, 60, 0.35);
+  }
+}
+.js-card:active, .co-card:active, .tb-card:active { transform: scale(0.992); transition-duration: 80ms; }
+
+/* Inputs: smooth focus ring + clear valid/invalid feedback */
+.form-control, .ghj-auth-input, input.form-control, select.form-control, textarea.form-control {
+  transition: border-color var(--m-base) ease, box-shadow var(--m-base) ease, background-color var(--m-base) ease;
+}
+.form-control:focus {
+  box-shadow: 0 0 0 3px rgba(200, 155, 60, 0.14);
+}
+.form-control.ghj-invalid, .ghj-auth-input.invalid {
+  border-color: var(--error) !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+.ghj-invalid-shake { animation: ghjShake 420ms ease; }
+.ghj-field-msg {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--error);
+  animation: ghjRiseIn 200ms var(--m-ease) backwards;
+}
+.ghj-field-msg svg { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 1px; }
+
+/* Auth modal: inline banners and field errors ease in */
+.ghj-auth-banner.show { animation: ghjRiseIn 240ms var(--m-ease) backwards; }
+.ghj-auth-banner.error.show { animation: ghjShake 380ms ease; }
+.ghj-field-err.show { animation: ghjRiseIn 200ms var(--m-ease) backwards; }
+
+/* Modal backdrops fade; the cards already scale in (auth.css) */
+.ghj-auth-overlay.open { animation: ghjFadeIn 200ms ease both; }
+.ghj-auth-overlay.ghj-closing { display: flex !important; animation: ghjFadeOut 180ms ease forwards; }
+.ghj-auth-overlay.ghj-closing .ghj-auth-card { animation: ghjCardOut 180ms var(--m-ease-in) forwards; }
+@keyframes ghjCardOut { to { opacity: 0; transform: translateY(14px) scale(0.97); } }
+/* Panel switches inside the auth modal (login ↔ signup ↔ forgot) */
+#ghj-panel-login, #ghj-panel-signup, #ghj-panel-forgot, #ghj-panel-reset, #ghj-panel-sent {
+  animation: ghjFadeIn 220ms ease backwards;
+}
+.ghj-auth-tab { transition: background-color var(--m-base) ease, color var(--m-base) ease, box-shadow var(--m-base) ease; }
+
+/* Nav: underline already animates (styles.css); add press feedback */
+.nav-links a { transition: color var(--m-base) ease, background-color var(--m-base) ease, transform var(--m-fast) ease; }
+.nav-links a:active { transform: scale(0.97); }
+
+/* Pills, chips, plan cards, filter controls */
+.type-pill, .perk-chip, .plan-card, .ghj-detail-tab, .tb-filter-pill {
+  transition: transform var(--m-fast) var(--m-ease), border-color var(--m-base) ease, background-color var(--m-base) ease, box-shadow var(--m-base) ease, color var(--m-base) ease;
+}
+.type-pill:active, .perk-chip:active, .plan-card:active { transform: scale(0.97); }
+.plan-card.selected { animation: ghjSelect 260ms var(--m-spring); }
+@keyframes ghjSelect { 50% { transform: scale(1.015); } }
+
+/* ============================================================
+   7. TOASTS  (rebuilt by motion.js; same #toast-container)
+   ============================================================ */
+#toast-container {
+  bottom: 24px; right: 24px; left: auto;
+  align-items: flex-end;
+  max-width: calc(100vw - 32px);
+}
+.toast.ghj-toast {
+  position: relative; overflow: hidden;
+  max-width: 380px; min-width: 260px;
+  padding: 14px 40px 14px 14px;
+  gap: 12px; align-items: flex-start;
+  line-height: 1.45;
+  border-left-width: 3px;
+  animation: ghjToastIn 340ms var(--m-spring) backwards;
+  will-change: transform, opacity;
+}
+.toast.ghj-toast.ghj-toast-out { animation: ghjToastOut 220ms var(--m-ease-in) forwards; }
+@keyframes ghjToastIn  { from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes ghjToastOut { to { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.98); } }
+.ghj-toast-icon {
+  width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(200,155,60,0.14); color: var(--gold);
+}
+.ghj-toast-icon svg { width: 15px; height: 15px; }
+.toast.success .ghj-toast-icon { background: rgba(34,197,94,0.14); color: var(--success); }
+.toast.error   .ghj-toast-icon { background: rgba(239,68,68,0.14); color: var(--error); }
+.toast.warning .ghj-toast-icon { background: rgba(245,158,11,0.14); color: var(--warning); }
+.toast.default .ghj-toast-icon { background: rgba(156,163,175,0.14); color: var(--text2); }
+.toast.success { border-left-color: var(--success); }
+.toast.error   { border-left-color: var(--error); }
+.toast.warning { border-left-color: var(--warning); }
+.toast.gold    { border-left-color: var(--gold); }
+.toast.success .ghj-toast-icon svg path,
+.toast.success .ghj-toast-icon svg polyline {
+  stroke-dasharray: 24; stroke-dashoffset: 24;
+  animation: ghjDraw 420ms var(--m-ease) 160ms forwards;
+}
+.ghj-toast-body { flex: 1; min-width: 0; padding-top: 3px; }
+.ghj-toast-msg { font-size: 14px; color: var(--text); word-wrap: break-word; }
+.ghj-toast-action {
+  margin-top: 8px;
+  background: none; border: 1px solid var(--gold); color: var(--gold);
+  font: inherit; font-size: 12.5px; font-weight: 600;
+  padding: 5px 12px; border-radius: 20px; cursor: pointer;
+  transition: background-color var(--m-base) ease, color var(--m-base) ease;
+}
+.ghj-toast-action:hover { background: var(--gold); color: #0E1117; }
+.ghj-toast-close {
+  position: absolute; top: 8px; right: 8px;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: none; border: 0; color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color var(--m-fast) ease, color var(--m-fast) ease;
+}
+.ghj-toast-close:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+.ghj-toast-close svg { width: 14px; height: 14px; }
+.ghj-toast-timer {
+  position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+  background: currentColor; opacity: 0.35; transform-origin: left;
+  color: var(--gold);
+  animation: ghjToastTimer linear forwards;
+}
+.toast.success .ghj-toast-timer { color: var(--success); }
+.toast.error   .ghj-toast-timer { color: var(--error); }
+.toast.ghj-toast:hover .ghj-toast-timer { animation-play-state: paused; }
+@keyframes ghjToastTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 640px) {
+  #toast-container { right: 12px; left: 12px; bottom: 16px; align-items: stretch; max-width: none; }
+  .toast.ghj-toast { max-width: none; min-width: 0; }
+  @keyframes ghjToastIn  { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
+  @keyframes ghjToastOut { to { opacity: 0; transform: translate3d(0, 18px, 0); } }
+}
+
+/* ============================================================
+   8. STATUS BANNER — connection problems (offline / unreachable)
+   ============================================================ */
+#ghj-net-banner {
+  position: fixed; left: 50%; top: 84px; z-index: 10002;
+  transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
+  transition: transform var(--m-base) var(--m-ease), opacity var(--m-base) ease;
+  display: flex; align-items: center; gap: 12px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface); color: var(--text);
+  border: 1px solid rgba(245,158,11,0.45);
+  border-radius: 40px; padding: 8px 8px 8px 16px;
+  box-shadow: 0 12px 34px rgba(0,0,0,0.35);
+  font-size: 13.5px;
+}
+#ghj-net-banner.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#ghj-net-banner .ghj-net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); flex: 0 0 8px; animation: pulse 1.6s ease infinite; }
+#ghj-net-banner.ok { border-color: rgba(34,197,94,0.45); }
+#ghj-net-banner.ok .ghj-net-dot { background: var(--success); animation: none; }
+#ghj-net-banner button {
+  background: var(--gold); color: #0E1117; border: 0; border-radius: 30px;
+  font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 14px; cursor: pointer;
+}
+#ghj-net-banner.ok button { display: none; }
+
+/* ============================================================
+   9. STATE PANELS — empty / error / unavailable / success
+   .ghj-state is the shared component (built by GHJFeedback.state);
+   the existing empty-state blocks below adopt the same look.
+   ============================================================ */
+.ghj-state,
+.js-empty, .co-empty, .tb-empty, .ss-no-results, .manage-empty, .co-jobs-empty {
+  text-align: center;
+  animation: ghjRiseIn 380ms var(--m-ease) backwards;
+}
+.ghj-state {
+  max-width: 520px; margin: 24px auto; padding: 36px 24px;
+  background: var(--bg2);
+  border: 1px dashed rgba(200,155,60,0.28);
+  border-radius: var(--radius-xl);
+}
+.ghj-state-icon,
+.js-empty-icon, .co-empty-icon, .tb-empty-icon, .ss-empty-icon, .manage-empty-icon, .co-jobs-empty-icon {
+  animation: ghjPop 520ms var(--m-spring) 80ms backwards;
+}
+.ghj-state-icon {
+  width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(200,155,60,0.12); color: var(--gold);
+}
+.ghj-state-icon svg { width: 30px; height: 30px; }
+.ghj-state.error   .ghj-state-icon { background: rgba(239,68,68,0.12); color: var(--error); }
+.ghj-state.warning .ghj-state-icon { background: rgba(245,158,11,0.12); color: var(--warning); }
+.ghj-state.success .ghj-state-icon { background: rgba(34,197,94,0.12); color: var(--success); }
+.ghj-state.error   { border-color: rgba(239,68,68,0.28); }
+.ghj-state h3 { font-family: var(--font-display); font-size: 20px; margin: 0 0 8px; color: var(--text); }
+.ghj-state p  { font-size: 14.5px; line-height: 1.6; color: var(--text2); margin: 0 auto 18px; max-width: 400px; }
+.ghj-state-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ghj-state.compact { margin: 0 0 20px; padding: 18px 20px; display: flex; gap: 14px; text-align: left; align-items: center; max-width: none; }
+.ghj-state.compact .ghj-state-icon { width: 44px; height: 44px; flex: 0 0 44px; margin: 0; }
+.ghj-state.compact .ghj-state-icon svg { width: 22px; height: 22px; }
+.ghj-state.compact h3 { font-size: 16px; margin-bottom: 2px; }
+.ghj-state.compact p { margin: 0; font-size: 13.5px; max-width: none; }
+.ghj-state.compact .ghj-state-text { flex: 1; min-width: 0; }
+.ghj-state.compact .ghj-state-actions { justify-content: flex-end; }
+.ghj-state.ghj-state-out { animation: ghjFadeOut 200ms ease forwards; }
+@media (max-width: 640px) {
+  .ghj-state.compact { flex-wrap: wrap; }
+  .ghj-state.compact .ghj-state-actions { width: 100%; justify-content: flex-start; }
+}
+.ss-bookmarks-empty, .ghj-portfolio-empty { animation: ghjFadeIn 300ms ease backwards; }
+
+/* Success screens: icon pops and the check draws itself */
+#ghj-panel-sent .ghj-sent-icon { display: inline-block; }
+.submission-success.show .success-icon,
+#ghj-panel-sent .ghj-sent-icon {
+  animation: ghjPop 560ms var(--m-spring) 80ms backwards;
+}
+.submission-success.show .success-icon svg path,
+.submission-success.show .success-icon svg polyline {
+  stroke-dasharray: 40; stroke-dashoffset: 40;
+  animation: ghjDraw 520ms var(--m-ease) 360ms forwards;
+}
+.submission-success.show h3 { animation: ghjRiseIn 420ms var(--m-ease) 200ms backwards; }
+.submission-success.show p  { animation: ghjRiseIn 420ms var(--m-ease) 280ms backwards; }
+
+/* ============================================================
+   10. ACCESSIBILITY — reduced motion
+   Everything above becomes instant. Nothing is hidden behind an
+   animation, so the site is fully usable without motion.
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  /* keep spinners/shimmer meaningful but calm: a slow fade instead of motion */
+  .ghj-skel::after { display: none; }
+  .ghj-btn-spinner, .ghj-spin, .submit-spinner, .ss-loading-spinner { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+  .ghj-boot-bar::after { animation: none !important; width: 100%; opacity: 0.6; }
+}
