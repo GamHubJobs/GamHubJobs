@@ -247,7 +247,9 @@ function ssRunSearchFromForm() {
   ssSet(SS_STORAGE.prefs, prefs);
   ssSaveSearchHistory(prefs);
   ssShowLoading();
-  setTimeout(() => ssRunSearch(prefs), 650); // simulated "AI analysis" delay
+  // No artificial delay: just let the loading state paint for one
+  // frame, then score the jobs (it's local and fast).
+  requestAnimationFrame(() => setTimeout(() => ssRunSearch(prefs), 0));
 }
 
 function ssRunSearch(prefs) {
@@ -433,6 +435,9 @@ function ssToggleBookmark(jobId, btnEl) {
   }
   ssUpdateBookmarkCount();
   ssRenderBookmarksList();
+  if (typeof toast === 'function') {
+    toast(action === 'add' ? 'Job saved — find it under Saved jobs.' : 'Removed from saved jobs.', action === 'add' ? 'success' : 'default', 2500);
+  }
 }
 function ssUpdateBookmarkCount() {
   const el = document.getElementById('ss-bookmark-count');
@@ -496,7 +501,7 @@ function ssRerunHistory(i) {
   ssApplyPrefsToForm(prefs);
   ssSet(SS_STORAGE.prefs, prefs);
   ssShowLoading();
-  setTimeout(() => ssRunSearch(prefs), 500);
+  requestAnimationFrame(() => setTimeout(() => ssRunSearch(prefs), 0));
 }
 
 /* ============================================================
