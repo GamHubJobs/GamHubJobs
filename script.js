@@ -162,6 +162,19 @@ function toast(msg, type='default', duration=3500) {
   }, duration);
 }
 
+/* Form validation feedback: highlights the field with an inline
+   message (motion.js → GHJFeedback.fieldError) AND shows the toast,
+   so the user sees both what is wrong and where. Falls back to the
+   toast alone if the feedback layer isn't loaded. Returns null so
+   validators can write: return ghjInvalid('pj-title', '…'); */
+function ghjInvalid(fieldId, msg) {
+  try {
+    if (window.GHJFeedback && typeof GHJFeedback.fieldError === 'function') GHJFeedback.fieldError(fieldId, msg);
+  } catch (e) {}
+  toast(msg, 'error');
+  return null;
+}
+
 function slug(s) {
   return (s||'unnamed').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 }
@@ -364,6 +377,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
         src="${formats[0]}"
         data-fallbacks="${formats[1]}|${formats[2]}"
         alt="${h(companyName || '')} logo"
+        loading="lazy" decoding="async"
         class="${cls} company-logo-img ghj-lightbox-trigger"
         onerror="
           var fb = this.dataset.fallbacks ? this.dataset.fallbacks.split('|') : [];
@@ -725,7 +739,8 @@ function ghjOpenEntityFromRoute(route, opts) {
     if (job) {
       setTimeout(() => openJobPage(job, { isRestore, section }), 200);
     } else {
-      toast('Job not found — showing all available jobs.', 'default', 4000);
+      if (window.GHJFeedback) GHJFeedback.unavailable('job');
+      else toast('Job not found — showing all available jobs.', 'default', 4000);
       if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     }
     return;
@@ -749,7 +764,8 @@ function ghjOpenEntityFromRoute(route, opts) {
     if (profile) {
       setTimeout(() => tbOpenProfilePage(profile, { isRestore, section }), 300);
     } else {
-      toast('Profile not found — showing all profiles.', 'default', 4000);
+      if (window.GHJFeedback) GHJFeedback.unavailable('talent');
+      else toast('Profile not found — showing all profiles.', 'default', 4000);
       if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     }
   }
@@ -2609,12 +2625,12 @@ function ghjCollectJobFormData() {
   const deadline    = document.getElementById('pj-deadline')?.value            || '';
   const description = document.getElementById('pj-description')?.value.trim()  || '';
 
-  if (!title)                         { toast('Please enter a job title', 'error');              return null; }
-  if (!company)                       { toast('Please enter your company name', 'error');        return null; }
-  if (!email || !email.includes('@')) { toast('Please enter a valid contact email', 'error');    return null; }
-  if (!location)                      { toast('Please select a location', 'error');              return null; }
-  if (!deadline)                      { toast('Please set an application deadline', 'error');    return null; }
-  if (description.length < 100)       { toast('Description must be at least 100 characters', 'error'); return null; }
+  if (!title)                         return ghjInvalid('pj-title',       'Please enter a job title');
+  if (!company)                       return ghjInvalid('pj-company',     'Please enter your company name');
+  if (!email || !email.includes('@')) return ghjInvalid('pj-email',       'Please enter a valid contact email');
+  if (!location)                      return ghjInvalid('pj-location',    'Please select a location');
+  if (!deadline)                      return ghjInvalid('pj-deadline',    'Please set an application deadline');
+  if (description.length < 100)       return ghjInvalid('pj-description', 'Description must be at least 100 characters (' + description.length + ' so far)');
 
   const jobType      = document.querySelector('input[name="jobtype"]:checked')?.value || 'Full Time';
   const salary       = document.getElementById('pj-salary')?.value.trim()       || '';
@@ -3008,10 +3024,9 @@ async function renderAdminPanel() {
 
   const container = document.getElementById('admin-jobs-list');
   if (!container) return;
-  container.innerHTML = `
-    <div style="text-align:center;padding:40px;color:var(--muted)">
-      Loading pending jobs…
-    </div>`;
+  container.innerHTML = (window.GHJFeedback)
+    ? GHJFeedback.skeleton.list(3)
+    : `<div style="text-align:center;padding:40px;color:var(--muted)">Loading pending jobs…</div>`;
 
   let jobs = [];
 
@@ -3035,7 +3050,8 @@ async function renderAdminPanel() {
   } catch (err) {
     console.warn('[Admin] RPC failed, trying local fallback:', err.message);
     jobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
-    toast('Could not reach database — showing local jobs only', 'error', 5000);
+    toast('We could not reach the database, so only jobs saved on this device are shown.', 'warning', 7000,
+      { action: { label: 'Retry', onClick: () => renderAdminPanel() } });
   }
 
   const pending = jobs.filter(j => !j.approved && !j.rejected);
