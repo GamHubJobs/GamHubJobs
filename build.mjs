@@ -44,6 +44,7 @@ const JS_FILES = [
   'smart-search.js',
   'theme-toggle.js',
   'update-request.js',
+  'motion.js',        // must stay last — wraps globals defined by the files above
 ];
 
 const CSS_FILES = [
@@ -60,6 +61,7 @@ const CSS_FILES = [
   'theme.css',
   'css/auth.css',
   'update-request.css',
+  'motion.css',       // must stay last — refines the styles above
 ];
 
 // Third-party CDN tags stay exactly as-is — they're not ours to hide, and
