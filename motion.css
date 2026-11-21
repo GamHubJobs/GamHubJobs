@@ -86,46 +86,66 @@ html[data-ghj-boot] body { overflow: hidden; }
   pointer-events: none;
 }
 .ghj-boot-brand { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-/* Logo: the site favicon (a full "GamHub Jobs" wordmark on white),
-   shown on a white rounded card and cropped to the artwork so the
-   image's empty margins don't show. */
-.ghj-boot-mark {
-  position: relative; overflow: hidden;
-  width: min(300px, 78vw); aspect-ratio: 300 / 128;
-  border-radius: 20px;
-  background: #FFFFFF;
-  box-shadow: 0 22px 60px rgba(0,0,0,0.35), 0 0 0 1px rgba(200,155,60,0.25);
-  animation: ghjBootMark 700ms var(--m-spring) both;
-}
-.ghj-boot-mark img {
-  position: absolute; left: 50%; top: 50%;
-  width: 140%; height: auto; max-width: none;
-  transform: translate(-50%, -50%);
-  display: block;
-}
-[data-theme="light"] .ghj-boot-mark { box-shadow: 0 18px 50px rgba(17,24,39,0.12), 0 0 0 1px rgba(200,155,60,0.25); }
-@keyframes ghjBootMark {
-  0%   { opacity: 0; transform: translateY(10px) scale(0.92); }
-  100% { opacity: 1; transform: none; }
-}
-/* Text name is only a fallback if the logo image fails to load */
-.ghj-boot-name { display: none; }
-.ghj-boot-noimg .ghj-boot-mark { display: none; }
-.ghj-boot-noimg .ghj-boot-name {
-  display: block;
+/* Wordmark: "GAMHUB JOBS" assembles letter by letter (each letter
+   rises out of a blur, staggered by --i), the letter-spacing settles,
+   then a single gold light sweep passes across the word.
+   GAMHUB uses the text colour, JOBS the brand gold. */
+.ghj-boot-word {
+  position: relative;
+  display: flex; align-items: baseline; justify-content: center;
+  gap: 0.32em;
   font-family: var(--font-display); font-weight: 800;
-  font-size: 26px; letter-spacing: -0.02em;
-  animation: ghjRiseIn 520ms var(--m-ease) 180ms both;
+  font-size: clamp(30px, 8.5vw, 52px); line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  animation: ghjWordSettle 1000ms var(--m-ease) both;
 }
-.ghj-boot-name span { color: var(--gold); }
+@keyframes ghjWordSettle {
+  from { letter-spacing: 0.22em; }
+  to   { letter-spacing: 0.06em; }
+}
+.ghj-boot-word > span { display: inline-flex; }
+.ghj-boot-word span span {
+  display: inline-block;
+  opacity: 0;
+  animation: ghjLetterIn 520ms var(--m-ease) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes ghjLetterIn {
+  0%   { opacity: 0; transform: translate3d(0, 0.45em, 0) scale(0.9); filter: blur(6px); }
+  60%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+.ghj-boot-w1 { color: var(--text); }
+.ghj-boot-w2 { color: var(--gold); }
+
+/* light sweep across the finished word */
+.ghj-boot-word::after {
+  content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 38%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255,240,200,0.55) 50%, transparent 100%);
+  mix-blend-mode: overlay;
+  transform: translateX(-120%) skewX(-18deg);
+  opacity: 0;
+  animation: ghjWordShine 900ms var(--m-ease) 620ms forwards;
+  pointer-events: none;
+}
+@keyframes ghjWordShine {
+  0%   { opacity: 1; transform: translateX(-120%) skewX(-18deg); }
+  100% { opacity: 0; transform: translateX(320%) skewX(-18deg); }
+}
+[data-theme="light"] .ghj-boot-word::after {
+  background: linear-gradient(100deg, transparent 0%, rgba(200,155,60,0.35) 50%, transparent 100%);
+  mix-blend-mode: normal;
+}
+
 .ghj-boot-tag {
   font-size: 13px; color: var(--text2); letter-spacing: 0.04em;
-  animation: ghjRiseIn 520ms var(--m-ease) 300ms both;
+  animation: ghjRiseIn 520ms var(--m-ease) 560ms both;
 }
 .ghj-boot-bar {
   width: 140px; height: 3px; border-radius: 3px; overflow: hidden;
   background: rgba(200,155,60,0.16); margin-top: 6px;
-  animation: ghjFadeIn 400ms ease 360ms both;
+  animation: ghjFadeIn 400ms ease 620ms both;
 }
 .ghj-boot-bar::after {
   content: ''; display: block; height: 100%; width: 40%;
