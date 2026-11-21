@@ -450,7 +450,10 @@ function updateCompanyPlanSubmitUI(el) {
   const price = Number(el.dataset.price || 0);
   const labelEl = document.getElementById('submit-company-btn-label');
   const noteEl  = document.getElementById('submit-company-note');
-  if (labelEl) labelEl.textContent = plan === 'free' ? '✦ Submit Free Company Listing' : '✦ Submit ' + label;
+  // Short, fixed button label so it never overflows on small screens —
+  // same as updateJobPlanSubmitUI() (script.js). The plan name now lives
+  // in the note under the two submit buttons.
+  if (labelEl) labelEl.textContent = 'Submit via WhatsApp';
   if (noteEl) {
     if (plan === 'free') {
       const remaining = typeof freeListingCountRemaining === 'function' ? freeListingCountRemaining('company') : 1;
@@ -458,13 +461,14 @@ function updateCompanyPlanSubmitUI(el) {
         ? 'Free company listings are reviewed manually within 24 hours. No payment required.'
         : 'You\'ve used your free company listing — choose a premium plan, or contact us on WhatsApp.';
     } else {
-      noteEl.textContent = 'Reviewed within 24 hours. GMD ' + price.toLocaleString() + ' — our team will reach out to arrange payment.';
+      noteEl.textContent = label + ': reviewed within 24 hours. GMD ' + price.toLocaleString() + ' — our team will reach out to arrange payment.';
     }
   }
   // Plan card selection is a click-toggled CSS class, not a native
   // form control, so it's invisible to the delegated draft-save
   // listener — save explicitly on every plan change.
   if (typeof acSaveDraftDebounced === 'function') acSaveDraftDebounced();
+  if (typeof acHideEmailStatus === 'function') acHideEmailStatus();
 }
 
 function getSelectedCompanyPlanMeta() {
@@ -590,12 +594,18 @@ function acRestoreDraft() {
     document.getElementById('ac-submission-success').classList.remove('show');
     const submitBtn = document.getElementById('submit-company-btn');
     if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
+    acHideEmailStatus();
     return true;
   } catch(e) { return false; }
 }
 
 document.addEventListener('input',  (e) => { if (e.target.closest?.('#add-company-form')) acSaveDraftDebounced(); });
 document.addEventListener('change', (e) => { if (e.target.closest?.('#add-company-form')) acSaveDraftDebounced(); });
+// Email links are built from a snapshot of the form; hide the instructions
+// once the user edits anything so they never act on a stale email
+// (same as the Post a Job form in script.js).
+document.addEventListener('input',  (e) => { if (e.target.closest?.('#add-company-form')) acHideEmailStatus(); });
+document.addEventListener('change', (e) => { if (e.target.closest?.('#add-company-form')) acHideEmailStatus(); });
 
 function initAddCompanyForm() {
   if (_skipNextAddCompanyFormReset) {
@@ -629,19 +639,20 @@ function resetCompanyForm() {
 
   const submitBtn = document.getElementById('submit-company-btn');
   if (submitBtn) { submitBtn.classList.remove('btn-submitting'); submitBtn.disabled = false; }
+  acHideEmailStatus();
 }
 
-async function submitCompanyForm() {
-  // Same login requirement as Post a Job (unlock-share-feature.js:
-  // submitJobPost()) — company listings go through the same admin
-  // review/WhatsApp flow, so they need a real user behind them too.
-  if (typeof currentUser !== 'undefined' && !currentUser) {
-    if (typeof showAuthModal === 'function') {
-      showAuthModal(() => submitCompanyForm());
-      return;
-    }
-  }
-
+/* ============================================================
+   ADD COMPANY — SHARED FORM COLLECTION + VALIDATION
+   Single source of truth for the Add Company form, exactly like
+   ghjCollectJobFormData() (script.js) is for Post a Job. Both
+   submission channels — WhatsApp (submitCompanyForm) and Email
+   (acSubmitCompanyViaEmail) — read the form through this one
+   function, so validation rules and the payload shape can never
+   drift apart. Returns { payload, plan, planMeta } or null (after
+   showing the relevant error toast) when validation fails.
+   ============================================================ */
+function acCollectCompanyFormData() {
   const name     = document.getElementById('ac-name')?.value.trim()     || '';
   const industry = document.getElementById('ac-industry')?.value        || '';
   const location = document.getElementById('ac-location')?.value        || '';
@@ -652,9 +663,9 @@ async function submitCompanyForm() {
   const founded  = document.getElementById('ac-founded')?.value.trim()  || '';
   const social   = document.getElementById('ac-social')?.value.trim()   || '';
 
-  if (!name)                          { toast('Please enter your company name', 'error');       return; }
-  if (!location)                      { toast('Please select a location', 'error');              return; }
-  if (!email || !email.includes('@')) { toast('Please enter a valid contact email', 'error');     return; }
+  if (!name)                          { toast('Please enter your company name', 'error');       return null; }
+  if (!location)                      { toast('Please select a location', 'error');              return null; }
+  if (!email || !email.includes('@')) { toast('Please enter a valid contact email', 'error');     return null; }
 
   const planMeta = typeof getSelectedCompanyPlanMeta === 'function'
     ? getSelectedCompanyPlanMeta()
@@ -678,25 +689,60 @@ async function submitCompanyForm() {
     submitted_at: new Date().toISOString(),
   };
 
-  // Rate limit check, then save — same flow as submitJobPost()
-  // (unlock-share-feature.js). NO WhatsApp share gate for company
-  // listings. Same rate limiter as the Free Job Listing (script.js:
-  // FREE_LISTING_RULES) — one free company listing per user.
-  // Premium plans are paid and are never subject to this limit,
-  // exactly like Premium Job Listings.
-  if (plan === 'free') {
-    const companySlotsLeft = freeListingCountRemaining('company');
-    if (companySlotsLeft <= 0) {
-      freeListingShowLimitMessage('company');
-      return;
-    }
-    if (companySlotsLeft === 1) {
-      toast('Heads up — this is your last free company listing.', 'gold', 5000);
+  return { payload, plan, planMeta };
+}
+
+/* Login requirement shared by both channels. Same as Post a Job
+   (unlock-share-feature.js: submitJobPost()) — company listings go
+   through admin review, so they need a real user behind them.
+   Returns true when the caller should stop (auth modal opened). */
+function acRequireLogin(retry) {
+  if (typeof currentUser !== 'undefined' && !currentUser) {
+    if (typeof showAuthModal === 'function') {
+      showAuthModal(retry);
+      return true;
     }
   }
+  return false;
+}
+
+/* Free-plan rate-limit CHECK (read-only — never records usage).
+   Same rate limiter as the Free Job Listing (script.js:
+   FREE_LISTING_RULES) — one free company listing per user. Premium
+   plans are paid and never subject to it. Returns false to stop. */
+function acCheckFreeLimit(plan) {
+  if (plan !== 'free') return true;
+  const companySlotsLeft = freeListingCountRemaining('company');
+  if (companySlotsLeft <= 0) {
+    freeListingShowLimitMessage('company');
+    return false;
+  }
+  if (companySlotsLeft === 1) {
+    toast('Heads up — this is your last free company listing.', 'gold', 5000);
+  }
+  return true;
+}
+
+/* ============================================================
+   SUBMIT VIA WHATSAPP (primary, gold button)
+   Flow: auth → validation → free-plan rate limit → save → WhatsApp.
+   NO WhatsApp share gate for company listings (only Profile
+   listings are share-gated). The button is disabled while saving,
+   so a double-click can never create two records.
+   ============================================================ */
+async function submitCompanyForm() {
+  if (acRequireLogin(() => submitCompanyForm())) return;
+
+  const collected = acCollectCompanyFormData();
+  if (!collected) return;
+  const { payload, plan } = collected;
+
+  if (!acCheckFreeLimit(plan)) return;
 
   const submitBtn = document.getElementById('submit-company-btn');
+  if (submitBtn && submitBtn.disabled) return; // already submitting
   if (submitBtn) { submitBtn.classList.add('btn-submitting'); submitBtn.disabled = true; }
+  acHideEmailStatus();
   try {
     await _saveCompanyAndNotify(payload);
   } catch (err) {
@@ -775,6 +821,125 @@ function sendCompanyNotificationWhatsApp(payload) {
   } catch (err) {
     console.error('[WhatsApp notify] Failed:', err);
   }
+}
+
+/* ============================================================
+   SUBMIT VIA EMAIL (secondary, outlined button)
+   Second submission channel next to WhatsApp — mirrors
+   ghjSubmitJobViaGmail() (script.js) and reuses its shared helpers
+   (GHJ_SUBMISSION_EMAIL, ghjPrepareEmailLinks, ghjOpenMailtoLink).
+   It builds a prepared email from the SAME sanitized payload the
+   WhatsApp message uses and opens the device's default email app.
+
+   It never sends anything, never writes to local storage / the
+   database, never records free-listing usage, never clears the
+   draft and never shows the success screen — an open compose window
+   is not proof the email was sent. Because it saves nothing, it can
+   never create a duplicate company record, no matter how many times
+   it is clicked or combined with the WhatsApp button.
+   ============================================================ */
+
+/* Builds { to, subject, body } from the sanitized company payload.
+   Fields mirror sendCompanyNotificationWhatsApp() one-for-one. */
+function acBuildCompanyEmail(payload) {
+  const submittedAt = new Date().toLocaleString('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  const isFreePlan    = (payload.plan || 'free') === 'free';
+  const planLabel     = payload.plan_label || (isFreePlan ? 'Free Company Listing' : payload.plan);
+  const paymentStatus = isFreePlan
+    ? 'FREE LISTING — No payment required'
+    : 'PAID — GMD ' + Number(payload.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
+
+  const v = (s, fallback) => (s && String(s).trim()) ? s : (fallback || '—');
+
+  const subject = 'New Company Listing – ' + v(payload.name) + ' – ' + planLabel;
+
+  const body = [
+    'NEW COMPANY LISTING SUBMISSION',
+    '',
+    'Submitted through GamHub Jobs',
+    'Website: https://gamhubjobs.com',
+    '',
+    'COMPANY INFORMATION',
+    '- Company Name: ' + v(payload.name),
+    '- Industry: ' + v(payload.industry),
+    '- Location: ' + v(payload.location),
+    '- Company Email: ' + v(payload.email),
+    '- Company Website: ' + v(payload.website),
+    '- Social Media: ' + v(payload.social),
+    '- Company Size: ' + v(payload.size),
+    '- Founded: ' + v(payload.founded),
+    '',
+    'ABOUT THE COMPANY',
+    v(payload.description),
+    '',
+    'LISTING PLAN',
+    '- Plan: ' + planLabel,
+    '- Payment: ' + paymentStatus,
+    '',
+    'Submitted: ' + submittedAt,
+    '',
+    'ATTACHMENT: Please attach your company logo image to this email before sending.',
+    '',
+    'Please review this company for listing on GamHub Jobs.',
+    '',
+    'End of submission.'
+  ].join('\n');
+
+  return { to: GHJ_SUBMISSION_EMAIL, subject, body };
+}
+
+function acHideEmailStatus() {
+  const box = document.getElementById('ac-email-status');
+  if (box) box.hidden = true;
+}
+
+/* Click handler for "Submit via Email". Same auth, validation and
+   free-plan check as the WhatsApp button, then hands a mailto: link to
+   the device's default email app (synchronously inside the click, so it
+   can't be popup-blocked). Gmail in the browser is offered only as a
+   secondary fallback link. */
+function acSubmitCompanyViaEmail() {
+  if (acRequireLogin(() => acSubmitCompanyViaEmail())) return;
+
+  const collected = acCollectCompanyFormData();
+  if (!collected) return;
+  if (!acCheckFreeLimit(collected.plan)) return;
+
+  let email, links;
+  try {
+    email = acBuildCompanyEmail(collected.payload);
+    links = ghjPrepareEmailLinks(email);
+  } catch (err) {
+    console.error('[Company email submit] Could not build email:', err);
+    toast('Could not prepare the email. Please check your text for unusual characters.', 'error', 5000);
+    return;
+  }
+
+  if (links.truncated && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(email.body).catch(() => {});
+  }
+
+  // Inline instructions + fallback links (plain anchors are never blocked).
+  const box      = document.getElementById('ac-email-status');
+  const reopen   = document.getElementById('ac-email-gmail');
+  const mailtoEl = document.getElementById('ac-email-mailto');
+  const longNote = document.getElementById('ac-email-long-note');
+  if (reopen)   reopen.href   = links.gmailUrl;
+  if (mailtoEl) mailtoEl.href = links.mailtoUrl;
+  if (longNote) longNote.hidden = !links.truncated;
+  if (box) box.hidden = false;
+
+  ghjOpenMailtoLink(links.mailtoUrl);
+
+  try { if (typeof _gtag === 'function') _gtag('company_email_submit_opened', { plan: collected.plan, event_category: 'employer' }); }
+  catch (err) { /* analytics is non-critical */ }
+
+  // Deliberately no save, no success screen, no draft clear, no form
+  // reset, no freeListingRecordUsage().
 }
 
 /* ============================================================
