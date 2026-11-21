@@ -97,8 +97,8 @@ function ghjNormalizePhone(raw, callingCode) {
     if (!callingCode || callingCode === 'other') {
       return { ok: false, error: 'Please include your country code, e.g. +44 7700 900123.' };
     }
-    // Someone on +220 typing "2203123456" already included the code.
-    if (callingCode === '220' && /^220\d{7}$/.test(s)) {
+    // Someone on +220 typing "2203123456" / "220877123456" already included the code.
+    if (callingCode === '220' && /^220(\d{7}|8[367]\d{7})$/.test(s)) {
       s = '+' + s;
     } else {
       s = '+' + callingCode + s.replace(/^0+/, '');   // drop national trunk "0"
@@ -106,8 +106,13 @@ function ghjNormalizePhone(raw, callingCode) {
   }
 
   if (s.startsWith('+220')) {
-    if (!/^\+220[2-9]\d{6}$/.test(s)) {
-      return { ok: false, error: 'Gambian numbers have 7 digits, e.g. +220 312 3456.' };
+    // The Gambia (PURA numbering change, from Sept 2026):
+    //   • 9-digit mobile = network prefix 87 (Africell), 83 (QCell) or
+    //     86 (Comium) + the existing 7-digit number, e.g. +220 87 712 3456
+    //   • 7-digit numbers stay valid (Gamcel, Gamtel, and older numbers
+    //     still in the transition period), e.g. +220 312 3456
+    if (!/^\+220([2-9]\d{6}|8[367][2-9]\d{6})$/.test(s)) {
+      return { ok: false, error: 'Gambian numbers have 7 digits, or 9 with the new 87/83/86 prefix — e.g. +220 312 3456 or +220 87 712 3456.' };
     }
   } else if (s.startsWith('+1')) {
     if (!/^\+1[2-9]\d{9}$/.test(s)) {
@@ -452,6 +457,7 @@ async function ghjSignUp() {
       'We sent a confirmation link to:');
 
   } catch (err) {
+    console.error('[Auth] Sign-up failed:', err);
     const msg = ghjFriendlyError(err.message);
     ghjSetBanner('ghj-signup-banner', 'error', msg);
   } finally {
@@ -852,10 +858,11 @@ function ghjFriendlyError(msg) {
     return 'No account found with that email address.';
   if (msg.includes('for security purposes'))
     return 'For security reasons, please wait before trying again.';
-  /* Raised by the profiles phone trigger when the number is malformed
-     (Supabase surfaces it as a generic "database error saving new user"). */
-  if (msg.includes('invalid phone') || msg.includes('database error saving new user'))
-    return 'We couldn\'t save that phone number. Please check it (e.g. +220 312 3456) and try again.';
+  /* Supabase returns this generic message whenever ANY database trigger
+     fails during sign-up — it doesn't necessarily mean the phone is wrong
+     (the phone is already validated in the browser before sending). */
+  if (msg.includes('database error saving new user'))
+    return 'We couldn\'t create your account right now. Please try again in a moment, or continue with Google.';
   /* Fallback: show the raw message but strip internal prefixes */
   return msg.charAt(0).toUpperCase() + msg.slice(1) + '.';
 }
