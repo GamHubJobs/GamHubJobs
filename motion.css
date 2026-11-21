@@ -86,19 +86,33 @@ html[data-ghj-boot] body { overflow: hidden; }
   pointer-events: none;
 }
 .ghj-boot-brand { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+/* Logo: the site favicon (a full "GamHub Jobs" wordmark on white),
+   shown on a white rounded card and cropped to the artwork so the
+   image's empty margins don't show. */
 .ghj-boot-mark {
-  width: 64px; height: 64px; border-radius: 16px;
-  background: var(--gold); color: #0E1117;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 30px; line-height: 1;
-  box-shadow: 0 18px 50px rgba(200,155,60,0.28);
+  position: relative; overflow: hidden;
+  width: min(300px, 78vw); aspect-ratio: 300 / 128;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0 22px 60px rgba(0,0,0,0.35), 0 0 0 1px rgba(200,155,60,0.25);
   animation: ghjBootMark 700ms var(--m-spring) both;
 }
+.ghj-boot-mark img {
+  position: absolute; left: 50%; top: 50%;
+  width: 140%; height: auto; max-width: none;
+  transform: translate(-50%, -50%);
+  display: block;
+}
+[data-theme="light"] .ghj-boot-mark { box-shadow: 0 18px 50px rgba(17,24,39,0.12), 0 0 0 1px rgba(200,155,60,0.25); }
 @keyframes ghjBootMark {
-  0%   { opacity: 0; transform: scale(0.55) rotate(-25deg); }
+  0%   { opacity: 0; transform: translateY(10px) scale(0.92); }
   100% { opacity: 1; transform: none; }
 }
-.ghj-boot-name {
+/* Text name is only a fallback if the logo image fails to load */
+.ghj-boot-name { display: none; }
+.ghj-boot-noimg .ghj-boot-mark { display: none; }
+.ghj-boot-noimg .ghj-boot-name {
+  display: block;
   font-family: var(--font-display); font-weight: 800;
   font-size: 26px; letter-spacing: -0.02em;
   animation: ghjRiseIn 520ms var(--m-ease) 180ms both;
