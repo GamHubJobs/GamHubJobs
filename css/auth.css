@@ -341,10 +341,30 @@
 }
 .ghj-btn-danger:hover { background: rgba(239,68,68,0.18); }
 
+/* ── Phone number field (sign-up) ───────────────────────────── */
+/* Calling-code selector + number input on one row, reusing the
+   standard .ghj-auth-input look for both halves. */
+.ghj-phone-wrap { display: flex; gap: 8px; align-items: stretch; }
+.ghj-phone-wrap .ghj-phone-cc {
+  flex: 0 0 auto; width: 112px;
+  padding: 12px 26px 12px 12px;
+  cursor: pointer;
+}
+/* Extra specificity so the light-theme / :focus `background:` shorthands
+   on .ghj-auth-input don't wipe the dropdown arrow. */
+.ghj-auth-input-wrap.ghj-phone-wrap select.ghj-phone-cc {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239CA3AF' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.ghj-phone-wrap .ghj-phone-cc option { background: var(--bg2); color: var(--text); }
+.ghj-phone-wrap #ghj-su-phone { flex: 1 1 auto; min-width: 0; }
+
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 480px) {
   .ghj-auth-card { padding: 34px 20px 26px; border-radius: 18px; }
   .ghj-auth-card h2 { font-size: 19px; }
+  .ghj-phone-wrap .ghj-phone-cc { width: 108px; padding-left: 10px; padding-right: 24px; font-size: 15px; }
 }
 
 /* ── Light-mode overrides ───────────────────────────────────── */
