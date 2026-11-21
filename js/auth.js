@@ -71,6 +71,99 @@ function ghjValidEmail(e) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
 }
 
+/* ── Phone number normaliser + validator ────────────────────────
+   Accepts what people actually type — "312 3456", "+220 312-3456",
+   "00220 3123456", "(0)7700 900123" — and returns either
+   { ok: true, e164: '+2203123456' } or { ok: false, error: '…' }.
+   The selected calling code (default +220, The Gambia) is used only
+   when the number itself has no "+" / "00" international prefix.
+   Only the clean E.164 form (+ and digits) is ever sent to Supabase,
+   and the database re-checks the same format (see the SQL in the
+   setup guide), so a malformed number can never be saved. */
+const GHJ_PHONE_E164_RE = /^\+[1-9]\d{6,14}$/;   // 7–15 digits, per ITU E.164
+
+function ghjNormalizePhone(raw, callingCode) {
+  const input = String(raw || '').trim();
+  if (!input) return { ok: false, error: 'Please enter your phone number.' };
+
+  if (/[^\d\s\-().+]/.test(input) || /.\+/.test(input)) {
+    return { ok: false, error: 'Use digits only, with an optional leading +.' };
+  }
+
+  let s = input.replace(/[\s\-().]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+
+  if (!s.startsWith('+')) {
+    if (!callingCode || callingCode === 'other') {
+      return { ok: false, error: 'Please include your country code, e.g. +44 7700 900123.' };
+    }
+    // Someone on +220 typing "2203123456" already included the code.
+    if (callingCode === '220' && /^220\d{7}$/.test(s)) {
+      s = '+' + s;
+    } else {
+      s = '+' + callingCode + s.replace(/^0+/, '');   // drop national trunk "0"
+    }
+  }
+
+  if (s.startsWith('+220')) {
+    if (!/^\+220[2-9]\d{6}$/.test(s)) {
+      return { ok: false, error: 'Gambian numbers have 7 digits, e.g. +220 312 3456.' };
+    }
+  } else if (s.startsWith('+1')) {
+    if (!/^\+1[2-9]\d{9}$/.test(s)) {
+      return { ok: false, error: 'US/Canada numbers have 10 digits after +1.' };
+    }
+  } else if (!GHJ_PHONE_E164_RE.test(s)) {
+    return { ok: false, error: 'Please enter a valid phone number, e.g. +220 312 3456.' };
+  }
+  return { ok: true, e164: s };
+}
+
+/* Reads + validates the sign-up phone field, showing the inline error.
+   Returns the E.164 number, or null when invalid. */
+function ghjValidateSignupPhone() {
+  const raw = $id('ghj-su-phone')?.value || '';
+  const cc  = $id('ghj-su-phone-cc')?.value || '220';
+  const res = ghjNormalizePhone(raw, cc);
+  ghjFieldErr('ghj-su-phone-err', res.ok ? '' : res.error);
+  ghjInputState('ghj-su-phone', res.ok ? 'valid' : 'invalid');
+  return res.ok ? res.e164 : null;
+}
+
+/* Inline feedback: validate on blur, re-validate while typing only once
+   an error is showing (so we don't nag mid-typing). */
+function ghjPhoneBlur() {
+  if (($id('ghj-su-phone')?.value || '').trim()) ghjValidateSignupPhone();
+}
+function ghjPhoneInput() {
+  const inp = $id('ghj-su-phone');
+  if (!inp) return;
+  // Typing "+44…" keeps the selector in sync when that code is listed.
+  const m = inp.value.trim().replace(/^00/, '+').match(/^\+(\d{1,3})/);
+  const sel = $id('ghj-su-phone-cc');
+  if (m && sel) {
+    for (let len = Math.min(3, m[1].length); len >= 1; len--) {
+      const code = m[1].slice(0, len);
+      if (sel.querySelector(`option[value="${code}"]`)) { sel.value = code; break; }
+    }
+  }
+  if (inp.classList.contains('invalid') || inp.classList.contains('valid')) ghjValidateSignupPhone();
+}
+function ghjPhoneCountryChanged() {
+  const inp = $id('ghj-su-phone');
+  const cc  = $id('ghj-su-phone-cc')?.value || '220';
+  if (inp) inp.placeholder = cc === '220' ? '+220 XXX XXXX'
+                           : cc === 'other' ? '+ country code and number'
+                           : '+' + cc + ' phone number';
+  if (inp && inp.value.trim()) ghjValidateSignupPhone();
+}
+function ghjResetPhoneField() {
+  const sel = $id('ghj-su-phone-cc');
+  if (sel) sel.value = '220';
+  const inp = $id('ghj-su-phone');
+  if (inp) inp.placeholder = '+220 XXX XXXX';
+}
+
 /* ── Helpers ────────────────────────────────────────────────── */
 function $id(id) { return document.getElementById(id); }
 
@@ -131,7 +224,7 @@ function ghjResetAllLoading() {
    credentials stay typed into the form. */
 const GHJ_AUTH_FIELD_IDS = [
   'ghj-li-email', 'ghj-li-pw',
-  'ghj-su-email', 'ghj-su-pw', 'ghj-su-pw-conf',
+  'ghj-su-email', 'ghj-su-phone', 'ghj-su-pw', 'ghj-su-pw-conf',
   'ghj-fp-email',
   'ghj-rp-pw', 'ghj-rp-pw-conf',
 ];
@@ -140,6 +233,7 @@ function ghjClearFormValues() {
     const el = $id(id);
     if (el) el.value = '';
   });
+  ghjResetPhoneField();
 }
 
 /* ── Panel navigation ───────────────────────────────────────── */
@@ -285,6 +379,10 @@ async function ghjSignUp() {
   const email    = ($id('ghj-su-email')?.value    || '').trim();
   const pw       = ($id('ghj-su-pw')?.value       || '');
   const pwConf   = ($id('ghj-su-pw-conf')?.value  || '');
+  /* Read the phone BEFORE ghjClearAll() below, which resets the fields. */
+  const phoneRaw = ($id('ghj-su-phone')?.value    || '');
+  const phoneCc  = ($id('ghj-su-phone-cc')?.value || '220');
+  const phoneRes = ghjNormalizePhone(phoneRaw, phoneCc);
   let   valid    = true;
 
   /* Validation */
@@ -294,6 +392,10 @@ async function ghjSignUp() {
     ghjFieldErr('ghj-su-email-err', 'Please enter a valid email address.');
     ghjInputState('ghj-su-email', 'invalid'); valid = false;
   }
+  if (!phoneRes.ok) {
+    ghjFieldErr('ghj-su-phone-err', phoneRes.error);
+    ghjInputState('ghj-su-phone', 'invalid'); valid = false;
+  }
   if (pw.length < 8) {
     ghjFieldErr('ghj-su-pw-err', 'Password must be at least 8 characters.');
     ghjInputState('ghj-su-pw', 'invalid'); valid = false;
@@ -302,7 +404,20 @@ async function ghjSignUp() {
     ghjFieldErr('ghj-su-pwc-err', 'Passwords do not match.');
     ghjInputState('ghj-su-pw-conf', 'invalid'); valid = false;
   }
-  if (!valid) return;
+  if (!valid) {
+    /* ghjClearAll() emptied the inputs — put back what the user typed so
+       the inline errors sit next to their own text. */
+    const restore = { 'ghj-su-email': email, 'ghj-su-phone': phoneRaw, 'ghj-su-pw': pw, 'ghj-su-pw-conf': pwConf };
+    Object.keys(restore).forEach(id => { const el = $id(id); if (el) el.value = restore[id]; });
+    const ccEl = $id('ghj-su-phone-cc');
+    if (ccEl) { ccEl.value = phoneCc; ghjPhoneCountryChanged(); }
+    if (!phoneRes.ok) {   // ghjPhoneCountryChanged() may re-validate; keep the submit-time error
+      ghjFieldErr('ghj-su-phone-err', phoneRes.error);
+      ghjInputState('ghj-su-phone', 'invalid');
+    }
+    ghjUpdateStrength('ghj-su-pw', 'ghj-su-strength-bar', 'ghj-su-strength-label');
+    return;
+  }
 
   ghjSetLoading('ghj-su-btn', 'ghj-su-spin', true);
 
@@ -312,6 +427,10 @@ async function ghjSignUp() {
       password: pw,
       options: {
         emailRedirectTo: window.location.origin + window.location.pathname,
+        /* Stored on the user as user_metadata.phone (E.164, e.g. +2203123456).
+           A database trigger copies it into public.profiles.phone and
+           rejects anything malformed — see the setup SQL. */
+        data: { phone: phoneRes.e164 },
       },
     });
 
@@ -733,6 +852,10 @@ function ghjFriendlyError(msg) {
     return 'No account found with that email address.';
   if (msg.includes('for security purposes'))
     return 'For security reasons, please wait before trying again.';
+  /* Raised by the profiles phone trigger when the number is malformed
+     (Supabase surfaces it as a generic "database error saving new user"). */
+  if (msg.includes('invalid phone') || msg.includes('database error saving new user'))
+    return 'We couldn\'t save that phone number. Please check it (e.g. +220 312 3456) and try again.';
   /* Fallback: show the raw message but strip internal prefixes */
   return msg.charAt(0).toUpperCase() + msg.slice(1) + '.';
 }
