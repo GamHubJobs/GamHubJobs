@@ -210,6 +210,15 @@ function jdocUpdateSection(job, sectionElId, actionsElId) {
   const entries = jdocGetDocumentEntries(job);
   if (!entries.length) return;
 
+  /* While the files are being checked, show document-shaped skeleton
+     rows instead of nothing (motion.js). Removed again below if none
+     of the files turn out to exist. */
+  if (window.GHJFeedback) {
+    actionsEl.innerHTML = GHJFeedback.skeleton.docs(entries.length);
+    actionsEl.setAttribute('aria-busy', 'true');
+    sec.style.display = '';
+  }
+
   Promise.all(
     entries.map(e => jdocDocumentExists(e.url).then(exists => Object.assign({}, e, { exists })))
   ).then(results => {
@@ -217,8 +226,13 @@ function jdocUpdateSection(job, sectionElId, actionsElId) {
        navigated to a different job listing. */
     if (sec.dataset.jobId !== job.id) return;
 
+    actionsEl.removeAttribute('aria-busy');
     const available = results.filter(r => r.exists);
-    if (!available.length) return;
+    if (!available.length) {
+      actionsEl.innerHTML = '';
+      sec.style.display = 'none';
+      return;
+    }
 
     actionsEl.innerHTML = available.map(doc => `
       <div class="jdoc-item">
