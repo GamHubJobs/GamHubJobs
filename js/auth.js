@@ -523,7 +523,14 @@ async function ghjSignIn() {
    SIGN OUT
    (overrides authSignOut in script.js)
    ============================================================ */
+/* True while a sign-out the USER asked for is in progress, so the
+   SIGNED_OUT listener below can tell it apart from a session that
+   expired on its own (which gets a "please sign in again" message). */
+let _ghjUserSignOut = false;
+
 async function authSignOut() {
+  _ghjUserSignOut = true;
+  setTimeout(() => { _ghjUserSignOut = false; }, 4000);
   await supabaseClient.auth.signOut();
   currentUser = null;
   sessionStorage.removeItem('ghj_ephemeral_session');
@@ -781,6 +788,8 @@ async function ghjDeleteAccount() {
     /* Delete profile row first (cascade should handle it, but be explicit) */
     await supabaseClient.from('profiles').delete().eq('id', currentUser.id);
     /* Sign out — server-side deletion requires a Supabase function or admin SDK */
+    _ghjUserSignOut = true;
+    setTimeout(() => { _ghjUserSignOut = false; }, 4000);
     await supabaseClient.auth.signOut();
     currentUser = null;
     updateAuthUI();
@@ -871,6 +880,8 @@ function ghjFriendlyError(msg) {
    INIT AUTH (called on DOMContentLoaded)
    Replaces initAuth() from script.js.
    ============================================================ */
+let _ghjHadSession = false;
+
 function initAuth() {
   /* ── 1. Auth state listener ──────────────────────────────── */
   supabaseClient.auth.onAuthStateChange(function(event, session) {
@@ -894,8 +905,15 @@ function initAuth() {
     }
 
     if (event === 'SIGNED_OUT') {
-      toast('Signed out successfully', 'default', 3000);
+      /* authSignOut() shows its own "Signed out" toast — only speak up
+         here when the session ended without the user asking (expired /
+         revoked token), and offer a one-tap way back in. */
+      if (!_ghjUserSignOut && _ghjHadSession) {
+        toast('Your session has expired. Please sign in again to continue.', 'warning', 9000,
+          { action: { label: 'Sign in', onClick: () => showAuthModal() } });
+      }
     }
+    _ghjHadSession = !!session;
 
     if (event === 'PASSWORD_RECOVERY') {
       /* User followed the reset link — open reset panel */
@@ -910,6 +928,7 @@ function initAuth() {
 
   /* ── 2. Restore session on page load ─────────────────────── */
   supabaseClient.auth.getSession().then(({ data: { session } }) => {
+    _ghjHadSession = !!session;
     if (session) {
       /* Respect "don't remember me": if ephemeral flag is set but we
          still have a session (e.g. same tab), keep it — only clear on
