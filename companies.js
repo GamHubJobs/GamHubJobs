@@ -182,8 +182,9 @@ function getCompanyUrl(company) {
 function openCompanyProfile(companyId, opts) {
   const company = getCompanyById(companyId);
   if (!company) {
-    toast('Company not found — showing all companies.', 'default', 4000);
     showView('companies');
+    if (window.GHJFeedback) GHJFeedback.unavailable('company');
+    else toast('Company not found — showing all companies.', 'default', 4000);
     if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     return;
   }
@@ -663,9 +664,9 @@ function acCollectCompanyFormData() {
   const founded  = document.getElementById('ac-founded')?.value.trim()  || '';
   const social   = document.getElementById('ac-social')?.value.trim()   || '';
 
-  if (!name)                          { toast('Please enter your company name', 'error');       return null; }
-  if (!location)                      { toast('Please select a location', 'error');              return null; }
-  if (!email || !email.includes('@')) { toast('Please enter a valid contact email', 'error');     return null; }
+  if (!name)                          return ghjInvalid('ac-name',     'Please enter your company name');
+  if (!location)                      return ghjInvalid('ac-location', 'Please select a location');
+  if (!email || !email.includes('@')) return ghjInvalid('ac-email',    'Please enter a valid contact email');
 
   const planMeta = typeof getSelectedCompanyPlanMeta === 'function'
     ? getSelectedCompanyPlanMeta()
