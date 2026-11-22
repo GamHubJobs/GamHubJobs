@@ -1587,6 +1587,7 @@ function sanitizeCVData(d) {
       tools: sanitizeText(a.tools, 200),
       desc:  sanitizeText(a.desc, 1000),
       link:  sanitizeUrl(a.link),
+      link2: sanitizeUrl(a.link2),
     })),
   };
 }
@@ -1762,7 +1763,10 @@ function generateCV() {
   if (isGeneratingCV) return;
 
   autoSave();
-  const data = loadData('cvData') || {};
+  // Validate what the user actually typed. The saved copy has already been
+  // sanitised, so a badly formatted email would otherwise look "empty" and
+  // trigger the misleading "required field" message below.
+  const data = collectBuilderData();
 
   // ── Validate required fields, matching the * markers in the form ──
   const REQUIRED_FIELDS = [
@@ -1790,7 +1794,7 @@ function generateCV() {
     return;
   }
 
-  if (data.email && !sanitizeEmail(data.email)) {
+  if (String(data.email).trim() && !sanitizeEmail(data.email)) {
     goToBuilderStep(6);
     const el = document.getElementById('b-email');
     if (el) { el.classList.add('invalid'); el.focus(); }
@@ -1856,68 +1860,75 @@ function buildCVHTML(d) {
   const refs = (d.references || []).filter(r => r.name && r.name.trim());
 
   const contactItems = [
-    d.email    && `<span class="cv-contact-item">✉ ${h(d.email)}</span>`,
-    d.phone    && `<span class="cv-contact-item">📱 ${h(d.phone)}</span>`,
-    d.location && `<span class="cv-contact-item">📍 ${h(d.location)}</span>`,
-    d.linkedin && `<span class="cv-contact-item">🔗 ${h(d.linkedin)}</span>`,
-  ].filter(Boolean).join('');
+    d.email, d.phone, d.location, d.linkedin,
+  ].filter(v => v && String(v).trim()).map(v => `<span class="cv-contact-item">${h(v)}</span>`).join('');
 
-  const skillsHTML = (d.skills||[]).map(s => `
-    <div class="cv-skill-bar">
-      <div class="cv-skill-name">${h(s.name)}</div>
-    </div>
-  `).join('');
+  // The builder always starts with one blank row per section; blank rows
+  // must not print an empty "Work Experience" / "Education" block.
+  const hasText = (...vals) => vals.some(v => v && String(v).trim());
+  const skillsList = (d.skills||[]).filter(s => hasText(s.name));
+  const expList    = (d.experience||[]).filter(e => hasText(e.title, e.org, e.duration, e.desc));
+  const eduList    = (d.education||[]).filter(e => hasText(e.institution, e.qualification, e.year));
+  const achList    = (d.achievements||[]).filter(a => hasText(a.title, a.tools, a.desc, a.link, a.link2));
+  const linkHTML = (url) => url && /^https?:\/\//i.test(url)
+    ? `<div style="font-size:11px;margin-top:4px"><a href="${h(url)}" rel="noopener noreferrer" style="color:var(--cv-accent2)">${h(url)}</a></div>`
+    : '';
 
-  const expHTML = (d.experience||[]).map(e => `
+  // Description text -> bullet list (one bullet per line; leading "•", "-" etc. stripped)
+  const bulletsHTML = (text) => {
+    const lines = String(text || '').split(/\r?\n/).map(l => l.replace(/^\s*[•\-–*·]+\s*/, '').trim()).filter(Boolean);
+    return lines.length ? `<ul class="cv-bullets">${lines.map(l => `<li>${h(l)}</li>`).join('')}</ul>` : '';
+  };
+  const subline = (...parts) => parts.filter(p => p && String(p).trim()).map(p => h(p)).join(' | ');
+
+  const skillsHTML = skillsList.length
+    ? `<ul class="cv-skill-grid">${skillsList.map(s => `<li>${h(s.name)}</li>`).join('')}</ul>` : '';
+
+  const expHTML = expList.map(e => `
     <div class="cv-exp-item">
       <div class="cv-exp-title">${h(e.title)}</div>
-      <div class="cv-exp-org">${h(e.org)}</div>
-      <div class="cv-exp-duration">${h(e.duration)}</div>
-      <div class="cv-exp-desc">${h(e.desc)}</div>
+      <div class="cv-exp-org">${subline(e.org, e.duration)}</div>
+      ${bulletsHTML(e.desc)}
     </div>
   `).join('');
 
-  const eduHTML = (d.education||[]).map(e => `
+  const eduHTML = eduList.map(e => `
     <div class="cv-edu-item">
       <div class="cv-edu-inst">${h(e.institution)}</div>
-      <div class="cv-edu-qual">${h(e.qualification)}</div>
-      <div class="cv-edu-year">${h(e.year)}</div>
+      <div class="cv-edu-qual">${subline(e.qualification, e.year)}</div>
     </div>
   `).join('');
 
   const wiz = loadData('wizard') || {};
   const achLabelMap = { uxui:'Case Studies', graphic:'Case Studies', writer:'Published Work', photo:'Portfolio', scientist:'Research & Publications' };
-  const achLabel = achLabelMap[wiz.profession] || 'Achievements';
-  const achHTML = (d.achievements||[]).map(a => `
+  const achLabel = achLabelMap[wiz.profession] || 'Key Achievements';
+  const achHTML = achList.map(a => `
     <div class="cv-exp-item">
-      <div class="cv-exp-title">${h(a.title)}</div>
+      <div class="cv-exp-title cv-ach-title">${h(a.title)}</div>
       ${a.tools ? `<div class="cv-exp-org">${h(a.tools)}</div>` : ''}
-      <div class="cv-exp-desc">${h(a.desc)}</div>
-      ${a.link && /^https?:\/\//i.test(a.link) ? `<div style="font-size:11px;margin-top:4px"><a href="${h(a.link)}" rel="noopener noreferrer" style="color:var(--cv-accent2)">${h(a.link)}</a></div>` : ''}
+      ${bulletsHTML(a.desc)}
+      ${linkHTML(a.link)}${linkHTML(a.link2)}
     </div>
   `).join('');
 
-  const langsHTML = langs.length ? langs.map(l => `
-    <div class="cv-tag" style="margin-bottom:5px">
-      <span>${h(l.lang)}</span>
-    </div>
-  `).join('') : '';
+  const langsHTML = langs.length ? `<div class="cv-langs">${langs.map(l => h(l.lang)).join(' | ')}</div>` : '';
 
-  const certsHTML = certs.length ? certs.map(c => `
+  const certsHTML = certs.map(c => `
     <div class="cv-edu-item">
       <div class="cv-edu-inst">${h(c.name)}</div>
-      ${c.org  ? `<div class="cv-edu-qual">${h(c.org)}</div>`  : ''}
-      ${c.year ? `<div class="cv-edu-year">${h(c.year)}</div>` : ''}
+      ${(c.org || c.year) ? `<div class="cv-edu-qual">${subline(c.org, c.year)}</div>` : ''}
     </div>
-  `).join('') : '';
+  `).join('');
 
   const refHTML = refs.map(r => `
     <div class="cv-ref">
       <div class="cv-ref-name">${h(r.name)}</div>
       <div>${[r.pos, r.company].filter(Boolean).map(v=>h(v)).join(' · ')}</div>
-      ${r.contact ? `<div style="font-size:11px;opacity:0.7">${h(r.contact)}</div>` : ''}
+      ${r.contact ? `<div class="cv-ref-contact">${h(r.contact)}</div>` : ''}
     </div>
   `).join('');
+
+  const section = (title, inner) => inner ? `<div class="cv-section"><div class="cv-section-title">${h(title)}</div>${inner}</div>` : '';
 
   return `
     <div class="cv-header">
@@ -1926,23 +1937,19 @@ function buildCVHTML(d) {
         <div class="cv-header-text">
           <div class="cv-name">${h(d.fullname||'Your Name')}</div>
           <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
+          ${contactItems ? `<div class="cv-contact-row">${contactItems}</div>` : ''}
         </div>
       </div>
-      ${contactItems ? `<div class="cv-contact-row">${contactItems}</div>` : ''}
     </div>
     <div class="cv-body">
-      <div class="cv-main">
-        ${d.summary ? `<div class="cv-section"><div class="cv-section-title">Professional Summary</div><div class="cv-summary">${h(d.summary)}</div></div>` : ''}
-        ${expHTML    ? `<div class="cv-section"><div class="cv-section-title">Work Experience</div>${expHTML}</div>` : ''}
-        ${achHTML    ? `<div class="cv-section"><div class="cv-section-title">${h(achLabel)}</div>${achHTML}</div>` : ''}
-      </div>
-      <div class="cv-side">
-        ${skillsHTML  ? `<div class="cv-section"><div class="cv-section-title">Skills</div>${skillsHTML}</div>` : ''}
-        ${eduHTML     ? `<div class="cv-section"><div class="cv-section-title">Education</div>${eduHTML}</div>` : ''}
-        ${langsHTML   ? `<div class="cv-section"><div class="cv-section-title">Languages</div>${langsHTML}</div>` : ''}
-        ${certsHTML   ? `<div class="cv-section"><div class="cv-section-title">Certifications</div>${certsHTML}</div>` : ''}
-        ${refHTML     ? `<div class="cv-section"><div class="cv-section-title">References</div>${refHTML}</div>` : ''}
-      </div>
+      ${d.summary ? section('Professional Summary', `<div class="cv-summary">${h(d.summary)}</div>`) : ''}
+      ${section('Experience', expHTML)}
+      ${section(achLabel, achHTML)}
+      ${section('Skills', skillsHTML)}
+      ${section('Education', eduHTML)}
+      ${section('Languages', langsHTML)}
+      ${section('Certifications', certsHTML)}
+      ${section('References', refHTML)}
     </div>
   `;
 }
@@ -1977,10 +1984,14 @@ function executePDFDownload(type) {
   }
 
   const cvData  = loadData('cvData') || {};
-  const clData  = (() => { try { return JSON.parse(localStorage.getItem('folio_cover_letter')) || {}; } catch { return {}; } })();
-  const rawName = (isCL ? (clData.fullname || 'cover-letter') : (cvData.fullname || 'cv'));
-  const name    = rawName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-  const filename = isCL ? (name + '-cover-letter.pdf') : (name + '-cv.pdf');
+  // Read the live form value: the autosaved copy can be up to 8s stale (or
+  // missing entirely for a first-time user), which produced "cover-letter-…".
+  const clName  = (document.getElementById('cl-fullname')?.value || '').trim();
+  const rawName = isCL ? clName : (cvData.fullname || '');
+  const name    = rawName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '');
+  const filename = isCL
+    ? (name ? name + '-cover-letter.pdf' : 'cover-letter.pdf')
+    : (name ? name + '-cv.pdf'           : 'cv.pdf');
 
   toast('Preparing ' + (isCL ? 'cover letter' : 'CV') + ' PDF…', 'default', 6000);
 
@@ -2004,10 +2015,7 @@ function executePDFDownload(type) {
     '#ghj-pdf-export-shell .cv-paper *,#ghj-pdf-export-shell .cl-paper *{' +
     'max-width:100%!important;word-wrap:break-word!important;overflow-wrap:break-word!important;' +
     'word-break:break-word!important;}' +
-    '#ghj-pdf-export-shell .cv-body{' +
-    'display:grid!important;grid-template-columns:1fr 260px!important;' +
-    'grid-auto-rows:auto!important;align-items:start!important;' +
-    'min-height:0!important;overflow:visible!important;}' +
+    '#ghj-pdf-export-shell .cv-body{display:block!important;min-height:0!important;overflow:visible!important;}' +
     '#ghj-pdf-export-shell .cv-header,' +
     '#ghj-pdf-export-shell .cv-main,' +
     '#ghj-pdf-export-shell .cv-side{' +
@@ -2017,7 +2025,8 @@ function executePDFDownload(type) {
     '#ghj-pdf-export-shell .cv-edu-item,' +
     '#ghj-pdf-export-shell .cv-ref,' +
     '#ghj-pdf-export-shell .cv-tag,' +
-    '#ghj-pdf-export-shell .cv-skill-bar,' +
+    '#ghj-pdf-export-shell .cv-bullets li,' +
+    '#ghj-pdf-export-shell .cv-skill-grid li,' +
     '#ghj-pdf-export-shell .cv-summary,' +
     '#ghj-pdf-export-shell .cl-letter-para,' +
     '#ghj-pdf-export-shell .cl-letter-closing,' +
@@ -2025,7 +2034,7 @@ function executePDFDownload(type) {
     '#ghj-pdf-export-shell .cv-section-title{page-break-after:avoid!important;break-after:avoid-page!important;page-break-inside:avoid!important;break-inside:avoid!important;}' +
     '#ghj-pdf-export-shell p,#ghj-pdf-export-shell .cl-letter-para{orphans:3!important;widows:3!important;}' +
     '#ghj-pdf-export-shell .cl-letter-sig{font-family:"Cormorant Garamond",Georgia,serif!important;font-style:italic!important;text-decoration:none!important;}' +
-    '#ghj-pdf-export-shell .cv-name{font-family:"Cormorant Garamond",Georgia,serif!important;text-decoration:none!important;}';
+    '#ghj-pdf-export-shell .cv-name{text-decoration:none!important;}';
 
   let exportRoot;
   if (isCL) {
@@ -2120,7 +2129,7 @@ function executePDFDownload(type) {
               mode:  isCL ? ['css', 'legacy'] : ['avoid-all', 'css', 'legacy'],
               avoid: [
                 '.cv-exp-item', '.cv-edu-item', '.cv-ref', '.cv-tag',
-                '.cv-skill-bar', '.cv-summary', '.cv-section-title',
+                '.cv-bullets li', '.cv-skill-grid li', '.cv-summary', '.cv-section-title',
                 '.cl-letter-para', '.cl-letter-closing', 'p',
               ],
             },
@@ -3937,6 +3946,27 @@ const CL_PLACEHOLDERS = {
   closing:     'Thank you sincerely for your time and consideration. I would welcome the opportunity to discuss how my background can contribute to your team.',
 };
 
+// Make a phrase read naturally mid-sentence without wrecking proper nouns.
+//  - force=false (titles): only de-capitalise plain sentence-case phrases
+//    ("Managed a team" -> "managed a team"); keep names like "Brand Refresh 2024".
+//  - force=true (description sentences): always de-capitalise the first word
+//    unless it is an acronym ("GRA ...") or "I".
+function clLowerFirst(str, force) {
+  const t = String(str || '').trim();
+  if (!t) return '';
+  if (/^[A-Z]{2,}/.test(t) || /^I\b/.test(t)) return t;
+  if (!/^[A-Z]/.test(t)) return t;
+  if (!force && /\s[A-Z]/.test(t)) return t;
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
+// First sentence of a description, without breaking on decimals ("3.5 years") or "e.g."
+function clFirstSentence(str) {
+  const t = String(str || '').trim();
+  const m = t.match(/^(.*?[^\d]|.*?)(?:[.!?](?=\s+[A-Z])|$)/s);
+  return (m ? m[0] : t).replace(/[.!?]+$/, '').trim();
+}
+
 function generateParagraph(type, data) {
   const tone = CL_TONES[data.tone] || CL_TONES.professional;
   const jobTitle  = (data.jobTitle  && data.jobTitle.trim())  ? data.jobTitle.trim()  : 'this position';
@@ -3946,25 +3976,25 @@ function generateParagraph(type, data) {
   const topSkills = (data.skills && data.skills.length)
     ? data.skills.slice(0,3).map(s => s.name).filter(Boolean).join(', ') || 'communication, organisation, and leadership'
     : 'communication, organisation, and leadership';
-  const topExp    = (data.experience && data.experience.length) ? data.experience[0] : null;
-  const topAch    = (data.achievements && data.achievements.length) ? data.achievements[0] : null;
+  const topExp    = (data.experience || []).find(e => e && e.title && e.title.trim() && e.org && e.org.trim()) || null;
+  const topAch    = (data.achievements || []).find(a => a && a.title && a.title.trim()) || null;
   const summary   = (data.summary && data.summary.trim()) ? data.summary.trim() : '';
   const email     = (data.email && data.email.trim()) ? data.email.trim() : 'the contact details provided above';
 
   switch(type) {
     case 'opening':
-      return `${tone.opener} the role of ${jobTitle} at ${company}, ${source}. As an experienced ${myTitle}, I am confident that my skills and background make me a strong candidate for this opportunity. ${summary ? summary.split('.')[0].trim() + '.' : `I am ${tone.energy} and eager to bring genuine value to your team.`}`;
+      return `${tone.opener} the role of ${jobTitle} at ${company}, ${source}. As an experienced ${myTitle}, I am confident that my skills and background make me a strong candidate for this opportunity. ${summary ? clFirstSentence(summary) + '.' : `I am ${tone.energy} and eager to bring genuine value to your team.`}`;
 
     case 'skills':
       return `${tone.fit} ${topSkills}. ${
         topExp && topExp.title && topExp.org
-          ? `In my role as ${topExp.title} at ${topExp.org}, I was responsible for ${(topExp.desc || '').split('.')[0].toLowerCase() || 'delivering key outcomes and building strong stakeholder relationships'}.`
+          ? `In my role as ${topExp.title} at ${topExp.org}, I was responsible for ${clLowerFirst(clFirstSentence(topExp.desc).replace(/^(i\s+)?(was\s+)?responsible\s+for\s+/i, ''), true) || 'delivering key outcomes and building strong stakeholder relationships'}.`
           : 'My professional journey has given me a hands-on understanding of what drives results in fast-paced environments.'
       } I am adept at working both independently and within teams, and I consistently prioritise quality, accuracy, and timely delivery.`;
 
     case 'achievement':
       if (topAch && topAch.title && topAch.title.trim()) {
-        return `One achievement I am particularly proud of is ${topAch.title.toLowerCase().trim()}. ${topAch.desc ? topAch.desc.split('.')[0].trim() + '.' : ''} This experience reinforced my ability to take initiative, manage complexity, and deliver outcomes that matter — skills I am eager to apply at ${company}.`;
+        return `One achievement I am particularly proud of is ${clLowerFirst(topAch.title)}. ${topAch.desc ? clFirstSentence(topAch.desc) + '.' : ''} This experience reinforced my ability to take initiative, manage complexity, and deliver outcomes that matter — skills I am eager to apply at ${company}.`;
       }
       return `Throughout my career, I have consistently delivered results that exceed expectations. I am recognised for my ability to identify opportunities, mobilise resources, and execute with precision — an approach I will bring with me to ${company}.`;
 
@@ -3979,12 +4009,26 @@ function generateParagraph(type, data) {
 }
 
 let _clStartTracked = false;
+let _clLoaded = false;
+let _clResizeBound = false;
+const CL_THEMES = ['clt-classic','clt-minimal','clt-warm','clt-bold','clt-sage','clt-navy-gold'];
+
+function todayCLDate() {
+  return new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+}
+
 function initCoverLetter() {
   if (!_clStartTracked) {
     _clStartTracked = true;
     trackCoverLetterStarted();
   }
-  loadCoverLetterData();
+  // Only restore the saved draft once per page load. Re-running it on every
+  // visit overwrote newer, not-yet-autosaved edits with the older saved copy
+  // and brought back fields the user had just cleared.
+  if (!_clLoaded) {
+    _clLoaded = true;
+    loadCoverLetterData();
+  }
   setDefaultDate();
   updateImportBadge();
   renderCoverLetter();
@@ -3995,10 +4039,13 @@ function initCoverLetter() {
     toggleBtn.style.display = isMobile ? '' : 'none';
     toggleBtn.textContent   = 'Preview Letter 👁';
   }
-  window.addEventListener('resize', () => {
-    const tb = document.getElementById('cl-toggle-btn');
-    if (tb) tb.style.display = window.innerWidth <= 1000 ? '' : 'none';
-  }, { passive: true });
+  if (!_clResizeBound) {
+    _clResizeBound = true;
+    window.addEventListener('resize', () => {
+      const tb = document.getElementById('cl-toggle-btn');
+      if (tb) tb.style.display = window.innerWidth <= 1000 ? '' : 'none';
+    }, { passive: true });
+  }
 
   if (clAutoSaveTimer) clearInterval(clAutoSaveTimer);
   clAutoSaveTimer = setInterval(saveCoverLetterData, 8000);
@@ -4007,7 +4054,7 @@ function initCoverLetter() {
 function setDefaultDate() {
   const el = document.getElementById('cl-date');
   if (el && !el.value) {
-    el.value = new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+    el.value = todayCLDate();
   }
 }
 
@@ -4149,32 +4196,45 @@ async function aiWriteParagraph(type) {
   const textarea = document.getElementById(idMap[type]);
   if (!btn || !textarea) return;
 
+  if (btn.classList.contains('loading')) return; // ignore double-clicks while writing
+
   btn.classList.add('loading');
   btn.textContent = '⏳';
   textarea.value = '';
   textarea.placeholder = 'Writing…';
   textarea.style.background = 'rgba(200,155,60,0.04)';
 
-  await new Promise(r => setTimeout(r, 700 + Math.random() * 400));
+  try {
+    await new Promise(r => setTimeout(r, 700 + Math.random() * 400));
 
-  const data = collectCLData();
-  const generated = generateParagraph(type, data);
+    const data = collectCLData();
+    const generated = generateParagraph(type, data);
 
-  textarea.value = '';
-  textarea.style.background = '';
-  textarea.placeholder = '';
-  btn.classList.remove('loading');
-  btn.innerHTML = '✦ AI Write';
+    textarea.value = '';
+    textarea.style.background = '';
+    textarea.placeholder = '';
+    btn.classList.remove('loading');
+    btn.innerHTML = '✦ AI Write';
 
-  await typewriterFill(textarea, generated);
-  renderCoverLetter();
-  saveCoverLetterData();
-  toast(`${type.charAt(0).toUpperCase() + type.slice(1)} paragraph written ✦`, 'gold', 2000);
+    await typewriterFill(textarea, generated);
+    renderCoverLetter();
+    saveCoverLetterData();
+    toast(`${type.charAt(0).toUpperCase() + type.slice(1)} paragraph written ✦`, 'gold', 2000);
+  } catch (err) {
+    console.error('[aiWriteParagraph]', err);
+    toast('Could not write that paragraph. Please try again.', 'error');
+  } finally {
+    textarea.style.background = '';
+    textarea.placeholder = CL_PLACEHOLDERS[type] || '';
+    btn.classList.remove('loading');
+    btn.innerHTML = '✦ AI Write';
+  }
 }
 
 async function aiWriteAll() {
-  trackAIWriteAll(); // ← ADD THIS LINE
+  trackAIWriteAll();
   const btn = document.getElementById('ai-write-all-btn');
+  if (!btn || btn.disabled) return; // ignore double-clicks while writing
   btn.disabled = true;
   btn.textContent = '⏳ Writing…';
 
@@ -4185,19 +4245,24 @@ async function aiWriteAll() {
     achievement:'cl-para-achievement', company:'cl-para-company', closing:'cl-para-closing',
   };
 
-  for (const type of types) {
-    const ta = document.getElementById(idMap[type]);
-    if (!ta) continue;
-    await new Promise(r => setTimeout(r, 200));
-    const text = generateParagraph(type, data);
-    await typewriterFill(ta, text, 8);
-    renderCoverLetter();
+  try {
+    for (const type of types) {
+      const ta = document.getElementById(idMap[type]);
+      if (!ta) continue;
+      await new Promise(r => setTimeout(r, 200));
+      const text = generateParagraph(type, data);
+      await typewriterFill(ta, text, 8);
+      renderCoverLetter();
+    }
+    saveCoverLetterData();
+    toast('Cover letter written! Review and personalise each paragraph. ✦', 'gold', 4000);
+  } catch (err) {
+    console.error('[aiWriteAll]', err);
+    toast('Could not write the letter. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✦ AI Write Entire Letter';
   }
-
-  btn.disabled = false;
-  btn.innerHTML = '✦ AI Write Entire Letter';
-  saveCoverLetterData();
-  toast('Cover letter written! Review and personalise each paragraph. ✦', 'gold', 4000);
 }
 
 async function typewriterFill(textarea, text, speed = 12) {
@@ -4250,7 +4315,10 @@ function saveCoverLetterData() {
     jobSource:    sanitizeText(raw.jobSource,    100),
     tone:         sanitizeText(raw.tone,          30),
     closingPhrase:sanitizeText(raw.closingPhrase, 60),
-    date:         sanitizeText(raw.date,          40),
+    // The auto-filled date must not be frozen into the draft, or every
+    // letter would keep showing the day it was first opened.
+    date:         raw.date === todayCLDate() ? '' : sanitizeText(raw.date, 40),
+    theme:        CL_THEMES.includes(raw.theme) ? raw.theme : 'clt-classic',
     paraOpening:  sanitizeText(raw.paraOpening, 2000),
     paraSkills:   sanitizeText(raw.paraSkills,  2000),
     paraAchieve:  sanitizeText(raw.paraAchieve, 2000),
@@ -4295,11 +4363,10 @@ function loadCoverLetterData() {
       c.classList.toggle('selected', c.dataset.tone === saved.tone);
     });
   }
-  if (saved.theme) {
+  if (saved.theme && CL_THEMES.includes(saved.theme)) {
     clTheme = saved.theme;
     document.querySelectorAll('.cl-tbtn').forEach((b,i) => {
-      const themes = ['clt-classic','clt-minimal','clt-warm','clt-bold','clt-sage','clt-navy-gold'];
-      b.classList.toggle('active', themes[i] === saved.theme);
+      b.classList.toggle('active', CL_THEMES[i] === saved.theme);
     });
   }
 }
