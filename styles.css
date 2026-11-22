@@ -1343,104 +1343,45 @@ footer {
   position: relative;
 }
 
-/* CV Themes */
-.cv-paper.theme-classic { --cv-accent: #1a3a5c; --cv-accent2: #2d5986; --cv-bg-side: #f0f4f8; }
-.cv-paper.theme-minimal { --cv-accent: #222; --cv-accent2: #555; --cv-bg-side: #f5f5f5; }
-.cv-paper.theme-bold    { --cv-accent: #c0392b; --cv-accent2: #e74c3c; --cv-bg-side: #fff5f5; }
-.cv-paper.theme-elegant { --cv-accent: #5a3e2b; --cv-accent2: #8b6347; --cv-bg-side: #faf5ef; }
+/* CV Themes — accent = header colour, accent2 = rules / sublines */
+.cv-paper.theme-classic { --cv-accent: #1f3a5f; --cv-accent2: #2f5d9a; }
+.cv-paper.theme-minimal { --cv-accent: #222;    --cv-accent2: #555; }
+.cv-paper.theme-bold    { --cv-accent: #c0392b; --cv-accent2: #e74c3c; }
+.cv-paper.theme-elegant { --cv-accent: #5a3e2b; --cv-accent2: #8b6347; }
 
-.cv-header {
-  background: var(--cv-accent);
-  padding: calc(36px * var(--cv-scale)) calc(40px * var(--cv-scale)) calc(30px * var(--cv-scale));
-  color: #fff;
-  position: relative;
-}
-.cv-header-inner {
-  display: flex;
-  align-items: center;
-  gap: calc(20px * var(--cv-scale));
-}
+/* Layout: full-width coloured header (photo left) + single-column body */
+.cv-paper { font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif; color: #222; }
+.cv-header { background: var(--cv-accent); padding: calc(34px * var(--cv-scale)) calc(40px * var(--cv-scale)); color: #fff; }
+.cv-header-inner { display: flex; align-items: center; gap: calc(24px * var(--cv-scale)); }
 .cv-header-text { display: flex; flex-direction: column; min-width: 0; }
-.cv-photo {
-  width: calc(84px * var(--cv-scale));
-  height: calc(84px * var(--cv-scale));
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: #fff;
-  border: 3px solid rgba(255,255,255,0.85);
-  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
-}
-.cv-name { font-size: calc(32px * var(--cv-scale)); font-weight: 700; margin-bottom: 5px; font-family: var(--dw-font-display, 'Cormorant Garamond', serif); letter-spacing: 0.01em; }
-.cv-jobtitle { font-size: calc(15px * var(--cv-scale)); opacity: 0.85; }
-.cv-contact-row {
-  display: flex; gap: calc(20px * var(--cv-scale)); flex-wrap: wrap;
-  margin-top: calc(16px * var(--cv-scale)); padding-top: calc(16px * var(--cv-scale));
-  border-top: 1px solid rgba(255,255,255,0.2);
-  font-size: calc(12px * var(--cv-scale)); opacity: 0.8;
-}
-.cv-contact-item { display: flex; align-items: center; gap: 5px; }
+.cv-photo { width: calc(124px * var(--cv-scale)); height: calc(124px * var(--cv-scale)); border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff; border: 3px solid rgba(255,255,255,0.9); }
+.cv-name { font-size: calc(32px * var(--cv-scale)); font-weight: 700; line-height: 1.15; margin-bottom: calc(6px * var(--cv-scale)); font-family: inherit; }
+.cv-jobtitle { font-size: calc(15px * var(--cv-scale)); opacity: 0.95; margin-bottom: calc(10px * var(--cv-scale)); }
+.cv-contact-row { display: flex; flex-wrap: wrap; font-size: calc(12px * var(--cv-scale)); opacity: 0.92; }
+.cv-contact-item + .cv-contact-item::before { content: '|'; margin: 0 calc(10px * var(--cv-scale)); opacity: 0.8; }
 
-/* CV body 2-col */
-.cv-body {
-  display: grid;
-  grid-template-columns: 1fr 260px;
-  min-height: calc(1123px - 170px);
-}
-.cv-main { padding: calc(32px * var(--cv-scale)) calc(36px * var(--cv-scale)); }
-.cv-side { background: var(--cv-bg-side); padding: calc(32px * var(--cv-scale)) calc(28px * var(--cv-scale)); }
+.cv-body { padding: calc(30px * var(--cv-scale)) calc(40px * var(--cv-scale)); }
+.cv-section { margin-bottom: calc(18px * var(--cv-scale)); }
+.cv-section-title { font-size: calc(14px * var(--cv-scale)); font-weight: 700; text-transform: uppercase; color: var(--cv-accent); border-bottom: 2px solid var(--cv-accent2); padding-bottom: calc(3px * var(--cv-scale)); margin-bottom: calc(8px * var(--cv-scale)); }
+.cv-summary { font-size: calc(13px * var(--cv-scale)); line-height: calc(1.5 - (1 - var(--cv-scale)) * 0.3); color: #222; }
 
-/* CV sections */
-.cv-section { margin-bottom: calc(28px * var(--cv-scale)); }
-.cv-section-title {
-  font-size: calc(11px * var(--cv-scale));
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--cv-accent);
-  border-bottom: 2px solid var(--cv-accent2);
-  padding-bottom: calc(6px * var(--cv-scale));
-  margin-bottom: calc(16px * var(--cv-scale));
-}
-.cv-summary { font-size: calc(13px * var(--cv-scale)); line-height: calc(1.75 - (1 - var(--cv-scale)) * 0.5); color: #333; }
+.cv-exp-item { margin-bottom: calc(10px * var(--cv-scale)); }
+.cv-exp-title { font-size: calc(15px * var(--cv-scale)); font-weight: 700; color: #000; text-transform: uppercase; }
+.cv-exp-title.cv-ach-title { font-size: calc(13px * var(--cv-scale)); text-transform: none; }
+.cv-exp-org { font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-accent2); margin-bottom: calc(3px * var(--cv-scale)); }
+.cv-bullets { margin: 0; padding-left: calc(18px * var(--cv-scale)); list-style: disc; }
+.cv-bullets li { font-size: calc(13px * var(--cv-scale)); line-height: calc(1.45 - (1 - var(--cv-scale)) * 0.3); color: #222; margin-bottom: calc(2px * var(--cv-scale)); }
 
-.cv-exp-item { margin-bottom: calc(18px * var(--cv-scale)); }
-.cv-exp-title { font-size: calc(14px * var(--cv-scale)); font-weight: 700; color: #111; }
-.cv-exp-org { font-size: calc(13px * var(--cv-scale)); color: var(--cv-accent2); font-weight: 600; }
-.cv-exp-duration { font-size: calc(11px * var(--cv-scale)); color: #888; margin-bottom: calc(6px * var(--cv-scale)); }
-.cv-exp-desc { font-size: calc(12px * var(--cv-scale)); color: #444; line-height: calc(1.65 - (1 - var(--cv-scale)) * 0.4); }
+.cv-skill-grid { list-style: disc; margin: 0; padding-left: calc(18px * var(--cv-scale)); columns: 2; column-gap: calc(28px * var(--cv-scale)); }
+.cv-skill-grid li { font-size: calc(13px * var(--cv-scale)); color: #222; margin-bottom: calc(5px * var(--cv-scale)); break-inside: avoid; }
 
-/* Side sections */
-.cv-skill-bar { margin-bottom: calc(8px * var(--cv-scale)); }
-.cv-skill-name {
-  font-size: calc(12px * var(--cv-scale)); color: #333;
-  display: flex; align-items: center; gap: 7px;
-}
-.cv-skill-name::before {
-  content: '';
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--cv-accent);
-  flex-shrink: 0;
-}
-.cv-skill-track { display: none; }
-.cv-skill-fill  { display: none; }
-
-.cv-edu-item { margin-bottom: calc(12px * var(--cv-scale)); }
-.cv-edu-inst { font-size: calc(12px * var(--cv-scale)); font-weight: 700; color: #111; }
-.cv-edu-qual { font-size: calc(11px * var(--cv-scale)); color: var(--cv-accent2); }
-.cv-edu-year { font-size: calc(11px * var(--cv-scale)); color: #888; }
-
-.cv-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.cv-tag {
-  background: rgba(0,0,0,0.06);
-  border-radius: 4px;
-  padding: calc(3px * var(--cv-scale)) calc(9px * var(--cv-scale));
-  font-size: calc(11px * var(--cv-scale)); color: #444;
-}
-
-.cv-ref { font-size: calc(12px * var(--cv-scale)); color: #555; margin-bottom: calc(8px * var(--cv-scale)); }
-.cv-ref-name { font-weight: 700; color: #111; }
+.cv-edu-item { margin-bottom: calc(8px * var(--cv-scale)); }
+.cv-edu-inst { font-size: calc(14px * var(--cv-scale)); font-weight: 700; color: #000; }
+.cv-edu-qual { font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-accent2); }
+.cv-langs { font-size: calc(13px * var(--cv-scale)); color: #222; }
+.cv-ref { font-size: calc(12.5px * var(--cv-scale)); color: #333; margin-bottom: calc(8px * var(--cv-scale)); }
+.cv-ref-name { font-weight: 700; color: #000; }
+.cv-ref-contact { font-size: calc(12px * var(--cv-scale)); color: #555; }
 
 /* Customizer panel */
 .customizer-overlay {
@@ -3022,7 +2963,7 @@ footer {
   overflow: visible !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  font-family: 'Outfit', Arial, sans-serif !important;
+  font-family: Arial, sans-serif !important;
   transform: none !important;
   position: relative !important;
   top: 0 !important;
@@ -3035,15 +2976,14 @@ footer {
   overflow: visible !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  font-family: 'Outfit', Arial, sans-serif !important;
+  font-family: Arial, sans-serif !important;
   transform: none !important;
   position: relative !important;
   top: 0 !important;
   left: 0 !important;
 }
 .cv-paper.pdf-export .cv-body {
-  display: grid !important;
-  grid-template-columns: 1fr 260px !important;
+  display: block !important;
 }
 .cv-paper.pdf-export .cv-header,
 .cv-paper.pdf-export .cv-main,
@@ -3087,6 +3027,8 @@ footer {
 .cv-ref,
 .cv-tag,
 .cv-skill-bar,
+.cv-bullets li,
+.cv-skill-grid li,
 .cv-summary {
   page-break-inside: avoid;
   break-inside: avoid;
@@ -3268,6 +3210,10 @@ footer {
 @media print {
   body > *:not(#view-preview):not(#view-coverletter) { display: none !important; }
   #view-preview { display: block !important; background: none !important; }
+  /* Only print the document the user is actually looking at — otherwise the
+     hidden CV prints above the cover letter (and vice versa). */
+  body:not(.view-preview) #view-preview { display: none !important; }
+  body:not(.view-coverletter) #view-coverletter { display: none !important; }
   .preview-topbar, .customizer-panel, .customizer-overlay { display: none !important; }
   .cv-wrapper { padding: 0 !important; justify-content: center !important; background: none !important; }
   .cv-paper {
@@ -3277,7 +3223,7 @@ footer {
     min-height: 1123px !important;
     overflow: visible !important;
   }
-  .cv-exp-item, .cv-edu-item, .cv-ref, .cv-tag, .cv-skill-bar, .cv-summary { page-break-inside: avoid; break-inside: avoid; }
+  .cv-exp-item, .cv-edu-item, .cv-ref, .cv-tag, .cv-skill-bar, .cv-bullets li, .cv-skill-grid li, .cv-summary { page-break-inside: avoid; break-inside: avoid; }
   .cv-section-title { page-break-after: avoid; break-after: avoid-page; page-break-inside: avoid; break-inside: avoid; }
   #view-coverletter { display: block !important; background: none !important; }
   .cl-topbar, .cl-builder, .cl-preview-actions, .cl-theme-switcher { display: none !important; }
@@ -3308,8 +3254,15 @@ footer {
   .bento-card.col-7 { grid-column: span 6; }
   .bento-card.col-8 { grid-column: span 6; }
   
-  .cv-body { grid-template-columns: 1fr; }
-  .cv-side { border-top: 1px solid #eee; }
+}
+
+/* Phones: keep the CV header and body readable (the PDF export is always 794px wide) */
+@media (max-width: 600px) {
+  .cv-header-inner { gap: 14px; }
+  .cv-photo { width: 84px; height: 84px; }
+  .cv-name { font-size: 24px; }
+  .cv-skill-grid { columns: 1; }
+  .cv-header, .cv-body { padding-left: 22px; padding-right: 22px; }
 }
 
 /* Laptop/tablet-landscape widths (above the 768px point where the
