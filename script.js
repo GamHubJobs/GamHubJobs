@@ -1283,14 +1283,14 @@ function setupBuilderContext() {
   `;
 
   const achievLabels = { uxui:'Case Studies', graphic:'Case Studies', writer:'Published Work', photo:'Portfolio', scientist:'Research & Publications' };
-  const achLabel = achievLabels[wiz.profession] || 'Achievements & Work Samples';
+  const achLabel = achievLabels[wiz.profession] || 'Projects & Achievements';
   document.getElementById('achievements-title').textContent = achLabel;
 
   document.getElementById('tip-personal').innerHTML = `<strong>💡 Tip:</strong> ${h(getTip('personal'))}`;
   document.getElementById('tip-skills').innerHTML   = `<strong>💡 Tip:</strong> ${h(getTip('skills'))}`;
   document.getElementById('tip-edu').innerHTML      = `<strong>💡 Tip:</strong> ${h(getTip('edu'))}`;
 
-  const steps = ['Personal','Skills','Experience','Education','Achievements','Contact'];
+  const steps = ['Personal','Skills','Experience','Education','Projects','Contact'];
   document.getElementById('builder-progress').innerHTML = steps.map((s,i) => `
     <div class="bp-step ${i===0?'active':''}" data-step="${i+1}" onclick="goToBuilderStep(${i+1})">${i+1}. ${s}</div>
   `).join('');
@@ -1432,10 +1432,22 @@ function loadBuilderData() {
     addReference();
   }
 
+  const refsOnRequestEl = document.getElementById('b-refs-on-request');
+  if (refsOnRequestEl) refsOnRequestEl.checked = !!d.refsOnRequest;
+
   const skillsList = document.getElementById('skills-list');
   skillsList.innerHTML = '';
   if (d.skills && d.skills.length) d.skills.forEach(s => addSkill(s.name, s.level));
   else { addSkill(); addSkill(); }
+
+  // Core competencies / soft skills — optional; older saved CVs simply
+  // don't have this key, so they start with one blank row.
+  const compList = document.getElementById('competencies-list');
+  if (compList) {
+    compList.innerHTML = '';
+    if (d.competencies && d.competencies.length) d.competencies.forEach(c => addCompetency(c.name));
+    else addCompetency();
+  }
 
   const expList = document.getElementById('experience-list');
   expList.innerHTML = '';
@@ -1454,14 +1466,23 @@ function loadBuilderData() {
 }
 
 function collectBuilderData() {
+  // All selectors are scoped to the CV builder's own lists. The Talent
+  // Board profile form re-uses the same entry classes (.skill-entry,
+  // .edu-entry), so unscoped queries could pull its rows into the CV.
   const skills = [];
-  document.querySelectorAll('.skill-entry').forEach(el => {
+  document.querySelectorAll('#skills-list .skill-entry').forEach(el => {
     const name = el.querySelector('.skill-name-input')?.value || '';
     if (name.trim()) skills.push({ name });
   });
 
+  const competencies = [];
+  document.querySelectorAll('#competencies-list .comp-entry').forEach(el => {
+    const name = el.querySelector('.comp-name-input')?.value || '';
+    if (name.trim()) competencies.push({ name });
+  });
+
   const experience = [];
-  document.querySelectorAll('.exp-entry').forEach(el => {
+  document.querySelectorAll('#experience-list .exp-entry').forEach(el => {
     experience.push({
       title:    el.querySelector('.exp-title')?.value || '',
       org:      el.querySelector('.exp-org')?.value   || '',
@@ -1471,7 +1492,7 @@ function collectBuilderData() {
   });
 
   const education = [];
-  document.querySelectorAll('.edu-entry').forEach(el => {
+  document.querySelectorAll('#education-list .edu-entry').forEach(el => {
     education.push({
       institution:   el.querySelector('.edu-inst')?.value  || '',
       qualification: el.querySelector('.edu-qual')?.value  || '',
@@ -1480,7 +1501,7 @@ function collectBuilderData() {
   });
 
   const achievements = [];
-  document.querySelectorAll('.ach-entry').forEach(el => {
+  document.querySelectorAll('#achievements-list .ach-entry').forEach(el => {
     achievements.push({
       title: el.querySelector('.ach-title')?.value  || '',
       tools: el.querySelector('.ach-tools')?.value  || '',
@@ -1491,14 +1512,14 @@ function collectBuilderData() {
   });
 
   const languages = [];
-  document.querySelectorAll('.lang-entry').forEach(el => {
+  document.querySelectorAll('#languages-list .lang-entry').forEach(el => {
     const lang  = el.querySelector('.lang-name')?.value  || '';
     const level = el.querySelector('.lang-level')?.value || '';
     if (lang.trim()) languages.push({ lang, level });
   });
 
   const certifications = [];
-  document.querySelectorAll('.cert-entry').forEach(el => {
+  document.querySelectorAll('#certs-list .cert-entry').forEach(el => {
     const name  = el.querySelector('.cert-name')?.value  || '';
     const org   = el.querySelector('.cert-org')?.value   || '';
     const year  = el.querySelector('.cert-year')?.value  || '';
@@ -1506,7 +1527,7 @@ function collectBuilderData() {
   });
 
   const references = [];
-  document.querySelectorAll('.ref-entry').forEach(el => {
+  document.querySelectorAll('#refs-list .ref-entry').forEach(el => {
     const name    = el.querySelector('.ref-name')?.value    || '';
     const pos     = el.querySelector('.ref-pos')?.value     || '';
     const company = el.querySelector('.ref-company')?.value || '';
@@ -1527,7 +1548,8 @@ function collectBuilderData() {
     languages,
     certifications,
     references,
-    skills, experience, education, achievements,
+    refsOnRequest: !!document.getElementById('b-refs-on-request')?.checked,
+    skills, competencies, experience, education, achievements,
   };
 }
 
@@ -1541,6 +1563,19 @@ function autoSave() {
   setTimeout(() => { dot.classList.remove('saved'); label.textContent = 'Auto saving...'; }, 2500);
 }
 
+/* CV profile/portfolio links: users commonly type "linkedin.com/in/name"
+   (exactly what the LinkedIn placeholder suggests) without a protocol,
+   which sanitizeUrl() would silently discard. Prefix https:// only when
+   the value clearly looks like a bare domain/path, then run it through
+   the normal sanitizer. Scoped to the CV — sanitizeUrl() is unchanged. */
+function sanitizeCVLink(val) {
+  let s = String(val || '').trim();
+  if (s && !/^https?:\/\//i.test(s) && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(s)) {
+    s = 'https://' + s;
+  }
+  return sanitizeUrl(s);
+}
+
 function sanitizeCVData(d) {
   if (!d) return d;
   return {
@@ -1550,9 +1585,10 @@ function sanitizeCVData(d) {
     email:     sanitizeEmail(d.email)   || '',
     phone:     sanitizeText(d.phone,       30),
     location:  sanitizeText(d.location,   100),
-    linkedin:  sanitizeUrl(d.linkedin),
+    linkedin:  sanitizeCVLink(d.linkedin),
     summary:   sanitizeText(d.summary,   1000),
     photo:     sanitizeCVPhoto(d.photo),
+    refsOnRequest: !!d.refsOnRequest,
     languages: (d.languages || []).map(l => ({
       lang:  sanitizeText(l.lang,  80),
       level: sanitizeText(l.level, 40),
@@ -1571,6 +1607,9 @@ function sanitizeCVData(d) {
     skills: (d.skills || []).map(s => ({
       name: sanitizeText(s.name, 60),
     })),
+    competencies: (d.competencies || []).map(c => ({
+      name: sanitizeText(c.name, 60),
+    })),
     experience: (d.experience || []).map(e => ({
       title:    sanitizeText(e.title,    100),
       org:      sanitizeText(e.org,      100),
@@ -1586,8 +1625,8 @@ function sanitizeCVData(d) {
       title: sanitizeText(a.title, 100),
       tools: sanitizeText(a.tools, 200),
       desc:  sanitizeText(a.desc, 1000),
-      link:  sanitizeUrl(a.link),
-      link2: sanitizeUrl(a.link2),
+      link:  sanitizeCVLink(a.link),
+      link2: sanitizeCVLink(a.link2),
     })),
   };
 }
@@ -1623,6 +1662,23 @@ function addSkill(name='') {
       <input type="text" class="form-control skill-name-input" value="${h(name)}"
         placeholder="e.g. Microsoft Excel, Photoshop, Public Speaking">
       <button class="btn-remove" onclick="this.closest('.skill-entry').remove()">✕</button>
+    </div>
+  `;
+  list.appendChild(div);
+}
+
+/* Core competencies / soft skills — same lightweight row as a skill,
+   with its own classes so the two lists never mix. */
+function addCompetency(name='') {
+  const list = document.getElementById('competencies-list');
+  if (!list) return;
+  const div  = document.createElement('div');
+  div.className = 'dynamic-item comp-entry';
+  div.innerHTML = `
+    <div class="skill-row">
+      <input type="text" class="form-control comp-name-input" value="${h(name)}"
+        placeholder="e.g. Leadership, Communication, Problem Solving">
+      <button class="btn-remove" onclick="this.closest('.comp-entry').remove()">✕</button>
     </div>
   `;
   list.appendChild(div);
@@ -1697,14 +1753,25 @@ function addAchievement(d={}) {
 /* ============================================================
    LANGUAGE BLOCKS
    ============================================================ */
+const CV_LANGUAGE_LEVELS = ['Native / Bilingual', 'Fluent', 'Professional Working', 'Intermediate', 'Basic'];
+
 function addLanguage(d={}) {
   const list = document.getElementById('languages-list');
   const div  = document.createElement('div');
   div.className = 'dynamic-item lang-entry';
+  const current = String(d.level || '').trim();
+  // Keep any previously saved free-text level selectable even if it is
+  // not one of the standard options.
+  const levels = current && !CV_LANGUAGE_LEVELS.includes(current)
+    ? [current, ...CV_LANGUAGE_LEVELS] : CV_LANGUAGE_LEVELS;
   div.innerHTML = `
-    <div class="skill-row">
+    <div class="skill-row lang-row">
       <input type="text" class="form-control lang-name" value="${h(d.lang||'')}"
         placeholder="e.g. English, Wolof, French, Mandinka">
+      <select class="form-control lang-level" aria-label="Proficiency level">
+        <option value="">Proficiency (optional)</option>
+        ${levels.map(l => `<option value="${h(l)}"${l === current ? ' selected' : ''}>${h(l)}</option>`).join('')}
+      </select>
       <button class="btn-remove" onclick="this.closest('.lang-entry').remove()">✕</button>
     </div>
   `;
@@ -1854,102 +1921,196 @@ function renderCV() {
   setTheme(currentTheme);
 }
 
-function buildCVHTML(d) {
-  const langs = (d.languages || []).filter(l => l.lang && l.lang.trim());
-  const certs = (d.certifications || []).filter(c => c.name && c.name.trim());
-  const refs = (d.references || []).filter(r => r.name && r.name.trim());
+/* ============================================================
+   CV CONTENT HELPERS
+   The builder always starts each list with blank rows, so every list
+   is filtered down to entries that actually contain text before
+   anything is rendered. A section is only output when it has at least
+   one real entry — no empty headings, "undefined" or placeholder text.
+   ============================================================ */
+function cvHasText(...vals) {
+  return vals.some(v => v !== null && v !== undefined && String(v).trim());
+}
 
-  const contactItems = [
-    d.email, d.phone, d.location, d.linkedin,
-  ].filter(v => v && String(v).trim()).map(v => `<span class="cv-contact-item">${h(v)}</span>`).join('');
+function cvNormalize(d) {
+  d = d || {};
+  const list = (arr) => Array.isArray(arr) ? arr.filter(x => x && typeof x === 'object') : [];
+  return {
+    fullname: String(d.fullname || '').trim(),
+    title:    String(d.title    || '').trim(),
+    location: String(d.location || '').trim(),
+    summary:  String(d.summary  || '').trim(),
+    email:    String(d.email    || '').trim(),
+    phone:    String(d.phone    || '').trim(),
+    linkedin: String(d.linkedin || '').trim(),
+    photo:    d.photo || '',
+    refsOnRequest: !!d.refsOnRequest,
+    skills:         list(d.skills).filter(s => cvHasText(s.name)),
+    competencies:   list(d.competencies).filter(c => cvHasText(c.name)),
+    experience:     list(d.experience).filter(e => cvHasText(e.title, e.org, e.duration, e.desc)),
+    education:      list(d.education).filter(e => cvHasText(e.institution, e.qualification, e.year)),
+    achievements:   list(d.achievements).filter(a => cvHasText(a.title, a.tools, a.desc, a.link, a.link2)),
+    languages:      list(d.languages).filter(l => cvHasText(l.lang)),
+    certifications: list(d.certifications).filter(c => cvHasText(c.name)),
+    references:     list(d.references).filter(r => cvHasText(r.name)),
+  };
+}
 
-  // The builder always starts with one blank row per section; blank rows
-  // must not print an empty "Work Experience" / "Education" block.
-  const hasText = (...vals) => vals.some(v => v && String(v).trim());
-  const skillsList = (d.skills||[]).filter(s => hasText(s.name));
-  const expList    = (d.experience||[]).filter(e => hasText(e.title, e.org, e.duration, e.desc));
-  const eduList    = (d.education||[]).filter(e => hasText(e.institution, e.qualification, e.year));
-  const achList    = (d.achievements||[]).filter(a => hasText(a.title, a.tools, a.desc, a.link, a.link2));
-  const linkHTML = (url) => url && /^https?:\/\//i.test(url)
-    ? `<div style="font-size:11px;margin-top:4px"><a href="${h(url)}" rel="noopener noreferrer" style="color:var(--cv-accent2)">${h(url)}</a></div>`
-    : '';
+/* True when the saved CV has anything worth rendering/exporting. */
+function cvHasContent(d) {
+  const n = cvNormalize(d);
+  return cvHasText(n.fullname, n.title, n.summary, n.email, n.phone, n.location, n.linkedin) ||
+    ['skills','competencies','experience','education','achievements','languages','certifications','references']
+      .some(k => n[k].length);
+}
 
-  // Description text -> bullet list (one bullet per line; leading "•", "-" etc. stripped)
+function buildCVHTML(raw) {
+  const d = cvNormalize(raw);
+
+  // Nothing entered yet (e.g. the preview was opened directly) — show a
+  // clear empty state instead of a CV full of placeholder text.
+  if (!cvHasContent(d)) {
+    return `
+      <div class="cv-empty">
+        <div class="cv-empty-title">Your CV is empty</div>
+        <p class="cv-empty-text">Add your details in the CV Builder and they will appear here in a professional, ATS-friendly layout.</p>
+        <button type="button" class="btn btn-gold btn-sm" onclick="showView('builder')">Start Building →</button>
+      </div>
+    `;
+  }
+
   const bulletsHTML = (text) => {
-    const lines = String(text || '').split(/\r?\n/).map(l => l.replace(/^\s*[•\-–*·]+\s*/, '').trim()).filter(Boolean);
+    const lines = String(text || '').split(/\r?\n/)
+      .map(l => l.replace(/^\s*[•\-–*·]+\s*/, '').trim()).filter(Boolean);
     return lines.length ? `<ul class="cv-bullets">${lines.map(l => `<li>${h(l)}</li>`).join('')}</ul>` : '';
   };
-  const subline = (...parts) => parts.filter(p => p && String(p).trim()).map(p => h(p)).join(' | ');
+  const joinParts = (sep, ...parts) => parts.filter(p => cvHasText(p)).map(p => h(String(p).trim())).join(sep);
+  const displayUrl = (url) => String(url).replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  const linkHTML = (url) => url && /^https?:\/\//i.test(url)
+    ? `<div class="cv-link"><a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(displayUrl(url))}</a></div>`
+    : '';
 
-  const skillsHTML = skillsList.length
-    ? `<ul class="cv-skill-grid">${skillsList.map(s => `<li>${h(s.name)}</li>`).join('')}</ul>` : '';
+  /* Generic entry: bold primary line with a right-aligned date, then a
+     secondary line (organisation / institution / issuer). If the primary
+     value is missing the secondary one is promoted so no line is blank. */
+  const entryHead = (primary, secondary, date) => {
+    let main = cvHasText(primary) ? String(primary).trim() : '';
+    let sub  = cvHasText(secondary) ? String(secondary).trim() : '';
+    if (!main && sub) { main = sub; sub = ''; }
+    const dateHTML = cvHasText(date) ? `<div class="cv-entry-date">${h(String(date).trim())}</div>` : '';
+    return `
+      ${(main || dateHTML) ? `<div class="cv-entry-head">
+        <div class="cv-entry-title">${h(main)}</div>${dateHTML}
+      </div>` : ''}
+      ${sub ? `<div class="cv-entry-sub">${h(sub)}</div>` : ''}
+    `;
+  };
 
-  const expHTML = expList.map(e => `
-    <div class="cv-exp-item">
-      <div class="cv-exp-title">${h(e.title)}</div>
-      <div class="cv-exp-org">${subline(e.org, e.duration)}</div>
-      ${bulletsHTML(e.desc)}
-    </div>
-  `).join('');
+  /* A section renders only when it has at least one item. The heading
+     is wrapped together with the first item (.cv-keep) so the PDF export
+     never leaves a heading stranded alone at the bottom of a page, while
+     the remaining items can still flow naturally across pages. */
+  const section = (key, title, items) => {
+    const parts = (Array.isArray(items) ? items : [items]).filter(Boolean);
+    if (!parts.length) return '';
+    const [first, ...rest] = parts;
+    return `<section class="cv-section cv-section-${key}">` +
+      `<div class="cv-keep"><h2 class="cv-section-title">${h(title)}</h2>${first}</div>` +
+      rest.join('') + `</section>`;
+  };
 
-  const eduHTML = eduList.map(e => `
-    <div class="cv-edu-item">
-      <div class="cv-edu-inst">${h(e.institution)}</div>
-      <div class="cv-edu-qual">${subline(e.qualification, e.year)}</div>
-    </div>
-  `).join('');
+  /* ── Header / contact details ── */
+  const contactItems = [
+    d.location,
+    d.phone,
+    d.email,
+    d.linkedin ? displayUrl(d.linkedin) : '',
+  ].filter(v => cvHasText(v)).map(v => `<span class="cv-contact-item">${h(v)}</span>`).join('');
 
-  const wiz = loadData('wizard') || {};
-  const achLabelMap = { uxui:'Case Studies', graphic:'Case Studies', writer:'Published Work', photo:'Portfolio', scientist:'Research & Publications' };
-  const achLabel = achLabelMap[wiz.profession] || 'Key Achievements';
-  const achHTML = achList.map(a => `
-    <div class="cv-exp-item">
-      <div class="cv-exp-title cv-ach-title">${h(a.title)}</div>
-      ${a.tools ? `<div class="cv-exp-org">${h(a.tools)}</div>` : ''}
-      ${bulletsHTML(a.desc)}
-      ${linkHTML(a.link)}${linkHTML(a.link2)}
-    </div>
-  `).join('');
-
-  const langsHTML = langs.length ? `<div class="cv-langs">${langs.map(l => h(l.lang)).join(' | ')}</div>` : '';
-
-  const certsHTML = certs.map(c => `
-    <div class="cv-edu-item">
-      <div class="cv-edu-inst">${h(c.name)}</div>
-      ${(c.org || c.year) ? `<div class="cv-edu-qual">${subline(c.org, c.year)}</div>` : ''}
-    </div>
-  `).join('');
-
-  const refHTML = refs.map(r => `
-    <div class="cv-ref">
-      <div class="cv-ref-name">${h(r.name)}</div>
-      <div>${[r.pos, r.company].filter(Boolean).map(v=>h(v)).join(' · ')}</div>
-      ${r.contact ? `<div class="cv-ref-contact">${h(r.contact)}</div>` : ''}
-    </div>
-  `).join('');
-
-  const section = (title, inner) => inner ? `<div class="cv-section"><div class="cv-section-title">${h(title)}</div>${inner}</div>` : '';
-
-  return `
-    <div class="cv-header">
+  const headerHTML = `
+    <header class="cv-header">
       <div class="cv-header-inner">
         ${d.photo ? `<img class="cv-photo ghj-lightbox-trigger" src="${h(d.photo)}" alt="${h(d.fullname || 'Profile photo')}">` : ''}
         <div class="cv-header-text">
-          <div class="cv-name">${h(d.fullname||'Your Name')}</div>
-          <div class="cv-jobtitle">${h(d.title||'Professional Title')}</div>
+          ${d.fullname ? `<h1 class="cv-name">${h(d.fullname)}</h1>` : ''}
+          ${d.title ? `<div class="cv-jobtitle">${h(d.title)}</div>` : ''}
           ${contactItems ? `<div class="cv-contact-row">${contactItems}</div>` : ''}
         </div>
       </div>
+    </header>
+  `;
+
+  /* ── Sections ── */
+  const summaryHTML = d.summary ? `<div class="cv-summary">${h(d.summary)}</div>` : '';
+
+  const expItems = d.experience.map(e => `
+    <div class="cv-exp-item cv-entry">
+      ${entryHead(e.title, e.org, e.duration)}
+      ${bulletsHTML(e.desc)}
     </div>
+  `);
+
+  const eduItems = d.education.map(e => `
+    <div class="cv-edu-item cv-entry">
+      ${entryHead(e.qualification, e.institution, e.year)}
+    </div>
+  `);
+
+  const listGrid = (items, extra) => items.length
+    ? `<ul class="cv-skill-grid${extra ? ' ' + extra : ''}">${items.map(s => `<li>${h(String(s.name).trim())}</li>`).join('')}</ul>`
+    : '';
+  const skillsHTML = listGrid(d.skills);
+  const compHTML   = listGrid(d.competencies, 'cv-comp-grid');
+
+  const certItems = d.certifications.map(c => `
+    <div class="cv-edu-item cv-entry">
+      ${entryHead(c.name, c.org, c.year)}
+    </div>
+  `);
+
+  const wiz = loadData('wizard') || {};
+  const achLabelMap = { uxui:'Case Studies', graphic:'Case Studies', writer:'Published Work', photo:'Portfolio', scientist:'Research & Publications' };
+  const achLabel = achLabelMap[wiz.profession] || 'Projects & Achievements';
+  const achItems = d.achievements.map(a => `
+    <div class="cv-exp-item cv-entry">
+      ${entryHead(a.title, '', '')}
+      ${cvHasText(a.tools) ? `<div class="cv-entry-meta"><span class="cv-entry-meta-label">Tools &amp; Methods:</span> ${h(String(a.tools).trim())}</div>` : ''}
+      ${bulletsHTML(a.desc)}
+      ${linkHTML(a.link)}${linkHTML(a.link2)}
+    </div>
+  `);
+
+  const langsHTML = d.languages.length
+    ? `<ul class="cv-skill-grid cv-lang-grid">${d.languages.map(l => `
+        <li><span class="cv-lang-name">${h(String(l.lang).trim())}</span>${cvHasText(l.level) ? ` <span class="cv-lang-level">— ${h(String(l.level).trim())}</span>` : ''}</li>
+      `).join('')}</ul>`
+    : '';
+
+  let refHTML = '';
+  if (d.references.length) {
+    refHTML = `<div class="cv-ref-grid">${d.references.map(r => `
+      <div class="cv-ref">
+        <div class="cv-ref-name">${h(String(r.name).trim())}</div>
+        ${cvHasText(r.pos, r.company) ? `<div class="cv-ref-role">${joinParts(', ', r.pos, r.company)}</div>` : ''}
+        ${cvHasText(r.contact) ? `<div class="cv-ref-contact">${h(String(r.contact).trim())}</div>` : ''}
+      </div>
+    `).join('')}</div>`;
+  } else if (d.refsOnRequest) {
+    refHTML = `<div class="cv-refs-note">Available upon request.</div>`;
+  }
+
+  return `
+    ${headerHTML}
     <div class="cv-body">
-      ${d.summary ? section('Professional Summary', `<div class="cv-summary">${h(d.summary)}</div>`) : ''}
-      ${section('Experience', expHTML)}
-      ${section(achLabel, achHTML)}
-      ${section('Skills', skillsHTML)}
-      ${section('Education', eduHTML)}
-      ${section('Languages', langsHTML)}
-      ${section('Certifications', certsHTML)}
-      ${section('References', refHTML)}
+      ${section('summary',      'Professional Summary',                  summaryHTML)}
+      ${section('experience',   'Work Experience',                       expItems)}
+      ${section('education',    'Education & Qualifications',            eduItems)}
+      ${section('skills',       'Technical Skills',                      skillsHTML)}
+      ${section('competencies', 'Core Competencies',                     compHTML)}
+      ${section('certs',        'Certifications & Professional Training', certItems)}
+      ${section('projects',     achLabel,                                achItems)}
+      ${section('languages',    'Languages',                             langsHTML)}
+      ${section('references',   'References',                            refHTML)}
     </div>
   `;
 }
@@ -1974,6 +2135,12 @@ function executePDFDownload(type) {
   if (!isCL && currentView !== 'preview') {
     showView('preview');
     setTimeout(() => executePDFDownload(type), 900);
+    return;
+  }
+
+  // Never export a blank CV page — send the user to the builder instead.
+  if (!isCL && !cvHasContent(loadData('cvData') || {})) {
+    toast('Your CV is empty. Add your details in the CV Builder first.', 'error');
     return;
   }
 
@@ -2023,6 +2190,10 @@ function executePDFDownload(type) {
     '#ghj-pdf-export-shell .cv-header{width:100%!important;display:block!important;box-sizing:border-box!important;}' +
     '#ghj-pdf-export-shell .cv-exp-item,' +
     '#ghj-pdf-export-shell .cv-edu-item,' +
+    '#ghj-pdf-export-shell .cv-entry-head,' +
+    '#ghj-pdf-export-shell .cv-keep,' +
+    '#ghj-pdf-export-shell .cv-ref-grid,' +
+    '#ghj-pdf-export-shell .cv-refs-note,' +
     '#ghj-pdf-export-shell .cv-ref,' +
     '#ghj-pdf-export-shell .cv-tag,' +
     '#ghj-pdf-export-shell .cv-bullets li,' +
@@ -2080,10 +2251,20 @@ function executePDFDownload(type) {
         // Cover letters should always fit a single A4 page — shrink
         // typography/spacing just enough to make that true before we
         // measure and lock in the export height.
+        // CV clone: drop the on-screen A4 min-height (1123px) before
+        // measuring. It is taller than the 1067px printable area, so it
+        // made every CV look "too long" — forcing the shrink-to-fit to its
+        // floor and spilling a blank second page.
+        if (!isCL) exportRoot.style.minHeight = '0px';
+
         if (isCL) fitCoverLetterToOnePage(exportRoot, fitTarget);
         else       fitCVToOnePage(exportRoot, fitTarget);
 
-        const exportH = Math.max(exportRoot.scrollHeight, fitTarget);
+        // A CV that fits is padded to just under one printable page so
+        // sub-pixel rounding can never push an empty page out.
+        const exportH = isCL
+          ? Math.max(exportRoot.scrollHeight, fitTarget)
+          : (exportRoot.scrollHeight <= fitTarget ? fitTarget - 2 : exportRoot.scrollHeight);
         exportRoot.style.minHeight = exportH + 'px';
         exportRoot.style.height = 'auto';
 
@@ -2126,9 +2307,14 @@ function executePDFDownload(type) {
               compress:    true,
             },
             pagebreak: {
-              mode:  isCL ? ['css', 'legacy'] : ['avoid-all', 'css', 'legacy'],
+              // Entry-level avoidance for both documents. 'avoid-all' made
+              // every element atomic — including whole CV sections — so any
+              // section shorter than a page jumped to the next page and left
+              // large gaps. Entries (and heading + first entry, .cv-keep)
+              // are still never split.
+              mode:  ['css', 'legacy'],
               avoid: [
-                '.cv-exp-item', '.cv-edu-item', '.cv-ref', '.cv-tag',
+                '.cv-keep', '.cv-exp-item', '.cv-edu-item', '.cv-entry-head', '.cv-refs-note', '.cv-ref', '.cv-tag',
                 '.cv-bullets li', '.cv-skill-grid li', '.cv-summary', '.cv-section-title',
                 '.cl-letter-para', '.cl-letter-closing', 'p',
               ],
