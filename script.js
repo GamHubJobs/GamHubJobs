@@ -2170,7 +2170,8 @@ function executePDFDownload(type) {
     ? ('position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
        'transform:translate3d(-12000px,0,0);pointer-events:none;overflow:visible;')
     : ('position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
-       'z-index:-1;pointer-events:none;overflow:visible;');
+       'z-index:-1;pointer-events:none;overflow:visible;' +
+       '-webkit-text-size-adjust:100%;text-size-adjust:100%;');
 
   const styleEl = document.createElement('style');
   styleEl.textContent =
@@ -2178,7 +2179,8 @@ function executePDFDownload(type) {
     'width:794px!important;max-width:794px!important;min-width:794px!important;' +
     'overflow:visible!important;background:#fff!important;box-shadow:none!important;' +
     'border-radius:0!important;-webkit-print-color-adjust:exact!important;' +
-    'print-color-adjust:exact!important;box-sizing:border-box!important;}' +
+    'print-color-adjust:exact!important;box-sizing:border-box!important;' +
+    '-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}' +
     '#ghj-pdf-export-shell .cv-paper *,#ghj-pdf-export-shell .cl-paper *{' +
     'max-width:100%!important;word-wrap:break-word!important;overflow-wrap:break-word!important;' +
     'word-break:break-word!important;}' +
