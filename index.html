@@ -604,11 +604,22 @@
 
     <!-- Step 2: Skills -->
     <div class="builder-step" id="builder-step-2">
-      <h2 class="builder-step-title">Skills</h2>
-      <p class="builder-step-desc">Add your key skills and rate your proficiency for each one.</p>
+      <h2 class="builder-step-title">Skills &amp; Competencies</h2>
+      <p class="builder-step-desc">List your technical skills and the core strengths you bring to a team.</p>
       <div class="builder-tip" id="tip-skills"></div>
+
+      <div class="form-group builder-subsection-label"><label>Technical Skills</label>
+        <div class="builder-field-hint">Tools, software, systems and job-specific know-how.</div>
+      </div>
       <div class="dynamic-list" id="skills-list"></div>
-      <button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="addSkill()">+ Add Skill</button>
+      <button class="btn btn-ghost btn-sm" style="margin-top:16px;margin-bottom:28px" onclick="addSkill()">+ Add Skill</button>
+      <div class="divider"></div>
+
+      <div class="form-group builder-subsection-label"><label>Core Competencies / Soft Skills</label>
+        <div class="builder-field-hint">Optional — e.g. leadership, communication, teamwork, problem solving.</div>
+      </div>
+      <div class="dynamic-list" id="competencies-list"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="addCompetency()">+ Add Competency</button>
     </div>
 
     <!-- Step 3: Work Experience -->
@@ -621,8 +632,8 @@
 
     <!-- Step 4: Education -->
     <div class="builder-step" id="builder-step-4">
-      <h2 class="builder-step-title">Education</h2>
-      <p class="builder-step-desc">Add your educational qualifications.</p>
+      <h2 class="builder-step-title">Education &amp; Qualifications</h2>
+      <p class="builder-step-desc">Add your educational qualifications, most recent first.</p>
       <div class="builder-tip" id="tip-edu"></div>
       <div class="dynamic-list" id="education-list"></div>
       <button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="addEducation()">+ Add Education</button>
@@ -630,8 +641,8 @@
 
     <!-- Step 5: Achievements -->
     <div class="builder-step" id="builder-step-5">
-      <h2 class="builder-step-title" id="achievements-title">Achievements &amp; Work Samples</h2>
-      <p class="builder-step-desc">Showcase your best work, projects, or accomplishments.</p>
+      <h2 class="builder-step-title" id="achievements-title">Projects &amp; Achievements</h2>
+      <p class="builder-step-desc">Optional — showcase your best work, projects, or accomplishments.</p>
       <div class="dynamic-list" id="achievements-list"></div>
       <button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="addAchievement()">+ Add Entry</button>
     </div>
@@ -652,7 +663,7 @@
       <div class="divider"></div>
 
       <!-- CERTIFICATIONS -->
-      <div class="form-group" style="margin-bottom:8px"><label>Certifications</label></div>
+      <div class="form-group" style="margin-bottom:8px"><label>Certifications &amp; Professional Training</label></div>
       <div class="dynamic-list" id="certs-list"></div>
       <button class="btn btn-ghost btn-sm" style="margin-top:12px;margin-bottom:28px" onclick="addCertification()">+ Add Certification</button>
       <div class="divider"></div>
@@ -660,7 +671,11 @@
       <!-- REFERENCES -->
       <div class="form-group" style="margin-bottom:8px"><label>References</label></div>
       <div class="dynamic-list" id="refs-list"></div>
-      <button class="btn btn-ghost btn-sm" style="margin-top:12px;margin-bottom:28px" onclick="addReference()">+ Add Reference</button>
+      <button class="btn btn-ghost btn-sm" style="margin-top:12px;margin-bottom:16px" onclick="addReference()">+ Add Reference</button>
+      <label class="builder-check" for="b-refs-on-request">
+        <input type="checkbox" id="b-refs-on-request">
+        <span>If no referees are listed, show <em>“References available upon request”</em> on my CV</span>
+      </label>
       <div class="divider"></div>
 
       <button class="btn btn-gold btn-lg btn-full" id="generate-cv-btn" onclick="generateCV()">✦ Generate My CV</button>
