@@ -1371,6 +1371,11 @@ footer {
   color: var(--cv-text);
   line-height: 1.45;
   text-align: left;
+  /* Stop mobile Safari / Chrome from auto-enlarging long paragraphs
+     (summary, bullets) but not short items (skills) — that made the
+     CV's type uneven and broke PDF page-break measurement on phones. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 .cv-paper h1, .cv-paper h2 { margin: 0; padding: 0; font-family: inherit; letter-spacing: normal; }
 .cv-paper ul { margin: 0; }
@@ -3380,24 +3385,28 @@ footer {
 }
 
 /* Phones: keep the CV header and body readable (the PDF export is always 794px wide) */
+/* Scoped to .cv-wrapper (the on-screen preview) on purpose: the PDF
+   export clone lives outside it, so on a phone it keeps the fixed A4
+   layout. Otherwise page breaks were measured with these phone rules
+   but drawn with the A4 rules, leaving gaps and stranded headings. */
 @media (max-width: 600px) {
-  .cv-header-inner { gap: 14px; }
-  .cv-photo { width: 72px; height: 72px; }
-  .cv-name { font-size: 23px; }
-  .cv-skill-grid { columns: 2; }
-  .cv-lang-grid { columns: 1; }
-  .cv-ref-grid { grid-template-columns: 1fr; }
-  .cv-header { padding: 24px 22px 0; }
-  .cv-body { padding-left: 22px; padding-right: 22px; }
-  .cv-entry-head { flex-wrap: wrap; row-gap: 0; }
-  .cv-entry-date { white-space: normal; }
+  .cv-wrapper .cv-header-inner { gap: 14px; }
+  .cv-wrapper .cv-photo { width: 72px; height: 72px; }
+  .cv-wrapper .cv-name { font-size: 23px; }
+  .cv-wrapper .cv-skill-grid { columns: 2; }
+  .cv-wrapper .cv-lang-grid { columns: 1; }
+  .cv-wrapper .cv-ref-grid { grid-template-columns: 1fr; }
+  .cv-wrapper .cv-header { padding: 24px 22px 0; }
+  .cv-wrapper .cv-body { padding-left: 22px; padding-right: 22px; }
+  .cv-wrapper .cv-entry-head { flex-wrap: wrap; row-gap: 0; }
+  .cv-wrapper .cv-entry-date { white-space: normal; }
   .lang-row { flex-wrap: wrap; }
   .lang-row .lang-name { flex: 1 1 100%; }
   .lang-row .lang-level { flex: 1 1 0; width: auto; }
 }
 @media (max-width: 380px) {
-  .cv-skill-grid { columns: 1; }
-  .cv-header-inner { flex-direction: column; align-items: flex-start; }
+  .cv-wrapper .cv-skill-grid { columns: 1; }
+  .cv-wrapper .cv-header-inner { flex-direction: column; align-items: flex-start; }
 }
 
 /* Laptop/tablet-landscape widths (above the 768px point where the
