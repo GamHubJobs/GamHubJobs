@@ -1159,7 +1159,9 @@ footer {
   align-items: center;
   gap: 8px;
 }
-.skill-row .skill-name-input {
+.skill-row .skill-name-input,
+.skill-row .comp-name-input,
+.skill-row .lang-name {
   flex: 1;
   min-width: 0;
 }
@@ -1343,45 +1345,165 @@ footer {
   position: relative;
 }
 
-/* CV Themes — accent = header colour, accent2 = rules / sublines */
+/* ─────────────────────────────────────────────────────────────
+   CV DOCUMENT — professional, ATS-friendly single-column layout
+   • Standard section order: contact → summary → experience →
+     education → technical skills → core competencies →
+     certifications → projects → languages → references.
+   • One accent colour per theme, used only for the name, section
+     headings and their rules — body text stays near-black for
+     contrast and clean printing.
+   • Every size/space is multiplied by --cv-scale so the PDF export
+     can shrink the whole document as one unit (fitCVToOnePage()).
+   ───────────────────────────────────────────────────────────── */
+
+/* CV Themes — accent = name + headings, accent2 = heading rules */
 .cv-paper.theme-classic { --cv-accent: #1f3a5f; --cv-accent2: #2f5d9a; }
 .cv-paper.theme-minimal { --cv-accent: #222;    --cv-accent2: #555; }
-.cv-paper.theme-bold    { --cv-accent: #c0392b; --cv-accent2: #e74c3c; }
+.cv-paper.theme-bold    { --cv-accent: #b03a2e; --cv-accent2: #c0392b; }
 .cv-paper.theme-elegant { --cv-accent: #5a3e2b; --cv-accent2: #8b6347; }
 
-/* Layout: full-width coloured header (photo left) + single-column body */
-.cv-paper { font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif; color: #222; }
-.cv-header { background: var(--cv-accent); padding: calc(34px * var(--cv-scale)) calc(40px * var(--cv-scale)); color: #fff; }
-.cv-header-inner { display: flex; align-items: center; gap: calc(24px * var(--cv-scale)); }
-.cv-header-text { display: flex; flex-direction: column; min-width: 0; }
-.cv-photo { width: calc(124px * var(--cv-scale)); height: calc(124px * var(--cv-scale)); border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff; border: 3px solid rgba(255,255,255,0.9); }
-.cv-name { font-size: calc(32px * var(--cv-scale)); font-weight: 700; line-height: 1.15; margin-bottom: calc(6px * var(--cv-scale)); font-family: inherit; }
-.cv-jobtitle { font-size: calc(15px * var(--cv-scale)); opacity: 0.95; margin-bottom: calc(10px * var(--cv-scale)); }
-.cv-contact-row { display: flex; flex-wrap: wrap; font-size: calc(12px * var(--cv-scale)); opacity: 0.92; }
-.cv-contact-item + .cv-contact-item::before { content: '|'; margin: 0 calc(10px * var(--cv-scale)); opacity: 0.8; }
+.cv-paper {
+  --cv-text: #1f1f1f;
+  --cv-muted: #555;
+  --cv-rule: #d9d9d9;
+  font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  color: var(--cv-text);
+  line-height: 1.45;
+  text-align: left;
+}
+.cv-paper h1, .cv-paper h2 { margin: 0; padding: 0; font-family: inherit; letter-spacing: normal; }
+.cv-paper ul { margin: 0; }
 
-.cv-body { padding: calc(30px * var(--cv-scale)) calc(40px * var(--cv-scale)); }
-.cv-section { margin-bottom: calc(18px * var(--cv-scale)); }
-.cv-section-title { font-size: calc(14px * var(--cv-scale)); font-weight: 700; text-transform: uppercase; color: var(--cv-accent); border-bottom: 2px solid var(--cv-accent2); padding-bottom: calc(3px * var(--cv-scale)); margin-bottom: calc(8px * var(--cv-scale)); }
-.cv-summary { font-size: calc(13px * var(--cv-scale)); line-height: calc(1.5 - (1 - var(--cv-scale)) * 0.3); color: #222; }
+/* Header — white, name in accent colour, thin accent rule beneath */
+.cv-header {
+  background: #fff;
+  color: var(--cv-text);
+  padding: calc(36px * var(--cv-scale)) calc(48px * var(--cv-scale)) 0;
+}
+.cv-header-inner {
+  display: flex; align-items: center; gap: calc(22px * var(--cv-scale));
+  padding-bottom: calc(14px * var(--cv-scale));
+  border-bottom: 2px solid var(--cv-accent);
+}
+.cv-header-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cv-photo {
+  width: calc(96px * var(--cv-scale)); height: calc(96px * var(--cv-scale));
+  border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  background: #f2f2f2; border: 1px solid var(--cv-rule);
+}
+.cv-name {
+  font-size: calc(28px * var(--cv-scale)); font-weight: 700; line-height: 1.15;
+  color: var(--cv-accent); margin-bottom: calc(4px * var(--cv-scale));
+}
+.cv-jobtitle {
+  font-size: calc(14.5px * var(--cv-scale)); font-weight: 600; color: #333;
+  margin-bottom: calc(8px * var(--cv-scale));
+}
+.cv-contact-row {
+  display: flex; flex-wrap: wrap; row-gap: calc(2px * var(--cv-scale));
+  font-size: calc(11.5px * var(--cv-scale)); color: var(--cv-muted);
+}
+.cv-contact-item + .cv-contact-item::before {
+  content: '|'; margin: 0 calc(8px * var(--cv-scale)); color: #aaa;
+}
 
-.cv-exp-item { margin-bottom: calc(10px * var(--cv-scale)); }
-.cv-exp-title { font-size: calc(15px * var(--cv-scale)); font-weight: 700; color: #000; text-transform: uppercase; }
-.cv-exp-title.cv-ach-title { font-size: calc(13px * var(--cv-scale)); text-transform: none; }
-.cv-exp-org { font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-accent2); margin-bottom: calc(3px * var(--cv-scale)); }
-.cv-bullets { margin: 0; padding-left: calc(18px * var(--cv-scale)); list-style: disc; }
-.cv-bullets li { font-size: calc(13px * var(--cv-scale)); line-height: calc(1.45 - (1 - var(--cv-scale)) * 0.3); color: #222; margin-bottom: calc(2px * var(--cv-scale)); }
+/* Body & sections */
+.cv-body { padding: calc(18px * var(--cv-scale)) calc(48px * var(--cv-scale)) calc(36px * var(--cv-scale)); }
+.cv-section { margin-bottom: calc(16px * var(--cv-scale)); }
+.cv-section:last-child { margin-bottom: 0; }
+.cv-section-title {
+  font-size: calc(12.5px * var(--cv-scale)); font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--cv-accent);
+  border-bottom: 1px solid var(--cv-accent2);
+  padding-bottom: calc(3px * var(--cv-scale)); margin-bottom: calc(8px * var(--cv-scale));
+}
+.cv-summary {
+  font-size: calc(12.5px * var(--cv-scale));
+  line-height: calc(1.55 - (1 - var(--cv-scale)) * 0.3); color: var(--cv-text);
+}
 
-.cv-skill-grid { list-style: disc; margin: 0; padding-left: calc(18px * var(--cv-scale)); columns: 2; column-gap: calc(28px * var(--cv-scale)); }
-.cv-skill-grid li { font-size: calc(13px * var(--cv-scale)); color: #222; margin-bottom: calc(5px * var(--cv-scale)); break-inside: avoid; }
+/* Heading + first item travel together across page breaks */
+.cv-keep { page-break-inside: avoid; break-inside: avoid; }
 
-.cv-edu-item { margin-bottom: calc(8px * var(--cv-scale)); }
-.cv-edu-inst { font-size: calc(14px * var(--cv-scale)); font-weight: 700; color: #000; }
-.cv-edu-qual { font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-accent2); }
-.cv-langs { font-size: calc(13px * var(--cv-scale)); color: #222; }
-.cv-ref { font-size: calc(12.5px * var(--cv-scale)); color: #333; margin-bottom: calc(8px * var(--cv-scale)); }
-.cv-ref-name { font-weight: 700; color: #000; }
-.cv-ref-contact { font-size: calc(12px * var(--cv-scale)); color: #555; }
+/* Entries (experience, education, certifications, projects) */
+.cv-exp-item, .cv-edu-item { margin-bottom: calc(10px * var(--cv-scale)); }
+.cv-exp-item:last-child, .cv-edu-item:last-child { margin-bottom: 0; }
+.cv-entry-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: calc(14px * var(--cv-scale));
+}
+.cv-entry-title {
+  font-size: calc(13.5px * var(--cv-scale)); font-weight: 700; color: #111;
+  line-height: 1.3; min-width: 0; flex: 1;
+}
+.cv-entry-date {
+  font-size: calc(11.5px * var(--cv-scale)); color: var(--cv-muted);
+  white-space: nowrap; flex-shrink: 0; text-align: right;
+}
+.cv-entry-sub {
+  font-size: calc(12.5px * var(--cv-scale)); font-weight: 600; color: #444;
+  margin-top: calc(1px * var(--cv-scale));
+}
+.cv-entry-meta {
+  font-size: calc(12px * var(--cv-scale)); color: #444;
+  margin-top: calc(2px * var(--cv-scale));
+}
+.cv-entry-meta-label { font-weight: 600; color: #333; }
+.cv-bullets {
+  margin: calc(4px * var(--cv-scale)) 0 0; padding-left: calc(18px * var(--cv-scale)); list-style: disc;
+}
+.cv-bullets li {
+  font-size: calc(12.5px * var(--cv-scale));
+  line-height: calc(1.45 - (1 - var(--cv-scale)) * 0.3);
+  color: var(--cv-text); margin-bottom: calc(2px * var(--cv-scale));
+}
+.cv-link { font-size: calc(11.5px * var(--cv-scale)); margin-top: calc(3px * var(--cv-scale)); }
+.cv-link a { color: var(--cv-accent2); text-decoration: none; word-break: break-all; }
+
+/* Skills, competencies and languages — simple bulleted columns */
+.cv-skill-grid {
+  list-style: disc; margin: 0; padding-left: calc(18px * var(--cv-scale));
+  columns: 3; column-gap: calc(28px * var(--cv-scale));
+}
+.cv-skill-grid li {
+  font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-text);
+  margin-bottom: calc(4px * var(--cv-scale)); break-inside: avoid; page-break-inside: avoid;
+}
+.cv-lang-grid { columns: 2; }
+.cv-lang-name { font-weight: 600; }
+.cv-lang-level { color: var(--cv-muted); }
+/* Legacy class kept for any cached markup */
+.cv-langs { font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-text); }
+
+/* References */
+.cv-ref-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: calc(10px * var(--cv-scale)) calc(28px * var(--cv-scale));
+}
+.cv-ref { font-size: calc(12px * var(--cv-scale)); color: #333; }
+.cv-ref-name { font-size: calc(12.5px * var(--cv-scale)); font-weight: 700; color: #111; }
+.cv-ref-role { color: #444; }
+.cv-ref-contact { font-size: calc(11.5px * var(--cv-scale)); color: var(--cv-muted); }
+.cv-refs-note { font-size: calc(12.5px * var(--cv-scale)); color: var(--cv-text); font-style: italic; }
+
+/* Empty state (preview opened before any details were entered) */
+.cv-empty {
+  min-height: 600px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; padding: 60px 32px; color: #444;
+}
+.cv-empty-title { font-size: 20px; font-weight: 700; color: #111; margin-bottom: 8px; }
+.cv-empty-text { font-size: 14px; color: #666; max-width: 380px; margin: 0 0 20px; line-height: 1.6; }
+
+/* Builder form additions (CV builder only) */
+.builder-subsection-label { margin-bottom: 10px; }
+.builder-field-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lang-row .lang-level { flex: 0 0 200px; min-width: 0; }
+.builder-check {
+  display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+  font-size: 13px; color: var(--text2); line-height: 1.5; margin-bottom: 28px;
+}
+.builder-check input { margin-top: 3px; accent-color: var(--gold); flex-shrink: 0; }
 
 /* Customizer panel */
 .customizer-overlay {
@@ -3223,7 +3345,8 @@ footer {
     min-height: 1123px !important;
     overflow: visible !important;
   }
-  .cv-exp-item, .cv-edu-item, .cv-ref, .cv-tag, .cv-skill-bar, .cv-bullets li, .cv-skill-grid li, .cv-summary { page-break-inside: avoid; break-inside: avoid; }
+  .cv-keep, .cv-exp-item, .cv-edu-item, .cv-entry-head, .cv-refs-note, .cv-ref, .cv-tag, .cv-skill-bar, .cv-bullets li, .cv-skill-grid li, .cv-summary { page-break-inside: avoid; break-inside: avoid; }
+  .cv-link a { color: var(--cv-accent2) !important; }
   .cv-section-title { page-break-after: avoid; break-after: avoid-page; page-break-inside: avoid; break-inside: avoid; }
   #view-coverletter { display: block !important; background: none !important; }
   .cl-topbar, .cl-builder, .cl-preview-actions, .cl-theme-switcher { display: none !important; }
@@ -3259,10 +3382,22 @@ footer {
 /* Phones: keep the CV header and body readable (the PDF export is always 794px wide) */
 @media (max-width: 600px) {
   .cv-header-inner { gap: 14px; }
-  .cv-photo { width: 84px; height: 84px; }
-  .cv-name { font-size: 24px; }
+  .cv-photo { width: 72px; height: 72px; }
+  .cv-name { font-size: 23px; }
+  .cv-skill-grid { columns: 2; }
+  .cv-lang-grid { columns: 1; }
+  .cv-ref-grid { grid-template-columns: 1fr; }
+  .cv-header { padding: 24px 22px 0; }
+  .cv-body { padding-left: 22px; padding-right: 22px; }
+  .cv-entry-head { flex-wrap: wrap; row-gap: 0; }
+  .cv-entry-date { white-space: normal; }
+  .lang-row { flex-wrap: wrap; }
+  .lang-row .lang-name { flex: 1 1 100%; }
+  .lang-row .lang-level { flex: 1 1 0; width: auto; }
+}
+@media (max-width: 380px) {
   .cv-skill-grid { columns: 1; }
-  .cv-header, .cv-body { padding-left: 22px; padding-right: 22px; }
+  .cv-header-inner { flex-direction: column; align-items: flex-start; }
 }
 
 /* Laptop/tablet-landscape widths (above the 768px point where the
