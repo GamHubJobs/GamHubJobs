@@ -1,0 +1,144 @@
+/* ============================================================
+   CAREER GUIDE HUB — STYLES
+   career-hub.css
+
+   Builds on the shared hub primitives in interview-prep.css (tabs,
+   chips, panels, stats, bars, guides, empty states) so both career
+   tools look and behave the same. Everything here is prefixed `ch-`.
+   The original quiz keeps its own styles in career-guide.css.
+   ============================================================ */
+
+/* Reserve space for the fixed site navbar, like every other view. (Was
+   missing before, so the page's own header sat underneath the navbar.) */
+#view-career-guide { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+
+/* Goal banner */
+.ch-goal {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: rgba(200,155,60,0.07); border: 1px solid rgba(200,155,60,0.28);
+  border-radius: var(--radius-lg); padding: 12px 16px; margin-bottom: 20px;
+}
+.ch-goal-icon { font-size: 24px; }
+.ch-goal-text { display: flex; flex-direction: column; min-width: 140px; }
+.ch-goal-text strong { font-size: 15px; color: var(--text); }
+.ch-goal-prog { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+.ch-goal-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Explore grid */
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.ch-card {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 16px; cursor: pointer; color: inherit; font: inherit; transition: border-color .15s, transform .15s;
+}
+.ch-card:hover { border-color: rgba(200,155,60,0.5); transform: translateY(-1px); }
+.ch-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ch-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.ch-card-icon { font-size: 26px; line-height: 1; }
+.ch-card-name { font: 700 15px var(--font-display); color: var(--text); }
+.ch-card-role { font-size: 13px; color: var(--text2); line-height: 1.45; }
+.ch-card-meta { font-size: 12px; color: var(--muted); }
+.ch-card-jobs { font-size: 12px; color: var(--gold); margin-top: auto; padding-top: 6px; }
+
+/* Profile */
+.ch-back { margin-bottom: 14px; }
+.ch-profile-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.ch-profile-head h3 { margin: 0; font-size: 22px; }
+.ch-profile-head p { margin: 2px 0 0; }
+.ch-profile-icon { font-size: 36px; }
+.ch-overview { font-size: 15px; line-height: 1.7; color: var(--text); max-width: 760px; }
+.ch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 20px; }
+.ch-progression { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 18px; }
+.ch-step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 4px; position: relative; }
+.ch-step-n { width: 22px; height: 22px; border-radius: 50%; background: rgba(200,155,60,0.15); color: var(--gold); font: 700 12px var(--font-body); display: flex; align-items: center; justify-content: center; }
+.ch-step-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.35; }
+.ch-step-stage { font-size: 11px; color: var(--muted); }
+.ch-sec { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 10px; }
+.ch-sec > summary { padding: 14px 16px; font-weight: 700; cursor: pointer; font-size: 14.5px; color: var(--text); }
+.ch-sec-body { padding: 0 16px 14px; }
+.ch-list { margin: 0; padding-left: 18px; }
+.ch-list li { font-size: 14px; line-height: 1.6; margin-bottom: 4px; color: var(--text); }
+.ch-list a { color: var(--gold); }
+.ch-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ch-note { font-size: 13px; color: var(--text2); margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--gold); background: rgba(200,155,60,0.05); }
+.ch-skill-cols { margin: 0 0 10px; }
+.ch-skill-cols .ip-panel { margin-bottom: 0; }
+
+/* Roadmap */
+.ch-toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.ch-select-label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ch-select-label .form-control { min-width: 260px; text-transform: none; letter-spacing: normal; font-weight: 500; }
+.ch-stepper { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; counter-reset: none; }
+.ch-stepper-item a { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; padding: 8px 4px; border-radius: var(--radius); color: var(--text2); text-align: center; }
+.ch-stepper-item a:hover, .ch-stepper-item a:focus-visible { background: rgba(200,155,60,0.06); outline: none; }
+.ch-stepper-dot { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 2px solid var(--border); background: var(--surface); }
+.ch-stepper-item.current .ch-stepper-dot { border-color: var(--gold); color: var(--gold); }
+.ch-stepper-item.done .ch-stepper-dot { background: var(--success); border-color: var(--success); color: #fff; }
+.ch-stepper-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.ch-stepper-pct { font-size: 11px; color: var(--muted); }
+.ch-stage { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 10px; scroll-margin-top: 90px; }
+.ch-stage.current { border-color: rgba(200,155,60,0.5); }
+.ch-stage > summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.ch-stage > summary::-webkit-details-marker { display: none; }
+.ch-stage-n { width: 28px; height: 28px; border-radius: 50%; background: rgba(200,155,60,0.15); color: var(--gold); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ch-stage-head { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-stage-name { font-weight: 700; color: var(--text); font-size: 15px; }
+.ch-stage-pct { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); width: 140px; }
+.ch-stage-body { padding: 0 16px 16px; }
+.ch-stage-body h5, .ch-h5 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 8px; }
+.ch-stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+.ch-stage-grid h5 { margin-top: 8px; }
+
+/* Skills gap */
+.ch-callout { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); border-radius: var(--radius); padding: 14px 16px; font-size: 14px; margin-bottom: 16px; }
+.ch-gap-stats { margin-top: 12px; }
+.ch-stage-est { font-size: 18px; line-height: 1.3; }
+.ch-skill-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.ch-skill-row:last-child { border-bottom: none; }
+.ch-skill-main { display: flex; gap: 10px; align-items: flex-start; flex: 1 1 220px; min-width: 0; }
+.ch-skill-main > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.ch-skill-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.ch-skill-src { font-size: 12px; }
+.ch-skill-status { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.ch-skill-status.have { background: rgba(34,197,94,0.15); color: var(--success); }
+.ch-skill-status.learning { background: rgba(59,130,246,0.15); color: #3B82F6; }
+.ch-skill-status.gap { background: rgba(156,163,175,0.15); color: var(--muted); }
+.ch-skill-ctrl .ip-chip { padding: 4px 10px; min-height: 30px; font-size: 12px; }
+.ch-plan { margin: 0; padding: 0; list-style: none; }
+.ch-plan-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.ch-plan-item:last-child { border-bottom: none; }
+.ch-plan-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
+.ch-prio { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.ch-prio-high { background: rgba(239,68,68,0.12); color: var(--error); }
+.ch-prio-med { background: rgba(245,158,11,0.14); color: var(--warning); }
+.ch-prio-later { background: rgba(156,163,175,0.15); color: var(--text2); }
+
+/* Local insights */
+.ch-block { margin-bottom: 26px; }
+.ch-block-label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text2); margin-bottom: 12px; flex-wrap: wrap; }
+.ch-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 4px 10px; border-radius: 999px; background: rgba(156,163,175,0.15); color: var(--text2); }
+.ch-badge-verified { background: rgba(34,197,94,0.14); color: var(--success); }
+.ch-local-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.ch-local-grid .ip-panel { margin-bottom: 0; }
+.ch-count { background: rgba(200,155,60,0.14); color: var(--gold); }
+
+/* Quiz panel sits inside the hub page wrapper */
+#ch-quiz-panel { margin-top: 4px; }
+.cg-page-wrap.cg-embedded { padding: 0; max-width: 860px; }
+#ch-quiz-panel[hidden] { display: none !important; }
+
+@media (max-width: 860px) {
+  .ch-progression { grid-template-columns: repeat(3, 1fr); }
+  .ch-stepper { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 640px) {
+  .ch-progression { grid-template-columns: repeat(2, 1fr); }
+  .ch-stage-grid { grid-template-columns: 1fr; }
+  .ch-stage > summary { flex-wrap: wrap; }
+  .ch-stage-pct { width: 100%; padding-left: 40px; }
+  .ch-select-label, .ch-select-label .form-control { width: 100%; min-width: 0; }
+  .ch-toolbar { align-items: stretch; flex-direction: column; }
+  .ch-toolbar .btn { align-self: flex-start; }
+  .ch-goal-prog { min-width: 100%; order: 3; }
+  .ch-grid { grid-template-columns: 1fr; }
+}
