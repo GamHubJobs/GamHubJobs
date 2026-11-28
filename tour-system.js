@@ -571,8 +571,8 @@ const GHJTour = (() => {
        ══════════════════════════════════════════════════════ */
     {
       id: 'careerguide-start',
-      targetId: 'cg-start-btn',
-      text: 'Answer 20 quick questions about your interests and skills — get <em>matched to careers</em> in about 5 minutes',
+      targetId: 'ch-quiz-cta',
+      text: 'Not sure which career fits you? Take the 20-question <em>Career Match Quiz</em> — or explore careers, roadmaps and your skills gap here',
       side: 'top',
       view: 'career-guide',
       trigger: 'timer',
