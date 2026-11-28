@@ -97,7 +97,8 @@
 <link rel="stylesheet" href="/job-documents.css">
 <link rel="stylesheet" href="/smart-search.css">
 <link rel="stylesheet" href="/career-guide.css">
-<link rel="stylesheet" href="/interview-tips.css">
+<link rel="stylesheet" href="/interview-prep.css">
+<link rel="stylesheet" href="/career-hub.css">
 <link rel="stylesheet" href="/developer.css">
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/css/auth.css">
@@ -4213,26 +4214,40 @@
   </main>
 </div><!-- /view-job-req-helper -->
 <!-- ============================================================
-     VIEW — CAREER GUIDANCE SYSTEM
-     Fully client-side, rule-based career assessment. Questions
-     are rendered dynamically from CG_QUESTIONS (career-guide-data.js)
-     into #cg-options; nothing career-specific is hard-coded here.
+     VIEW — CAREER GUIDE (career-development hub)
+     Explore / Roadmaps / Skills Gap / Grow / Gambia & Africa tabs are
+     rendered into #ch-root by career-hub.js (chInit(), called from
+     showView('career-guide')), with data in career-paths-data.js and
+     styles in career-hub.css.
+
+     The original rule-based Career Match Quiz is kept unchanged in
+     #ch-quiz-panel ("Match Quiz" tab). Its questions are rendered
+     dynamically from CG_QUESTIONS (career-guide-data.js) into
+     #cg-options; nothing career-specific is hard-coded here.
      ============================================================ -->
 <div id="view-career-guide" class="view">
 
   <div class="js-topbar">
     <div class="js-topbar-inner">
       <div class="js-topbar-left">
-        <h2 class="js-topbar-title">🧭 Career Guidance</h2>
-        <p class="js-topbar-sub">Answer a short assessment to discover careers suited to you</p>
+        <h2 class="js-topbar-title">🧭 Career Guide</h2>
+        <p class="js-topbar-sub">Explore careers, follow a roadmap, close your skills gaps and grow professionally</p>
       </div>
       <div class="js-topbar-right">
-        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
+        <button class="btn btn-ghost btn-sm" onclick="showView('job-search')">Browse jobs →</button>
       </div>
     </div>
   </div>
 
-  <main class="cg-page-wrap">
+  <main class="ip-page-wrap">
+    <div id="ch-root" class="ch-root">
+      <noscript><p>The Career Guide needs JavaScript enabled.</p></noscript>
+      <div class="ip-empty">Loading Career Guide…</div>
+    </div>
+
+  <!-- Match Quiz tab: original assessment, unchanged -->
+  <div id="ch-quiz-panel" hidden>
+  <div class="cg-page-wrap cg-embedded">
 
     <!-- Screen 1: Intro -->
     <section id="cg-screen-intro">
@@ -4310,6 +4325,7 @@
 
         <div class="cg-top-actions">
           <button id="cg-browse-jobs-btn" class="btn btn-gold">Browse matching jobs →</button>
+          <button class="btn btn-outline" onclick="chOpenFromQuiz()">Explore this career path &amp; roadmap</button>
           <button class="btn btn-outline" onclick="showView('talent-post')">View talent profiles</button>
           <button class="btn btn-ghost" onclick="cgShareResults()">Share results</button>
           <button class="btn btn-ghost" onclick="cgRetake()">Retake assessment</button>
@@ -4327,126 +4343,27 @@
       </section>
     </section>
 
+  </div><!-- /.cg-page-wrap -->
+  </div><!-- /#ch-quiz-panel -->
   </main>
 </div><!-- /view-career-guide -->
 
 <!-- ============================================================
-     VIEW — INTERVIEW PREP (dedicated full page)
-     TikTok-style tips experience, reached via its own "Interview
-     Prep" nav link (desktop + mobile). Full-screen takeover inside
-     the page — engine in interview-tips.js (itOpen()/itClose()/
-     itTeardown()), data in interview-tips-data.js, styles in
-     interview-tips.css. showView('interview-prep') calls itOpen()
-     on entry and itTeardown() runs automatically on exit.
+     VIEW — JOB-INTEGRATED INTERVIEW PRACTICE
+     There is no standalone interview page: this view is only ever
+     opened for one specific job, via the "Practice Interview" button
+     on a job's details page or job modal → ipOpenForJob(jobId)
+     (interview-prep.js). URL: /job/<id>?practice=interview.
+     Everything inside #ip-root — questions, evaluation and saved
+     progress — is generated from and scoped to that job.
      ============================================================ -->
 <div id="view-interview-prep" class="view">
-<div id="it-overlay" role="dialog" aria-modal="true" aria-label="Interview Prep">
-  <button id="it-close" onclick="itClose()" aria-label="Close">✕</button>
-
-  <!-- Screen 1: opening hook -->
-  <div class="it-screen" id="it-opening-screen">
-
-    <div class="it-promo-card">
-
-      <div class="it-promo-content">
-        <div class="it-promo-text" id="it-open-text1">
-          INTERVIEW TIPS<br>
-          THAT COULD ACTUALLY <span class="it-highlight">HELP YOU GET HIRED</span>
-        </div>
-      </div>
-      <button class="it-btn it-btn-start" id="it-start-btn" onclick="itStartTips()" aria-label="Start">▶ Start</button>
+  <main class="ip-page-wrap">
+    <div id="ip-root" class="ip-root">
+      <noscript><p>Interview practice needs JavaScript enabled.</p></noscript>
+      <div class="ip-empty">Loading interview practice…</div>
     </div>
-  </div>
-
-  <!-- Screen 2: the interview tips -->
-  <div class="it-screen" id="it-content-screen">
-    <div class="it-progress-badge" id="it-progress-badge">
-      TIP 1/6
-      <span class="it-type-tag" id="it-type-tag">INTERVIEW TIP #1</span>
-    </div>
-
-    <div class="it-tip-card" id="it-tip-card">
-
-      <div class="it-timer-section">
-        <div class="it-timer-container">
-          <div class="it-timer" id="it-timer"></div>
-        </div>
-        <div class="it-countdown hidden" id="it-countdown">5</div>
-      </div>
-
-      <div class="it-stage-area" id="it-stage-area">
-        <!-- Stage 1: hook / question -->
-        <div class="it-stage it-hook-stage" id="it-hook-stage">
-          <div class="it-stage-icon">💭</div>
-          <div class="it-hook-text" id="it-hook-text"></div>
-        </div>
-
-        <!-- Stage 2: the actual interview tip, shown as two examples side by side.
-             No "mistake"/"better" labels — the example + Why It Works
-             explanation let the viewer work out which is stronger. -->
-        <div class="it-stage it-content-stage" id="it-content-stage">
-          <span class="it-topic-badge it-badge-interview it-content-tag" id="it-content-tag"></span>
-          <div class="it-compare-row" id="it-compare-row">
-            <div class="it-compare-panel it-mistake" id="it-mistake-panel">
-              <div class="it-compare-label">A</div>
-              <img class="it-compare-image" id="it-mistake-image" alt="" style="display:none;">
-              <div class="it-compare-text" id="it-mistake-text" style="display:none;"></div>
-            </div>
-            <div class="it-compare-panel it-approach" id="it-approach-panel">
-              <div class="it-compare-label">B</div>
-              <img class="it-compare-image" id="it-approach-image" alt="" style="display:none;">
-              <div class="it-compare-text" id="it-approach-text" style="display:none;"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Stage 3: why it works -->
-        <div class="it-stage it-why-stage" id="it-why-stage">
-          <div class="it-stage-icon">💡</div>
-          <div class="it-why-title">WHY IT WORKS</div>
-          <div class="it-why-text" id="it-why-text"></div>
-          <div class="it-why-source" id="it-why-source"></div>
-        </div>
-
-        <div class="it-reveal-flash" id="it-reveal-flash"></div>
-      </div>
-    </div>
-
-    <div class="it-controls" id="it-controls">
-      <button class="it-btn it-btn-ctrl" id="it-pause-btn" onclick="itTogglePause()" aria-label="Pause">⏸ Pause</button>
-      <button class="it-btn it-btn-ctrl it-btn-stop" onclick="itStopSession()" aria-label="Stop">⏹ Stop</button>
-    </div>
-  </div>
-
-  <!-- Screen 3: end of session -->
-  <div class="it-screen" id="it-end-screen">
-    <div class="it-promo-card">
-      <div class="it-icon-row">
-        <div class="it-icon-panel-interview">
-          <div class="it-icon-emoji">🎉</div>
-          <div class="it-icon-label"></div>
-        </div>
-      </div>
-
-      <div class="it-promo-content">
-        <div class="it-promo-text it-end-text">
-          THAT'S ALL FOR NOW<br>
-          <span class="it-highlight"></span>
-        </div>
-        <div class="it-promo-text it-end-text">
-          Come back anytime for a fresh set.
-          <div class="it-brand-line"></div>
-        </div>
-      </div>
-
-      <div class="it-controls it-end-controls">
-        <button class="it-btn it-btn-start" onclick="itRestartSession()" aria-label="Restart">🔁 Restart</button>
-        <button class="it-btn it-btn-ctrl" onclick="itClose()" aria-label="Exit">✕ Exit</button>
-      </div>
-    </div>
-  </div>
-
-</div>
+  </main>
 </div><!-- /view-interview-prep -->
 
 <!-- ============================================================
@@ -5104,8 +5021,11 @@
 <script src="/companies.js" defer></script>
 <script src="/career-guide-data.js" defer></script>
 <script src="/career-guide.js" defer></script>
-<script src="/interview-tips-data.js" defer></script>
-<script src="/interview-tips.js" defer></script>
+<script src="/ghj-progress.js" defer></script>
+<script src="/interview-prep-data.js" defer></script>
+<script src="/interview-prep.js" defer></script>
+<script src="/career-paths-data.js" defer></script>
+<script src="/career-hub.js" defer></script>
 <script src="/js/auth.js" defer></script>
 <script src="/tour-system.js" defer></script>
 <script src="/unlock-share-feature.js" defer></script>
