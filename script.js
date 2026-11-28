@@ -410,6 +410,8 @@ function ghjIsKnownPath(pathname) {
   if (p === '/' || p === '/index.html') return true;
   if (/^\/job\/.+/.test(p)) return true;
   if (p === '/career-guidance') return true;
+  // Retired standalone Interview Prep URL — redirected to Job Search on load.
+  if (p === '/interview-prep') return true;
   // "Meet the Developer" overlay (developer.js) manages its own
   // history entries independently of showView()/VIEW_ROUTES — this
   // just stops a direct load or refresh on /developer from being
@@ -489,7 +491,8 @@ const VIEW_ROUTES = {
   'companies':      '/companies',
   'talent-board':   '/talent-board',
   'career-guide':   '/career-guide',
-  'interview-prep': '/interview-prep',
+  // No 'interview-prep' route: interview practice is job-integrated and
+  // lives at /job/<id>?practice=interview (see ghjOpenEntityFromRoute).
   'employer':       '/post-a-job',
   'wizard':         '/cv-builder',
 };
@@ -523,12 +526,10 @@ function showView(id) {
   // other drawer link) never leaves the menu open over the new page.
   closeMobileNav();
 
-  // Leaving the Interview Prep page for anywhere else must stop its
-  // audio/timers immediately, even when the navigation didn't go
-  // through itClose() (e.g. clicking a different nav link while a
-  // tip is playing).
-  if (currentView === 'interview-prep' && id !== 'interview-prep' && typeof itTeardown === 'function') {
-    itTeardown();
+  // Leaving a job's interview practice: stop the timer and keep the
+  // draft answer (interview-prep.js).
+  if (currentView === 'interview-prep' && id !== 'interview-prep' && typeof ipTeardown === 'function') {
+    ipTeardown();
   }
 
   VIEWS.forEach(v => {
@@ -578,8 +579,15 @@ function showView(id) {
   if (id === 'employer')    initEmployerPortal();
   if (id === 'coverletter') initCoverLetter();
   if (id === 'job-search')  initJobSearchView();
-  if (id === 'career-guide' && typeof cgInit === 'function') cgInit();
-  if (id === 'interview-prep' && typeof itOpen === 'function') itOpen();
+  // Career Guide is now a hub (career-hub.js); its "Match Quiz" tab
+  // still runs the original assessment via cgInit() (career-guide.js).
+  if (id === 'career-guide') {
+    if (typeof chInit === 'function') chInit();
+    else if (typeof cgInit === 'function') cgInit();
+  }
+  // Interview practice is job-integrated: it is only ever opened for a
+  // specific listing via ipOpenForJob(jobId) (interview-prep.js).
+  if (id === 'interview-prep' && typeof ipInit === 'function') ipInit();
   if (id === 'companies'    && typeof initCompaniesView === 'function')  initCompaniesView();
   if (id === 'add-company'  && typeof initAddCompanyForm === 'function') initAddCompanyForm();
 
@@ -653,7 +661,10 @@ window.addEventListener('popstate', (e) => {
     const activeNav = typeof GHJDetailNav !== 'undefined'
       ? GHJDetailNav.getActiveFor(route.type, route.id)
       : null;
-    if (activeNav && ENTITY_VIEW_TYPE[currentView] === route.type) {
+    // (Not when moving forward into a job's interview practice URL —
+    // that needs the full open below so ?practice=interview is honoured.)
+    const toPractice = new URLSearchParams(location.search).get('practice') === 'interview';
+    if (activeNav && ENTITY_VIEW_TYPE[currentView] === route.type && !toPractice) {
       activeNav.restoreSection(location.hash.replace(/^#/, ''));
       return;
     }
@@ -728,16 +739,30 @@ function ghjOpenEntityFromRoute(route, opts) {
 
   if (type === 'job') {
     const job = (typeof JOB_LISTINGS !== 'undefined') ? JOB_LISTINGS.find(j => String(j.id) === String(id)) : null;
+    // /job/<id>?practice=interview → that job's interview practice. Read
+    // before the intermediate showView() below rewrites the address bar.
+    // Only when restoring from the URL (refresh / deep link / Back-Forward):
+    // a normal click such as "Back to job" must open the job page itself.
+    const wantsPractice = isRestore && new URLSearchParams(location.search).get('practice') === 'interview';
     // job-search is preloaded (initJobSearchView) before the detail
     // overlay shows, so Back returns to a fully-rendered list. Guard
     // this intermediate showView() call so it doesn't trip the
     // "left an entity page" URL cleanup below while we're still on
     // our way to opening the job a moment later.
     _ghjOpeningEntityRoute = true;
+    // On Back/Forward/deep-link restores, replace rather than push the
+    // intermediate list URL — pushing here used to wipe the browser's
+    // Forward history every time a job page was restored.
+    const _wasRestoring = _ghjRestoringRoute;
+    if (isRestore) _ghjRestoringRoute = true;
     showView('job-search');
+    _ghjRestoringRoute = _wasRestoring;
     _ghjOpeningEntityRoute = false;
     if (job) {
-      setTimeout(() => openJobPage(job, { isRestore, section }), 200);
+      setTimeout(() => {
+        openJobPage(job, { isRestore, section });
+        if (wantsPractice && typeof ipOpenForJob === 'function') ipOpenForJob(job.id, { isRestore: true });
+      }, 200);
     } else {
       if (window.GHJFeedback) GHJFeedback.unavailable('job');
       else toast('Job not found — showing all available jobs.', 'default', 4000);
@@ -783,7 +808,7 @@ const NAV_GROUP_MAP = {
   'talent-profile': 'talent-board',
   'summary-helper': 'talent-board',
   'career-guide':   'career-guide',
-  'interview-prep': 'interview-prep',
+  'interview-prep': 'job-search',   // job-integrated practice belongs under Job Search
   'employer':       'employer',
   'job-desc-helper': 'employer',
   'job-req-helper':  'employer',
@@ -3800,6 +3825,17 @@ function openJobModal(job) {
   applyBtnEl.addEventListener('click', () => applyNowEmail(job.id));
   applyActionsEl.appendChild(applyBtnEl);
 
+  // Job-integrated interview practice for THIS vacancy (interview-prep.js).
+  if (typeof ipOpenForJob === 'function') {
+    const practiceBtn = document.createElement('button');
+    practiceBtn.className = 'jd-apply-btn jd-apply-btn-ghost jd-practice-btn';
+    practiceBtn.id = 'jd-practice-btn';
+    practiceBtn.textContent = (typeof ipPracticeButtonLabel === 'function') ? ipPracticeButtonLabel(job.id) : '🎤 Practice Interview';
+    practiceBtn.setAttribute('aria-label', 'Practice an interview for ' + job.title + (job.company ? ' at ' + job.company : ''));
+    practiceBtn.addEventListener('click', () => ipOpenForJob(job.id));
+    applyActionsEl.appendChild(practiceBtn);
+  }
+
   const backBtn = document.createElement('button');
   backBtn.className = 'jd-apply-btn jd-apply-btn-ghost';
   backBtn.textContent = '← Back to Jobs';
@@ -3906,6 +3942,17 @@ function openJobPage(job, opts) {
   const jobUrl = (typeof GHJRouter !== 'undefined')
     ? GHJRouter.getEntityUrl('job', job.id)
     : window.location.origin + '/job/' + encodeURIComponent(job.id);
+
+  // Job-integrated interview practice for THIS vacancy (interview-prep.js).
+  if (typeof ipOpenForJob === 'function') {
+    const pb=document.createElement('button');
+    pb.className='jd-apply-btn jd-apply-btn-ghost jd-practice-btn';
+    pb.id='jd-page-practice-btn';
+    pb.textContent=(typeof ipPracticeButtonLabel==='function')?ipPracticeButtonLabel(job.id):'🎤 Practice Interview';
+    pb.setAttribute('aria-label','Practice an interview for '+job.title+(job.company?' at '+job.company:''));
+    pb.addEventListener('click',()=>ipOpenForJob(job.id));
+    ae.appendChild(pb);
+  }
 
   const sb=document.createElement('button');
   sb.className='jd-apply-btn jd-apply-btn-ghost';
@@ -5353,6 +5400,14 @@ document.addEventListener('DOMContentLoaded', () => {
     _ghjRestoringRoute = true;
     showView(_navViewId);
     _ghjRestoringRoute = false;
+  } else if (_navPath === '/interview-prep') {
+    /* The standalone Interview Prep page was retired: interview
+       practice now starts from a specific job listing. Send old
+       bookmarks/links to Job Search with a short explanation. */
+    _ghjRestoringRoute = true;
+    showView('job-search');
+    _ghjRestoringRoute = false;
+    setTimeout(() => toast('Interview practice now starts from a job: open any vacancy and select “Practice Interview”.', 'default', 7000), 600);
   } else if (!ghjIsKnownPath(window.location.pathname)) {
     /* Unrecognised path (typo, dead/removed link, bad share URL,
        etc) — show the 404 view instead of silently falling back
