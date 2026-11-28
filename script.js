@@ -824,6 +824,62 @@ function updateActiveNavLink(id) {
   });
 }
 
+/* ── Navbar: collapse links into the menu when they don't fit ──
+   The space the link row needs depends on state, not just width:
+   signed-in users get a wider account area (avatar, email, Log out,
+   My Account), emails vary in length, and browser zoom/fonts vary.
+   A fixed breakpoint can't cover that, and the old fallback (a
+   sideways-scrolling link row) hid links off-screen. So measure:
+   if the links would overflow, add #navbar.nav-collapsed, which shows
+   the existing Menu button + drawer instead (styles.css). Phones
+   (≤768px) already use the menu via CSS and are left alone. */
+(function () {
+  const navbar = document.getElementById('navbar');
+  if (!navbar) return;
+  const links = navbar.querySelector('.nav-links');
+  const actions = navbar.querySelector('.nav-actions');
+  if (!links || !actions) return;
+  const PHONE = window.matchMedia('(max-width: 768px)');
+  let raf = 0;
+
+  function fit() {
+    raf = 0;
+    if (PHONE.matches) { navbar.classList.remove('nav-collapsed'); return; }
+    // Measure with the links shown (no paint happens in between).
+    navbar.classList.remove('nav-collapsed', 'nav-tight');
+    const items = links.querySelectorAll('a');
+    const lastLink = items[items.length - 1];
+    const doesNotFit = () => links.scrollWidth > links.clientWidth + 1 ||
+      (lastLink && lastLink.getBoundingClientRect().right > actions.getBoundingClientRect().left - 8);
+    let overflowing = doesNotFit();
+    // Step 1: free space by showing only the avatar (email in its tooltip).
+    if (overflowing) { navbar.classList.add('nav-tight'); overflowing = doesNotFit(); }
+    // Step 2: still no room → Menu button + drawer.
+    if (overflowing) navbar.classList.remove('nav-tight');
+    navbar.classList.toggle('nav-collapsed', overflowing);
+    const pill = document.getElementById('nav-user-pill');
+    const email = document.getElementById('nav-user-email');
+    // Only write when it changes — writing an attribute is itself a DOM
+    // mutation and would re-trigger this check every frame.
+    if (pill && email && pill.title !== (email.textContent || '')) pill.title = email.textContent || '';
+    // Widened while the menu was open and the links fit again → close it.
+    const drawer = document.getElementById('mobile-drawer');
+    if (!overflowing && drawer && drawer.classList.contains('open') && typeof closeMobileNav === 'function') closeMobileNav();
+  }
+  function schedule() { if (!raf) raf = requestAnimationFrame(fit); }
+
+  window.addEventListener('resize', schedule, { passive: true });
+  if (PHONE.addEventListener) PHONE.addEventListener('change', schedule);
+  // Sign-in/out swaps the account buttons and email text.
+  if (window.MutationObserver) {
+    new MutationObserver(schedule).observe(actions, { attributes: true, childList: true, subtree: true, characterData: true });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  window.addEventListener('load', schedule);
+  window.ghjFitNav = fit;
+  fit();
+})();
+
 /* ── Navbar: background/shadow on scroll (all breakpoints) + ──
    auto-hide on scroll-down / reveal on scroll-up (mobile only) ── */
 (function () {
