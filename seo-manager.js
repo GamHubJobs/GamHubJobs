@@ -63,8 +63,10 @@ const GHJSEO = (() => {
     'builder':       { title: "CV Builder | GamHub Jobs", desc: "Build a professional CV in minutes with GamHub Jobs.", path: '/' },
     'preview':       { title: "CV Preview | GamHub Jobs", desc: "Preview and download your professional CV from GamHub Jobs.", path: '/' },
     'employer':      { title: "Post a Job in The Gambia | GamHub Jobs", desc: "Reach Gambian job seekers — post a free or featured job listing on GamHub Jobs.", path: '/post-a-job' },
-    'career-guide':  { title: "Career Guide | GamHub Jobs", desc: "Get personalised career guidance for the Gambian job market from GamHub Jobs.", path: '/career-guidance' },
-    'interview-prep': { title: "Interview Prep | GamHub Jobs", desc: "Quick, TikTok-style interview tips for Gambian job seekers — with the research behind each one.", path: '/interview-prep' },
+    'career-guide':  { title: "Career Guide | GamHub Jobs", desc: "Explore careers, follow step-by-step roadmaps, check your skills gap and get practical career guidance for The Gambia and Africa.", path: '/career-guidance' },
+    // Job-integrated practice (/job/<id>?practice=interview). interview-prep.js
+    // replaces the title with the job's own; never indexed (the job page is canonical).
+    'interview-prep': { title: "Practice Interview | GamHub Jobs", desc: "Practise an interview for a specific job listing on GamHub Jobs.", path: '/job-search', noindex: true },
     'privacy':       { title: "Privacy Policy | GamHub Jobs", desc: "How GamHub Jobs collects, uses and protects your data.", path: '/' },
     'terms':         { title: "Terms of Service | GamHub Jobs", desc: "Terms and conditions for using GamHub Jobs.", path: '/' },
     'smart-search':  { title: "Smart AI Job Search | GamHub Jobs", desc: "Let GamHub Jobs' AI match you to the best-fit jobs in The Gambia based on your skills and experience.", path: '/smart-ai-search' },
