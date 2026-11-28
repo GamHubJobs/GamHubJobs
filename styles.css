@@ -701,7 +701,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 @media (min-width: 901px) {
   .bento-grid > .bento-card.col-4 { grid-column: span 6; }
   .bento-grid > .bento-card.col-6:last-child { grid-column: span 12; }
+  /* Career Guide card: its own full-width row between Job Search and
+     the Employer portal, so every row still fills the 12 columns. */
+  .bento-grid > .bento-card.bento-wide { grid-column: span 12; }
 }
+.bento-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 
 .bento-icon {
   width: 48px; height: 48px;
@@ -3418,18 +3422,31 @@ footer {
    without scrolling on as many of those widths as possible; the
    overflow-x:auto on .nav-links above is the fallback for whatever
    width this still isn't enough for. */
-@media (max-width: 1400px) and (min-width: 769px) {
+@media (max-width: 1500px) and (min-width: 769px) {
   #navbar { padding: 0 28px; gap: 16px; }
   .nav-links { gap: 2px; }
   .nav-links a { padding: 8px 10px; font-size: 13.5px; }
   .nav-actions { gap: 6px; }
   .nav-user-email { max-width: 90px; }
 }
-@media (max-width: 1150px) and (min-width: 769px) {
+/* Compact link spacing (extended from 1150px when the
+   Career Guide link was added, to 1340px, so all seven links still fit). */
+@media (max-width: 1340px) and (min-width: 769px) {
   #navbar { padding: 0 20px; gap: 10px; }
   .nav-links a { padding: 7px 8px; font-size: 13px; }
   .nav-user-email { display: none; }
   .nav-user-pill { padding: 5px 8px; }
+}
+/* When the link row doesn't fit beside the account buttons, script.js
+   (fit-check on resize / sign-in) adds .nav-collapsed: show the
+   existing Menu button + drawer instead of a sideways-scrolling row
+   that hid links off-screen. Account buttons stay visible. */
+@media (min-width: 769px) {
+  #navbar.nav-tight .nav-user-email { display: none; }
+  #navbar.nav-tight .nav-user-pill { padding: 5px 8px; }
+  #navbar.nav-tight .nav-actions { gap: 6px; }
+  #navbar.nav-collapsed .nav-links { display: none; }
+  #navbar.nav-collapsed .hamburger { display: flex; }
 }
 
 @media (max-width: 768px) {
