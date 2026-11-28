@@ -922,7 +922,11 @@ function initAuth() {
     }
 
     if (event === 'USER_UPDATED') {
-      toast('Account updated ✦', 'success', 3000);
+      /* Background progress syncs (ghj-progress.js) update user_metadata
+         silently — only toast for updates the user made themselves. */
+      if (!(window._ghjSilentUserUpdateUntil && Date.now() < window._ghjSilentUserUpdateUntil)) {
+        toast('Account updated ✦', 'success', 3000);
+      }
     }
   });
 
