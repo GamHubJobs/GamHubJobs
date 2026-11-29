@@ -34,6 +34,7 @@ const JS_FILES = [
   'ghj-progress.js',
   'interview-prep-data.js',
   'interview-prep.js',
+  'interview-answer-methods.js',
   'career-paths-data.js',
   'career-hub.js',
   'js/auth.js',
