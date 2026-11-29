@@ -282,6 +282,7 @@
   <a href="#" data-view="companies" onclick="showView('companies');closeMobileNav()"> Companies</a>
   <a href="#" data-view="talent-board" onclick="showView('talent-board');closeMobileNav()">Talent Board</a>
   <a href="#" data-view="employer" onclick="showView('employer');closeMobileNav()">Post a Job</a>
+  <a href="#" id="drawer-tour-link" onclick="closeMobileNav();GHJTour.restart();return false">Guided tour of this page</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
       <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -467,6 +468,7 @@
       <a href="#" onclick="showView('terms');return false">Terms</a>
       <a href="https://www.gamhubjobs.com" target="_blank" rel="noopener">GamHubJobs</a>
       <a href="#" onclick="openDeveloper();return false">Meet the Developer</a>
+      <a href="#" id="footer-tour-link" onclick="GHJTour.restartAll();return false">Take the guided tour</a>
       <a href="mailto:gamhubjobs@gmail.com">Contact</a>
     </div>
     <div class="footer-copy">© 2026 GamHub Jobs · Made for The Gambia 🇬🇲</div>
@@ -4749,6 +4751,16 @@
       <div style="font-size:12px;color:var(--muted)">You will be returned to the home page.</div>
     </div>
     <button class="btn btn-outline btn-sm" onclick="authSignOut()">Sign Out</button>
+  </div>
+  <div class="ghj-acct-section-label" style="margin-top:22px">Guided Tour</div>
+  <div class="ghj-profile-card ghj-acct-tour-card" id="ghj-acct-tour-card">
+    <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px">Replay the guided tour</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose the tour that fits you. It starts again on the home page and continues on each page you visit.</div>
+    <div class="ghj-acct-tour-actions" role="group" aria-label="Restart the guided tour">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('seeker')">🔎 Job seeker tour</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('employer')">🏢 Employer tour</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('all')">Show everything</button>
+    </div>
   </div>
   <div class="ghj-acct-section-label" style="margin-top:22px">Danger Zone</div>
   <div class="ghj-danger-zone">
