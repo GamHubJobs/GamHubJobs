@@ -1,6 +1,12 @@
 /* ============================================================
-   GAMHUB JOBS — REUSABLE TOUR / HINT SYSTEM  v5
+   GAMHUB JOBS — REUSABLE TOUR / HINT SYSTEM  v6
    Sequential, one-at-a-time helper texts per page.
+
+   v6: role-based tours (job seeker / employer, chosen on the
+   first landing helper text or from My Account), `optional`
+   layout-dependent steps (never highlighted while hidden),
+   Finish on the final step, Esc to close, and restart/replay via
+   GHJTour.restart() (this page) / GHJTour.restartAll().
 
    Per page: helper texts show strictly in the order defined
    below, one at a time. Next closes the current one and opens
@@ -17,7 +23,10 @@
 const GHJTour = (() => {
 
   /* ── Storage ───────────────────────────────────────────── */
-  const STORAGE_KEY = 'ghj_tour_v5';
+  const STORAGE_KEY = 'ghj_tour_v5';   // completed step ids (kept from v5 so finished steps stay finished)
+  const ROLE_KEY    = 'ghj_tour_role';  // 'seeker' | 'employer' | 'all' (absent = not chosen yet)
+  const ROLES       = ['seeker', 'employer', 'all'];
+  const SETTLE_MS   = 350;              // let a view's own renderer finish before measuring targets
 
   /* ── Tour definitions ──────────────────────────────────── */
   /*
@@ -48,14 +57,19 @@ const GHJTour = (() => {
                 stable id (or its id can't be changed here).
       text      may also be a function returning the HTML string, for
                 copy that depends on state (e.g. logged in or out).
+      optional  OPTIONAL true = the step is only part of the page's
+                sequence while its target is visible right now (nav
+                links hidden by the collapsed navbar, a sidebar hidden
+                on phones, a tab that only exists for some listings).
+                Hidden optional targets are skipped instantly — never
+                highlighted, never waited on.
+      role      OPTIONAL 'seeker' | 'employer' — only shown to that
+                audience once the visitor has picked a tour (steps
+                without a role are shown to everyone). Choosing
+                "Show me everything", or not choosing, shows all.
 
-    `trigger`, `delay`, `threshold`, `scrollDelay`, `group`,
-    `groupIndex`, `groupTotal` are leftover from the old
-    independent-popover engine and are no longer read — order
-    and step-count-pill ("X of Y") are now derived automatically
-    from each step's position within its page. Left in place on
-    existing entries to avoid a churn-only diff; safe to omit on
-    new entries.
+    Order and the step-count pill ("X of Y") are derived from each
+    step's position within its page.
   */
   const TOURS = [
 
@@ -63,90 +77,122 @@ const GHJTour = (() => {
        LANDING PAGE
        ══════════════════════════════════════════════════════ */
 
-    /* Hamburger / nav — mobile layout only (hidden above 768px) */
+    /* Role picker — first helper text for anyone who hasn't chosen
+       yet. Choosing tailors every page's tour (see `role` below);
+       Next without choosing simply keeps the full tour. */
+    {
+      id: 'landing-welcome-role',
+      targetId: 'landing-hero-title',
+      resolve: () => document.querySelector('#view-landing .hero-title'),
+      available: () => !_role,
+      text: () => 'Welcome to GamHub Jobs! What brings you here? We\'ll tailor this quick tour to you.' +
+        '<div class="ghj-tour-roles" role="group" aria-label="Choose your tour">' +
+          '<button type="button" class="ghj-tour-role-btn" onclick="GHJTour.chooseRole(\'seeker\')">🔎 I\'m looking for work</button>' +
+          '<button type="button" class="ghj-tour-role-btn" onclick="GHJTour.chooseRole(\'employer\')">🏢 I\'m hiring</button>' +
+          '<button type="button" class="ghj-tour-role-link" onclick="GHJTour.chooseRole(\'all\')">Show me everything</button>' +
+        '</div>',
+      side: 'bottom',
+      view: 'landing',
+    },
+
+    /* Hamburger — shown whenever the menu button is visible: phones,
+       and desktops where the nav links don't fit (#navbar.nav-collapsed). */
     {
       id: 'landing-hamburger',
       targetId: 'hamburger',
-      text: 'Tap here to open the <em>main menu</em> — jump to Job Search, Talent Board, or Career Guide, post a job, log in, or download your CV',
+      optional: true,
+      text: 'Tap <em>Menu</em> for every section — Job Search, Career Guide, Companies, Talent Board, Post a Job, Smart AI Search and Cover Letter — plus <em>Log in</em> and <em>Build My CV</em>',
       side: 'left',
       view: 'landing',
-      device: 'mobile',
-      trigger: 'timer',
-      delay: 1600,
     },
 
-    /* Desktop nav bar: Post a Job link */
+    /* Desktop nav links — only while the full link row is showing. */
+    {
+      id: 'landing-nav-career-guide',
+      targetId: 'nav-career-guide-link',
+      resolve: () => document.querySelector('.nav-links a[data-view="career-guide"]'),
+      optional: true,
+      role: 'seeker',
+      text: 'New: the <em>Career Guide</em> — explore career paths, follow a roadmap, check your skills gap, or take the Career Match Quiz',
+      side: 'bottom',
+      view: 'landing',
+    },
     {
       id: 'landing-nav-post-job',
       targetId: 'nav-post-job-link',
       resolve: () => document.querySelector('.nav-links a[data-view="employer"]'),
+      optional: true,
+      role: 'employer',
       text: 'Hiring? Tap <em>Post a Job</em> in the menu bar to list your vacancy on GamHub Jobs — a free listing is available',
       side: 'bottom',
       view: 'landing',
-      device: 'desktop',
-      trigger: 'timer',
-      delay: 1600,
     },
 
-    /* Desktop nav bar: Log in (signed out) / Account (signed in) */
+    /* Log in (signed out) / 👤 Account (signed in) */
     {
       id: 'landing-nav-auth',
       targetId: 'nav-auth-target',
       resolve: () => _authNavTarget().el,
+      optional: true,
       text: () => _authNavTarget().signedIn
-        ? 'Tap <em>👤 Account</em> to see your account details, change your password, or sign out'
-        : 'Tap <em>Log in</em> to sign in or create a free account — you\'ll need one to generate your CV',
+        ? 'Tap <em>👤 Account</em> to see your account details, change your password, replay this tour, or sign out'
+        : 'Tap <em>Log in</em> to sign in or create a free account — you\'ll need one to download your CV and to save your progress across devices',
       side: 'bottom',
       view: 'landing',
-      device: 'desktop',
-      trigger: 'timer',
-      delay: 1600,
     },
 
-    /* Desktop nav bar: Build CV */
     {
       id: 'landing-nav-build-cv',
       targetId: 'nav-build-cv-btn',
+      optional: true,
+      role: 'seeker',
       text: '<em>Build CV</em> is always up here, on every page — tap it to start designing your CV',
       side: 'bottom',
       view: 'landing',
-      device: 'desktop',
-      trigger: 'timer',
-      delay: 1600,
     },
 
-    /* Hero call-to-action buttons (both layouts) */
+    /* Hero call-to-action buttons */
     {
       id: 'landing-hero-build',
       targetId: 'landing-hero-build-btn',
       resolve: () => document.querySelector('#view-landing .hero-ctas .btn-gold'),
+      role: 'seeker',
       text: 'Start here — tap <em>Build My CV Free →</em> and your CV can be ready in about 3 minutes',
       side: 'top',
       view: 'landing',
-      trigger: 'timer',
-      delay: 1600,
     },
     {
       id: 'landing-hero-browse',
       targetId: 'landing-hero-browse-btn',
       resolve: () => document.querySelector('#view-landing .hero-ctas .btn-outline'),
-      text: 'Just looking for work? Tap <em>Browse Jobs →</em> to see current openings across The Gambia',
+      role: 'seeker',
+      text: 'Looking for work? Tap <em>Browse Jobs →</em> to see current openings across The Gambia — open any job to apply or practise the interview',
       side: 'top',
       view: 'landing',
-      trigger: 'timer',
-      delay: 1600,
     },
 
-    /* Employer Job Portal card — Post a Job button (both layouts) */
+    /* Career Guide feature card */
+    {
+      id: 'landing-career-card',
+      targetId: 'landing-career-card',
+      /* The card itself fades in on scroll (motion.js), so target its
+         always-opaque action row instead. */
+      resolve: () => document.querySelector('#features .bento-career .bento-actions'),
+      role: 'seeker',
+      text: 'Not sure what to do next? The <em>Career Guide</em> card takes you to career paths, roadmaps, a skills-gap check against your CV, and the Career Match Quiz',
+      side: 'top',
+      view: 'landing',
+    },
+
+    /* Employer Job Portal card — Post a Job button */
     {
       id: 'landing-post-job-card',
       targetId: 'landing-post-job-btn',
-      resolve: () => document.querySelector('#features .bento-card .btn-gold'),
+      resolve: () => document.querySelector('#features .bento-card button[onclick*="showView(\'employer\')"]'),
+      role: 'employer',
       text: 'Employers — tap <em>Post a Job →</em> to advertise a vacancy on GamHub Jobs. Free basic listing, reviewed within 24 hours',
       side: 'top',
       view: 'landing',
-      trigger: 'scroll',
-      threshold: 0.5,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -158,12 +204,6 @@ const GHJTour = (() => {
       text: 'Pick your profession first — we <em>tailor every tip and suggestion</em> to your field',
       side: 'top',
       view: 'wizard',
-      trigger: 'scroll',
-      threshold: 0.3,
-      noOverlay: true,
-      group: 'wizard',
-      groupIndex: 1,
-      groupTotal: 1,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -175,12 +215,6 @@ const GHJTour = (() => {
       text: 'Use these tabs to <em>jump between sections</em> — your work is auto-saved as you go',
       side: 'bottom',
       view: 'builder',
-      trigger: 'scroll',
-      threshold: 0.8,
-      noOverlay: true,
-      group: 'builder',
-      groupIndex: 1,
-      groupTotal: 2,
     },
     {
       id: 'builder-summary-helper',
@@ -188,12 +222,6 @@ const GHJTour = (() => {
       text: 'Stuck on your summary? Hit <em>✦ Tap Here</em> below to answer questions and auto-generate it',
       side: 'bottom',
       view: 'builder',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
-      group: 'builder',
-      groupIndex: 2,
-      groupTotal: 2,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -202,14 +230,11 @@ const GHJTour = (() => {
     {
       id: 'preview-download',
       targetId: 'preview-download-btn',
-      text: 'Tap here to download your CV as a PDF — <em>free</em> once you share GamHub Jobs with 5 contacts on WhatsApp',
+      text: () => (typeof currentUser !== 'undefined' && currentUser)
+        ? 'Tap here to download your CV as a PDF — <em>free</em> once you share GamHub Jobs with 5 contacts on WhatsApp'
+        : 'Tap here to download your CV as a PDF. You\'ll be asked to <em>log in or create a free account</em> first, then share GamHub Jobs with 5 contacts on WhatsApp to unlock it free',
       side: 'bottom',
       view: 'preview',
-      trigger: 'timer',
-      delay: 900,
-      group: 'preview',
-      groupIndex: 1,
-      groupTotal: 2,
     },
     {
       id: 'preview-customise',
@@ -217,55 +242,104 @@ const GHJTour = (() => {
       text: 'Tap <em>⚙ Customise</em> to share your CV to social media, switch themes, or grab your Cover Letter + Bundle download',
       side: 'bottom',
       view: 'preview',
-      trigger: 'timer',
-      delay: 2800,
-      group: 'preview',
-      groupIndex: 2,
-      groupTotal: 2,
     },
 
     /* ══════════════════════════════════════════════════════
        JOB SEARCH
        ══════════════════════════════════════════════════════ */
     {
-      id: 'jobsearch-post-job',
-      targetId: 'js-post-job-btn',
-      resolve: () => document.querySelector('#view-job-search .js-topbar-right .btn-gold'),
-      text: 'Hiring? Tap <em>Post a Job</em> to open the Employer Portal and list your vacancy',
-      side: 'bottom',
-      view: 'job-search',
-      trigger: 'timer',
-      delay: 900,
-      noOverlay: true,
-      group: 'jobsearch',
-      groupIndex: 1,
-      groupTotal: 3,
-    },
-    {
       id: 'jobsearch-filters',
       targetId: 'js-keyword',
       text: 'Search by <em>title, keyword, or category</em> — results update in real time',
       side: 'bottom',
       view: 'job-search',
-      trigger: 'scroll',
-      threshold: 0.8,
-      noOverlay: true,
-      group: 'jobsearch',
-      groupIndex: 1,
-      groupTotal: 2,
+    },
+    {
+      id: 'jobsearch-open-job',
+      targetId: 'ghj-first-job-card',
+      resolve: () => document.querySelector('#js-job-grid .js-card'),
+      role: 'seeker',
+      text: 'Tap any job card to open the <em>full details</em> — description, requirements, how to apply, and <em>🎤 Practice Interview</em> for that exact role',
+      side: 'top',
+      view: 'job-search',
     },
     {
       id: 'jobsearch-apply-btn',
       targetId: 'ghj-first-apply-btn',
+      role: 'seeker',
       text: 'Tap <em>Apply Now →</em> to email the employer directly — remember to attach your downloaded CV first',
       side: 'top',
       view: 'job-search',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
-      group: 'jobsearch',
-      groupIndex: 2,
-      groupTotal: 2,
+    },
+    {
+      id: 'jobsearch-post-job',
+      targetId: 'js-post-job-btn',
+      resolve: () => document.querySelector('#view-job-search .js-topbar-right .btn-gold'),
+      optional: true,
+      role: 'employer',
+      text: 'Hiring? Tap <em>Post a Job</em> to open the Employer Portal and list your vacancy',
+      side: 'bottom',
+      view: 'job-search',
+    },
+
+    /* ══════════════════════════════════════════════════════
+       JOB DETAILS (full page — /job/<id>)
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'jobdetails-tabs',
+      targetId: 'jd-tabs',
+      optional: true,
+      text: 'Switch between <em>Overview</em>, <em>Description</em>, <em>Requirements</em> and the other sections of this listing here',
+      side: 'bottom',
+      view: 'job-details',
+    },
+    {
+      id: 'jobdetails-apply',
+      targetId: 'jd-page-apply-target',
+      resolve: () => document.querySelector('#jd-page-actions .jd-apply-btn-primary'),
+      text: 'Ready? Tap <em>Apply Now →</em> to send your application — attach your downloaded CV and cover letter',
+      side: 'top',
+      view: 'job-details',
+    },
+    {
+      id: 'jobdetails-practice',
+      targetId: 'jd-page-practice-btn',
+      optional: true,
+      text: 'Tap <em>🎤 Practice Interview</em> for a mock interview built from <em>this job\'s</em> requirements and responsibilities, with feedback on every answer',
+      side: 'top',
+      view: 'job-details',
+    },
+
+    /* ══════════════════════════════════════════════════════
+       INTERVIEW PRACTICE (opened from a job's Practice Interview)
+       Targets only exist on the setup screen, so all are optional:
+       an in-progress question screen simply shows no tour.
+       ══════════════════════════════════════════════════════ */
+    {
+      id: 'interview-start',
+      targetId: 'ip-start-btn',
+      optional: true,
+      text: 'Choose <em>Quick</em> or <em>Full</em>, with or without a timer, then start. Every question comes from this job listing',
+      side: 'top',
+      view: 'interview-prep',
+    },
+    {
+      id: 'interview-assess',
+      targetId: 'ip-assess-panel',
+      resolve: () => { const l = document.querySelector('#ip-root .ip-req-list'); return l ? l.closest('.ip-panel') : null; },
+      optional: true,
+      text: 'These are the job\'s requirements. Each one is <em>ticked</em> once your practice answers demonstrate it',
+      side: 'top',
+      view: 'interview-prep',
+    },
+    {
+      id: 'interview-technique',
+      targetId: 'ip-technique',
+      resolve: () => document.querySelector('#ip-root .ip-tech'),
+      optional: true,
+      text: 'Open <em>Interview technique</em> for tips like the STAR method, introducing yourself and questions to ask the employer',
+      side: 'top',
+      view: 'interview-prep',
     },
 
     /* ══════════════════════════════════════════════════════
@@ -277,11 +351,6 @@ const GHJTour = (() => {
       text: 'Fill in your <em>job title, skills, and preferences</em> — our AI engine scores every listing for you',
       side: 'right',
       view: 'smart-search',
-      trigger: 'timer',
-      delay: 900,
-      group: 'smartsearch',
-      groupIndex: 1,
-      groupTotal: 3,
     },
     {
       id: 'smartsearch-skills',
@@ -289,12 +358,6 @@ const GHJTour = (() => {
       text: 'Add your skills separated by commas — <em>better skills = better matches</em>',
       side: 'top',
       view: 'smart-search',
-      trigger: 'scroll',
-      threshold: 0.6,
-      noOverlay: true,
-      group: 'smartsearch',
-      groupIndex: 2,
-      groupTotal: 3,
     },
     {
       id: 'smartsearch-bookmarks',
@@ -302,12 +365,6 @@ const GHJTour = (() => {
       text: 'Tap <em>⭐ Saved</em> to view jobs you\'ve bookmarked — they\'re stored in your browser',
       side: 'bottom',
       view: 'smart-search',
-      trigger: 'timer',
-      delay: 2200,
-      noOverlay: true,
-      group: 'smartsearch',
-      groupIndex: 3,
-      groupTotal: 3,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -319,12 +376,6 @@ const GHJTour = (() => {
       text: 'Built a CV already? Hit <em>Import CV ↓</em> to auto-fill your name, title, and contact details',
       side: 'bottom',
       view: 'coverletter',
-      trigger: 'scroll',
-      threshold: 0.8,
-      noOverlay: true,
-      group: 'coverletter',
-      groupIndex: 1,
-      groupTotal: 2,
     },
     {
       id: 'coverletter-aiwrite',
@@ -332,12 +383,15 @@ const GHJTour = (() => {
       text: 'Hit <em>✦ AI Write Entire Letter</em> to generate all 5 paragraphs in one go',
       side: 'top',
       view: 'coverletter',
-      trigger: 'scroll',
-      threshold: 0.4,
-      noOverlay: true,
-      group: 'coverletter',
-      groupIndex: 2,
-      groupTotal: 2,
+    },
+    {
+      id: 'coverletter-download',
+      targetId: 'cl-download-btn',
+      resolve: () => document.querySelector('#view-coverletter .cl-topbar button[onclick^="downloadCoverLetter"]'),
+      optional: true,
+      text: 'When it\'s ready, tap <em>⬇ Download</em> to save your cover letter as a PDF (the same free account + WhatsApp unlock as your CV)',
+      side: 'bottom',
+      view: 'coverletter',
     },
 
     /* ══════════════════════════════════════════════════════
@@ -349,31 +403,15 @@ const GHJTour = (() => {
       text: 'Already posted a job? Tap <em>Update a Job</em> to request changes — your request is sent to our team by <em>WhatsApp</em> or <em>email</em>, the live listing isn\'t edited directly',
       side: 'bottom',
       view: 'employer',
-      trigger: 'timer',
-      delay: 900,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 1,
-      groupTotal: 7,
     },
     {
       id: 'employer-livepreview',
       targetId: 'post-job-sidebar',
-      /* The sidebar is display:none on narrow screens (styles.css), so
-         this step only exists while it is actually showing. */
-      available: () => {
-        const el = document.getElementById('post-job-sidebar');
-        return !!el && window.getComputedStyle(el).display !== 'none';
-      },
+      /* display:none on narrow screens (styles.css) */
+      optional: true,
       text: 'Watch the <em>Live Preview</em> update as you type — see exactly how your listing will look to job seekers',
       side: 'left',
       view: 'employer',
-      trigger: 'timer',
-      delay: 900,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 2,
-      groupTotal: 7,
     },
     {
       id: 'employer-ai-description',
@@ -382,26 +420,14 @@ const GHJTour = (() => {
       text: 'No time to write? Tap <em>✨ Tap here to answer questions</em> to generate your <em>job description</em> automatically',
       side: 'top',
       view: 'employer',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 3,
-      groupTotal: 7,
     },
     {
       id: 'employer-ai-requirements',
       targetId: 'employer-ai-req-btn',
       resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jrOpenQA()"]'),
-      text: 'Same here — answer a few questions and we\'ll generate the <em>requirements</em> for the role',
+      text: 'Same here — answer a few questions and we\'ll generate the <em>requirements</em> for the role. Clear requirements also power the job\'s <em>Practice Interview</em> for candidates',
       side: 'top',
       view: 'employer',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 4,
-      groupTotal: 7,
     },
     {
       id: 'employer-plan-cards',
@@ -409,12 +435,6 @@ const GHJTour = (() => {
       text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — you\'ll attach it to your WhatsApp message or email before sending',
       side: 'top',
       view: 'employer',
-      trigger: 'scroll',
-      threshold: 0.4,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 5,
-      groupTotal: 7,
     },
     {
       id: 'employer-plan',
@@ -422,12 +442,6 @@ const GHJTour = (() => {
       text: 'Tap <em>Submit via WhatsApp</em> to send your listing — a free listing needs <em>no payment</em> and no sharing — it\'s reviewed within 24 hours',
       side: 'top',
       view: 'employer',
-      trigger: 'scroll',
-      threshold: 0.6,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 6,
-      groupTotal: 7,
     },
     {
       id: 'employer-submit-email',
@@ -435,16 +449,10 @@ const GHJTour = (() => {
       text: 'Prefer email? Tap <em>Submit via Email</em> to open a prepared email in your device\'s default email app — review it, then press <em>Send</em> to complete your submission',
       side: 'top',
       view: 'employer',
-      trigger: 'scroll',
-      threshold: 0.6,
-      noOverlay: true,
-      group: 'employer',
-      groupIndex: 7,
-      groupTotal: 7,
     },
 
     /* ══════════════════════════════════════════════════════
-       UPDATE A JOB (request page reached from the Employer Portal)
+       UPDATE REQUEST PAGES (job / company / talent)
        ══════════════════════════════════════════════════════ */
     {
       id: 'updatejob-fields',
@@ -452,8 +460,6 @@ const GHJTour = (() => {
       text: 'Pick only the <em>fields you want to change</em> — nothing is pre-filled, and only what you choose is sent to our team',
       side: 'bottom',
       view: 'update-job',
-      trigger: 'timer',
-      delay: 900,
     },
     {
       id: 'updatejob-submit',
@@ -461,8 +467,20 @@ const GHJTour = (() => {
       text: 'Send your request by <em>WhatsApp</em> or by <em>email</em>. With email, review the prepared message and press <em>Send</em> — your request isn\'t sent until you do',
       side: 'top',
       view: 'update-job',
-      trigger: 'scroll',
-      threshold: 0.6,
+    },
+    {
+      id: 'updatecompany-fields',
+      targetId: 'upd-co-chip-grid',
+      text: 'Tick only the <em>company details you want changed</em> — your request goes to our team on WhatsApp; your listing isn\'t edited directly',
+      side: 'bottom',
+      view: 'update-company',
+    },
+    {
+      id: 'updatetalent-fields',
+      targetId: 'upd-tal-chip-grid',
+      text: 'Tick only the <em>profile details you want changed</em> — your request goes to our team on WhatsApp; your profile isn\'t edited directly',
+      side: 'bottom',
+      view: 'update-talent',
     },
 
     /* ══════════════════════════════════════════════════════
@@ -474,27 +492,6 @@ const GHJTour = (() => {
       text: 'Search by <em>company name, industry, or location</em> — results update in real time',
       side: 'bottom',
       view: 'companies',
-      trigger: 'scroll',
-      threshold: 0.8,
-      noOverlay: true,
-    },
-    {
-      id: 'companies-list-yours',
-      targetId: 'co-list-company-btn',
-      text: 'Running a business? Tap <em>+ List Your Company</em> to get a free mini careers page on GamHub Jobs',
-      side: 'left',
-      view: 'companies',
-      trigger: 'timer',
-      delay: 1200,
-    },
-    {
-      id: 'companies-update-yours',
-      targetId: 'co-update-company-btn',
-      text: 'Already listed? Tap <em>Update Your Company</em> to request changes — your request is sent to our team on <em>WhatsApp</em>',
-      side: 'left',
-      view: 'companies',
-      trigger: 'timer',
-      delay: 1200,
     },
     {
       id: 'companies-view-profile',
@@ -503,13 +500,26 @@ const GHJTour = (() => {
       text: 'Tap <em>View Company →</em> on any card to see their profile, open positions, and contact info',
       side: 'top',
       view: 'companies',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
+    },
+    {
+      id: 'companies-list-yours',
+      targetId: 'co-list-company-btn',
+      role: 'employer',
+      text: 'Running a business? Tap <em>+ List Your Company</em> to get a free mini careers page on GamHub Jobs',
+      side: 'left',
+      view: 'companies',
+    },
+    {
+      id: 'companies-update-yours',
+      targetId: 'co-update-company-btn',
+      role: 'employer',
+      text: 'Already listed? Tap <em>Update Your Company</em> to request changes — your request is sent to our team on <em>WhatsApp</em>',
+      side: 'left',
+      view: 'companies',
     },
 
     /* ══════════════════════════════════════════════════════
-       COMPANY PROFILE (full-page view)
+       COMPANY PROFILE (full-page view, tabbed)
        ══════════════════════════════════════════════════════ */
     {
       id: 'companyprofile-actions',
@@ -517,19 +527,17 @@ const GHJTour = (() => {
       text: 'Visit their <em>website</em>, or <em>share</em>/<em>copy the link</em> to this company\'s profile',
       side: 'bottom',
       view: 'company-profile',
-      trigger: 'timer',
-      delay: 900,
-      noOverlay: true,
     },
     {
-      id: 'companyprofile-open-positions',
-      targetId: 'cop-jobs-grid',
-      text: 'Browse and <em>apply directly</em> to this company\'s open positions from right here',
-      side: 'top',
+      /* Open positions live in the "Jobs" tab panel, which is hidden
+         until selected — so point at the tab itself, never the grid. */
+      id: 'companyprofile-jobs-tab',
+      targetId: 'cop-jobs-tab',
+      resolve: () => document.querySelector('#cop-tabs [data-ghj-tab="jobs"]'),
+      optional: true,
+      text: 'Open the <em>Jobs</em> tab to browse this company\'s open positions and apply directly',
+      side: 'bottom',
       view: 'company-profile',
-      trigger: 'scroll',
-      threshold: 0.4,
-      noOverlay: true,
     },
 
     /* ══════════════════════════════════════════════════════
@@ -541,9 +549,6 @@ const GHJTour = (() => {
       text: 'Start with your <em>company name and industry</em> — job seekers browse the directory by both',
       side: 'bottom',
       view: 'add-company',
-      trigger: 'timer',
-      delay: 800,
-      noOverlay: true,
     },
     {
       id: 'addcompany-desc-helper',
@@ -551,9 +556,13 @@ const GHJTour = (() => {
       text: 'Stuck on your description? Hit <em>✨ Tap Here</em> to answer questions and auto-generate it',
       side: 'top',
       view: 'add-company',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
+    },
+    {
+      id: 'addcompany-plans',
+      targetId: 'company-plan-cards',
+      text: 'Pick a listing: <em>Free</em> (basic profile, 1 month), <em>Standard</em> (GMD 2,500 — 6 months, 5 job posts) or <em>Premium</em> (GMD 5,000 — 12 months, 10 job posts)',
+      side: 'top',
+      view: 'add-company',
     },
     {
       id: 'addcompany-submit',
@@ -561,23 +570,44 @@ const GHJTour = (() => {
       text: 'Free listing, no payment and no sharing required — it\'s reviewed within 24 hours',
       side: 'top',
       view: 'add-company',
-      trigger: 'scroll',
-      threshold: 0.6,
-      noOverlay: true,
     },
 
     /* ══════════════════════════════════════════════════════
-       CAREER GUIDANCE
+       CAREER GUIDE (tabbed — tab buttons always exist; tab
+       contents depend on which tab is open, so only tabs are
+       targeted)
        ══════════════════════════════════════════════════════ */
     {
-      id: 'careerguide-start',
-      targetId: 'ch-quiz-cta',
-      text: 'Not sure which career fits you? Take the 20-question <em>Career Match Quiz</em> — or explore careers, roadmaps and your skills gap here',
-      side: 'top',
+      id: 'careerguide-tabs',
+      targetId: 'ch-tabs',
+      resolve: () => document.querySelector('#ch-root .ip-tabs'),
+      text: 'The Career Guide has six sections: <em>Explore</em> careers, <em>Roadmaps</em>, <em>Skills Gap</em>, <em>Grow</em>, <em>Gambia &amp; Africa</em> and the <em>Match Quiz</em>',
+      side: 'bottom',
       view: 'career-guide',
-      trigger: 'timer',
-      delay: 900,
-      noOverlay: true,
+    },
+    {
+      id: 'careerguide-roadmap',
+      targetId: 'ch-tab-roadmap',
+      optional: true,
+      text: '<em>Roadmaps</em> break a career into six stages — tick off projects and readiness checks as you go; your progress is saved',
+      side: 'bottom',
+      view: 'career-guide',
+    },
+    {
+      id: 'careerguide-gap',
+      targetId: 'ch-tab-gap',
+      optional: true,
+      text: '<em>Skills Gap</em> compares the CV you built here with what a career needs, so you can see what to learn next',
+      side: 'bottom',
+      view: 'career-guide',
+    },
+    {
+      id: 'careerguide-quiz',
+      targetId: 'ch-tab-quiz',
+      optional: true,
+      text: 'Not sure which career fits you? Take the 20-question <em>Career Match Quiz</em>',
+      side: 'bottom',
+      view: 'career-guide',
     },
 
     /* ══════════════════════════════════════════════════════
@@ -586,57 +616,39 @@ const GHJTour = (() => {
     {
       id: 'talentboard-post-btn',
       targetId: 'tb-post-btn',
+      role: 'seeker',
       text: 'Job seekers — tap <em>+ Post My Profile</em> to get discovered by Gambian employers for free',
       side: 'bottom',
       view: 'talent-board',
-      trigger: 'timer',
-      delay: 1000,
-      group: 'talentboard',
-      groupIndex: 1,
-      groupTotal: 3,
     },
     {
       id: 'talentboard-update-profile',
       targetId: 'tb-update-profile-btn',
+      role: 'seeker',
       text: 'Already posted? Tap <em>Update My Profile</em> to request changes — your request is sent to our team on <em>WhatsApp</em>',
       side: 'bottom',
       view: 'talent-board',
-      trigger: 'timer',
-      delay: 1000,
-      group: 'talentboard',
-      groupIndex: 2,
-      groupTotal: 4,
     },
     {
       id: 'talentboard-search',
       targetId: 'tb-keyword',
+      role: 'employer',
       text: 'Employers — search by <em>name, profession, or skill</em> to find the right candidate',
       side: 'bottom',
       view: 'talent-board',
-      trigger: 'scroll',
-      threshold: 0.8,
-      noOverlay: true,
-      group: 'talentboard',
-      groupIndex: 2,
-      groupTotal: 3,
     },
     {
       id: 'talentboard-contact-btn',
-      /* Stamped onto the first Contact button by tbRenderProfiles() */
+      /* Stamped onto the first Contact button by _ensureTargetIds() */
       targetId: 'tb-first-contact-btn',
-      text: 'Tap <em>Contact →</em> on any profile to send a direct email to the candidate instantly',
+      role: 'employer',
+      text: 'Tap <em>Contact →</em> on any profile to send a direct email to the candidate, or tap the card to see their full profile',
       side: 'top',
       view: 'talent-board',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
-      group: 'talentboard',
-      groupIndex: 3,
-      groupTotal: 3,
     },
 
     /* ══════════════════════════════════════════════════════
-       TALENT POST (standalone page)
+       TALENT POST (profile creation & publishing)
        ══════════════════════════════════════════════════════ */
     {
       id: 'talentpost-name',
@@ -644,51 +656,83 @@ const GHJTour = (() => {
       text: 'Start with your <em>full name and professional title</em> — this is what employers see first',
       side: 'bottom',
       view: 'talent-post',
-      trigger: 'timer',
-      delay: 800,
-      noOverlay: true,
-      group: 'talentpost',
-      groupIndex: 1,
-      groupTotal: 2,
+    },
+    {
+      id: 'talentpost-summary-helper',
+      targetId: 'tpp-summary-helper-btn',
+      resolve: () => document.querySelector('#view-talent-post button[onclick="tbOpenSummaryHelper()"]'),
+      optional: true,
+      text: 'Stuck on your summary? Tap here to answer a few questions and <em>generate it</em>',
+      side: 'top',
+      view: 'talent-post',
+    },
+    {
+      id: 'talentpost-plans',
+      targetId: 'tb-plan-cards',
+      text: 'Choose how long your profile shows: <em>Free</em> (7 days), <em>Standard</em> (GMD 500 — 30 days) or <em>Premium</em> (GMD 900 — 60 days, with CV, photo and portfolio uploads)',
+      side: 'top',
+      view: 'talent-post',
     },
     {
       id: 'talentpost-submit',
       targetId: 'tp-submit-btn',
-      text: 'Posting is <em>free</em> — share GamHub Jobs with 5 contacts on WhatsApp to unlock instantly',
+      text: 'Posting a free profile is <em>free</em> — share GamHub Jobs with 5 contacts on WhatsApp to unlock it instantly',
       side: 'top',
       view: 'talent-post',
-      trigger: 'scroll',
-      threshold: 0.5,
-      noOverlay: true,
-      group: 'talentpost',
-      groupIndex: 2,
-      groupTotal: 2,
     },
 
     /* ══════════════════════════════════════════════════════
        TALENT PROFILE (full-page view)
        ══════════════════════════════════════════════════════ */
+    {
+      id: 'talentprofile-contact',
+      targetId: 'tp-profile-contact-btn',
+      resolve: () => document.querySelector('#tp-profile-actions .jd-apply-btn-primary'),
+      optional: true,
+      role: 'employer',
+      text: 'Interested? Tap <em>✉ Send Email →</em> to contact this candidate directly',
+      side: 'top',
+      view: 'talent-profile',
+    },
+    {
+      id: 'talentprofile-back',
+      targetId: 'tp-profile-back-btn',
+      text: 'Tap <em>← Back</em> to return to the Talent Board and browse more candidates',
+      side: 'right',
+      view: 'talent-profile',
+    },
+
     /* ══════════════════════════════════════════════════════
-       MY ACCOUNT (logged-in users only — opened via 👤 Account)
+       MY ACCOUNT (signed-in users only — opened via 👤 Account)
        ══════════════════════════════════════════════════════ */
+    {
+      id: 'account-profile',
+      targetId: 'ghj-acct-email',
+      text: 'Your <em>account details</em>. While you\'re signed in, your Interview Practice and Career Guide progress is saved to this account, so it follows you across devices',
+      side: 'bottom',
+      view: 'account',
+    },
     {
       id: 'account-password',
       targetId: 'ghj-acct-pw',
       text: 'Want a new password? Enter it here, confirm it, then tap <em>✦ Update Password</em>',
       side: 'bottom',
       view: 'account',
-      trigger: 'timer',
-      delay: 900,
+    },
+    {
+      id: 'account-tour',
+      targetId: 'ghj-acct-tour-card',
+      text: 'Want the guided tour again? Choose <em>job seeker</em> or <em>employer</em> here, or restart all tours',
+      side: 'top',
+      view: 'account',
     },
     {
       id: 'account-signout',
       targetId: 'account-signout-btn',
-      resolve: () => document.querySelector('#view-account .ghj-profile-card .btn-outline'),
+      resolve: () => document.querySelector('#view-account button[onclick="authSignOut()"]'),
       text: 'Tap <em>Sign Out</em> to log out of GamHub Jobs on this device',
       side: 'top',
       view: 'account',
-      trigger: 'scroll',
-      threshold: 0.5,
     },
     {
       id: 'account-delete',
@@ -697,27 +741,13 @@ const GHJTour = (() => {
       text: '<em>Delete My Account</em> permanently removes your account and all associated data — this cannot be undone',
       side: 'top',
       view: 'account',
-      trigger: 'scroll',
-      threshold: 0.5,
-    },
-
-    {
-      id: 'talentprofile-back',
-      targetId: 'tp-profile-back-btn',
-      text: 'Tap <em>← Back</em> to return to the Talent Board and browse more candidates',
-      side: 'right',
-      view: 'talent-profile',
-      trigger: 'timer',
-      delay: 800,
-      noOverlay: true,
-      group: 'talentprofile',
-      groupIndex: 1,
-      groupTotal: 1,
     },
 
   ];
 
   /* ── State ─────────────────────────────────────────────── */
+  let _role            = null;   // chosen audience, see ROLE_KEY
+  let _settleTimer     = null;
   let _dismissed       = {};
   let _currentView     = null;   // view id the tour is currently tracking
   let _activeStep      = null;   // the step object currently rendered on screen
@@ -732,6 +762,12 @@ const GHJTour = (() => {
   function _loadState() {
     try { _dismissed = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
     catch { _dismissed = {}; }
+    try { const r = localStorage.getItem(ROLE_KEY); _role = ROLES.includes(r) ? r : null; }
+    catch { _role = null; }
+  }
+  function _saveRole() {
+    try { _role ? localStorage.setItem(ROLE_KEY, _role) : localStorage.removeItem(ROLE_KEY); }
+    catch {}
   }
   function _saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(_dismissed)); }
@@ -764,8 +800,20 @@ const GHJTour = (() => {
     if (typeof step.available !== 'function') return true;
     try { return !!step.available(); } catch { return true; }
   }
+  function _appliesToRole(step) {
+    if (!step.role || !_role || _role === 'all') return true;
+    return step.role === _role;
+  }
+  /* Optional steps only count while their target is actually on
+     screen — so counts/dots match what can really be shown. */
+  function _optionalReady(step) {
+    if (!step.optional) return true;
+    _ensureTargetIds();
+    return _isReady(_getTarget(step));
+  }
   function _stepsForView(viewId) {
-    return TOURS.filter(s => (s.view === viewId || s.view === '*') && _appliesToDevice(s) && _isAvailable(s));
+    return TOURS.filter(s => (s.view === viewId || s.view === '*') &&
+      _appliesToDevice(s) && _appliesToRole(s) && _isAvailable(s) && _optionalReady(s));
   }
 
   /* Desktop nav: whichever of Log in / 👤 Account is showing now.
@@ -787,6 +835,14 @@ const GHJTour = (() => {
   }
   function _firstPendingStep(viewId) {
     return _stepsForView(viewId).find(s => !_isDismissed(s.id)) || null;
+  }
+  /* First not-yet-completed step defined after `step` on its page
+     (used when an optional step turns out to be hidden). */
+  function _nextPendingAfter(step) {
+    const all = TOURS.filter(s => s.view === step.view);
+    const from = all.findIndex(s => s.id === step.id);
+    const later = new Set(all.slice(from + 1).map(s => s.id));
+    return _stepsForView(_currentView).find(s => later.has(s.id) && !_isDismissed(s.id)) || null;
   }
 
   /* ── DOM helpers ───────────────────────────────────────── */
@@ -949,6 +1005,14 @@ const GHJTour = (() => {
     const el = _getTarget(step);
     if (el && _isReady(el)) { cb(el); return; }
 
+    /* Optional + not visible: skip straight to whatever's next.
+       Not marked done — it may appear on another layout/visit. */
+    if (step.optional) {
+      const nxt = _nextPendingAfter(step);
+      if (nxt) _showStepWhenReady(nxt);
+      return;
+    }
+
     _pendingStepId = step.id;
     let tries = 0;
     const MAX_TRIES = 50; /* ~15s @ 300ms before giving up on this step */
@@ -979,21 +1043,86 @@ const GHJTour = (() => {
       if (token !== _waitToken) return; /* superseded */
       _pendingStepId = null;
 
-      const rect = targetEl.getBoundingClientRect();
-      const fullyVisible =
-        rect.top >= 0 && rect.left >= 0 &&
-        rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
-
-      if (fullyVisible) {
+      /* Always let any in-flight scrolling finish first — the page
+         itself may be smooth-scrolling (tabs, route restore) — then
+         bring the target fully into view if needed, and only render
+         once scrolling has stopped. Locking scroll mid-animation would
+         freeze the page with the target still off-screen. Content that
+         animates/lazy-renders while scrolling can also move the target
+         after a scroll ends, so re-check and correct a few times. */
+      let attempts = 0;
+      const settleThenRender = () => _afterScrollSettles(token, () => {
+        const t = _getTarget(step) || targetEl;
+        const r = t.getBoundingClientRect();
+        const fullyVisible = r.top >= 0 && r.left >= 0 &&
+          r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+        if (!fullyVisible && attempts < 4) {
+          if (attempts === 0) t.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          else _scrollToCenterNow(t);
+          attempts++;
+          settleThenRender();
+          return;
+        }
         _renderStep(step);
-      } else {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-        _transitionTimer = setTimeout(() => {
-          if (token !== _waitToken) return;
-          _renderStep(step);
-        }, 420);
-      }
+      });
+      settleThenRender();
     });
+  }
+
+  /* Jump (no animation, even with CSS scroll-behavior:smooth) so the
+     target sits mid-viewport. Computed from its rect, which also
+     works for targets inside sticky bars, where scrollIntoView can
+     be a no-op. */
+  function _scrollToCenterNow(t) {
+    const r = t.getBoundingClientRect();
+    const top = Math.max(0, window.scrollY + r.top - (window.innerHeight - r.height) / 2);
+    try { window.scrollTo({ top, behavior: 'instant' }); }
+    catch { window.scrollTo(0, top); }
+  }
+
+  /* Wait until window scrolling has stopped (two quiet frames, after
+     a short minimum), capped so a stuck scroll can't block the tour. */
+  function _afterScrollSettles(token, cb) {
+    const start = performance.now();
+    let lastY = window.scrollY, lastX = window.scrollX, still = 0;
+    const tick = () => {
+      if (token !== _waitToken) return;
+      const y = window.scrollY, x = window.scrollX;
+      still = (y === lastY && x === lastX) ? still + 1 : 0;
+      lastY = y; lastX = x;
+      const t = performance.now() - start;
+      if ((t > 180 && still >= 3) || t > 1600) { cb(); return; }
+      _transitionTimer = setTimeout(() => requestAnimationFrame(tick), 16);
+    };
+    _transitionTimer = setTimeout(() => requestAnimationFrame(tick), 60);
+  }
+
+  /* Keep ring + popover glued to the target for a moment after
+     showing, so entrance animations / late layout shifts (cards
+     sliding in, fonts loading) don't leave the ring misplaced. */
+  let _followRaf = null;
+  function _followTarget(step, ms) {
+    if (_followRaf) cancelAnimationFrame(_followRaf);
+    const until = performance.now() + ms;
+    let fixes = 0;
+    const loop = () => {
+      _followRaf = null;
+      if (!_active || _active.step !== step) return;
+      const t = _getTarget(step);
+      if (t) {
+        /* Locking scroll can reflow the page (scrollbar/viewport
+           change) and push the target off-screen — pull it back. */
+        const r = t.getBoundingClientRect();
+        if ((r.bottom > window.innerHeight || r.top < 0) && fixes < 3) {
+          fixes++;
+          _scrollToCenterNow(t);
+        }
+        _positionPopover(_active.pop, t, step.side || 'auto');
+        _positionRing(_active.ring, t);
+      }
+      if (performance.now() < until) _followRaf = requestAnimationFrame(loop);
+    };
+    _followRaf = requestAnimationFrame(loop);
   }
 
   /* ── Scroll lock — wheel / touch / keyboard, desktop + mobile ──
@@ -1040,6 +1169,10 @@ const GHJTour = (() => {
     window.addEventListener('wheel', _blockWheelOrTouch, { passive: false });
     window.addEventListener('touchmove', _blockWheelOrTouch, { passive: false });
     window.addEventListener('keydown', _blockScrollKeydown, { passive: false });
+    window.addEventListener('keydown', _escToClose);
+  }
+  function _escToClose(e) {
+    if (e.key === 'Escape' && _active) { e.preventDefault(); close(); }
   }
 
   function _unlockScroll() {
@@ -1052,6 +1185,7 @@ const GHJTour = (() => {
     window.removeEventListener('wheel', _blockWheelOrTouch);
     window.removeEventListener('touchmove', _blockWheelOrTouch);
     window.removeEventListener('keydown', _blockScrollKeydown);
+    window.removeEventListener('keydown', _escToClose);
   }
 
   /* ── Build & show exactly one popover for `step` ─────────── */
@@ -1076,8 +1210,10 @@ const GHJTour = (() => {
     const pop = document.createElement('div');
     pop.className = 'ghj-tour-popover';
     pop.id = 'ghj-pop-' + step.id;
-    pop.setAttribute('role', 'tooltip');
+    pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-live', 'polite');
+    pop.setAttribute('aria-label', 'Guided tour, step ' + (idx + 1) + ' of ' + total);
+    pop.dataset.stepId = step.id;
 
     const pillHTML = total > 1
       ? `<div class="ghj-tour-step-pill">
@@ -1093,7 +1229,8 @@ const GHJTour = (() => {
        never a disabled-but-visible Next, for example. */
     const navBtnsHTML = `
       ${!isFirst ? `<button class="ghj-tour-btn ghj-tour-btn-prev" onclick="GHJTour.prev()">← Back</button>` : ''}
-      ${!isLast  ? `<button class="ghj-tour-btn ghj-tour-btn-next" onclick="GHJTour.next()">Next →</button>` : ''}
+      ${!isLast  ? `<button class="ghj-tour-btn ghj-tour-btn-next" onclick="GHJTour.next()">Next →</button>`
+                 : `<button class="ghj-tour-btn ghj-tour-btn-next ghj-tour-btn-finish" onclick="GHJTour.finish()">Finish ✓</button>`}
     `;
     /* Nothing left to skip once this is the final helper text. */
     const skipHTML = !isLast
@@ -1132,6 +1269,7 @@ const GHJTour = (() => {
 
     _active     = { step, pop, ring };
     _activeStep = step;
+    _followTarget(step, 1400);
 
     /* Always dim the background for every helper text/step — no
        exceptions — so the onboarding experience is visually
@@ -1167,7 +1305,17 @@ const GHJTour = (() => {
     if (!_activeStep) return;
     const steps = _stepsForView(_currentView);
     const idx   = steps.findIndex(s => s.id === _activeStep.id);
-    if (idx === -1 || idx >= steps.length - 1) return; /* no Next on the last step */
+    if (idx === -1) {
+      /* The showing step dropped out of the sequence (layout or
+         role changed while it was open) — move on to what's next. */
+      const cur = _activeStep;
+      _dismiss(cur.id);
+      const nxt = _nextPendingAfter(cur);
+      _cancelPending();
+      _teardownActive(() => { if (nxt) _showStepWhenReady(nxt); });
+      return;
+    }
+    if (idx >= steps.length - 1) return; /* no Next on the last step */
 
     if (typeof _gtag === 'function') {
       _gtag('tour_step_dismissed', { step_id: _activeStep.id, view: _currentView, event_category: 'onboarding' });
@@ -1207,14 +1355,16 @@ const GHJTour = (() => {
     }
 
     _stepsForView(_currentView).forEach(s => _dismiss(s.id));
+    if (_activeStep) _dismiss(_activeStep.id);
     _cancelPending();
     _teardownActive(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
-  function skip() { _endPageTour(); }
-  function close() { _endPageTour(); }
+  function skip()   { _endPageTour(); }
+  function close()  { _endPageTour(); }
+  function finish() { _endPageTour(); }
 
   /* Kept as the public dismiss/dismissAll API — index.html's
      #tour-overlay has a bare onclick="GHJTour.dismissAll()" and
@@ -1239,11 +1389,60 @@ const GHJTour = (() => {
     if (viewId === _currentView && first && currentId === first.id) return;
 
     _cancelPending();
+    if (_settleTimer) { clearTimeout(_settleTimer); _settleTimer = null; }
+    _currentView = viewId;
     _teardownActive(() => {
-      _currentView = viewId;
-      const step = _firstPendingStep(viewId);
+      /* Give the view's renderer (tabs, cards, nav fit) a moment so
+         optional targets are measured in their final layout. */
+      const token = _waitToken;
+      _settleTimer = setTimeout(() => {
+        _settleTimer = null;
+        if (token !== _waitToken || _currentView !== viewId) return;
+        const step = _firstPendingStep(viewId);
+        if (step) _showStepWhenReady(step);
+      }, SETTLE_MS);
+    });
+  }
+
+  /* ── Role selection ─────────────────────────────────────── */
+  function chooseRole(role) {
+    if (!ROLES.includes(role)) return;
+    _role = role; _saveRole();
+    if (typeof _gtag === 'function') _gtag('tour_role_chosen', { role, event_category: 'onboarding' });
+    if (_activeStep && _activeStep.id === 'landing-welcome-role') _dismiss(_activeStep.id);
+    _cancelPending();
+    _teardownActive(() => {
+      const step = _firstPendingStep(_currentView);
       if (step) _showStepWhenReady(step);
     });
+  }
+  function setRole(role) {
+    if (role !== null && !ROLES.includes(role)) return;
+    _role = role; _saveRole();
+  }
+  function getRole() { return _role; }
+
+  /* ── Replay ─────────────────────────────────────────────── */
+  /* Replay the tour for one page (default: the page being shown).
+     Only that page's completion is cleared. */
+  function restart(viewId) {
+    const v = viewId || _currentView || (typeof currentView !== 'undefined' ? currentView : null);
+    if (!v) return;
+    TOURS.filter(s => s.view === v).forEach(s => { delete _dismissed[s.id]; });
+    _saveState();
+    _currentView = null;            /* force triggerView to rebuild */
+    _cancelPending();
+    _teardownActive(() => {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      triggerView(v);
+    });
+  }
+  /* Clear every page's progress (and, unless a role is passed, the
+     role choice) then replay the current page. */
+  function restartAll(role) {
+    _dismissed = {}; _saveState();
+    _role = ROLES.includes(role) ? role : null; _saveRole();
+    restart();
   }
 
   /* ── Reposition the active popover on resize ─────────────── */
@@ -1275,6 +1474,7 @@ const GHJTour = (() => {
   function reset() {
     _dismissed = {};
     _saveState();
+    _role = null; _saveRole();
     console.log('[GHJTour] All hints reset — reload the page to see them again.');
   }
 
@@ -1283,7 +1483,12 @@ const GHJTour = (() => {
     _loadState();
   }
 
-  return { init, triggerView, next, prev, skip, close, dismiss, dismissAll, reset };
+  return {
+    init, triggerView, next, prev, skip, close, finish, dismiss, dismissAll, reset,
+    restart, restartAll, chooseRole, setRole, getRole,
+    isActive: () => !!_active,
+    activeStepId: () => (_activeStep ? _activeStep.id : null),
+  };
 })();
 
 document.addEventListener('DOMContentLoaded', () => GHJTour.init());
