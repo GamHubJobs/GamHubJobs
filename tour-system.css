@@ -345,3 +345,76 @@ body.ghj-tour-scroll-lock {
   }
   .ghj-tour-text { font-size: 11.5px; }
 }
+
+/* ============================================================
+   v6 additions — role picker, Finish button, account tour card
+   ============================================================ */
+
+/* Role picker inside the first landing helper text */
+.ghj-tour-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ghj-tour-role-btn {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  border: 1.5px solid #C89B3C;
+  background: #fff;
+  color: #5a3e2b;
+  font: 700 12.5px/1.25 'Inter', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.ghj-tour-role-btn:hover,
+.ghj-tour-role-btn:focus-visible { background: #C89B3C; color: #fff; outline: none; }
+.ghj-tour-role-btn:active { transform: scale(0.97); }
+.ghj-tour-role-link {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 6px 2px;
+  font: 600 11.5px/1.2 'Inter', sans-serif;
+  color: #8a6a3e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ghj-tour-role-link:hover { color: #5a3e2b; }
+
+/* Finish — brand brown, so the last step has a clear, distinct end */
+.ghj-tour-btn-finish { background: #5a3e2b; }
+.ghj-tour-btn-finish:hover { background: #3f2b1e; }
+
+/* Keyboard focus visibility for all tour controls */
+.ghj-tour-btn:focus-visible,
+.ghj-tour-skip:focus-visible,
+.ghj-tour-close-btn:focus-visible,
+.ghj-tour-dismiss:focus-visible {
+  outline: 2px solid #C89B3C;
+  outline-offset: 2px;
+}
+
+/* My Account → Guided Tour card */
+.ghj-acct-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .ghj-acct-tour-actions .btn { flex: 1 1 100%; }
+}
+
+/* The offline/connection banner (motion.css, z-index 10002) sits near
+   the top of the screen and would otherwise cover a helper text placed
+   there — keep it visible above the dimmed page but below the popover
+   while a helper text is open. */
+body.ghj-tour-scroll-lock #ghj-net-banner { z-index: 9190; }
