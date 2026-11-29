@@ -342,6 +342,17 @@ const GHJTour = (() => {
       view: 'interview-prep',
     },
 
+    /* Shown once a practice session is open (session screen) */
+    {
+      id: 'interview-methods',
+      targetId: 'iam-tabs',
+      resolve: () => document.querySelector('#iam-wrap .iam-tabs'),
+      optional: true,
+      text: 'You don\'t have to type everything: <em>build your answer step by step</em>, start from a <em>suggested answer</em> and personalise it, or practise with <em>multiple choice</em>. Switch any time — your answer is kept',
+      side: 'bottom',
+      view: 'interview-prep',
+    },
+
     /* ══════════════════════════════════════════════════════
        SMART AI JOB SEARCH
        ══════════════════════════════════════════════════════ */
