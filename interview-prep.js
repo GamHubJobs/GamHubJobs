@@ -15,6 +15,10 @@
         the related questions are simply not generated, and the user
         is told the listing has limited detail.
      2. runs a one-question-at-a-time simulation (optional timer).
+     2b. lets candidates build each answer in several ways — free text,
+        a guided builder, suggested sample answers to personalise, or a
+        best-approach multiple-choice exercise (interview-answer-methods.js);
+        every method fills the same answer box, which is what gets scored.
      3. scores each answer with the transparent rule-based evaluator
         below, using key terms taken from the requirement the
         question was generated from, and tracks which of the job's
@@ -553,7 +557,12 @@ function ipHasTerm(lower, term) {
 }
 function ipFound(lower, list) { return list.filter(t => ipHasTerm(lower, t)); }
 
-function ipEvaluate(q, text) {
+function ipEvaluate(q, text, opts) {
+  opts = opts || {};
+  /* Unfilled [placeholders] from a suggested answer are not the
+     candidate's experience: score the answer without them, then cap. */
+  const placeholders = String(text || '').match(/\[[^\]\n]{2,80}\]/g) || [];
+  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(/\[[^\]\n]{2,80}\]/g, ' ');
   const raw = String(text || '').trim();
   const lower = ' ' + raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ') + ' ';
   const words = (raw.toLowerCase().match(/[a-z0-9']+/g) || []);
@@ -710,11 +719,19 @@ function ipEvaluate(q, text) {
     const comm = criteria.find(c => c.key === 'communication');
     comm.score = Math.min(comm.score, 5); comm.pct = comm.score / comm.max;
   }
+  if (placeholders.length && !opts.ignorePlaceholders) {
+    const cap = placeholders.length >= 3 ? 40 : 55;
+    if (total > cap) total = cap;
+    notes.evidence.bad.unshift('Replace the ' + placeholders.length + ' bracketed placeholder' + (placeholders.length === 1 ? '' : 's') + ' (e.g. ' + placeholders[0] + ') with your own real details — score capped at ' + cap + ' until you do.');
+    const evc = criteria.find(c => c.key === 'evidence');
+    if (evc && evc.bad[0] !== notes.evidence.bad[0]) evc.bad.unshift(notes.evidence.bad[0]);
+  }
   const band = ipBand(total);
 
   const strengths = criteria.filter(c => c.pct >= 0.75 && c.good.length).map(c => c.good[0]);
   const improvements = criteria.filter(c => c.pct < 0.7).sort((a, b) => a.pct - b.pct).flatMap(c => c.bad.slice(0, 2)).slice(0, 6);
   const weakest = criteria.slice().sort((a, b) => a.pct - b.pct)[0];
+  if (placeholders.length && !opts.ignorePlaceholders && improvements[0] !== notes.evidence.bad[0]) improvements.unshift(notes.evidence.bad[0]);
 
   return { total, band, criteria, strengths, improvements, covered, missing, wordCount: wc, weakest: weakest.key };
 }
@@ -980,7 +997,7 @@ function ipSnapshot(q) {
   // Stored with the session so answers/feedback stay correct even if the
   // listing is later edited or removed.
   return { id: q.id, kind: q.kind, level: q.level, q: q.q, assess: q.assess, star: q.star, words: q.words, keys: q.keys,
-    source: q.source, include: q.include, avoid: q.avoid, outline: q.outline, follow: q.follow, reqIndex: q.reqIndex };
+    source: q.source, include: q.include, avoid: q.avoid, outline: q.outline, follow: q.follow, reqIndex: q.reqIndex, respIndex: q.respIndex };
 }
 
 function ipNewSession(plan, questions, timed, minutes) {
@@ -1011,6 +1028,8 @@ function ipStartSession() {
   IP_STATE.screen = 'session'; IP_STATE.feedbackFor = null;
   ipTrack('ip_session_start', { job_id: plan.jobId, length: IP_STATE.setup.length, timed: IP_STATE.setup.timed });
   ipRender();
+  // Let the guided tour introduce the answer methods on the session screen.
+  if (typeof GHJTour !== 'undefined' && GHJTour.triggerView) GHJTour.triggerView('interview-prep');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1088,12 +1107,16 @@ function ipRenderSession() {
           <p>${ipEsc(q.assess)}</p>
           ${q.star ? '<p><strong>Tip:</strong> use a real example and the STAR structure (Situation, Task, Action, Result).</p>' : ''}
         </details>
+        ${!showFeedback && typeof iamMethodsHTML === 'function' ? iamHintsHTML(q, act) : ''}
       </div>
 
       ${showFeedback ? ipFeedbackHTML(q, ans, act) : `
+      ${typeof iamMethodsHTML === 'function' ? iamMethodsHTML(q, act) : ''}
       <div class="ip-answer-card">
-        <label for="ip-answer" class="ip-answer-label">Your answer</label>
-        <textarea id="ip-answer" class="form-control ip-answer" rows="9" placeholder="Type your answer as you would say it in the interview…" oninput="ipOnAnswerInput()">${ipEsc(draft)}</textarea>
+        <label for="ip-answer" class="ip-answer-label">Your answer <span class="ip-muted">— this is what gets scored, however you build it</span></label>
+        <div class="iam-confirm" id="iam-confirm" role="status" hidden></div>
+        <textarea id="ip-answer" class="form-control ip-answer" rows="9" placeholder="Type your answer as you would say it in the interview — or build it with one of the methods above…" oninput="ipOnAnswerInput()">${ipEsc(draft)}</textarea>
+        <p class="iam-ph-note" id="iam-ph-note" role="status" ${typeof iamMethodsHTML === 'function' && iamPlaceholderNote(draft) ? '' : 'hidden'}>${typeof iamMethodsHTML === 'function' ? iamPlaceholderNote(draft) : ''}</p>
         <div class="ip-answer-foot">
           <span id="ip-wordcount" class="ip-muted">${ipWordCount(draft)} words · aim for about ${q.words[0]}–${q.words[1]}</span>
           <div class="ip-answer-actions">
@@ -1107,7 +1130,7 @@ function ipRenderSession() {
   if (!showFeedback) {
     if (act.timed) ipStartTimer(act, q.id);
     const ta = document.getElementById('ip-answer');
-    if (ta && window.innerWidth > 768) setTimeout(() => ta.focus(), 50);
+    if (ta && window.innerWidth > 768 && (!act.method || act.method === 'write')) setTimeout(() => ta.focus(), 50);
   }
 }
 
@@ -1120,11 +1143,13 @@ function ipOnAnswerInput() {
   const wc = document.getElementById('ip-wordcount');
   if (wc && q) wc.textContent = ipWordCount(ta.value) + ' words · aim for about ' + q.words[0] + '–' + q.words[1];
   const btn = document.getElementById('ip-submit'); if (btn) btn.disabled = !ta.value.trim();
+  if (typeof iamRefreshPlaceholderNote === 'function') iamRefreshPlaceholderNote();
   clearTimeout(ipDraftTimer);
   ipDraftTimer = setTimeout(ipSaveDraftNow, 600);
 }
 
 function ipSaveDraftNow() {
+  if (typeof iamSaveBuilderNow === 'function') { try { iamSaveBuilderNow(); } catch (e) {} }
   const ta = document.getElementById('ip-answer'); const act = ipActive();
   if (!ta || !act) return;
   const qid = act.questions[act.idx] && act.questions[act.idx].id; if (!qid) return;
@@ -1168,13 +1193,14 @@ function ipSubmitAnswer() {
   const ev = ipEvaluate(q, text);
   const timeUsed = act.timed && ipTimerState.qid === q.id ? Math.round(ipTimerElapsed()) : 0;
   ipStopTimer();
+  const meta = typeof iamAnswerMeta === 'function' ? iamAnswerMeta(q.id, text) : {};
   ipUpdateActive(a => {
-    a.answers[q.id] = { text: text.slice(0, 5000), score: ev.total, criteria: ev.criteria.map(c => Math.round(c.pct * 100)), timeUsed, at: Date.now(),
-      attempts: ((a.answers[q.id] && a.answers[q.id].attempts) || 0) + 1 };
+    a.answers[q.id] = Object.assign({ text: text.slice(0, 5000), score: ev.total, criteria: ev.criteria.map(c => Math.round(c.pct * 100)), timeUsed, at: Date.now(),
+      attempts: ((a.answers[q.id] && a.answers[q.id].attempts) || 0) + 1 }, meta);
     if (a.drafts) delete a.drafts[q.id];
   });
   IP_STATE.feedbackFor = q.id;
-  ipTrack('ip_answer_submit', { job_id: act.jobId, score: ev.total, kind: q.kind });
+  ipTrack('ip_answer_submit', { job_id: act.jobId, score: ev.total, kind: q.kind, method: meta.method || 'write' });
   ipRenderSession();
   const fb = document.getElementById('ip-feedback');
   if (fb && fb.scrollIntoView) fb.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1214,7 +1240,7 @@ function ipFeedbackHTML(q, ans, act) {
   const fuId = 'ip-fu-' + q.id;
   return `
     <div class="ip-answer-card ip-your-answer">
-      <div class="ip-answer-label">Your answer <span class="ip-muted">· ${ev.wordCount} words${ans.timeUsed ? ' · ' + ipFmtTime(ans.timeUsed) : ''}</span></div>
+      <div class="ip-answer-label">Your answer <span class="ip-muted">· ${ev.wordCount} words${ans.timeUsed ? ' · ' + ipFmtTime(ans.timeUsed) : ''}</span>${typeof iamMethodSummaryHTML === 'function' ? iamMethodSummaryHTML(ans) : ''}</div>
       <p class="ip-answer-text">${ipEsc(ans.text)}</p>
       <button type="button" class="ip-link-btn" onclick="ipEditAnswer()">Edit and resubmit</button>
     </div>
@@ -1254,8 +1280,9 @@ function ipFeedbackHTML(q, ans, act) {
       <details class="ip-model">
         <summary>Show an answer outline for this question</summary>
         <ol class="ip-outline">${(q.outline || []).map(x => `<li>${ipEsc(x)}</li>`).join('')}</ol>
-        <p class="ip-muted">An outline, not a script — fill it with your own real experience. We never write example experience for you, because interviewers will ask about the details.</p>
+        <p class="ip-muted">An outline, not a script — fill it with your own real experience. Sample answers keep personal details as [placeholders], because interviewers will ask about the details.</p>
       </details>
+      ${typeof iamCompareHTML === 'function' ? iamCompareHTML(q, act) : ''}
 
       ${q.follow && q.follow.length ? `
       <div class="ip-followup">
@@ -1413,6 +1440,7 @@ function ipRenderReview() {
           <div class="ip-review-q"><h4>${i + 1}. ${ipEsc(q.q)}</h4><span class="ip-score-pill ip-band-${ev.band.cls}">${ev.total}%</span></div>
           <p class="ip-source">Based on: ${ipEsc(q.source)}</p>
           <p class="ip-answer-text">${ipEsc(a.text)}</p>
+          ${a.method && typeof iamMethodSummaryHTML === 'function' ? `<p class="ip-muted" style="margin-top:-4px">Built with:${iamMethodSummaryHTML(a).replace(' · ', ' ')}</p>` : ''}
           ${ev.improvements.length ? `<div class="ip-dont"><h5>To improve</h5><ul>${ev.improvements.slice(0, 4).map(x => `<li>${ipEsc(x)}</li>`).join('')}</ul></div>` : ''}
           ${q.outline ? `<details class="ip-model"><summary>Answer outline</summary><ol class="ip-outline">${q.outline.map(x => `<li>${ipEsc(x)}</li>`).join('')}</ol></details>` : ''}
         </section>`;
