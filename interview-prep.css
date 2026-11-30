@@ -189,6 +189,38 @@
 .ip-timer { font: 700 14px var(--font-mono); padding: 4px 10px; border-radius: 999px; background: rgba(156,163,175,0.12); color: var(--text); min-width: 64px; text-align: center; }
 .ip-timer.low { color: var(--warning); background: rgba(245,158,11,0.14); }
 .ip-timer.over { color: var(--error); background: rgba(239,68,68,0.12); font-family: var(--font-body); font-size: 13px; }
+
+/* Timer bar — countdown for the current question */
+.ip-timerbar {
+  --tb-color: #16a34a;                       /* green: plenty of time */
+  display: flex; align-items: center; gap: 12px;
+  margin: -4px 0 16px; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color .6s ease;
+}
+.ip-timerbar.ip-tb-warn { --tb-color: #ea8a0c; }     /* orange: half time gone */
+.ip-timerbar.ip-tb-low  { --tb-color: #dc2626; border-color: rgba(220,38,38,.35); }  /* red: last 20% / 15s */
+.ip-timerbar.ip-tb-over { --tb-color: #dc2626; border-color: rgba(220,38,38,.45); background: rgba(220,38,38,.05); }
+.ip-timerbar-label { font: 600 12px var(--font-body); color: var(--muted); white-space: nowrap; }
+.ip-timerbar-track {
+  flex: 1; min-width: 60px; height: 10px; border-radius: 999px; overflow: hidden;
+  background: rgba(156,163,175,0.20);
+}
+.ip-timerbar-fill {
+  height: 100%; width: 100%; border-radius: 999px;
+  background: var(--tb-color);
+  transform-origin: left center;
+  will-change: transform;
+  transition: background-color .6s ease;
+}
+.ip-timerbar .ip-timer { flex: 0 0 auto; }
+.ip-timerbar.ip-tb-warn .ip-timer { color: var(--warning); background: rgba(234,138,12,0.14); }
+.ip-timerbar.ip-tb-low .ip-timer { animation: ip-timer-pulse 1s ease-in-out infinite; }
+@keyframes ip-timer-pulse { 50% { opacity: .55; } }
+@media (max-width: 480px) {
+  .ip-timerbar { gap: 10px; padding: 9px 12px; }
+  .ip-timerbar-label { display: none; }
+}
 .ip-progress { margin-bottom: 18px; }
 .ip-progress-track { height: 6px; background: rgba(156,163,175,0.18); border-radius: 999px; overflow: hidden; }
 .ip-progress-fill { height: 100%; background: var(--gold); border-radius: 999px; transition: width .3s; }
@@ -294,6 +326,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ip-bar > span, .ip-ring-fg, .ip-progress-fill { transition: none; }
+  .ip-timerbar.ip-tb-low .ip-timer { animation: none; }
 }
 
 /* ============================================================
