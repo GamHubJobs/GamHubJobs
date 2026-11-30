@@ -435,3 +435,8 @@
   .iam-tab-text small { display: none; }
   .iam-tab { min-height: 48px; align-items: center; }
 }
+
+/* Interview room: while a practice session is on screen, hide the
+   floating "Chat with us" button so it can't cover Submit / Skip on
+   tablets and phones. It returns as soon as the session screen closes. */
+body:has(#ip-root .ip-session) .wa-widget { display: none; }
