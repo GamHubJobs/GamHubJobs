@@ -1090,9 +1090,9 @@ function ipRenderSession() {
         <button type="button" class="btn btn-ghost btn-sm" onclick="ipExitSession()">← Save &amp; exit</button>
         <div class="ip-session-meta">
           <span class="ip-tag">${ipEsc(ipShort(act.jobTitle, 40))}${act.company ? ' · ' + ipEsc(ipShort(act.company, 30)) : ''}</span>
-          ${act.timed ? `<span class="ip-timer" id="ip-timer" aria-live="off">${ipFmtTime(act.timeLimit)}</span>` : ''}
         </div>
       </div>
+      ${act.timed && !showFeedback ? ipTimerBarHTML(act, q.id) : ''}
       <div class="ip-progress" aria-label="Question ${act.idx + 1} of ${total}">
         <div class="ip-progress-track"><div class="ip-progress-fill" style="width:${pct}%"></div></div>
         <div class="ip-progress-label">Question ${act.idx + 1} of ${total}</div>
@@ -1160,28 +1160,104 @@ function ipSaveDraftNow() {
   });
 }
 
-/* ── Timer ── */
-const ipTimerState = { qid: null, started: 0, base: 0, warned: false };
+/* ── Timer ──
+   One timer per question (ipTimerState / ipTimerHandle). The 1-second
+   tick updates the number, colour stage and time-out behaviour; the bar
+   itself shrinks with a single linear CSS transition (GPU transform, no
+   per-frame JS, no flicker) that is re-synced to the real clock when the
+   timer starts, the tab becomes visible again, or the window resizes. */
+const ipTimerState = { qid: null, started: 0, base: 0, warned: false, limit: 0 };
 function ipTimerElapsed() { return ipTimerState.base + (Date.now() - ipTimerState.started) / 1000; }
+
+/* Colour stages by share of time left: green → orange → red. */
+function ipTimerStage(left, limit) {
+  if (left <= 0) return 'over';
+  const frac = limit > 0 ? left / limit : 0;
+  if (frac <= 0.2 || left <= 15) return 'low';
+  if (frac <= 0.5) return 'warn';
+  return 'ok';
+}
+
+function ipTimerBarHTML(act, qid) {
+  const used = (act.timeUsed && act.timeUsed[qid]) || 0;
+  const left = Math.max(0, act.timeLimit - used);
+  const frac = act.timeLimit > 0 ? left / act.timeLimit : 0;
+  const stage = ipTimerStage(left, act.timeLimit);
+  return `<div class="ip-timerbar ip-tb-${stage}" id="ip-timerbar">
+      <span class="ip-timerbar-label" aria-hidden="true">⏱ Time for this question</span>
+      <div class="ip-timerbar-track" role="progressbar" id="ip-timerbar-track" aria-label="Time remaining for this question"
+        aria-valuemin="0" aria-valuemax="${act.timeLimit}" aria-valuenow="${Math.round(left)}" aria-valuetext="${ipFmtTime(left)} remaining">
+        <div class="ip-timerbar-fill" id="ip-timerbar-fill" style="transform:scaleX(${frac.toFixed(4)})"></div>
+      </div>
+      <span class="ip-timer${stage === 'over' ? ' over' : stage === 'low' ? ' low' : ''}" id="ip-timer" aria-live="off">${left > 0 ? ipFmtTime(left) : 'Time’s up'}</span>
+    </div>`;
+}
+
+/* Put the bar at the clock's true position, then let CSS run it to
+   empty over the remaining seconds. */
+function ipTimerBarSync() {
+  const fill = document.getElementById('ip-timerbar-fill');
+  if (!fill || !ipTimerState.limit) return;
+  const left = Math.max(0, ipTimerState.limit - ipTimerElapsed());
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  fill.style.transition = 'none';
+  fill.style.transform = 'scaleX(' + (left / ipTimerState.limit).toFixed(4) + ')';
+  if (left <= 0 || reduce) return;           // reduced motion: tick steps it once a second
+  void fill.offsetWidth;                     // commit the start position before animating
+  fill.style.transition = 'transform ' + left.toFixed(2) + 's linear, background-color .6s ease';
+  fill.style.transform = 'scaleX(0)';
+}
+function ipTimerOnVisible() { if (document.visibilityState === 'visible') ipTimerBarSync(); }
+
 function ipStartTimer(act, qid) {
   ipStopTimer();
   ipTimerState.qid = qid;
+  ipTimerState.limit = act.timeLimit;
   ipTimerState.base = (act.timeUsed && act.timeUsed[qid]) || 0;
   ipTimerState.started = Date.now();
   ipTimerState.warned = ipTimerState.base >= act.timeLimit;
+  let lastStage = null;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tick = () => {
     const el = document.getElementById('ip-timer');
     if (!el) { ipStopTimer(); return; }
     const left = act.timeLimit - ipTimerElapsed();
+    const stage = ipTimerStage(left, act.timeLimit);
+    if (stage !== lastStage) {
+      lastStage = stage;
+      const bar = document.getElementById('ip-timerbar');
+      if (bar) bar.className = 'ip-timerbar ip-tb-' + stage;
+    }
+    const track = document.getElementById('ip-timerbar-track');
+    if (track) {
+      track.setAttribute('aria-valuenow', String(Math.max(0, Math.round(left))));
+      track.setAttribute('aria-valuetext', left > 0 ? ipFmtTime(left) + ' remaining' : 'Time is up');
+    }
+    if (reduce) { const fill = document.getElementById('ip-timerbar-fill'); if (fill) fill.style.transform = 'scaleX(' + Math.max(0, left / act.timeLimit).toFixed(4) + ')'; }
     if (left <= 0) {
-      el.textContent = 'Time’s up'; el.classList.add('over');
+      el.textContent = 'Time’s up'; el.classList.add('over'); el.classList.remove('low');
       if (!ipTimerState.warned) { ipTimerState.warned = true; ipToast('Time is up — finish your sentence and submit when ready.', 'warning'); }
-    } else { el.textContent = ipFmtTime(left); el.classList.toggle('low', left <= 30); }
+    } else { el.textContent = ipFmtTime(left); el.classList.toggle('low', stage === 'low'); }
   };
   tick();
+  ipTimerBarSync();
   ipTimerHandle = setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', ipTimerOnVisible);
+  window.addEventListener('resize', ipTimerBarSync);
 }
-function ipStopTimer() { if (ipTimerHandle) { clearInterval(ipTimerHandle); ipTimerHandle = null; } }
+function ipStopTimer() {
+  if (ipTimerHandle) { clearInterval(ipTimerHandle); ipTimerHandle = null; }
+  document.removeEventListener('visibilitychange', ipTimerOnVisible);
+  window.removeEventListener('resize', ipTimerBarSync);
+  /* Freeze the bar where it is (e.g. on submit) instead of letting the
+     CSS transition keep running. */
+  const fill = document.getElementById('ip-timerbar-fill');
+  if (fill && ipTimerState.limit) {
+    const left = Math.max(0, ipTimerState.limit - ipTimerElapsed());
+    fill.style.transition = 'none';
+    fill.style.transform = 'scaleX(' + (left / ipTimerState.limit).toFixed(4) + ')';
+  }
+}
 
 /* ── Submit / feedback ── */
 function ipSubmitAnswer() {
