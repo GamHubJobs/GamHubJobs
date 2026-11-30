@@ -37,7 +37,7 @@
 const IP_STATE = {
   jobId: null,
   screen: 'workspace',      // workspace | session | summary | review
-  setup: { length: 'quick', timed: false, minutes: 3 },
+  setup: { length: 'quick', timed: true, minutes: 3 },   // timed by default so the countdown bar is part of the simulation; 'No time pressure' stays one tap away
   feedbackFor: null,
   reviewId: null,
   clearArmed: false,
