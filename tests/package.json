@@ -1,0 +1,14 @@
+{
+  "name": "gamhub-jobs-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:db": "node --test db/*.test.mjs",
+    "test:e2e": "node --test e2e/*.test.mjs",
+    "test": "npm run test:db && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "playwright-core": "^1.66.1"
+  }
+}

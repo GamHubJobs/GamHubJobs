@@ -1,0 +1,125 @@
+// Proves each audited attack works on the old permissions and fails on the new ones.
+// Runs on an in-memory PostgreSQL. It never connects to Supabase.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+const here = (p) => new URL(p, import.meta.url);
+const sql = (name) => readFileSync(here(`../../database/supabase/${name}`), 'utf8');
+const baseline = readFileSync(here('./baseline.sql'), 'utf8');
+
+const USER = '00000000-0000-4000-8000-000000000001';
+const OTHER = '00000000-0000-4000-8000-000000000002';
+const ADMIN = '00000000-0000-4000-8000-000000000003';
+
+async function makeDb(...files) {
+  const db = new PGlite();
+  await db.exec(baseline);
+  await db.exec(`insert into auth.users (id, email) values
+    ('${USER}','user@example.test'), ('${OTHER}','other@example.test'), ('${ADMIN}','admin@example.test');
+    update public.profiles set role = 'admin' where id = '${ADMIN}';
+    alter table public.jobs disable trigger ghj_job_post_cooldown;
+    insert into public.jobs (title, company, email, approved) values
+      ('Live job','Example','a@example.test', true), ('Pending job','Example','b@example.test', false);
+    alter table public.jobs enable trigger ghj_job_post_cooldown;`);
+  for (const f of files) await db.exec(sql(f));
+  return db;
+}
+
+/** Run one statement as a browser role. Changes are kept only if it succeeds. */
+async function as(db, role, uid, query) {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(uid ? { sub: uid, role } : { role })]);
+    await tx.exec(`set local role ${role}`);
+    return tx.query(query);
+  });
+}
+const value = async (db, q) => Object.values((await db.query(q)).rows[0])[0];
+const denied = (p) => assert.rejects(p, /permission denied|row-level security/);
+
+const promote = `update public.profiles set role = 'admin' where id = '${USER}'`;
+const forge = `select public.add_paid_downloads('${USER}','bundle','t',0,'fake') as ok`;
+const bump = `select public.increment_downloads('${OTHER}')`;
+const selfApprove = `insert into public.jobs (title, company, email, approved, payment_verified)
+  values ('Fake','Fake','f@example.test', true, true)`;
+
+test('before: every audited attack works, so the tests are meaningful', async () => {
+  const db = await makeDb();
+  await as(db, 'authenticated', USER, promote);
+  assert.equal(await value(db, `select role from public.profiles where id = '${USER}'`), 'admin');
+  assert.equal((await as(db, 'anon', null, forge)).rows[0].ok, true);
+  assert.equal(await value(db, `select paid_downloads_remaining from public.profiles where id = '${USER}'`), 2);
+  await as(db, 'anon', null, bump);
+  await as(db, 'authenticated', OTHER, selfApprove);
+  assert.equal(await value(db, `select count(*)::int from public.jobs where title = 'Fake' and approved`), 1);
+});
+
+for (const [label, files] of [
+  ['containment', ['01_containment.sql']],
+  ['containment, hardening, and both repeated', ['01_containment.sql', '02_hardening.sql', '01_containment.sql', '02_hardening.sql']],
+]) {
+  test(`${label}: attacks are refused`, async () => {
+    const db = await makeDb(...files);
+    await denied(as(db, 'authenticated', USER, promote));
+    await denied(as(db, 'authenticated', USER, `update public.profiles set paid_downloads_remaining = 99 where id = '${USER}'`));
+    await denied(as(db, 'authenticated', USER, `delete from public.profiles where id = '${USER}'`));
+    await denied(as(db, 'authenticated', USER, 'truncate public.profiles cascade'));
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      await denied(as(db, role, USER, forge));
+      await denied(as(db, role, USER, bump));
+    }
+    await denied(as(db, 'authenticated', USER, selfApprove));
+    await assert.rejects(as(db, 'authenticated', USER, 'select * from public.get_all_jobs_admin()'), /Access denied/);
+    await assert.rejects(as(db, 'anon', null, 'select * from public.get_all_jobs_admin()'), /Access denied|permission denied/);
+  });
+
+  test(`${label}: existing features still work`, async () => {
+    const db = await makeDb(...files);
+    const id = '00000000-0000-4000-8000-000000000009';
+    await db.transaction(async (tx) => {
+      await tx.exec('set local role supabase_auth_admin');
+      await tx.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1,'new@example.test','{"phone":"+2203000000"}')`, [id]);
+    });
+    const { rows } = await db.query('select role, phone, paid_downloads_remaining as paid from public.profiles where id = $1', [id]);
+    assert.deepEqual(rows[0], { role: 'user', phone: '+2203000000', paid: 0 });
+
+    for (const [role, uid] of [['anon', null], ['authenticated', USER]]) {
+      const jobs = (await as(db, role, uid, 'select * from public.jobs limit 1000')).rows;
+      assert.deepEqual(jobs.map((j) => j.title), ['Live job'], `${role} sees approved jobs only`);
+    }
+    assert.equal((await as(db, 'anon', null, 'select * from public.profiles')).rows.length, 0);
+    assert.deepEqual((await as(db, 'authenticated', USER, 'select id from public.profiles')).rows, [{ id: USER }]);
+
+    assert.equal((await as(db, 'authenticated', ADMIN, 'select * from public.get_all_jobs_admin()')).rows.length, 2);
+    await as(db, 'authenticated', ADMIN, `update public.jobs set approved = true where title = 'Pending job'`);
+    assert.equal(await value(db, `select count(*)::int from public.jobs where approved`), 2);
+    await as(db, 'authenticated', USER, `update public.jobs set title = 'Hacked'`);
+    assert.equal(await value(db, `select count(*)::int from public.jobs where title = 'Hacked'`), 0);
+  });
+}
+
+test('policy alone blocks self-approval if INSERT is granted again later', async () => {
+  const db = await makeDb('01_containment.sql', '02_hardening.sql');
+  await db.exec('grant insert on public.jobs to authenticated');
+  await denied(as(db, 'authenticated', USER, selfApprove));
+  await denied(as(db, 'authenticated', USER, `insert into public.jobs (title, company, email, plan) values ('x','x','x', null)`));
+  await as(db, 'authenticated', USER, `insert into public.jobs (title, company, email) values ('Honest','x','x')`);
+});
+
+test('a surviving column grant is removed too', async () => {
+  const db = await makeDb();
+  await db.exec('grant update (role) on public.profiles to authenticated');
+  await db.exec(sql('01_containment.sql'));
+  await denied(as(db, 'authenticated', USER, promote));
+});
+
+test('verification query fails before and passes after; snapshot runs', async () => {
+  const db = await makeDb();
+  assert.ok((await db.query(sql('03_verify.sql'))).rows.some((r) => !r.ok));
+  assert.ok((await db.query(sql('00_snapshot.sql'))).rows.length > 10);
+  await db.exec(sql('01_containment.sql'));
+  assert.deepEqual((await db.query(sql('03_verify.sql'))).rows.filter((r) => !r.ok), []);
+  await db.exec(sql('02_hardening.sql'));
+  assert.deepEqual((await db.query(sql('03_verify.sql'))).rows.filter((r) => !r.ok), []);
+});

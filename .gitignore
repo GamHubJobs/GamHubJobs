@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.build-tmp.js
+.build-tmp.css
+tests/.artifacts/
+*.log
