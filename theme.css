@@ -30,6 +30,10 @@
 /* ============================================================
    1. THEME TOKENS
    ============================================================ */
+/* Defaults come first: :root and [data-theme] have equal weight, so the later rule wins. */
+:root { --gold-fill: #C89B3C; --gold-fill2: #E5B64A; }
+:root, [data-theme="dark"] { color-scheme: dark; }
+
 [data-theme="light"] {
   --bg:      #F8F9FB;
   --bg2:     #ffffff;
@@ -49,9 +53,6 @@
 
   color-scheme: light;
 }
-
-:root { --gold-fill: #C89B3C; --gold-fill2: #E5B64A; }
-:root, [data-theme="dark"] { color-scheme: dark; }
 
 /* ============================================================
    2. SMOOTH TRANSITIONS (scoped — not a blanket `*` rule,

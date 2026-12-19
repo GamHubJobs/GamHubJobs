@@ -219,6 +219,8 @@ test('sample talent profiles are labelled', async () => {
 for (const mobile of [false, true]) for (const theme of ['light', 'dark']) {
   test(`pages render without errors or sideways scrolling (${mobile ? 'mobile' : 'desktop'}, ${theme})`, async () => {
     const { ctx, page, errors } = await open(browser, { mobile, theme });
+    const look = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.colorScheme, s.getPropertyValue('--gold-fill').trim()]; });
+    assert.deepEqual(look, theme === 'light' ? ['light', '#B8860B'] : ['dark', '#C89B3C']);
     for (const view of ['landing', 'job-search', 'companies', 'talent-board', 'employer', 'add-company', 'talent-post', 'career-guide', 'privacy', 'terms']) {
       await page.evaluate((v) => showView(v), view);
       await page.waitForTimeout(350);
