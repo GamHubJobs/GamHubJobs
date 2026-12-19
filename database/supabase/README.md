@@ -11,8 +11,8 @@ The review found 59 accounts, no administrators, no download credits, no payment
 - A repeated message adds credits again, and the amount is never compared with a price.
 - Job payments can never be saved: it writes a column `paid` that does not exist, then still answers that all is well.
 
-No payment was ever recorded and nothing called it in the last day. Still to do: compare ModemPay's own payment list for customers who
-paid and received nothing, remove the webhook address there, replace the secret key, delete the function, then run `05_retire_payments.sql`.
+No payment was ever recorded. **Done:** the function is deleted (its address answers 404) and `05_retire_payments.sql` was run and checked.
+For the owner to confirm in ModemPay: no customer paid and received nothing, the webhook address is removed, and the secret key is replaced.
 Do not reuse this code for new payments.
 
 Nothing here runs by itself. The files are kept outside `supabase/migrations/` so that no tool applies them automatically.
