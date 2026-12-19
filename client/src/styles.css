@@ -58,3 +58,18 @@ details { margin: .6rem 0; } summary { cursor: pointer; color: var(--gold); }
 input:not([type="checkbox"]), select, textarea { width: 100%; min-width: 0; font: inherit; color: inherit; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: .65rem .8rem; } textarea { resize: vertical; } [aria-invalid="true"] { border-color: var(--error) !important; }
 .check { display: flex; gap: .6rem; align-items: center; grid-column: 1 / -1; } .check input { width: 18px; height: 18px; accent-color: var(--gold-fill); }
 .search { display: flex; flex-wrap: wrap; gap: .75rem; } .search input { flex: 2 1 220px; width: auto; } .search select { flex: 1 1 160px; width: auto; } .inline select { width: auto; }
+
+/* Documents: editor and preview */
+.split { display: grid; gap: 1.5rem; align-items: start; } .split > * { min-width: 0; }
+@media (min-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .split-switch { display: none; } .split-preview { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; } }
+@media (max-width: 999px) { .show-edit .split-preview, .show-preview .split-edit { display: none; } }
+.tab { font: inherit; font-size: .92rem; color: var(--text); background: none; border: 0; border-bottom: 2px solid transparent; padding: .5rem .2rem; cursor: pointer; } .tab.on { color: var(--gold); border-color: var(--gold); font-weight: 600; }
+.steps-nav { gap: .25rem 1rem; border-bottom: 1px solid var(--line); }
+.entry { border: 1px solid var(--line); border-radius: 8px; padding: .25rem 1rem .75rem; margin: 0; min-width: 0; } .entry legend { color: var(--muted); font-size: .85rem; padding: 0 .4rem; }
+.choices { display: flex; flex-wrap: wrap; gap: .6rem; } .choice { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: 8px; padding: .55rem .8rem; cursor: pointer; } .choice.on { border-color: var(--gold); } .choice input { width: auto; accent-color: var(--gold-fill); }
+input[type="radio"] { width: auto; } .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #fff6; } .photo { border-radius: 50%; object-fit: cover; }
+.paper-box { overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: #fff; } .paper-box a { color: inherit; }
+.pdf-shell { position: fixed; left: 0; top: 0; width: 794px; z-index: -1; pointer-events: none; }
+.pdf-shell > *, .html2pdf__container > * { width: 794px !important; max-width: 794px !important; box-shadow: none !important; border-radius: 0 !important; }
+hr { width: 100%; border: 0; border-top: 1px solid var(--line); }
+.checks { list-style: none; padding: 0; margin: .5rem 0; } .checks li { display: flex; gap: .6rem; padding: .3rem 0; } .checks .yes > :first-child { color: var(--ok); } .picker li { padding: .3rem 0; }

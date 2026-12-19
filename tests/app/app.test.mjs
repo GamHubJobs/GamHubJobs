@@ -1,55 +1,6 @@
-// Runs the new web app and API together in a real Chrome, with a temporary database.
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
-
-const root = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
-const SHOTS = root('tests/.artifacts/app');
-const URL_ = 'http://localhost:5180';
-const PASSWORD = 'test-password';
-const running = []; let browser;
-
-/** Starts a program and waits until it prints the given text. */
-function start(args, cwd, text) {
-  const child = spawn(process.execPath, args, { cwd, env: { ...process.env, MONGODB_URI: '', NODE_ENV: 'development' } });
-  running.push(child);
-  return new Promise((resolve, reject) => {
-    let out = '';
-    const read = (d) => { out += d; if (out.replace(/\x1b\[\d+m/g, '').includes(text)) resolve(); };
-    child.stdout.on('data', read); child.stderr.on('data', read);
-    child.on('exit', () => reject(new Error(`${args[0]} stopped:\n${out}`)));
-  });
-}
-before(async () => {
-  mkdirSync(SHOTS, { recursive: true });
-  await Promise.all([start(['src/scripts/dev.js'], root('server'), 'Temporary database ready'),
-    start(['node_modules/vite/bin/vite.js', 'preview'], root('client'), 'localhost:5180')]);
-  browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
-}, { timeout: 120_000 });
-after(async () => { await browser?.close(); for (const c of running) { c.removeAllListeners('exit'); c.kill(); } });
-
-async function visit({ mobile = false, theme } = {}) {
-  const ctx = await browser.newContext({ viewport: mobile ? { width: 375, height: 740 } : { width: 1280, height: 900 }, acceptDownloads: true });
-  ctx.setDefaultTimeout(8000);
-  await ctx.route(/fonts\.g/, (r) => r.abort());
-  if (theme) await ctx.addInitScript((t) => localStorage.setItem('ghj_theme', t), theme);
-  const page = await ctx.newPage();
-  page.errors = [];
-  page.on('pageerror', (e) => page.errors.push(e.message));
-  page.on('dialog', (d) => d.accept());
-  return page;
-}
-async function signIn(page, role) {
-  await page.goto(`${URL_}/sign-in`);
-  await page.getByLabel('Email').fill(`${role}@example.test`);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL(`**/${role}`);
-}
-const field = (page, name) => page.getByLabel(name, { exact: false }).first();
+import { PASSWORD, SHOTS, URL_, field, signIn, visit } from './harness.mjs';
 
 test('employer posts, admin approves, candidate applies, employer replies', async () => {
   const [employer, admin, candidate] = [await visit(), await visit(), await visit()];

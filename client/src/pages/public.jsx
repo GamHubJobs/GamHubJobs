@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, date, post, query } from '../api.js';
 import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useLoad, useTitle } from '../ui.jsx';
@@ -120,14 +120,33 @@ function Apply({ job, applied, reload }) {
 }
 
 function ApplyForm({ job, cvs, done, reloadCvs }) {
-  return <>
+  const box = useRef(null);
+  const { data } = useLoad('/documents/letters');
+  const letters = (data?.items ?? []).filter((l) => l.data.paraOpening || l.data.paraSkills).sort((a, b) => (b.data.jobSlug === job.slug) - (a.data.jobSlug === job.slug));
+  const useLetter = async (e) => {
+    const letter = letters.find((l) => l.id === e.target.value)?.data;
+    if (!letter) return;
+    const { gaps, letterText } = await import('../site/letter.js');
+    if (gaps(letter).length) { e.target.value = ''; return window.alert('This letter still has parts in [brackets]. Finish it first, then choose it here.'); }
+    const text = letterText(letter);
+    if (text.length > 5000) { e.target.value = ''; return window.alert('This letter is too long to send here. The limit is 5,000 characters.'); }
+    const field = box.current.querySelector('[name="coverLetter"]');
+    if (field.value.trim() && !window.confirm('Replace the cover letter you typed?')) { e.target.value = ''; return; }
+    field.value = text;
+  };
+  return <div ref={box}>
     <CvUpload done={reloadCvs} first={!cvs.length} />
+    <p className="small">No CV file? <Link to="/cv-builder">Make one with the CV Builder</Link>. <Link to={`/cover-letter?job=${encodeURIComponent(job.slug)}`}>Write a cover letter for this job</Link>.</p>
+    {cvs.length > 0 && letters.length > 0 && <div className="field">
+      <label htmlFor="saved-letter">Use a saved cover letter</label>
+      <select id="saved-letter" defaultValue="" onChange={useLetter}><option value="">Choose a letter</option>{letters.map((l) => <option key={l.id} value={l.id}>{[l.data.jobTitle || 'Untitled', l.data.company].filter(Boolean).join(', ')}</option>)}</select>
+    </div>}
     {cvs.length > 0 && <Form key={cvs[0].id} button="Send application" submit={async (data) => { await post(`/applications/jobs/${job.id}`, data); await done(); }}
       fields={[
         { name: 'cvId', label: 'CV to send', options: cvs.map((c) => [c.id, `${c.name} (${date(c.uploadedAt)})`]), wide: true },
         { name: 'coverLetter', label: 'Cover letter (optional)', rows: 6, max: 5000 },
       ]} />}
-  </>;
+  </div>;
 }
 
 export function CvUpload({ done, first }) {

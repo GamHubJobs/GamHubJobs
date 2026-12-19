@@ -1,0 +1,5 @@
+/* The documents themselves look the same as on the website. */
+/*#site styles.css: cv-paper cv-header cv-photo cv-name cv-jobtitle cv-contact cv-body cv-section cv-summary cv-keep cv-exp-item cv-edu-item cv-entry cv-bullets cv-link cv-skill-grid cv-lang cv-ref cl-paper cl-letter*/
+.cv-paper h1.cv-name { font-family: inherit; }
+/* Phone rules above are for the preview, so this one is too. The PDF is always A4. */
+@media (max-width: 600px) { .cv-wrapper .cl-paper { --cl-header-pad-x: 22px; --cl-body-pad-x: 22px; } }

@@ -4226,12 +4226,12 @@ let clAutoSaveTimer = null;
 let clMobileShowPreview = false;
 
 const CL_TONES = {
-  professional: { opener:'I am writing to express my interest in', fit:'With a proven track record in', energy:'measured and results-focused' },
+  professional: { opener:'I am writing to express my interest in', fit:'I have a proven track record in', energy:'measured and results-focused' },
   confident:    { opener:'I am excited to apply for', fit:'I bring a strong background in', energy:'assertive and achievement-driven' },
   warm:         { opener:'It is with great enthusiasm that I apply for', fit:'Throughout my career, I have developed a passion for', energy:'personable and relationship-focused' },
   concise:      { opener:'I am applying for', fit:'My key qualifications include', energy:'direct and impact-focused' },
-  creative:     { opener:'Storytelling, strategy, and results — these are the things I live for. I am applying for', fit:'My unique blend of skills in', energy:'imaginative and bold' },
-  formal:       { opener:'I respectfully wish to apply for the position of', fit:'My professional background encompasses', energy:'formal and thorough' },
+  creative:     { opener:'Storytelling, strategy, and results — these are the things I live for. I am applying for', fit:'I bring a blend of skills in', energy:'imaginative and bold' },
+  formal:       { opener:'I respectfully wish to apply for', fit:'My professional background encompasses', energy:'formal and thorough' },
 };
 
 const CL_PLACEHOLDERS = {
@@ -5101,9 +5101,10 @@ function qaBuildSummary() {
 
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+  const an = s => (/^[aeiou]/i.test(s) ? 'An ' : 'A ') + s;
   const openers = [
-    `A ${adj[0]} ${title} with ${years} of experience in the ${industry} sector.`,
-    `An ${adj[1]} ${title} bringing ${years} of hands-on experience across ${industry}.`,
+    `${an(adj[0])} ${title} with ${years} of experience in the ${industry} sector.`,
+    `${an(adj[1])} ${title} bringing ${years} of hands-on experience across ${industry}.`,
     `${cap(years)} ${industry} professional with a strong background as a ${title}.`,
   ];
   const opener = openers[Math.floor(Math.random() * openers.length)];

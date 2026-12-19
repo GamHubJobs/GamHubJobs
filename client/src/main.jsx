@@ -13,6 +13,9 @@ const [SignIn, SignUp, Forgot, Reset, Verify, Account] = ['SignIn', 'SignUp', 'F
 const Candidate = page(() => import('./pages/candidate.jsx'), 'Candidate');
 const employer = () => import('./pages/employer.jsx');
 const [Employer, JobForm, Applicants] = ['Employer', 'JobForm', 'Applicants'].map((n) => page(employer, n));
+const CvBuilder = page(() => import('./pages/cv.jsx'), 'CvBuilder');
+const letters = () => import('./pages/letters.jsx');
+const [CoverLetters, SavedLetter] = ['CoverLetters', 'SavedLetter'].map((n) => page(letters, n));
 const Admin = page(() => import('./pages/admin.jsx'), 'Admin');
 
 // Same setting as the main website, so the choice carries over.
@@ -44,7 +47,7 @@ function Header() {
         <NavLink to="/jobs">Jobs</NavLink>
         <NavLink to="/companies">Companies</NavLink>
         <NavLink to="/talent">Talent</NavLink>
-        <a href="https://www.gamhubjobs.com/">CV Builder</a>
+        <NavLink to="/cv-builder">CV Builder</NavLink>
         {user && <NavLink to={HOME[user.role]}>Dashboard</NavLink>}
         {user && <NavLink to="/account">Account</NavLink>}
         {user && <button className="btn ghost" onClick={async () => { await post('/auth/sign-out').catch(() => {}); refresh(); }}>Sign out</button>}
@@ -76,6 +79,9 @@ function App() {
               <Route path="/company/:slug" element={<Company />} />
               <Route path="/talent" element={<Talent />} />
               <Route path="/talent/:slug" element={<Profile />} />
+              <Route path="/cv-builder" element={<CvBuilder />} />
+              <Route path="/cover-letter" element={<CoverLetters />} />
+              <Route path="/cover-letter/:id" element={only(null, <SavedLetter />)} />
               <Route path="/sign-in" element={<SignIn />} />
               <Route path="/sign-up" element={<SignUp />} />
               <Route path="/forgot-password" element={<Forgot />} />

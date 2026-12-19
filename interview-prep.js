@@ -130,7 +130,7 @@ function ipSplitTopLevel(text) {
 // "N years" / "N–M years" / "N+ years" of experience — but never ages
 // ("at least 25 years of age", "aged 21–35 years").
 const IP_YEARS_RE = /(?<!\d)(?<!\d\s?[-–]\s?)(?<!aged?\s)(?<!between\s)(\d+)\)?\s*(?:\+|–|-|to)?\s*(\d+)?\s*\+?\s*(?:years?|yrs)\b(?!\s*(?:of\s+age|old)\b)/i;
-const IP_ELIGIBILITY = /\b(years of age|years old|\baged?\s+\d|age (limit|between|range)|holder of a valid|valid (gambian |national )?(driver'?s?|driving) licen[cs]e|licen[cs]e holder|nationality|must be (a )?(gambian|citizen|resident)|citizens? of|resident (in|of)|willing to relocate|police clearance|medical fitness certificate|valid passport|national id(entity)? card)\b/i;
+const IP_ELIGIBILITY = /\b(years of age|years old|\baged?\s+(between\s+|from\s+)?\d+|age (limit|between|range)|holder of a valid|valid (gambian |national )?(driver'?s?|driving) licen[cs]e|licen[cs]e holder|nationality|must be (a )?(gambian|citizen|resident)|citizens? of|resident (in|of)|willing to relocate|police clearance|medical fitness certificate|valid passport|national id(entity)? card)\b/i;
 
 function ipParseRequirements(job) {
   return String(job.requirements || '').split(/\n+/)
