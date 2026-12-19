@@ -81,15 +81,7 @@ function ipFindCompany(job) {
   if (!job || !job.companyId || typeof getCompanyListingById !== 'function') return null;
   try { return getCompanyListingById(job.companyId) || null; } catch (e) { return null; }
 }
-function ipJobIsClosed(job) {
-  if (!job) return false;
-  if (job.expired) return true;
-  if (!job.deadline) return false;
-  const d = new Date(String(job.deadline).replace(/(\d{1,2}) (\w{3}) (\d{4})/, '$2 $1, $3'));
-  if (isNaN(d.getTime())) return false;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  return d < today;
-}
+function ipJobIsClosed(job) { return ghjJobIsClosed(job); }
 
 /* ============================================================
    INTERVIEW PLAN — derived from the job's own data

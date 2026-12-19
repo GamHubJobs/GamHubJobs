@@ -51,15 +51,8 @@ function chToast(m, t) { if (typeof toast === 'function') toast(m, t || 'default
 function chTrack(name, params) { try { if (typeof _gtag === 'function') _gtag('event', name, Object.assign({ event_category: 'career_guide' }, params || {})); } catch (e) {} }
 
 /* ── Live GamHub Jobs listings (verified, from the site's own data) ── */
-function chParseDeadline(str) {
-  if (!str) return null;
-  const d = new Date(String(str).replace(/(\d{1,2}) (\w{3}) (\d{4})/, '$2 $1, $3'));
-  return isNaN(d.getTime()) ? null : d;
-}
 function chOpenJobs() {
-  if (typeof JOB_LISTINGS === 'undefined' || !Array.isArray(JOB_LISTINGS)) return [];
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  return JOB_LISTINGS.filter(j => { const d = chParseDeadline(j.deadline); return !d || d >= today; });
+  return (typeof ghjOpenJobs === 'function') ? ghjOpenJobs() : [];
 }
 function chJobsFor(id) {
   const c = chCareer(id); if (!c) return [];

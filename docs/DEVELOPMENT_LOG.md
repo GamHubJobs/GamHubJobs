@@ -1,0 +1,46 @@
+# Development log
+
+Branch: `feature/p0-and-mern`. Nothing here has been deployed, and no change has been made
+to the live Supabase project.
+
+## P0: security and honest behaviour (19 December 2026)
+
+**Waiting for the owner:** the live database flaws stay open until
+`database/supabase/01_containment.sql` is run. See `database/supabase/README.md`.
+
+### Changed
+- **Database:** tested SQL that stops users making themselves admin, forging download
+  credits, changing other users' counters and approving their own jobs.
+- **Submissions:** job, company and talent forms no longer claim success. They say the
+  submission is only received once Send is pressed in WhatsApp, and offer a link back.
+  The job insert into Supabase, which could never succeed, is gone.
+- **Account deletion:** now an email request. It no longer says "Account deleted".
+- **Sign-in:** typed details survive a failed login; "Remember me" off no longer signs people
+  out on refresh; Enter works on the other buttons; sign-up and login analytics work again.
+- **Password exposure:** a delayed auto-focus could move the cursor into the email box while
+  someone typed, showing their password as plain text. Fixed.
+- **Listings:** every job has an employer name; closed jobs leave the lists and sitemap but
+  keep their links. One shared deadline rule. The build stops on a bad listing.
+- **Third-party scripts:** the Supabase library is pinned to 2.120.1, and it and html2pdf are
+  checked against a fixed hash. To upgrade, change the version and hash in both
+  `index.html` and `build.mjs`.
+- **Content:** unsupported statistics removed, sample profiles labelled, privacy policy and
+  terms corrected. **The legal text still needs a qualified review.**
+- **Accessibility:** form fields have names, plan cards and chips work by keyboard, and gold
+  text is darker on the light theme.
+- **Headers:** nosniff, frame, referrer and permissions headers, plus long caching for bundles.
+
+### Known limits
+- The free-listing limit is counted in the browser, so it can be bypassed. The new server
+  enforces it properly.
+- The old admin functions in `script.js` are unreachable and do not work. The new admin
+  dashboard replaces them.
+- `omar-ceesay` in `talent-board-data.js` is not labelled as a sample. Confirm whether this
+  is a real person who agreed to be listed.
+- There is no content security policy yet: the site uses many inline handlers.
+
+### Tests
+From `tests/`: `npm install`, then `npm run test:db` and `npm run test:e2e` (run
+`npm run build` in the project root first; needs Chrome).
+Older suites: `node legacy-runner.cjs tour-e2e.js desktop`, likewise `mobile`,
+`timerbar-e2e.js` and `iam-e2e.js`.

@@ -86,7 +86,7 @@
   font-family: var(--font-body);
 }
 .ghj-auth-tab.active {
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827;
 }
 
@@ -175,7 +175,7 @@
 /* ── Primary submit button ──────────────────────────────────── */
 .ghj-auth-submit {
   width: 100%;
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827; border: none; border-radius: var(--radius);
   padding: 14px; font-size: 15px; font-weight: 700;
   cursor: pointer; font-family: var(--font-body);
@@ -302,7 +302,7 @@
 }
 .ghj-profile-avatar {
   width: 56px; height: 56px; border-radius: 50%;
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827; font-size: 22px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-body); margin-bottom: 14px;

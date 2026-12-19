@@ -159,7 +159,7 @@
 .ip-stat-num { font: 800 24px var(--font-display); color: var(--text); }
 .ip-stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .ip-bar { display: block; height: 8px; border-radius: 999px; background: rgba(156,163,175,0.18); overflow: hidden; flex: 1; min-width: 60px; }
-.ip-bar > span { display: block; height: 100%; background: var(--gold); border-radius: 999px; transition: width .4s ease; }
+.ip-bar > span { display: block; height: 100%; background: var(--gold-fill); border-radius: 999px; transition: width .4s ease; }
 .ip-bar-lg { height: 10px; }
 .ip-crit-row { display: grid; grid-template-columns: minmax(120px, 1.3fr) 2fr 44px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
 .ip-crit-row.weakest .ip-crit-name { color: var(--warning); font-weight: 600; }
@@ -223,7 +223,7 @@
 }
 .ip-progress { margin-bottom: 18px; }
 .ip-progress-track { height: 6px; background: rgba(156,163,175,0.18); border-radius: 999px; overflow: hidden; }
-.ip-progress-fill { height: 100%; background: var(--gold); border-radius: 999px; transition: width .3s; }
+.ip-progress-fill { height: 100%; background: var(--gold-fill); border-radius: 999px; transition: width .3s; }
 .ip-progress-label { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .ip-question-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 22px 22px 16px; margin-bottom: 14px; }
 .ip-interviewer { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin-bottom: 8px; }
@@ -377,7 +377,7 @@
 .iam-step { counter-increment: iamstep; position: relative; padding-left: 34px; }
 .iam-step::before {
   content: counter(iamstep); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--gold); color: #fff; font: 700 12px/24px var(--font-body); text-align: center;
+  background: var(--gold-fill); color: #fff; font: 700 12px/24px var(--font-body); text-align: center;
 }
 .iam-step label { display: block; font-size: 13.5px; line-height: 1.45; margin-bottom: 4px; color: var(--text); }
 .iam-step-label { font-weight: 700; }

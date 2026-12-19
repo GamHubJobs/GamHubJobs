@@ -253,7 +253,13 @@ function ghjShowPanel(name) {
   const panel = $id('ghj-panel-' + name);
   if (panel) {
     const first = panel.querySelector('input');
-    if (first) setTimeout(() => first.focus(), 80);
+    /* Only if the user hasn't already moved into a field: moving focus while
+       someone types can put their password into the visible email box. */
+    if (first) setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && panel.contains(active)) return;
+      first.focus();
+    }, 80);
   }
 }
 
@@ -269,6 +275,14 @@ function ghjSetTab(tab) {   /* tab: 'login' | 'signup' */
 
 /* ── Clear all banners + field states ───────────────────────── */
 function ghjClearAll() {
+  ghjClearMessages();
+  ghjClearFormValues();
+  ghjResetStrengthMeters();
+}
+
+/* Clears messages but keeps what the user typed. Used on submit, so a wrong
+   password or network error never makes someone re-enter the whole form. */
+function ghjClearMessages() {
   document.querySelectorAll('.ghj-auth-banner').forEach(el => {
     el.className = 'ghj-auth-banner'; el.innerHTML = '';
   });
@@ -279,8 +293,6 @@ function ghjClearAll() {
     el.classList.remove('valid', 'invalid');
   });
   ghjResetAllLoading();
-  ghjClearFormValues();
-  ghjResetStrengthMeters();
 }
 
 /* ============================================================
@@ -384,14 +396,13 @@ async function ghjSignUp() {
   const email    = ($id('ghj-su-email')?.value    || '').trim();
   const pw       = ($id('ghj-su-pw')?.value       || '');
   const pwConf   = ($id('ghj-su-pw-conf')?.value  || '');
-  /* Read the phone BEFORE ghjClearAll() below, which resets the fields. */
   const phoneRaw = ($id('ghj-su-phone')?.value    || '');
   const phoneCc  = ($id('ghj-su-phone-cc')?.value || '220');
   const phoneRes = ghjNormalizePhone(phoneRaw, phoneCc);
   let   valid    = true;
 
   /* Validation */
-  ghjClearAll();
+  ghjClearMessages();
 
   if (!ghjValidEmail(email)) {
     ghjFieldErr('ghj-su-email-err', 'Please enter a valid email address.');
@@ -409,20 +420,7 @@ async function ghjSignUp() {
     ghjFieldErr('ghj-su-pwc-err', 'Passwords do not match.');
     ghjInputState('ghj-su-pw-conf', 'invalid'); valid = false;
   }
-  if (!valid) {
-    /* ghjClearAll() emptied the inputs — put back what the user typed so
-       the inline errors sit next to their own text. */
-    const restore = { 'ghj-su-email': email, 'ghj-su-phone': phoneRaw, 'ghj-su-pw': pw, 'ghj-su-pw-conf': pwConf };
-    Object.keys(restore).forEach(id => { const el = $id(id); if (el) el.value = restore[id]; });
-    const ccEl = $id('ghj-su-phone-cc');
-    if (ccEl) { ccEl.value = phoneCc; ghjPhoneCountryChanged(); }
-    if (!phoneRes.ok) {   // ghjPhoneCountryChanged() may re-validate; keep the submit-time error
-      ghjFieldErr('ghj-su-phone-err', phoneRes.error);
-      ghjInputState('ghj-su-phone', 'invalid');
-    }
-    ghjUpdateStrength('ghj-su-pw', 'ghj-su-strength-bar', 'ghj-su-strength-label');
-    return;
-  }
+  if (!valid) return;
 
   ghjSetLoading('ghj-su-btn', 'ghj-su-spin', true);
 
@@ -445,10 +443,7 @@ async function ghjSignUp() {
        but email confirmation is enabled — treat as success to avoid
        leaking whether an account exists (security best practice). */
 
-    /* Create profile row immediately if user confirmed (or confirmation disabled) */
-    if (data?.user && !data?.user?.identities?.length === false) {
-      await ghjEnsureProfile(data.user);
-    }
+    /* The profile row is created by the on_auth_user_created database trigger. */
 
     /* Show success screen */
     ghjShowPanel('sent');
@@ -479,7 +474,7 @@ async function ghjSignIn() {
   const remember   = $id('ghj-li-remember')?.checked;
   let valid = true;
 
-  ghjClearAll();
+  ghjClearMessages();
 
   if (!ghjValidEmail(email)) {
     ghjFieldErr('ghj-li-email-err', 'Please enter a valid email address.');
@@ -491,24 +486,13 @@ async function ghjSignIn() {
   }
   if (!valid) return;
 
-  /* Apply persistence setting BEFORE signing in */
-  await supabaseClient.auth.setSession && true; // noop — handled below
-
   ghjSetLoading('ghj-li-btn', 'ghj-li-spin', true);
 
   try {
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pw });
     if (error) throw error;
 
-    /* Remember Me: if unchecked, tag the session as ephemeral so
-       onAuthStateChange can clear it on tab close.
-       Supabase v2 persists sessions in localStorage by default;
-       we respect the user's choice by removing it if not remembered. */
-    if (!remember) {
-      sessionStorage.setItem('ghj_ephemeral_session', '1');
-    } else {
-      sessionStorage.removeItem('ghj_ephemeral_session');
-    }
+    ghjSetSessionOnly(!remember);
 
     /* onAuthStateChange fires → calls updateAuthUI + pendingAction */
 
@@ -533,7 +517,7 @@ async function authSignOut() {
   setTimeout(() => { _ghjUserSignOut = false; }, 4000);
   await supabaseClient.auth.signOut();
   currentUser = null;
-  sessionStorage.removeItem('ghj_ephemeral_session');
+  ghjSetSessionOnly(false);
   ghjClearAll();
   updateAuthUI();
   /* If currently on account view, go back to landing */
@@ -553,7 +537,7 @@ async function ghjForgot() {
   }
 
   const email = ($id('ghj-fp-email')?.value || '').trim();
-  ghjClearAll();
+  ghjClearMessages();
 
   if (!ghjValidEmail(email)) {
     ghjFieldErr('ghj-fp-email-err', 'Please enter a valid email address.');
@@ -586,7 +570,7 @@ async function ghjForgot() {
 async function ghjResetPassword() {
   const pw    = ($id('ghj-rp-pw')?.value    || '');
   const pwc   = ($id('ghj-rp-pw-conf')?.value || '');
-  ghjClearAll();
+  ghjClearMessages();
 
   if (pw.length < 8) {
     ghjFieldErr('ghj-rp-pw-err', 'Password must be at least 8 characters.');
@@ -623,6 +607,7 @@ async function ghjResetPassword() {
 async function ghjSignInWithGoogle() {
   const btn = $id('ghj-google-btn');
   if (btn) btn.disabled = true;
+  ghjSetSessionOnly(false);
 
   try {
     const { error } = await supabaseClient.auth.signInWithOAuth({
@@ -650,7 +635,7 @@ async function ghjSendMagicLink() {
   }
 
   const email = ($id('ghj-li-email')?.value || '').trim();
-  ghjClearAll();
+  ghjClearMessages();
 
   if (!ghjValidEmail(email)) {
     ghjFieldErr('ghj-li-email-err', 'Please enter a valid email address.');
@@ -668,6 +653,7 @@ async function ghjSendMagicLink() {
       },
     });
     if (error) throw error;
+    ghjSetSessionOnly(false);
 
     ghjShowPanel('sent');
     $id('ghj-sent-email-display') && ($id('ghj-sent-email-display').textContent = email);
@@ -677,23 +663,6 @@ async function ghjSendMagicLink() {
     ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
   } finally {
     ghjSetLoading('ghj-magic-btn', null, false);
-  }
-}
-
-/* ============================================================
-   PROFILE — ensure a row in `profiles` table exists
-   ============================================================ */
-async function ghjEnsureProfile(user) {
-  if (!user) return;
-  try {
-    /* Upsert: creates if missing, leaves existing data alone */
-    await supabaseClient.from('profiles').upsert({
-      id:         user.id,
-      email:      user.email,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'id', ignoreDuplicates: true });
-  } catch (err) {
-    console.warn('[Auth] Profile upsert failed:', err.message);
   }
 }
 
@@ -776,28 +745,27 @@ async function ghjChangePassword() {
   }
 }
 
-/* Delete account */
-async function ghjDeleteAccount() {
+/* Account deletion request.
+   A browser must never hold the key that can delete accounts, and there is no
+   server for it yet, so this prepares an email for the GamHub Jobs team. It
+   must not claim the account was deleted, and it leaves the user signed in. */
+function ghjDeleteAccount() {
   if (!currentUser) return;
-  const confirmed = window.confirm(
-    'This will permanently delete your account and all your data. This cannot be undone.\n\nAre you sure?'
-  );
-  if (!confirmed) return;
+  const email = currentUser.email || '';
+  const body =
+    'Please delete my GamHub Jobs account and the personal data linked to it.\n\n' +
+    'Account email: ' + email + '\n' +
+    'User ID: ' + currentUser.id + '\n\n' +
+    'I understand that this cannot be undone.';
+  const url = 'mailto:' + GHJ_SUBMISSION_EMAIL +
+    '?subject=' + encodeURIComponent('Account deletion request') +
+    '&body=' + encodeURIComponent(body);
 
-  try {
-    /* Delete profile row first (cascade should handle it, but be explicit) */
-    await supabaseClient.from('profiles').delete().eq('id', currentUser.id);
-    /* Sign out — server-side deletion requires a Supabase function or admin SDK */
-    _ghjUserSignOut = true;
-    setTimeout(() => { _ghjUserSignOut = false; }, 4000);
-    await supabaseClient.auth.signOut();
-    currentUser = null;
-    updateAuthUI();
-    showView('landing');
-    toast('Account deleted. We\'re sorry to see you go.', 'default', 5000);
-  } catch (err) {
-    toast('Error deleting account: ' + ghjFriendlyError(err.message), 'error', 5000);
-  }
+  const status = $id('ghj-acct-delete-status');
+  if (status) status.hidden = false;
+  const link = $id('ghj-acct-delete-link');
+  if (link) link.href = url;
+  ghjOpenMailtoLink(url);
 }
 
 /* ============================================================
@@ -827,16 +795,30 @@ function detectPasswordReset() {
 }
 
 /* ============================================================
-   EPHEMERAL SESSION CLEANUP
-   If the user chose "don't remember me", sign them out when
-   the tab closes (simulate session-only storage).
+   "REMEMBER ME" OFF
+   Supabase keeps the session in localStorage, which survives closing the
+   browser. When Remember me is unticked we also set a cookie with no expiry,
+   which the browser drops when it closes. On the next visit a missing cookie
+   means the browser was closed, so the session is ended. Refreshing the page
+   or opening another tab keeps the user signed in.
    ============================================================ */
-window.addEventListener('beforeunload', () => {
-  if (sessionStorage.getItem('ghj_ephemeral_session') === '1') {
-    /* Fire-and-forget — best effort */
-    supabaseClient.auth.signOut().catch(() => {});
-  }
-});
+const GHJ_SESSION_ONLY_KEY = 'ghj_session_only';
+const GHJ_SESSION_COOKIE   = 'ghj_session_alive';
+
+function ghjSetSessionOnly(on) {
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  try {
+    if (on) localStorage.setItem(GHJ_SESSION_ONLY_KEY, '1');
+    else    localStorage.removeItem(GHJ_SESSION_ONLY_KEY);
+    document.cookie = GHJ_SESSION_COOKIE + '=' + (on ? '1' : '; Max-Age=0') + '; Path=/; SameSite=Lax' + secure;
+  } catch (e) {}
+}
+function ghjSessionShouldEnd() {
+  try {
+    return localStorage.getItem(GHJ_SESSION_ONLY_KEY) === '1' &&
+      !document.cookie.split('; ').includes(GHJ_SESSION_COOKIE + '=1');
+  } catch (e) { return false; }
+}
 
 /* ============================================================
    FRIENDLY ERROR MESSAGES
@@ -881,20 +863,53 @@ function ghjFriendlyError(msg) {
    Replaces initAuth() from script.js.
    ============================================================ */
 let _ghjHadSession = false;
+let _ghjWelcomedUserId = null;
 
-function initAuth() {
+/* Supabase also sends SIGNED_IN when a tab regains focus. Only a sign-in from
+   the last few minutes, seen for the first time on this page, is a real one. */
+function ghjIsNewSignIn(user) {
+  if (!user || user.id === _ghjWelcomedUserId) return false;
+  _ghjWelcomedUserId = user.id;
+  const at = new Date(user.last_sign_in_at || 0).getTime();
+  return Math.abs(Date.now() - at) < 10 * 60 * 1000;
+}
+
+function ghjTrackSignIn(user) {
+  try {
+    const method  = (user.app_metadata && user.app_metadata.provider) || 'email';
+    const created = new Date(user.created_at).getTime();
+    const confirmed = new Date(user.email_confirmed_at || user.created_at).getTime();
+    if (Date.now() - Math.max(created, confirmed) < 60000) trackNewUserSignup(method);
+    trackUserLogin(method);
+    setGA4UserProperties({ account_status: 'registered' });
+  } catch (err) {
+    console.warn('[Auth] Analytics failed:', err);
+  }
+}
+
+async function initAuth() {
+  if (ghjSessionShouldEnd()) {
+    _ghjUserSignOut = true;
+    try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
+    _ghjUserSignOut = false;
+    ghjSetSessionOnly(false);
+  }
+
   /* ── 1. Auth state listener ──────────────────────────────── */
   supabaseClient.auth.onAuthStateChange(function(event, session) {
     currentUser = session ? session.user : null;
     updateAuthUI();
 
     if (event === 'SIGNED_IN') {
-      /* Ensure profile row exists */
-      if (currentUser) ghjEnsureProfile(currentUser);
-
-      /* Toast + close modal */
-      toast('Signed in as ' + (currentUser?.email || 'user') + ' ✦', 'success', 4000);
-      closeAuthModal();
+      if (ghjIsNewSignIn(currentUser)) {
+        toast('Signed in as ' + (currentUser?.email || 'user') + ' ✦', 'success', 4000);
+        ghjTrackSignIn(currentUser);
+      }
+      /* Leave the "set a new password" panel open if it is showing. */
+      const resetPanel = $id('ghj-panel-reset');
+      const resetting = $id('ghj-auth-overlay')?.classList.contains('open') &&
+        resetPanel && resetPanel.style.display !== 'none';
+      if (!resetting) closeAuthModal();
 
       /* Fire pending action (e.g. "download after login") */
       const action = window._ghjPendingAction;
@@ -934,9 +949,6 @@ function initAuth() {
   supabaseClient.auth.getSession().then(({ data: { session } }) => {
     _ghjHadSession = !!session;
     if (session) {
-      /* Respect "don't remember me": if ephemeral flag is set but we
-         still have a session (e.g. same tab), keep it — only clear on
-         tab close (handled by beforeunload above). */
       currentUser = session.user;
       updateAuthUI();
     } else {
@@ -965,6 +977,10 @@ document.addEventListener('keydown', function(e) {
 
   /* Only fire if focus is inside the overlay */
   if (!overlay.contains(document.activeElement)) return;
+
+  /* Buttons, links and lists handle Enter themselves ("Forgot password?",
+     "Continue with Google", the country list, show password). */
+  if (document.activeElement.closest('button, a, select, [role="button"]')) return;
 
   e.preventDefault();
   const map = {

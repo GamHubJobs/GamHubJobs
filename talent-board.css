@@ -137,7 +137,7 @@
   top: 0; left: 0; right: 0;
   height: 2px;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--gold);
+  background: var(--gold-fill);
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -249,7 +249,7 @@
 }
 .tb-btn-view:hover { border-color: var(--gold); color: var(--gold); }
 .tb-btn-contact {
-  background: var(--gold);
+  background: var(--gold-fill);
   border: none; color: #0a0a0a;
   border-radius: var(--radius);
   padding: 7px 16px; font-size: 12px; font-weight: 700;
@@ -439,7 +439,7 @@
   min-height: 44px;  /* iOS minimum tap target */
 }
 .tb-apply-primary {
-  background: var(--gold); color: #0a0a0a;
+  background: var(--gold-fill); color: #0a0a0a;
 }
 .tb-apply-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
 .tb-apply-ghost {
@@ -588,7 +588,7 @@
   position: absolute;
   top: 0; left: 0; right: 0;
   height: 2px;
-  background: var(--gold);
+  background: var(--gold-fill);
 }
 
 .tb-card.tb-card-featured {
@@ -766,4 +766,15 @@
 .tb-edu-item-body {
   flex: 1;
   min-width: 0;
+}
+
+/* Demonstration profiles must never look like real candidates. */
+.tb-sample-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(148,163,184,0.45);
+  border-radius: 100px;
+  font-size: 11px;
+  color: var(--text2);
 }

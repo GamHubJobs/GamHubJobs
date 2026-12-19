@@ -48,7 +48,7 @@
    ============================================================ */
 function getCompanies() {
   const companies = (typeof companyListings !== 'undefined') ? companyListings : [];
-  const jobs = (typeof JOB_LISTINGS !== 'undefined') ? JOB_LISTINGS : [];
+  const jobs = ghjOpenJobs();
 
   const merged = companies.map(c => Object.assign({}, c, {
     jobs: jobs.filter(job => job.companyId === c.id),
@@ -201,7 +201,7 @@ function openCompanyProfile(companyId, opts) {
     : (company.location || '');
 
   const chips = [];
-  if (company.featured) chips.push('<span class="jd-chip" style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111827;border:none;font-weight:800">★ Featured</span>');
+  if (company.featured) chips.push('<span class="jd-chip" style="background:linear-gradient(135deg,var(--gold-fill),var(--gold-fill2));color:#111827;border:none;font-weight:800">★ Featured</span>');
   if (company.industry) chips.push('<span class="jd-chip">' + escHtml(company.industry) + '</span>');
   if (company.location) chips.push('<span class="jd-chip">' + CO_ICON.pin + ' ' + escHtml(company.location) + '</span>');
   chips.push('<span class="jd-chip">' + company.jobs.length + ' Open Position' + (company.jobs.length === 1 ? '' : 's') + '</span>');
@@ -768,8 +768,7 @@ async function _saveCompanyAndNotify(payload) {
     console.warn('[Add Company] Local save failed:', err);
   }
 
-  // Recorded only after the listing is confirmed saved, and only for
-  // the free plan — matches freeListingRecordUsage('job') in
+  // Free plan only — matches freeListingRecordUsage('job') in
   // unlock-share-feature.js.
   const plan = payload.plan || 'free';
   if (plan === 'free') freeListingRecordUsage('company');
@@ -781,7 +780,7 @@ async function _saveCompanyAndNotify(payload) {
   sendCompanyNotificationWhatsApp(payload);
   trackCompanyListed(payload.name, plan);
 
-  toast('Company submitted! We\'ll review it shortly ✦', 'success', 5000);
+  toast('Press Send in WhatsApp to finish submitting your company.', 'gold', 7000);
 }
 
 function sendCompanyNotificationWhatsApp(payload) {
@@ -818,7 +817,7 @@ function sendCompanyNotificationWhatsApp(payload) {
 
     const encoded = encodeURIComponent(msg);
     const waUrl = 'https://wa.me/2206371941?text=' + encoded;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    ghjOpenWhatsAppSubmission('company', waUrl, 'ac-wa-link');
   } catch (err) {
     console.error('[WhatsApp notify] Failed:', err);
   }
