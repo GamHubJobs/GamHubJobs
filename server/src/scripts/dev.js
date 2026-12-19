@@ -17,5 +17,14 @@ else {
   for (const role of ['candidate', 'employer', 'admin']) {
     await User.create({ email: `${role}@example.test`, name: `Test ${role}`, role, passwordHash, emailVerifiedAt: new Date() });
   }
-  console.log('Temporary database ready. Accounts: candidate@, employer@ and admin@example.test, password "test-password"');
+  // Fixed codes, only for this temporary database: admin@ is ready to use, new-admin@ still has to set up two-step verification.
+  const { hashRecovery, newSecret, seal } = await import('../lib/two-factor.js');
+  const { hashToken } = await import('../lib/crypto.js');
+  const { EmailToken } = await import('../models/index.js');
+  const secret = newSecret(); const recovery = Array.from({ length: 40 }, (_, i) => `test-code-${i + 10}`);
+  await User.updateOne({ email: 'admin@example.test' }, { twoFactor: { secret: seal(secret), lastStep: 0, enabledAt: new Date(), recovery: recovery.map(hashRecovery) } });
+  const fresh = await User.create({ email: 'new-admin@example.test', name: 'New admin', role: 'admin', passwordHash, emailVerifiedAt: new Date() });
+  await EmailToken.create({ user: fresh._id, kind: 'two-factor', tokenHash: hashToken('test-setup-code-123456'), expiresAt: new Date(Date.now() + 864e5) });
+  console.log(`Temporary database ready. Accounts: candidate@, employer@ and admin@example.test, password "test-password"
+admin@ also needs a code: use test-code-10 to test-code-49, each works once, or add this key to an authenticator app: ${secret}`);
 }

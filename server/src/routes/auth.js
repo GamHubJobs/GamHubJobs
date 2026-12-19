@@ -5,6 +5,7 @@ import { hashPassword, hashToken, newToken, verifyAgainstDummy, verifyPassword }
 import { ApiError, badRequest, isDuplicate } from '../lib/errors.js';
 import { audit, view } from '../lib/helpers.js';
 import { sendMail, sendMailSafely } from '../lib/mail.js';
+import { loadTwoFactor } from '../lib/two-factor.js';
 import { parse, schemas } from '../lib/validate.js';
 import { endSession, requireUser, startSession } from '../middleware.js';
 import { EmailToken, Session, User } from '../models/index.js';
@@ -26,6 +27,9 @@ const verificationMail = async (user) => ({
 
 export const passwordChangedMail = (user) => ({ to: user.email, subject: 'Your GamHub Jobs password was changed',
   text: `The password for your GamHub Jobs account was just changed.\n\nIf this was not you, set a new one now: ${config.appUrl}/forgot-password` });
+
+/** What an administrator must do after the password: enter a "code", or "setup" the first time. */
+const twoFactorStep = async (user) => ((await loadTwoFactor(user))?.enabledAt ? 'code' : 'setup');
 
 /** Uses a link once. Two clicks at the same moment cannot both succeed. */
 async function useToken(token, kind) {
@@ -61,6 +65,7 @@ export function authRoutes(limits) {
     if (!ok) throw new ApiError(401, 'BAD_CREDENTIALS', 'Incorrect email or password.');
     if (user.disabledAt) throw new ApiError(403, 'ACCOUNT_DISABLED', 'This account has been suspended. Please contact GamHub Jobs.');
     await startSession(req, res, user, remember);
+    if (user.role === 'admin') return res.json({ user: null, twoFactor: await twoFactorStep(user) });
     res.json({ user: view.me(user) });
   });
 
@@ -68,7 +73,7 @@ export function authRoutes(limits) {
     await endSession(req, res);
     res.status(204).end();
   });
-  r.get('/me', (req, res) => res.json({ user: req.user ? view.me(req.user) : null }));
+  r.get('/me', async (req, res) => res.json({ user: req.user ? view.me(req.user) : null, ...(req.pending && { twoFactor: await twoFactorStep(req.pending) }) }));
 
   r.post('/verify-email', limits.form, async (req, res) => {
     const user = await useToken(parse(schemas.token, req.body).token, 'verify');

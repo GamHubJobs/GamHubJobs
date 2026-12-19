@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import { config } from './config.js';
 import { notFound } from './lib/errors.js';
 import { createLimits } from './lib/rate-limits.js';
-import { csrf, errorHandler, loadUser, requireUser } from './middleware.js';
+import { csrf, errorHandler, requestLog, loadUser, requireUser } from './middleware.js';
 import { accountRoutes } from './routes/account.js';
 import { adminRoutes } from './routes/admin.js';
 import { applicationRoutes, cvRoutes } from './routes/applications.js';
@@ -14,6 +14,7 @@ import { authRoutes } from './routes/auth.js';
 import { documentRoutes, practiceRoutes } from './routes/documents.js';
 import { companyRoutes, jobRoutes, talentRoutes } from './routes/listings.js';
 import { paymentRoutes } from './routes/payments.js';
+import { twoFactorRoutes } from './routes/two-factor.js';
 
 // The web app's own rules: no inline scripts, and only the one outside script that makes PDFs.
 const pagePolicy = { useDefaults: false, directives: {
@@ -26,6 +27,8 @@ const pagePolicy = { useDefaults: false, directives: {
 function serveClient(dir) {
   const r = express.Router();
   r.use(/^(?!\/api(\/|$))/, helmet.contentSecurityPolicy(pagePolicy));
+  // People's profiles are for visitors to this site, not for search engines.
+  r.use('/talent', (req, res, next) => { res.set('X-Robots-Tag', 'noindex'); next(); });
   r.use('/assets', express.static(join(dir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   r.use(express.static(dir, { index: false }));
   r.get(/^(?!\/api(\/|$))/, (req, res) => res.sendFile(join(dir, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }));
@@ -45,6 +48,7 @@ export function createApp({ rateLimits = true, clientDir = config.clientDir } = 
     const ok = mongoose.connection.readyState === 1;
     res.status(ok ? 200 : 503).json({ ok });
   });
+  app.use(requestLog);
   if (clientDir) app.use(serveClient(clientDir));
   app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(limits.general, csrf, cookieParser(), loadUser);
@@ -53,6 +57,7 @@ export function createApp({ rateLimits = true, clientDir = config.clientDir } = 
   app.use('/api/documents', requireUser, large);
   app.use('/api/practice', requireUser, medium);
   app.use(small);
+  app.use('/api/auth/two-factor', twoFactorRoutes(limits));
   app.use('/api/auth', authRoutes(limits));
   app.use('/api/account', accountRoutes(limits));
   app.use('/api/jobs', jobRoutes());

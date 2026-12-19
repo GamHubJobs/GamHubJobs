@@ -3,12 +3,12 @@ import { useSearchParams } from 'react-router';
 import { date, money, post, query } from '../api.js';
 import { Action, Badge, Empty, Form, Load, Page, Pager, label } from '../ui.jsx';
 
-const TABS = { report: 'Report', listings: 'Listings', payments: 'Payments', users: 'Users', audit: 'Activity log' };
+const TABS = { report: 'Report', listings: 'Listings', payments: 'Payments', users: 'Users', policies: 'Policies', audit: 'Activity log' };
 
 export function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'report';
-  const View = { report: Report, listings: Listings, payments: Payments, users: Users, audit: Audit }[tab];
+  const View = { report: Report, listings: Listings, payments: Payments, users: Users, policies: Policies, audit: Audit }[tab];
   return (
     <Page title="Administration">
       <nav className="tabs" aria-label="Administration">{Object.entries(TABS).map(([key, name]) => (
@@ -95,18 +95,37 @@ function Payments() {
 
 function Users() {
   const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
   return <>
+    <Choice name="Show" value={status} set={setStatus} options={[['', 'Everyone'], ['employers-waiting', 'Employers waiting for approval']]} />
     <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); setQ(new FormData(e.currentTarget).get('q')); }}>
       <input name="q" maxLength={100} placeholder="Name or email" aria-label="Name or email" /><button className="btn gold">Search</button>
     </form>
-    <Paged key={q} path="/admin/users" params={{ q }} none="No users found">{(u, reload) => (
+    <Paged key={q + status} path="/admin/users" params={{ q, status }} none="No users found">{(u, reload) => (
       <article key={u.id} className="card row between">
-        <div><strong>{u.name}</strong> <Badge value={u.disabled ? 'suspended' : u.role} /><br /><span className="muted">{u.email} · Joined {date(u.createdAt)}{!u.emailVerified && ' · Email not confirmed'}</span></div>
+        <div><strong>{u.name}</strong> <Badge value={u.disabled ? 'suspended' : u.role} /><br /><span className="muted">{u.email} · Joined {date(u.createdAt)}{!u.emailVerified && ' · Email not confirmed'}{u.role === 'employer' && ` · ${u.employerApproved ? 'Approved employer' : 'Not approved yet'}`}</span></div>
+        {u.role === 'employer' && <Action confirm={u.employerApproved ? `Take away the approval of ${u.email}?` : undefined} run={async () => { await post(`/admin/users/${u.id}/employer-approval`, { approved: !u.employerApproved }); await reload(); }}>{u.employerApproved ? 'Remove approval' : 'Approve employer'}</Action>}
         {u.role !== 'admin' && <Action confirm={u.disabled ? undefined : `Suspend ${u.email}? They will be signed out.`} run={async () => { await post(`/admin/users/${u.id}/status`, { disabled: !u.disabled }); await reload(); }}>{u.disabled ? 'Restore' : 'Suspend'}</Action>}
       </article>
     )}</Paged>
   </>;
 }
+
+const CONTACT_POLICY = { 'confirmed-email': 'Every employer with a confirmed email', 'approved-employer': 'Employers approved by an administrator', 'approved-job': 'Approved employers with at least one approved job' };
+const Policies = () => <Load path="/admin/policies">{({ cvAccessMonths, contactPolicy, scanner, preview: p }) => <div className="stack">
+  <p className="muted">These are set by whoever runs the server. docs/PRIVACY.md explains each choice.</p>
+  <section className="card"><h2>How long employers can open CVs</h2>
+    <p><strong>{cvAccessMonths ? `${cvAccessMonths} months after the job ends` : 'No time limit'}</strong></p>
+    <p>{p.applicationsEnded} {p.applicationsEnded === 1 ? 'application is' : 'applications are'} past {p.months} months. {cvAccessMonths ? 'Those CVs are closed to employers.' : `With a ${p.months}-month limit, employers could no longer open those CVs.`} Candidates always keep their own files.</p>
+  </section>
+  <section className="card"><h2>Who sees talent contact details</h2>
+    <p><strong>{CONTACT_POLICY[contactPolicy]}</strong></p>
+    <p>Employers with a confirmed email: {p.employers.total}. Approved: {p.employers.approved}. Approved, with an approved job: {p.employers.approvedWithJob}.</p>
+  </section>
+  <section className="card"><h2>Virus scanner</h2>
+    <p><strong>{{ working: 'Working', 'not-answering': 'Not answering: new CVs are refused until it is back', 'not-set-up': 'Not set up: CVs are not scanned' }[scanner.state]}</strong>{scanner.version && <span className="muted"> {scanner.version}</span>}</p>
+  </section>
+</div>}</Load>;
 
 const Audit = () => (
   <Paged path="/admin/audit" none="Nothing recorded yet">{(a) => (

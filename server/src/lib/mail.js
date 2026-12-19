@@ -1,13 +1,14 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
 
+export const mailOptions = () => ({ url: config.smtpUrl, requireTLS: config.hosted, connectionTimeout: 10_000, socketTimeout: 20_000 });
 let transport;
 /** Recent messages, kept only in development and tests so tests and developers can read links. */
 export const outbox = [];
 
 export async function sendMail({ to, subject, text }) {
   if (config.smtpUrl) {
-    transport ??= nodemailer.createTransport({ url: config.smtpUrl, requireTLS: config.hosted, connectionTimeout: 10_000, socketTimeout: 20_000 });
+    transport ??= nodemailer.createTransport(mailOptions());
     await transport.sendMail({ from: config.mailFrom, to, subject, text });
     return;
   }

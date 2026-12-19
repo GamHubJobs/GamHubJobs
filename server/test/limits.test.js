@@ -66,3 +66,11 @@ test('responses carry security headers and health works', async () => {
   assert.deepEqual(res.body, { ok: true });
   assert.ok(res.headers['content-security-policy'] && !res.headers['x-powered-by']);
 });
+
+test('guessing a two-step code is stopped, even from a new browser', async () => {
+  const admin = await signedIn('admin');
+  const wrong = async () => { const b = browser(); await ok(b.post('/auth/sign-in', { email: admin.email, password: PASSWORD })); return b; };
+  const b = await wrong();
+  for (let i = 0; i < 10; i++) await fails(b.post('/auth/two-factor/verify', { code: '00000x' }), 400, 'BAD_CODE');
+  await fails((await wrong()).post('/auth/two-factor/verify', { code: admin.codes[1] }), 429, 'TOO_MANY_REQUESTS');
+});

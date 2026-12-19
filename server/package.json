@@ -11,7 +11,10 @@
     "dev": "node --env-file-if-exists=.env src/scripts/dev.js",
     "seed": "node --env-file-if-exists=.env src/scripts/seed.js",
     "make-admin": "node --env-file-if-exists=.env src/scripts/make-admin.js",
+    "seed-made-up": "node --env-file-if-exists=.env src/scripts/seed-made-up.js",
+    "check-setup": "node --env-file-if-exists=.env src/scripts/check-setup.js",
     "scan-cvs": "node --env-file-if-exists=.env src/scripts/scan-cvs.js",
+    "test:scanner": "node --import ./test/env.js --test --test-force-exit test/real/scanner.test.js",
     "test": "node --import ./test/env.js --test --test-force-exit --test-concurrency=2 test/*.test.js"
   },
   "dependencies": {

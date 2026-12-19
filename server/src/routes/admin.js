@@ -1,9 +1,12 @@
 import { Router } from 'express';
+import { config } from '../config.js';
+import { scannerVersion } from '../lib/cv-check.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit, notify, openJobFilter, paginate, transaction, view } from '../lib/helpers.js';
 import { PLANS, addDays } from '../lib/plans.js';
+import { policyPreview } from '../lib/policies.js';
 import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
-import { requireRole } from '../middleware.js';
+import { requireRecentCode, requireRole } from '../middleware.js';
 import { Application, AuditLog, Company, Job, Payment, Session, TalentProfile, User } from '../models/index.js';
 import { confirmPayment } from './payments.js';
 
@@ -60,7 +63,11 @@ export function adminRoutes(limits) {
           d.expiresAt = addDays(d.approvedAt, PLANS[type][d.plan].days);
         }
         if (type === 'job') d.featured = d.plan === 'premium60';
-      } else Object.assign(d, { status: 'rejected', reviewNote: note });
+        if (type === 'job') d.closedAt = undefined;
+      } else {
+        if (type === 'job' && d.status === 'approved') d.closedAt = new Date(); // taken down: CV time limits start now
+        Object.assign(d, { status: 'rejected', reviewNote: note });
+      }
       await d.save({ session });
       await notify(d.owner, decision === 'approve' ? `${t.name(d)} is now live` : `${t.name(d)} was not approved: ${note}`, '/account', session);
       await audit(req.user, `${type}.${decision}`, d, note ? { note } : undefined, session);
@@ -71,11 +78,25 @@ export function adminRoutes(limits) {
 
   r.get('/users', async (req, res) => {
     const q = parse(schemas.listQuery, req.query);
-    const filter = q.q ? { $or: [{ email: searchPattern(q.q) }, { name: searchPattern(q.q) }] } : {};
+    const filter = q.status === 'employers-waiting' ? { role: 'employer', employerApprovedAt: null, emailVerifiedAt: { $ne: null }, disabledAt: null } : {};
+    if (q.q) Object.assign(filter, { $or: [{ email: searchPattern(q.q) }, { name: searchPattern(q.q) }] });
     const result = await paginate(User.find(filter).sort({ createdAt: -1 }), q);
-    res.json({ ...result, items: result.items.map((u) => ({ ...view.me(u), disabled: !!u.disabledAt })) });
+    res.json({ ...result, items: result.items.map((u) => ({ ...view.me(u), disabled: !!u.disabledAt, employerApproved: !!u.employerApprovedAt })) });
   });
-  r.post('/users/:id/status', async (req, res) => {
+  r.post('/users/:id/employer-approval', requireRecentCode, async (req, res) => {
+    const { approved } = parse(schemas.employerApproval, req.body);
+    const user = await User.findOneAndUpdate({ _id: parse(objectId, req.params.id), role: 'employer' }, approved ? { $set: { employerApprovedAt: new Date() } } : { $unset: { employerApprovedAt: 1 } }, { returnDocument: 'after' });
+    if (!user) throw notFound('Employer');
+    await audit(req.user, approved ? 'employer.approve' : 'employer.unapprove', user);
+    res.json({ user: { ...view.me(user), employerApproved: !!user.employerApprovedAt } });
+  });
+
+  /** Read only. The policies are changed in the server's settings, by its owner. */
+  r.get('/policies', async (req, res) => {
+    const scanner = !config.scanner ? { state: 'not-set-up' } : await scannerVersion().then((version) => ({ state: 'working', version }), () => ({ state: 'not-answering' }));
+    res.json({ cvAccessMonths: config.cvAccessMonths, contactPolicy: config.contactPolicy, scanner, preview: await policyPreview(config.cvAccessMonths || 6) });
+  });
+  r.post('/users/:id/status', requireRecentCode, async (req, res) => {
     const { disabled } = parse(schemas.setUserStatus, req.body);
     const user = await User.findById(parse(objectId, req.params.id));
     if (!user) throw notFound('User');
@@ -96,7 +117,7 @@ export function adminRoutes(limits) {
     const result = await paginate(Payment.find(q.status ? { status: q.status } : {}).sort({ createdAt: -1 }).populate('user', 'name email phone'), q);
     res.json({ ...result, items: result.items.map((p) => ({ ...view.payment(p), user: p.user && { name: p.user.name, email: p.user.email, phone: p.user.phone } })) });
   });
-  r.post('/payments/:id/confirm', limits.adminPayment, async (req, res) => {
+  r.post('/payments/:id/confirm', requireRecentCode, limits.adminPayment, async (req, res) => {
     const { reference } = parse(schemas.confirmPayment, req.body);
     res.json({ payment: view.payment(await confirmPayment(parse(objectId, req.params.id), { reference, admin: req.user })) });
   });

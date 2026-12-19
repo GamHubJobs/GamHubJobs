@@ -51,6 +51,14 @@ export const label = (v) => LABELS[v] ?? v;
 export function useTitle(title) {
   useEffect(() => { document.title = title ? `${title} | GamHub Jobs` : 'GamHub Jobs'; }, [title]);
 }
+/** Asks search engines not to list this page. */
+export function useNoIndex() {
+  useEffect(() => {
+    const meta = Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' });
+    document.head.append(meta);
+    return () => meta.remove();
+  }, []);
+}
 export function Page({ title, intro, actions, children, narrow }) {
   useTitle(title);
   return (
@@ -94,7 +102,7 @@ function Field({ f, value, error }) {
     input = <select {...common}>{f.options.map((o) => { const [v, text] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{text}</option>; })}</select>;
   } else if (f.rows) input = <textarea {...common} rows={f.rows} />;
   else if (f.type === 'checkbox') {
-    return <label className="check"><input type="checkbox" name={f.name} defaultChecked={value ?? f.value} /> {f.label}</label>;
+    return <div className={f.wide ? 'field wide' : undefined}><label className="check"><input type="checkbox" name={f.name} defaultChecked={value ?? f.value} required={f.required} aria-invalid={!!error} /> {f.label}</label>{error && <p className="field-error">{error}</p>}</div>;
   } else input = <input {...common} type={f.type || 'text'} placeholder={f.placeholder} />;
   return (
     <div className={f.wide || f.rows ? 'field wide' : 'field'}>

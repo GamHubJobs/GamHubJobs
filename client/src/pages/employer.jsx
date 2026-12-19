@@ -93,14 +93,23 @@ function JobFields({ job, companies, credits }) {
 }
 
 const NEXT = ['reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected'];
+/** The CV link with what is known about the file. A file that was not scanned is never called safe. */
+function CvLine({ a }) {
+  if (!a.cvId) return <p className="muted small">The time for opening this CV ended on {date(a.cvUntil)}. Ask the candidate if you still need it.</p>;
+  if (!a.cvScan) return <p className="muted small">The candidate has deleted this CV.</p>;
+  if (a.cvScan === 'infected') return <p><Badge value="rejected" /> This CV is blocked. The virus scanner found a problem in it.</p>;
+  return <p className="row"><a href={`/api/cvs/${a.cvId}`}>Download CV</a>
+    <span className="muted small">{a.cvScan === 'clean' ? `Virus scan found nothing${a.cvScannedAt ? `, ${date(a.cvScannedAt)}` : ''}.` : 'This CV has not been checked for viruses. Open it with care.'}{a.cvUntil && ` You can open it until ${date(a.cvUntil)}.`}</span></p>;
+}
+
 export function Applicants() {
   return <Load path={`/applications/received/${useParams().id}`}>{({ job, items }, reload) => (
     <Page title={`Applicants for ${job.title}`} intro={`${items.length} ${items.length === 1 ? 'application' : 'applications'}`} actions={<Link className="btn ghost" to="/employer">Back</Link>}>
       {items.length ? <div className="stack">{items.map((a) => (
         <article key={a.id} className="card">
           <div className="row between"><h3>{a.candidate?.name ?? 'Deleted account'}</h3><Badge value={a.status} /></div>
-          {a.candidate && <p className="row"><a href={`mailto:${a.candidate.email}`}>{a.candidate.email}</a>{a.candidate.phone && <a href={`tel:${a.candidate.phone}`}>{a.candidate.phone}</a>}{a.cvScan === 'infected' ? <span>CV blocked by the virus scanner</span> : a.cvScan && <a href={`/api/cvs/${a.cvId}`}>Download CV</a>}</p>}
-          {a.candidate && a.cvScan === 'not_scanned' && <p className="muted small">This CV has not been checked for viruses. Open it with care.</p>}
+          {a.candidate && <p className="row"><a href={`mailto:${a.candidate.email}`}>{a.candidate.email}</a>{a.candidate.phone && <a href={`tel:${a.candidate.phone}`}>{a.candidate.phone}</a>}</p>}
+          {a.candidate && <CvLine a={a} />}
           {a.coverLetter && <details><summary>Cover letter</summary><p className="prose">{a.coverLetter}</p></details>}
           {a.history.length > 1 && <details><summary>History and notes</summary><ol className="steps">{a.history.map((h, i) => <li key={i}>{label(h.status)} <span className="muted small">{date(h.at)}</span>{h.note && <p className="prose">{h.note}</p>}</li>)}</ol></details>}
           <Form key={a.history.length} button="Update" initial={{ status: NEXT.includes(a.status) ? a.status : 'reviewing' }}

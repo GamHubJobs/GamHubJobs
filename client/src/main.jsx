@@ -17,6 +17,7 @@ const CvBuilder = page(() => import('./pages/cv.jsx'), 'CvBuilder');
 const letters = () => import('./pages/letters.jsx');
 const [CoverLetters, SavedLetter] = ['CoverLetters', 'SavedLetter'].map((n) => page(letters, n));
 const CareerGuide = page(() => import('./pages/career.jsx'), 'CareerGuide');
+const CodePrompt = page(() => import('./pages/two-factor.jsx'), 'CodePrompt');
 const Admin = page(() => import('./pages/admin.jsx'), 'Admin');
 
 // Same setting as the main website, so the choice carries over.
@@ -62,11 +63,13 @@ function Header() {
 
 function App() {
   const [user, setUser] = useState(undefined); // undefined: not known yet
-  const refresh = useCallback(() => api('/auth/me').then((r) => { setUser(r.user); return r.user; }, () => { setUser(null); return null; }), []);
+  const [twoFactor, setTwoFactor] = useState(null); // an administrator who still has to enter a code
+  const signIn = useCallback((r) => { setUser(r.user); setTwoFactor(r.twoFactor ?? null); return r.user; }, []);
+  const refresh = useCallback(() => api('/auth/me').then(signIn, () => signIn({ user: null })), [signIn]);
   useEffect(() => { refresh(); }, [refresh]);
   const only = (role, el) => <Require role={role}>{el}</Require>;
   return (
-    <AuthContext value={{ user, setUser, refresh }}>
+    <AuthContext value={{ user, setUser, signIn, twoFactor, refresh }}>
       <BrowserRouter>
         <a className="skip" href="#main">Skip to content</a>
         <Header />
@@ -102,6 +105,7 @@ function App() {
             </Routes>
           </Suspense>
         </main>
+        {user?.role === 'admin' && <Suspense><CodePrompt /></Suspense>}
         <footer>
           <span>GamHub Jobs</span>
           <nav className="row" aria-label="Career tools"><Link to="/cv-builder">CV Builder</Link><Link to="/cover-letter">Cover letters</Link><Link to="/career-guide">Career guide</Link></nav>

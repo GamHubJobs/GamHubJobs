@@ -1,5 +1,9 @@
+let askForCode = null;
+/** Registers what to do when an administrator must enter a code: a function that resolves to true once they have. */
+export const onCodeNeeded = (ask) => { askForCode = ask; return () => { askForCode = null; }; };
+
 /** Calls the API. Throws an Error with a message that can be shown to the user. */
-export async function api(path, { method = 'GET', body, file } = {}) {
+export async function api(path, { method = 'GET', body, file, asked } = {}) {
   const headers = { 'X-GHJ-Client': 'web' };
   let payload;
   if (file) { payload = new FormData(); payload.append('file', file); }
@@ -14,6 +18,7 @@ export async function api(path, { method = 'GET', body, file } = {}) {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const { message = 'Something went wrong. Please try again.', code, details } = data?.error ?? {};
+    if (code === 'CONFIRM_CODE' && askForCode && !asked && await askForCode()) return api(path, { method, body, file, asked: true });
     throw Object.assign(new Error(message), { status: res.status, code, details });
   }
   return data;

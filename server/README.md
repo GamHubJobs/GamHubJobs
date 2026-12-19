@@ -17,8 +17,10 @@ For a real database, copy `.env.example` to `.env` and fill it in. To set up a s
 
 ```
 npm run seed                              # copies the website's jobs and companies, keeping their ids
-npm run make-admin -- person@example.com  # the only way to create an administrator (add --remove to undo)
-npm run scan-cvs                          # scans CVs stored before a virus scanner was set up
+npm run make-admin -- person@example.com  # the only way to create an administrator. Also --reset-code and --remove
+npm run check-setup -- you@example.com    # tries the database, email and scanner for real
+npm run seed-made-up                      # made-up people and listings, never in production
+npm run scan-cvs                          # scans CVs stored before a scanner was set up; --all scans every one again
 npm start
 ```
 
@@ -30,6 +32,7 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 - Sign-in sets an httpOnly cookie. Only a hash of the session is stored, and sessions can be ended at any time.
 - Requests that change something need the header `X-GHJ-Client: web`, and the `Origin` must match `APP_URL`.
   Serve the API under the same domain as the web app (`/api`).
+- Administrators also need a code from their phone, below.
 - Administrators are signed out after 12 hours, everyone else after 30 days.
 - Suspending someone also hides their listings. Restoring them brings the listings back.
 - Nobody can send their own role, status, price or owner. Unknown fields are refused.
@@ -42,6 +45,18 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 | Admin | Approve listings, suspend users, confirm payments, read reports and the audit log |
 
 Candidates and employers must confirm their email before posting or applying. Admins do not get access to CVs.
+
+## Two-step verification
+
+Administrators must use it; a password alone gives them nothing. Codes follow the TOTP standard (RFC 6238), so any authenticator app
+works and nothing is paid for.
+
+- **First time:** `make-admin` prints a setup code, valid for 24 hours. Without it, someone with a stolen password could set up their own phone first.
+- **Recovery:** ten codes, shown once, each works once. Only hashes are stored. Using one sends an email.
+- **Lost everything:** `npm run make-admin -- EMAIL --reset-code`. Only someone who can run commands on the server can do this.
+- **Again for sensitive actions**, if the last code is older than 15 minutes: confirming a payment, suspending or approving someone, changing the
+  password, deleting the account, new recovery codes, a new phone.
+- The app's secret is encrypted with `TWO_FACTOR_KEY`. A code cannot be used twice. After 10 wrong codes in 15 minutes, or 50 in a day, the account must wait.
 
 ## Private documents and practice
 
@@ -67,8 +82,8 @@ embedded objects or linked templates, and PDFs with visible scripts, programs or
 name in a private store and leave it only through a permission check.
 
 **This is not virus scanning.** Set `CLAMAV_HOST` to scan every upload with ClamAV, which is free. If the scanner does not
-answer, uploads are refused. Without it, employers are told a CV has not been checked. The connection is tested with a stand-in,
-not yet with a real ClamAV server.
+answer, uploads are refused. Without it, employers are told a CV has not been checked. `npm test` uses a stand-in scanner;
+`npm run test:scanner` uses a real one and needs it running. See `docs/STAGING.md` for memory and results.
 
 ## Rate limits
 
@@ -79,6 +94,7 @@ not yet with a real ClamAV server.
 | | 100 an hour | Account |
 | Sign-up, reset and confirmation forms | 30 in 15 minutes | Address |
 | Emails to one inbox | 5 an hour | Inbox |
+| Wrong two-step codes | 10 in 15 minutes, 50 a day | Person |
 | Wrong passwords when changing a password or deleting an account | 10 in 15 minutes | Person |
 | CV uploads / applications / payment orders | 20 / 30 / 20 an hour | Person |
 | Admin payment decisions | 120 an hour | Person |

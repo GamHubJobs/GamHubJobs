@@ -18,7 +18,7 @@ export async function saveCv(owner, file) {
   if (scan === 'infected') throw badRequest('Our virus scanner blocked this file.', 'INFECTED_FILE');
   const base = original.replace(/\.[^.]*$/, '').replace(/[^\w .-]+/g, '_').trim().slice(0, 80) || 'cv';
   // Stored under a random name. The person's own name for it is only a label.
-  const stream = bucket().openUploadStream(`${randomUUID()}.${ext}`, { metadata: { owner, type, name: `${base}.${ext}`, scan } });
+  const stream = bucket().openUploadStream(`${randomUUID()}.${ext}`, { metadata: { owner, type, name: `${base}.${ext}`, scan, ...(scan === 'clean' && { scannedAt: new Date() }) } });
   await new Promise((resolve, reject) => {
     stream.once('finish', resolve);
     stream.once('error', reject);
@@ -46,15 +46,16 @@ export const cvView = (f) => ({ id: String(f._id), name: cvName(f), size: f.leng
 export const cvScan = (f) => f?.metadata.scan ?? 'not_scanned';
 export async function cvScans(ids) {
   const files = await bucket().find({ _id: { $in: ids } }).toArray();
-  return new Map(files.map((f) => [String(f._id), cvScan(f)]));
+  return new Map(files.map((f) => [String(f._id), { state: cvScan(f), at: f.metadata.scannedAt ?? null }]));
 }
 
-/** Scans files stored before a scanner was set up. Infected files are kept but can no longer be opened. */
-export async function scanStoredCvs(scanner) {
+/** Scans files stored before a scanner was set up, or all of them again with newer virus
+    definitions. Infected files are kept but can no longer be opened. */
+export async function scanStoredCvs(scanner, { all = false } = {}) {
   const counts = { clean: 0, infected: 0 };
-  for (const f of await bucket().find({ 'metadata.scan': { $nin: ['clean', 'infected'] } }).toArray()) {
+  for (const f of await bucket().find({ 'metadata.scan': { $nin: all ? ['infected'] : ['clean', 'infected'] } }).toArray()) {
     const scan = await scanFile(Buffer.concat(await openCv(f._id).toArray()), scanner);
-    await mongoose.connection.db.collection('cvs.files').updateOne({ _id: f._id }, { $set: { 'metadata.scan': scan } });
+    await mongoose.connection.db.collection('cvs.files').updateOne({ _id: f._id }, { $set: { 'metadata.scan': scan, 'metadata.scannedAt': new Date() } });
     counts[scan] = (counts[scan] ?? 0) + 1;
   }
   return counts;

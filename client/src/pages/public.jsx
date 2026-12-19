@@ -2,7 +2,7 @@ import { lazy, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, date, post, query } from '../api.js';
 import { deviceStats } from '../practice-store.js';
-import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useLoad, useTitle } from '../ui.jsx';
+import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useNoIndex, useLoad, useTitle } from '../ui.jsx';
 
 /* ── Shared pieces ── */
 const Text = ({ title, children }) => children ? <section><h2>{title}</h2><p className="prose">{children}</p></section> : null;
@@ -201,13 +201,16 @@ export function Company() {
 }
 
 export const Talent = () => (
-  <Listing title="Talent" intro="People looking for work. Employers can see contact details after signing in." path="/talent" none="No profiles match">
+  <Listing title="Talent" intro="People looking for work. Contact details are for employers only." path="/talent" none="No profiles match">
     {(t) => <article key={t.id} className="card"><h3><Link to={`/talent/${t.slug}`}>{t.name}</Link></h3><p className="muted">{t.title}</p><Chips items={[t.featured && 'Featured', t.availability, t.location, ...t.skills.slice(0, 4)]} /><p className="clamp">{t.summary}</p></article>}
   </Listing>
 );
+const CONTACT = { 'sign-in': 'Contact details are for employers. Please sign in.', 'employers-only': 'Contact details are for employers only.', 'confirm-email': 'Confirm your email to see contact details.',
+  'not-approved': 'We check employers before they see contact details. We have not approved your account yet.', 'needs-job': 'You can see contact details after we approve your first job.' };
 export function Profile() {
+  useNoIndex();
   const { user } = useAuth();
-  return <Load path={`/talent/${encodeURIComponent(useParams().slug)}`}>{({ profile: t }) => (
+  return <Load path={`/talent/${encodeURIComponent(useParams().slug)}`}>{({ profile: t, contact }) => (
     <Page title={t.name} intro={t.title}>
       <Chips items={[t.availability, t.category, t.location, t.jobType, t.salary, t.experience]} />
       <div className="detail">
@@ -218,7 +221,7 @@ export function Profile() {
           {t.education.length > 0 && <section><h2>Education</h2><ul>{t.education.map((e, i) => <li key={i}><strong>{e.degree}</strong> {[e.institution, e.year].filter(Boolean).join(', ')}</li>)}</ul></section>}
         </div>
         <aside className="card"><h2>Contact</h2>
-          {t.contactEmail ? <><p><a href={`mailto:${t.contactEmail}`}>{t.contactEmail}</a></p><p>{t.contactPhone}</p></> : <p>Contact details are shown to employers with a confirmed email.</p>}
+          {t.contactEmail ? <><p><a href={`mailto:${t.contactEmail}`}>{t.contactEmail}</a></p><p>{t.contactPhone}</p></> : <p>{CONTACT[contact]}</p>}
           {t.link && <Out href={t.link}>Portfolio or website</Out>}
           {!user && <SignInLink>Sign in as an employer</SignInLink>}
         </aside>

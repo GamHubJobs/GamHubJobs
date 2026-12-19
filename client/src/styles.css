@@ -88,3 +88,9 @@ button.choice { font: inherit; font-size: .875rem; color: inherit; background: n
 .timer-track { flex: 1; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); } .timer-track > div { height: 100%; background: var(--time); transform-origin: left; transition: transform 1s linear, background-color .6s; } .timer strong { min-width: 4.5rem; text-align: right; font-variant-numeric: tabular-nums; }
 .methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); } .methods .choice { text-align: left; } .choice.best { border-color: var(--ok); }
 @media (max-width: 480px) { .timer-label { display: none; } } @media (prefers-reduced-motion: reduce) { .timer-track > div { transition: none; } }
+
+/* Two-step verification */
+.qr { width: min(240px, 100%); background: #fff; border-radius: 8px; display: block; margin: .75rem 0; } .qr path { fill: #000; }
+.key { overflow-wrap: anywhere; } .codes { columns: 2; list-style: none; padding: 0; margin: .75rem 0; line-height: 2; } @media (max-width: 420px) { .codes { columns: 1; } }
+dialog { background: var(--surface); color: inherit; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; width: min(420px, calc(100vw - 2rem)); } dialog::backdrop { background: rgb(0 0 0 / .6); }
+.gap { margin-top: 1.5rem; }

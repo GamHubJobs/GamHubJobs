@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { badRequest, conflict, forbidden, isDuplicate, notFound } from '../lib/errors.js';
 import { checkRoom, cvName, cvScan, cvScans, cvView, deleteCv, findCv, listCvs, openCv, saveCv } from '../lib/files.js';
 import { audit, isOpen, notify, view } from '../lib/helpers.js';
+import { JOB_END_FIELDS, cvAccessEnded } from '../lib/policies.js';
 import { objectId, parse, schemas } from '../lib/validate.js';
 import { requireRole, requireUser, requireVerified } from '../middleware.js';
 import { Application, Job } from '../models/index.js';
@@ -32,7 +33,8 @@ export function cvRoutes(limits) {
     const mine = allowed;
     if (!allowed) {
       const jobs = await Application.distinct('job', { cvId: file._id, status: { $ne: 'withdrawn' } });
-      allowed = !!await Job.exists({ _id: { $in: jobs }, owner: req.user._id });
+      // The same CV may have gone to several of this employer's jobs. One that is still within its time is enough.
+      allowed = (await Job.find({ _id: { $in: jobs }, owner: req.user._id }, JOB_END_FIELDS)).some((j) => !cvAccessEnded(j));
     }
     if (!allowed) throw notFound('File');
     if (cvScan(file) === 'infected') throw forbidden('Our virus scanner blocked this file.', 'INFECTED_FILE');
@@ -47,7 +49,7 @@ export function cvRoutes(limits) {
   r.delete('/:id', requireRole('candidate'), async (req, res) => {
     const file = await findCv(parse(objectId, req.params.id));
     if (!same(file.metadata.owner, req.user._id)) throw notFound('File');
-    if (await Application.exists({ cvId: file._id, status: { $nin: ['withdrawn', 'rejected'] } })) {
+    if (await Application.exists({ cvId: file._id, status: { $nin: ['withdrawn', 'rejected', 'hired'] } })) {
       throw conflict('This CV is part of an active application. Withdraw the application first.', 'CV_IN_USE');
     }
     await deleteCv(file._id);
@@ -87,14 +89,14 @@ export function applicationRoutes(limits) {
   });
 
   r.get('/mine', requireRole('candidate'), async (req, res) => {
-    const items = await Application.find({ candidate: req.user._id }).sort({ createdAt: -1 }).populate('job', 'slug');
+    const items = await Application.find({ candidate: req.user._id }).sort({ createdAt: -1 }).populate('job', `slug ${JOB_END_FIELDS}`);
     res.json({ items: items.map(view.myApplication) });
   });
   r.post('/:id/withdraw', requireRole('candidate'), async (req, res) => {
     const a = await Application.findOneAndUpdate(
       { _id: parse(objectId, req.params.id), candidate: req.user._id, status: { $nin: ['withdrawn', 'hired', 'rejected'] } },
       { $set: { status: 'withdrawn' }, $push: { history: { status: 'withdrawn', at: new Date() } } },
-      { returnDocument: 'after' }).populate('job', 'slug');
+      { returnDocument: 'after' }).populate('job', `slug ${JOB_END_FIELDS}`);
     if (!a) throw notFound('Active application');
     res.json({ application: view.myApplication(a) });
   });
@@ -105,11 +107,11 @@ export function applicationRoutes(limits) {
     if (!job) throw notFound('Job');
     const items = await Application.find({ job: job._id, status: { $ne: 'withdrawn' } }).sort({ createdAt: -1 }).populate('candidate', 'name email phone');
     const scans = await cvScans(items.map((a) => a.cvId));
-    res.json({ job: view.myJob(job), items: items.map((a) => view.receivedApplication(a, scans.get(String(a.cvId)) ?? null)) });
+    res.json({ job: view.myJob(job), items: items.map((a) => view.receivedApplication(a, job, scans.get(String(a.cvId)))) });
   });
   r.post('/:id/status', ...employer, async (req, res) => {
     const { status, note } = parse(schemas.applicationStatus, req.body);
-    const found = await Application.findById(parse(objectId, req.params.id)).populate('job', 'owner');
+    const found = await Application.findById(parse(objectId, req.params.id)).populate('job', `owner ${JOB_END_FIELDS}`);
     if (!found?.job || !same(found.job.owner, req.user._id)) throw notFound('Application');
     const a = await Application.findOneAndUpdate({ _id: found._id, status: { $ne: 'withdrawn' } },
       { $set: { status }, $push: { history: { status, note, at: new Date() } } },
@@ -117,7 +119,7 @@ export function applicationRoutes(limits) {
     if (!a) throw conflict('The candidate has withdrawn this application.', 'WITHDRAWN');
     if (found.status !== status) await notify(a.candidate?._id, `Your application for ${a.jobTitle} is now: ${status}`, '/candidate');
     const scans = await cvScans([a.cvId]);
-    res.json({ application: view.receivedApplication(a, scans.get(String(a.cvId)) ?? null) });
+    res.json({ application: view.receivedApplication(a, found.job, scans.get(String(a.cvId))) });
   });
   return r;
 }

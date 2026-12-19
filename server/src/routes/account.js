@@ -5,7 +5,7 @@ import { deleteCv, listCvs } from '../lib/files.js';
 import { audit, paginate, transaction, view } from '../lib/helpers.js';
 import { sendMailSafely } from '../lib/mail.js';
 import { parse, schemas } from '../lib/validate.js';
-import { endSession, requireUser } from '../middleware.js';
+import { endSession, requireRecentCode, requireUser } from '../middleware.js';
 import { passwordChangedMail } from './auth.js';
 import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, SavedDocument, Session, TalentProfile, User } from '../models/index.js';
 
@@ -24,7 +24,7 @@ export function accountRoutes(limits) {
     res.json({ user: view.me(req.user) });
   });
 
-  r.post('/password', limits.password, async (req, res) => {
+  r.post('/password', requireRecentCode, limits.password, async (req, res) => {
     const { currentPassword, newPassword } = parse(schemas.changePassword, req.body);
     await checkPassword(req.user, currentPassword);
     await User.updateOne({ _id: req.user._id }, { passwordHash: await hashPassword(newPassword) });
@@ -37,7 +37,7 @@ export function accountRoutes(limits) {
 
   /* Deletes the signed-in person's own account. The id never comes from the request.
      Payment records stay for accounting, without a link to the person. */
-  r.post('/delete', limits.password, async (req, res) => {
+  r.post('/delete', requireRecentCode, limits.password, async (req, res) => {
     await checkPassword(req.user, parse(schemas.deleteAccount, req.body).password);
     const user = req.user._id;
     await transaction(async (session) => {

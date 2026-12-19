@@ -30,7 +30,7 @@ const limiter = (name, limit, minutes, key, { failuresOnly = false, shared = tru
 });
 
 const ip = (req) => ipKeyGenerator(req.ip);
-const user = (req) => String(req.user._id); // only used after the sign-in check
+const user = (req) => String((req.user ?? req.person)._id); // only used after the sign-in check
 const email = (req) => String(req.user?.email ?? req.body?.email ?? '').trim().toLowerCase().slice(0, 254);
 
 /** Many people in The Gambia share one mobile network address, so the limits per address are
@@ -48,6 +48,7 @@ export function createLimits(enabled) {
       limiter('signin-account', 100, 60, email, { failuresOnly: true }),
     ],
     password: limiter('password', 10, 15, user, { failuresOnly: true }),
+    code: [limiter('code', 10, 15, user, { failuresOnly: true }), limiter('code-day', 50, 24 * 60, user, { failuresOnly: true })],
     mail: limiter('mail', 5, 60, email), // messages to one inbox
     upload: limiter('upload', 20, 60, user),
     apply: limiter('apply', 30, 60, user),

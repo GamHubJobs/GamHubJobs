@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { badRequest, conflict, forbidden, isDuplicate, notFound } from '../lib/errors.js';
 import { audit, isLive, isOpen, liveFilter, openJobFilter, paginate, slugify, transaction, view } from '../lib/helpers.js';
 import { startOfToday } from '../lib/plans.js';
+import { contactAccess } from '../lib/policies.js';
 import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
 import { requireRole, requireUser, requireVerified } from '../middleware.js';
 import { Application, Company, FreeUsage, Job, JobCredit, TalentProfile } from '../models/index.js';
@@ -99,8 +100,8 @@ export function jobRoutes() {
   r.post('/:id/close', ...employer, own(Job, 'Job'), async (req, res) => {
     // Only a job that was live keeps its public page. One that was rejected or never approved stays private.
     const close = (status, change) => Job.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id, status }, change, { returnDocument: 'after' });
-    const job = await close('approved', { $set: { status: 'closed' } })
-      ?? await close({ $in: ['pending', 'rejected'] }, { $set: { status: 'closed' }, $unset: { approvedAt: 1 } }) ?? req.doc;
+    const job = await close('approved', { $set: { status: 'closed', closedAt: new Date() } })
+      ?? await close({ $in: ['pending', 'rejected'] }, { $set: { status: 'closed' }, $min: { closedAt: new Date() }, $unset: { approvedAt: 1 } }) ?? req.doc;
     await audit(req.user, 'job.close', job);
     res.json({ job: view.myJob(job) });
   });
@@ -156,13 +157,14 @@ export function companyRoutes() {
   return r;
 }
 
-/* ── Talent profiles. Contact details are shown to confirmed employers only. ── */
+/* ── Talent profiles. lib/policies.js decides who sees contact details. ── */
 export function talentRoutes(limits) {
   const r = Router();
-  const seesContact = (u) => ['employer', 'admin'].includes(u?.role) && !!u.emailVerifiedAt;
+  const visibleTo = (access) => ({ visibility: { $nin: access === 'shown' ? ['hidden'] : ['hidden', 'employers'] } });
   r.get('/', async (req, res) => {
     const q = parse(schemas.listQuery, req.query);
-    const filter = liveFilter();
+    const access = await contactAccess(req.user);
+    const filter = { ...liveFilter(), ...visibleTo(access) };
     if (q.q) filter.$and = [{ $or: ['title', 'category', 'skills', 'location'].map((f) => ({ [f]: searchPattern(q.q) })) }];
     const result = await paginate(TalentProfile.find(filter).sort({ featured: -1, approvedAt: -1, _id: 1 }), q);
     res.json({ ...result, items: result.items.map((t) => view.talent(t)) });
@@ -172,9 +174,16 @@ export function talentRoutes(limits) {
     res.json({ profile: profile && view.myTalent(profile) });
   });
   r.put('/mine', ...candidate, async (req, res) => {
-    const data = { ...parse(schemas.talent, req.body), name: req.user.name, status: 'pending', reviewNote: '' };
+    const { consent, ...fields } = parse(schemas.talent, req.body);
+    const data = { ...fields, consentAt: new Date(), name: req.user.name, status: 'pending', reviewNote: '' };
     const profile = await TalentProfile.findOneAndUpdate({ owner: req.user._id },
       { $set: data, $setOnInsert: { slug: slugify(data.title) } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+    res.json({ profile: view.myTalent(profile) });
+  });
+  // The candidate's own choices, so they work at once and need no review.
+  r.patch('/mine/visibility', requireUser, async (req, res) => {
+    const profile = await TalentProfile.findOneAndUpdate({ owner: req.user._id }, { $set: parse(schemas.visibility, req.body) }, { returnDocument: 'after' });
+    if (!profile) throw notFound('Profile');
     res.json({ profile: view.myTalent(profile) });
   });
   r.delete('/mine', requireUser, async (req, res) => {
@@ -182,10 +191,15 @@ export function talentRoutes(limits) {
     res.status(204).end();
   });
   // Limited, so an employer account cannot be used to collect everyone's contact details.
-  r.get('/:slug', (req, res, next) => (seesContact(req.user) ? limits.contact(req, res, next) : next()), async (req, res) => {
+  r.get('/:slug', (req, res, next) => (['employer', 'admin'].includes(req.user?.role) ? limits.contact(req, res, next) : next()), async (req, res) => {
+    const access = await contactAccess(req.user);
     const profile = await TalentProfile.findOne({ slug: req.params.slug, ...liveFilter() });
-    if (!profile) throw notFound('Profile');
-    res.json({ profile: view.talent(profile, { contact: seesContact(req.user) }) });
+    const mine = !!req.user && String(profile?.owner) === String(req.user._id);
+    const wanted = { public: true, employers: access === 'shown', hidden: false }[profile?.visibility ?? 'public'];
+    if (!profile || !(mine || wanted)) throw notFound('Profile');
+    const contact = mine || access === 'shown';
+    if (contact && !mine) await audit(req.user, 'talent.contact', profile);
+    res.json({ profile: view.talent(profile, { contact }), contact: contact ? 'shown' : access });
   });
   return r;
 }

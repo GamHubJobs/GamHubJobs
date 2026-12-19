@@ -66,14 +66,15 @@ export function checkCv(buffer, originalName) {
 }
 
 /* ── Virus scan with ClamAV, a free scanner you run yourself ── */
-function askClamAv({ host, port }, buffer) {
+function askClamAv({ host, port }, command, buffer) {
   return new Promise((resolve, reject) => {
     const socket = connect({ host, port });
     let reply = '';
     const size = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
     socket.setTimeout(20_000, () => socket.destroy(new Error('no answer in time')));
     socket.on('connect', () => {
-      socket.write('zINSTREAM\0');
+      socket.write(`z${command}\0`);
+      if (!buffer) return;
       for (let i = 0; i < buffer.length; i += 65_536) { const part = buffer.subarray(i, i + 65_536); socket.write(size(part.length)); socket.write(part); }
       socket.write(size(0));
     });
@@ -87,9 +88,15 @@ function askClamAv({ host, port }, buffer) {
 export async function scanFile(buffer, scanner = config.scanner) {
   if (!scanner) return 'not_scanned';
   let reply;
-  try { reply = await askClamAv(scanner, buffer); } catch (err) { reply = `failed: ${err.message}`; }
+  try { reply = await askClamAv(scanner, 'INSTREAM', buffer); } catch (err) { reply = `failed: ${err.message}`; }
   if (/^stream: OK$/.test(reply)) return 'clean';
   if (/ FOUND$/.test(reply)) return 'infected';
   console.error('[scan]', reply || 'empty answer');
   throw new ApiError(503, 'SCAN_UNAVAILABLE', 'We could not check this file right now. Please try again in a few minutes.');
+}
+/** The scanner's version and the date of its virus definitions. Throws if it does not answer. */
+export async function scannerVersion(scanner = config.scanner) {
+  const reply = await askClamAv(scanner, 'VERSION');
+  if (!reply.startsWith('ClamAV')) throw new Error('The scanner did not answer');
+  return reply;
 }

@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { randomBytes } from 'node:crypto';
 import { AuditLog, Notification } from '../models/index.js';
 import { startOfToday } from './plans.js';
+import { cvAccessEnded, cvAccessUntil } from './policies.js';
 
 /** Runs all the given writes, or none of them. */
 export const transaction = (fn) => mongoose.connection.transaction(fn);
@@ -33,6 +34,9 @@ export async function paginate(query, { page, limit }) {
   return { items, total, page, pages: Math.max(1, Math.ceil(total / limit)) };
 }
 
+/** "Awa Made-up Ceesay" becomes "Awa C." */
+export const shortName = (name) => { const parts = name.trim().split(/\s+/); return parts.length > 1 ? `${parts[0]} ${parts.at(-1)[0].toUpperCase()}.` : parts[0]; };
+
 /* Each view lists exactly what leaves the server, so a new private field stays private. */
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 const LISTING = ['slug', 'plan', 'featured', 'approvedAt'];
@@ -48,12 +52,13 @@ export const view = {
   myJob: (j) => ({ ...view.job(j), ...pick(j, [...MANAGE, 'contactEmail']), companyId: j.company ? String(j.company._id ?? j.company) : null }),
   company: (c) => ({ ...id(c), ...pick(c, [...LISTING, ...COMPANY]) }),
   myCompany: (c) => ({ ...view.company(c), ...pick(c, MANAGE) }),
-  talent: (t, { contact = false } = {}) => ({ ...id(t), ...pick(t, [...LISTING, ...TALENT, ...(contact ? ['contactEmail', 'contactPhone'] : [])]) }),
-  myTalent: (t) => ({ ...view.talent(t, { contact: true }), ...pick(t, MANAGE) }),
+  talent: (t, { contact = false } = {}) => ({ ...id(t), ...pick(t, [...LISTING, ...TALENT, ...(contact ? ['contactEmail', 'contactPhone'] : [])]),
+    ...(!contact && t.showName === 'short' && { name: shortName(t.name) }) }),
+  myTalent: (t) => ({ ...view.talent(t, { contact: true }), ...pick(t, [...MANAGE, 'visibility', 'showName', 'consentAt']) }),
   // Employer notes are private, so the candidate's history leaves them out.
   myApplication: (a) => ({ ...id(a), ...pick(a, ['jobTitle', 'companyName', 'status', 'coverLetter', 'createdAt']), cvId: String(a.cvId),
-    jobSlug: a.job?.slug ?? null, history: a.history.map((h) => ({ status: h.status, at: h.at })) }),
-  receivedApplication: (a, scan) => ({ ...id(a), ...pick(a, ['jobTitle', 'status', 'coverLetter', 'createdAt', 'history']), cvId: String(a.cvId), cvScan: scan,
+    jobSlug: a.job?.slug ?? null, cvUntil: a.job ? cvAccessUntil(a.job) : null, history: a.history.map((h) => ({ status: h.status, at: h.at })) }),
+  receivedApplication: (a, job, scan) => ({ ...id(a), ...pick(a, ['jobTitle', 'status', 'coverLetter', 'createdAt', 'history']), cvId: cvAccessEnded(job) ? null : String(a.cvId), cvScan: scan?.state ?? null, cvScannedAt: scan?.at ?? null, cvUntil: cvAccessUntil(job),
     candidate: a.candidate ? pick(a.candidate, ['name', 'email', 'phone']) : null }),
   payment: (p) => ({ ...id(p), ...pick(p, ['listingType', 'plan', 'amount', 'currency', 'status', 'provider', 'reference', 'paidAt', 'createdAt']) }),
 };

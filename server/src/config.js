@@ -2,6 +2,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NAMES = ['development', 'test', 'staging', 'production'];
+/** Who may see the contact details on a talent profile, from the most open to the strictest. */
+export const CONTACT_POLICIES = ['confirmed-email', 'approved-employer', 'approved-job'];
 const serverRoot = fileURLToPath(new URL('..', import.meta.url));
 const FROM_NODE_ENV = { production: 'production', test: 'test' };
 
@@ -23,6 +25,11 @@ export function readConfig(env = process.env) {
     clientDir: env.CLIENT_DIR ? resolve(serverRoot, env.CLIENT_DIR) : '',
     scanner: scannerHost ? { host: scannerHost, port: Number(scannerPort) || 3310 } : null,
     acceptUnscannedCvs: env.ACCEPT_UNSCANNED_CVS === 'true',
+    // Encrypts administrators' authenticator secrets. Losing it means setting them all up again.
+    twoFactorKey: env.TWO_FACTOR_KEY || '',
+    /* Owner policies. The defaults change nothing. See docs/PRIVACY.md before turning them on. */
+    cvAccessMonths: env.CV_ACCESS_MONTHS ? Number(env.CV_ACCESS_MONTHS) : 0, // 0: no time limit
+    contactPolicy: env.TALENT_CONTACT_POLICY || 'confirmed-email',
     sessionDays: 30,
     adminSessionHours: 12,
     maxCvBytes: 5 * 1024 * 1024,
@@ -46,6 +53,8 @@ export function databaseProblems(c) {
 export function configProblems(c) {
   if (!NAMES.includes(c.name)) return [`APP_ENV must be one of: ${NAMES.join(', ')}`];
   const problems = databaseProblems(c);
+  if (!Number.isInteger(c.cvAccessMonths) || c.cvAccessMonths < 0 || c.cvAccessMonths > 60) problems.push('CV_ACCESS_MONTHS must be a whole number from 1 to 60, or empty for no limit');
+  if (!CONTACT_POLICIES.includes(c.contactPolicy)) problems.push(`TALENT_CONTACT_POLICY must be one of: ${CONTACT_POLICIES.join(', ')}`);
   if (!c.hosted) {
     if (c.nodeEnv === 'production') problems.push('NODE_ENV=production needs APP_ENV=staging or APP_ENV=production');
     return problems;
@@ -56,6 +65,7 @@ export function configProblems(c) {
   if (!/^smtps?:\/\//.test(c.smtpUrl)) problems.push('SMTP_URL is missing');
   if (/example\.(com|test)/.test(c.mailFrom)) problems.push('MAIL_FROM must be your own address');
   if (!Number.isInteger(c.trustProxy) || c.trustProxy < 1) problems.push('TRUST_PROXY must be the number of proxies in front of the server (usually 1)');
+  if (Buffer.from(c.twoFactorKey, 'base64').length !== 32) problems.push('TWO_FACTOR_KEY must be 32 random bytes in base64');
   if (!c.scanner && !c.acceptUnscannedCvs) problems.push('Set CLAMAV_HOST to scan CVs for viruses, or ACCEPT_UNSCANNED_CVS=true to accept the risk');
   return problems;
 }

@@ -12,7 +12,7 @@ export const Candidate = () => (
       <Load path="/applications/mine">{({ items }, reload) => items.length ? <div className="stack">{items.map((a) => (
         <article key={a.id} className="card">
           <div className="row between"><h3>{a.jobSlug ? <Link to={`/job/${a.jobSlug}`}>{a.jobTitle}</Link> : a.jobTitle}</h3><Badge value={a.status} /></div>
-          <p className="muted">{a.companyName}</p>
+          <p className="muted">{a.companyName}{a.cvUntil && a.status !== 'withdrawn' && ` · ${new Date(a.cvUntil) > new Date() ? 'Can' : 'Could'} open your CV until ${date(a.cvUntil)}`}</p>
           <ol className="steps">{a.history.map((h, i) => <li key={i}>{label(h.status)} <span className="muted small">{date(h.at)}</span></li>)}</ol>
           {!FINISHED.includes(a.status) && <Action confirm="Withdraw this application? The employer will no longer see it." run={async () => { await post(`/applications/${a.id}/withdraw`); await reload(); }}>Withdraw</Action>}
         </article>
@@ -75,7 +75,12 @@ function TalentForm({ profile, reload }) {
         { name: 'contactPhone', label: 'Contact phone', type: 'tel', max: 30, hint: 'Shown to employers only' },
         { name: 'workHistory', label: 'Work experience', rows: 4, hint: 'One per line: Job | Company | Years', read: fromLines(WORK) },
         { name: 'education', label: 'Education', rows: 3, hint: 'One per line: Qualification | School | Year', read: fromLines(STUDY) },
+        { name: 'consent', label: 'I agree that GamHub Jobs publishes this profile. I can hide or delete it at any time.', type: 'checkbox', required: true, wide: true },
       ]} />
+    {profile && <section className="gap"><h3>Who can find you</h3>
+      <Form button="Save choices" initial={profile} submit={async (data) => { await api('/talent/mine/visibility', { method: 'PATCH', body: data }); await reload(); return 'Saved. No new review is needed.'; }}
+        fields={[{ name: 'visibility', label: 'Show my profile to', options: [['public', 'Everyone'], ['employers', 'Employers only'], ['hidden', 'Nobody for now']] },
+          { name: 'showName', label: 'My name on it', options: [['full', 'Full name'], ['short', 'First name and initial']], hint: 'Employers who may contact you see the full name' }]} /></section>}
     {profile && <PlanPicker type="talent" listing={profile} />}
     {profile && <Action className="link" confirm="Delete your talent profile?" run={async () => { await api('/talent/mine', { method: 'DELETE' }); await reload(); }}>Delete profile</Action>}
   </>;

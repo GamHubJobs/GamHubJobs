@@ -140,15 +140,20 @@ test('the last administrator cannot be deleted, even when two leave at once', as
   assert.equal(await User.countDocuments({ role: 'admin' }), 1);
 });
 
-const HOSTED = { NODE_ENV: 'production', APP_ENV: 'staging', APP_URL: 'https://staging.example.org', TRUST_PROXY: '1', ACCEPT_UNSCANNED_CVS: 'true',
+const HOSTED = { NODE_ENV: 'production', APP_ENV: 'staging', APP_URL: 'https://staging.example.org', TRUST_PROXY: '1', ACCEPT_UNSCANNED_CVS: 'true', TWO_FACTOR_KEY: Buffer.alloc(32, 7).toString('base64'),
   MONGODB_URI: 'mongodb+srv://user:made-up-secret@cluster.example.org/gamhub_staging', SMTP_URL: 'smtps://mail.example.org', MAIL_FROM: 'GamHub Jobs <jobs@example.org>' };
 test('a hosted server refuses to start with missing or mixed-up settings', () => {
   const problems = (change, base = HOSTED) => configProblems(readConfig({ ...base, ...change }));
   assert.deepEqual(problems({}), []);
+  // Both owner policies are off unless someone turns them on.
+  assert.equal(readConfig({}).cvAccessMonths, 0);
+  assert.equal(readConfig({}).contactPolicy, 'confirmed-email');
   assert.deepEqual(problems({ APP_ENV: 'production', MONGODB_URI: HOSTED.MONGODB_URI.replace('_staging', '') }), []);
   for (const [change, text] of [
     [{ MONGODB_URI: '' }, /MONGODB_URI/], [{ SMTP_URL: '' }, /SMTP_URL/], [{ MAIL_FROM: '' }, /MAIL_FROM/], [{ TRUST_PROXY: '' }, /TRUST_PROXY/],
     [{ APP_URL: 'http://staging.example.org' }, /APP_URL/], [{ APP_URL: 'https://staging.example.org/app' }, /APP_URL/], [{ APP_URL: '' }, /APP_URL/],
+    [{ TWO_FACTOR_KEY: '' }, /TWO_FACTOR_KEY/], [{ TWO_FACTOR_KEY: 'c2hvcnQ=' }, /TWO_FACTOR_KEY/],
+    [{ CV_ACCESS_MONTHS: 'six' }, /CV_ACCESS_MONTHS/], [{ CV_ACCESS_MONTHS: '-1' }, /CV_ACCESS_MONTHS/], [{ CV_ACCESS_MONTHS: '1.5' }, /CV_ACCESS_MONTHS/], [{ TALENT_CONTACT_POLICY: 'everyone' }, /TALENT_CONTACT_POLICY/],
     [{ ACCEPT_UNSCANNED_CVS: '' }, /CLAMAV_HOST/], [{ APP_ENV: 'prod' }, /APP_ENV/], [{ NODE_ENV: '' }, /NODE_ENV/], [{ APP_ENV: 'development', MONGODB_URI: '' }, /NODE_ENV/],
     [{ MONGODB_URI: HOSTED.MONGODB_URI.replace('_staging', '') }, /staging/], // staging on the production database
     [{ APP_ENV: 'production' }, /production is pointed/], // production on the staging database

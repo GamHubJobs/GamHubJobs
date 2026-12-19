@@ -13,6 +13,9 @@ const userSchema = new Schema({
   name: str({ required: true }), phone: str(),
   role: { type: String, enum: ['candidate', 'employer', 'admin'], required: true, index: true },
   emailVerifiedAt: Date, disabledAt: Date,
+  employerApprovedAt: Date, // set by an administrator; only used if TALENT_CONTACT_POLICY asks for it
+  // Administrators only. Encrypted secret, hashed recovery codes, and the last code used.
+  twoFactor: { type: new Schema({ secret: String, pending: String, lastStep: Number, enabledAt: Date, recovery: [String] }, { _id: false }), select: false },
 }, opts);
 export const User = model('User', userSchema);
 
@@ -20,12 +23,13 @@ const sessionSchema = new Schema({
   user: ref('User', { required: true, index: true }),
   tokenHash: { type: String, required: true, unique: true },
   expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
+  persistent: Boolean, twoFactorAt: Date,
 }, opts);
 export const Session = model('Session', sessionSchema);
 
 const emailTokenSchema = new Schema({
   user: ref('User', { required: true, index: true }),
-  kind: { type: String, enum: ['verify', 'reset'], required: true },
+  kind: { type: String, enum: ['verify', 'reset', 'two-factor'], required: true },
   tokenHash: { type: String, required: true, unique: true },
   expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
 }, opts);
@@ -51,6 +55,7 @@ const jobSchema = new Schema({
   description: str(), requirements: str(), perks: str(), logoUrl: str(),
   contactEmail: str(), applyInfo: str(), applyUrl: str(),
   deadline: { type: Date, default: null }, // the job is open until the end of this day
+  closedAt: Date, // closed by its owner, or taken down
   credit: ref('JobCredit', { default: null }),
 }, opts);
 jobSchema.index({ status: 1, featured: -1, approvedAt: -1 });
@@ -63,12 +68,16 @@ const companySchema = new Schema({
 }, opts);
 export const Company = model('Company', companySchema);
 
+export const VISIBILITY = ['public', 'employers', 'hidden'];
 const talentSchema = new Schema({
   ...listing,
   owner: ref('User', { required: true, unique: true }),
   name: str({ required: true }), title: str({ required: true }), category: str({ index: true }), summary: str(),
   skills: [String], experience: str(), location: str(), availability: str(), jobType: str(), salary: str(), link: str(),
   contactEmail: str(), contactPhone: str(),
+  // The candidate's own choices. "employers": only people who may see contact details. "hidden": nobody.
+  visibility: { type: String, enum: VISIBILITY, default: 'public' }, showName: { type: String, enum: ['full', 'short'], default: 'full' },
+  consentAt: Date, // when they last agreed to publish it
   workHistory: [{ _id: false, role: String, company: String, period: String, description: String }],
   education: [{ _id: false, degree: String, institution: String, year: String }],
 }, opts);

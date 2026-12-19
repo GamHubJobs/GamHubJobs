@@ -2,21 +2,28 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api, date, money, post } from '../api.js';
 import { Action, Badge, Form, Load, Page, useAuth } from '../ui.jsx';
+import { TwoFactorCard, TwoFactorStep } from './two-factor.jsx';
 
 const email = { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email', wide: true };
 const newPassword = (name = 'password', label = 'Password') => ({ name, label, type: 'password', required: true, min: 8, max: 200, autoComplete: 'new-password', hint: 'At least 8 characters', wide: true });
 
 export function SignIn() {
-  const { user, setUser } = useAuth();
+  const { user, signIn, twoFactor, refresh } = useAuth();
   const from = useLocation().state?.from;
   if (user) {
     // Return to the page they came from, unless it is another role's dashboard.
     const otherRole = ['candidate', 'employer', 'admin'].some((r) => r !== user.role && from?.startsWith(`/${r}`));
     return <Navigate to={from && !otherRole ? from : `/${user.role}`} replace />;
   }
+  if (twoFactor) return (
+    <Page title={twoFactor === 'setup' ? 'Set up two-step verification' : 'Enter your code'} narrow>
+      <TwoFactorStep step={twoFactor} />
+      <Action className="link" run={async () => { await post('/auth/sign-out'); await refresh(); }}>Use another account</Action>
+    </Page>
+  );
   return (
     <Page title="Sign in" narrow>
-      <Form button="Sign in" submit={async (data) => setUser((await post('/auth/sign-in', data)).user)}
+      <Form button="Sign in" submit={async (data) => { signIn(await post('/auth/sign-in', data)); }}
         fields={[email, { name: 'password', label: 'Password', type: 'password', required: true, autoComplete: 'current-password', wide: true },
           { name: 'remember', label: 'Keep me signed in on this device', type: 'checkbox', value: true }]} />
       <p><Link to="/forgot-password">Forgot your password?</Link></p>
@@ -84,7 +91,7 @@ export function Account() {
           {unread > 0 && <Action run={async () => { await post('/account/notifications/read'); await reload(); }}>Mark all as read</Action>}
         </> : <p className="muted">Nothing yet.</p>}</Load>
       </section>
-      {user.role !== 'admin' && <Payments />}
+      {user.role === 'admin' ? <TwoFactorCard /> : <Payments />}
       <section className="card"><h2>Your details</h2>
         <Form button="Save" initial={user} submit={async (data) => { setUser((await api('/account', { method: 'PATCH', body: data })).user); return 'Saved.'; }}
           fields={[{ name: 'name', label: 'Full name', required: true, max: 100, autoComplete: 'name' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+2203123456', autoComplete: 'tel', read: (v) => v.replace(/[\s()-]/g, '') }]} />

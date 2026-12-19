@@ -48,11 +48,17 @@ export async function visit({ mobile = false, theme } = {}) {
   page.on('dialog', (d) => d.accept());
   return page;
 }
+let codes = 10; // the development server's admin account accepts test-code-10 to test-code-49, once each
+export const nextCode = () => `test-code-${codes++}`;
 export async function signIn(page, role) {
   await page.goto(`${URL_}/sign-in`);
   await page.getByLabel('Email').fill(`${role}@example.test`);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  if (role === 'admin') {
+    await page.getByLabel('Code').fill(nextCode());
+    await page.getByRole('button', { name: 'Continue' }).click();
+  }
   await page.waitForURL(`**/${role}`);
 }
 export const field = (page, name) => page.getByLabel(name, { exact: false }).first();
