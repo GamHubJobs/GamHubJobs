@@ -30,7 +30,7 @@ export function useSaved({ path, store, clean }) {
       box.dirty = false; box.show({ status: 'saving' });
       try { box.rev = (await put(box.path, { data: box.data, rev: box.rev })).item.rev; } catch (error) {
         box.dirty = true; box.conflict = error.code === 'CHANGED_ELSEWHERE';
-        box.show({ status: box.conflict ? 'conflict' : 'error', error });
+        box.error = error; box.show({ status: box.conflict ? 'conflict' : 'error', error });
         break;
       }
     }
@@ -65,7 +65,7 @@ export function useSaved({ path, store, clean }) {
 
   const set = useCallback((change) => {
     const box = now.current;
-    if (!box?.data) return;
+    if (!box?.data || box.closed) return;
     box.data = { ...box.data, ...(typeof change === 'function' ? change(box.data) : change) };
     if (box.local) return box.show({ data: box.data, status: options.current.store.write(box.data) ? 'device' : 'full' });
     box.dirty = true; box.show({ data: box.data, ...(!box.conflict && { status: 'saving' }) });
@@ -74,7 +74,19 @@ export function useSaved({ path, store, clean }) {
   }, [save]);
 
   return {
-    ...state, set,
+    ...state, set, latest: () => now.current.data,
+    /** Saves what is waiting and gives the saved version's number. Throws if it could not be saved. */
+    async release() {
+      const box = now.current;
+      if (box.local) return null;
+      clearTimeout(box.timer);
+      while (box.busy) await new Promise((done) => setTimeout(done, 50));
+      await save(box);
+      if (box.dirty) throw box.error;
+      return box.rev;
+    },
+    /** Ignores later changes, once the document is finished or has been handed on. */
+    close() { if (now.current) now.current.closed = true; },
     retry: () => save(now.current), reload: () => { now.current.dirty = false; setRound((n) => n + 1); },
     async keepMine() { const box = now.current; box.rev = (await api(path)).item?.rev ?? 0; box.conflict = false; box.dirty = true; save(box); },
     useDevice() { set(options.current.clean(options.current.store.read())); options.current.store.remove(); setState((s) => ({ ...s, onDevice: false })); },

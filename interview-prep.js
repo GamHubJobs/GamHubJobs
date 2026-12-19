@@ -553,8 +553,8 @@ function ipEvaluate(q, text, opts) {
   opts = opts || {};
   /* Unfilled [placeholders] from a suggested answer are not the
      candidate's experience: score the answer without them, then cap. */
-  const placeholders = String(text || '').match(/\[[^\]\n]{2,80}\]/g) || [];
-  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(/\[[^\]\n]{2,80}\]/g, ' ');
+  const placeholders = String(text || '').match(/\[[^\]\n]{2,160}\]/g) || [];
+  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(/\[[^\]\n]{2,160}\]/g, ' ');
   const raw = String(text || '').trim();
   const lower = ' ' + raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ') + ' ';
   const words = (raw.toLowerCase().match(/[a-z0-9']+/g) || []);

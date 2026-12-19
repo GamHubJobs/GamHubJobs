@@ -115,6 +115,11 @@ export function practiceRoutes() {
     res.status(204).end();
   });
 
+  r.get('/:id', async (req, res) => {
+    const item = await PracticeSession.findOne(one(req));
+    if (!item) throw notFound('Practice session');
+    res.json({ item: session(item) });
+  });
   /** A finished session is a record, so it can be read or deleted but not changed. */
   r.put('/:id', async (req, res) => {
     const { finished, ...body } = parse(saved(practiceSession).extend({ finished: z.boolean().default(false) }), req.body);

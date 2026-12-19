@@ -16,11 +16,12 @@ export function Require({ role, children }) {
 }
 
 /* ── Loading data ── */
-/** Loads a path and keeps the newest answer, even if an older one arrives later. */
+/** Loads a path (nothing if it is empty) and keeps the newest answer, even if an older one arrives later. */
 export function useLoad(path) {
   const [state, setState] = useState({});
   const latest = useRef(0);
   const reload = useCallback(async () => {
+    if (!path) return;
     const mine = ++latest.current;
     try {
       const data = await api(path);

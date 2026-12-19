@@ -18,6 +18,19 @@ export const Candidate = () => (
         </article>
       ))}</div> : <Empty title="No applications yet">When you apply for a job, you can follow it here.</Empty>}</Load>
     </section>
+    <section><h2>Career tools</h2>
+      <div className="grid">
+        <div className="card"><h3><Link to="/cv-builder">CV Builder</Link></h3><p className="muted">Build your CV and download it as a PDF.</p></div>
+        <div className="card"><h3><Link to="/cover-letter">Cover letters</Link></h3><p className="muted">Write a letter for each job you apply to.</p></div>
+        <div className="card"><h3><Link to="/career-guide">Career guide</Link></h3><p className="muted">Compare careers, follow a roadmap and find your skills gaps.</p></div>
+      </div>
+    </section>
+    <section><h2>Interview practice</h2>
+      <Load path="/practice">{({ items }) => items.length ? <ul className="list">{items.map((i) => <li key={i.jobSlug} className="row between">
+        <span>{i.jobTitle} <span className="muted small">{i.companyName}{i.sessions > 0 && ` · ${i.sessions} ${i.sessions === 1 ? 'session' : 'sessions'}, best ${i.best}%`}</span></span>
+        <Link to={`/job/${i.jobSlug}?practice=interview`} aria-label={`${i.active ? 'Continue' : 'Practise again'}: ${i.jobTitle}`}>{i.active ? 'Continue' : 'Practise again'}</Link></li>)}</ul>
+        : <p className="muted">Open any job and choose “Practise the interview” to start.</p>}</Load>
+    </section>
     <section className="card"><h2>Your CVs</h2>
       <Load path="/cvs">{({ items }, reload) => <>
         <ul className="list">{items.map((c) => <li key={c.id} className="row between"><a href={`/api/cvs/${c.id}`}>{c.name}</a>

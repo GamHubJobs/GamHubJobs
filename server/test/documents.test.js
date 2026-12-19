@@ -97,6 +97,8 @@ test('interview practice is private, one at a time, and fixed once finished', as
   const answered = practice({ idx: 1, answers: { 'req0-teamwork': answer }, timeUsed: { 'req0-teamwork': 12.4 } });
   await fails(b.put(`/practice/${item.id}`, { rev: 1, data: answered }), 404);
   await fails(b.del(`/practice/${item.id}`), 404);
+  assert.equal((await ok(a.get(`/practice/${item.id}`))).item.rev, 1);
+  for (const who of [b, employer, admin]) await fails(who.get(`/practice/${item.id}`), 404);
   await ok(a.put(`/practice/${item.id}`, { rev: 1, data: answered }));
   const summary = { avg: 70, criteria: [70, 60], count: 1, reqTotal: 2, reqCovered: 1 };
   const done = await ok(a.put(`/practice/${item.id}`, { rev: 2, finished: true, data: { ...answered, summary } }));

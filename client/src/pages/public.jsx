@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { lazy, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, date, post, query } from '../api.js';
+import { deviceStats } from '../practice-store.js';
 import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useLoad, useTitle } from '../ui.jsx';
 
 /* ── Shared pieces ── */
@@ -84,9 +85,23 @@ export function Jobs() {
   );
 }
 
+const Practice = lazy(async () => ({ default: (await import('./practice.jsx')).Practice }));
+function PracticeCard({ job }) {
+  const { user } = useAuth();
+  const { data } = useLoad(user ? '/practice' : null);
+  const past = user ? data?.items.find((i) => i.jobSlug === job.slug) : deviceStats(job.slug);
+  return <section className="card"><h2>Prepare for this job</h2>
+    <p>Practise with questions made from this job’s requirements, and get feedback on your answers.</p>
+    {past?.best != null && <p className="muted small">Your best score: {past.best}%</p>}
+    <Link className="btn ghost" to={`/job/${job.slug}?practice=interview`}>{past?.active ? 'Continue your practice' : 'Practise the interview'}</Link>
+    <p className="small"><Link to={`/cover-letter?job=${encodeURIComponent(job.slug)}`}>Write a cover letter</Link> or <Link to="/cv-builder">build your CV</Link></p>
+  </section>;
+}
+
 export function Job() {
   const { slug } = useParams();
-  return <Load path={`/jobs/${encodeURIComponent(slug)}`}>{({ job, applied }, reload) => (
+  const [params] = useSearchParams();
+  return <Load path={`/jobs/${encodeURIComponent(slug)}`}>{({ job, applied }, reload) => params.get('practice') === 'interview' ? <Practice job={job} /> : (
     <Page title={job.title} intro={job.companySlug ? <Link to={`/company/${job.companySlug}`}>{job.companyName}</Link> : job.companyName}>
       <Chips items={[!job.open && 'Closed', job.type, job.category, job.location, job.salary, job.deadline && `Apply by ${date(job.deadline)}`]} />
       <div className="detail">
@@ -96,7 +111,7 @@ export function Job() {
           <Text title="Experience">{job.experience}</Text>
           <Text title="Benefits">{job.perks}</Text>
         </div>
-        <aside className="card"><h2>Apply</h2><Apply job={job} applied={applied} reload={reload} /></aside>
+        <aside className="stack"><section className="card"><h2>Apply</h2><Apply job={job} applied={applied} reload={reload} /></section><PracticeCard job={job} /></aside>
       </div>
     </Page>
   )}</Load>;

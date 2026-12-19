@@ -44,7 +44,7 @@ const IAM_METHODS = [
   { id: 'mcq',       icon: '☑️', label: 'Best approach',     sub: 'Multiple choice practice' },
 ];
 const IAM_METHOD_NAME = { write: 'Written from scratch', guided: 'Guided builder', suggested: 'Suggested answer', mcq: 'Best-approach choice' };
-const IAM_PLACEHOLDER_RE = /\[[^\]\n]{2,80}\]/g;
+const IAM_PLACEHOLDER_RE = /\[[^\]\n]{2,160}\]/g;
 
 /* ── Context for one question ─────────────────────────────── */
 function iamJoin(list) {
@@ -385,7 +385,7 @@ function iamPanelHTML(q, act) {
 }
 
 function iamMarkPlaceholders(text) {
-  return ipEsc(text).replace(/\[[^\]\n]{2,80}\]/g, m => `<span class="iam-ph">${m}</span>`);
+  return ipEsc(text).replace(/\[[^\]\n]{2,160}\]/g, m => `<span class="iam-ph">${m}</span>`);
 }
 
 /* Placeholder status line under the answer box. */
@@ -472,7 +472,7 @@ function iamFillAnswer(text, method, mode, confirmed) {
   iamRefreshPlaceholderNote();
   const bar = document.getElementById('iam-confirm'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
   ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const first = next.search(/\[[^\]\n]{2,80}\]/);
+  const first = next.search(/\[[^\]\n]{2,160}\]/);
   setTimeout(() => { try { ta.focus({ preventScroll: true }); if (first >= 0) ta.setSelectionRange(first, next.indexOf(']', first) + 1); } catch (e) {} }, 350);
 }
 function iamConfirmFill(choice) {

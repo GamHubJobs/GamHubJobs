@@ -40,6 +40,17 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 
 Candidates and employers must confirm their email before posting or applying. Admins do not get access to CVs.
 
+## Private documents and practice
+
+| Path | Holds |
+| --- | --- |
+| `/api/documents/cv`, `/api/documents/career` | One CV draft and one career plan per person |
+| `/api/documents/letters` | Up to 30 cover letters |
+| `/api/practice`, `/api/practice/job/:slug`, `/api/practice/:id` | Up to 100 practice interviews, one in progress per job |
+
+Only the owner can read them; employers and admins get "not found". Each save sends the version it was based on
+(`rev`), so an older tab cannot overwrite newer work. Deleting an account deletes them.
+
 ## Payments
 
 Prices live in `src/lib/plans.js`. A user creates an order, the team collects the money as it does today,
