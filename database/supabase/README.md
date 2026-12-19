@@ -1,11 +1,12 @@
 # Supabase security fix: owner's guide
 
-**The flaws below are live until you run these files.** Nothing here runs by itself. The files are kept
-outside `supabase/migrations/` so that no tool applies them automatically.
+**Status, 19 December 2026:** the owner ran `01_containment.sql`, and every check in `03_verify.sql` then passed on the real project.
+The review found 59 accounts, no administrators, no download credits, no payments and no jobs, so nothing to clean up.
 
-Today, anyone with an account can make themselves an administrator, and anyone at all can add paid
-downloads to an account. On 19 December 2026 the Supabase advisor still listed both payment functions as
-open to everyone.
+Still to do: `02_hardening.sql`, checking the `modempay-webhook` Edge Function, and choosing an administrator (there is none).
+
+Nothing here runs by itself. The files are kept outside `supabase/migrations/` so that no tool applies them automatically.
+Before the fix, anyone with an account could make themselves an administrator, and anyone at all could add paid downloads.
 
 ## Before you start (5 minutes)
 
