@@ -56,8 +56,21 @@ Older suites: `node legacy-runner.cjs tour-e2e.js desktop`, likewise `mobile`,
 ## P2: web app (`client/`) (19 December 2026)
 - Public pages, sign-up and sign-in, and candidate, employer and admin dashboards with
   application tracking and reports. `/job/<id>` and `/company/<id>` links keep working.
-- Not ported: CV builder, cover letters, career guide, interview practice, the tour.
+- The CV builder, cover letters, career guide and interview practice followed (see below). Not ported: the tour.
 - Admin approval applies only to the version the admin read.
+
+## P2b: career tools in the web app (19 December 2026)
+- **CV Builder, cover letters, Career Guide, interview practice**, at the website's own addresses. Work is saved to
+  the account when signed in, otherwise on the device.
+- **Cover letters** are built from one job's requirements and can be attached to an application.
+- **Interview practice** makes its questions from the job and its employer. Four ways to answer, a shrinking timer bar,
+  scored feedback, history and retry. Practice done before signing in can be moved to the account.
+- The rules and content are copied from the website's files at build time (`client/site-code.js`).
+- **Fixed on the website too:** a sample answer with one long unfilled [bracket] escaped the score limit; age limits
+  such as "aged between 21 and 35" were treated as a skill; career matching found "IT" inside words like "Audit";
+  small wording errors in summaries and letters.
+- **Not ported:** the Career Hub's separate portfolio description helper.
+- Supabase fix reviewed again. Remaining concerns are in `database/supabase/README.md`. **It has not been run.**
 
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.

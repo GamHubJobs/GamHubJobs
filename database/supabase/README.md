@@ -10,7 +10,8 @@ owner runs them in the Supabase SQL Editor.
 | 2 | `01_containment.sql` | **Urgent.** Stops self-made admins, forged credits and self-approved jobs | Permissions and one policy |
 | 3 | `03_verify.sql` | Every row must show `ok = true` | No |
 | 4 | Admin review (below) | Find admins who should not be there | Only if you demote someone |
-| 5 | `02_hardening.sql` | Removes unused permissions. Less urgent | Permissions only |
+| 5 | `04_review.sql` | Count payments, credits and jobs that may have been faked | No |
+| 6 | `02_hardening.sql` | Removes unused permissions. Less urgent | Permissions only |
 
 **Stop after step 1** if a table or function is not owned by `postgres`, or a grant ends
 in something other than `/postgres`.
@@ -41,6 +42,27 @@ end $$;
 ```
 
 Also check **Edge Functions** for an old `modempay-charge` function and disable it.
+
+## Remaining concerns (reviewed 19 December 2026)
+
+The containment file was checked again and no change was needed. It does not cover these:
+
+1. **It does not undo past abuse.** Fake admins, credits, payments and approved jobs stay until
+   someone removes them. Do the admin review and run `04_review.sql` straight after containment.
+2. **`profiles_update_own` stays.** It lets people update every column of their own row, and only the
+   missing permission stops them. Never grant UPDATE on the whole table; name the columns.
+3. **New tables and functions may start open.** The audited project's defaults give the browser roles
+   access to new objects in `public`. Turn on row level security and revoke what is not needed each time.
+4. **Anything that runs the two payment functions will stop**, including an Edge Function using the
+   service key. Nothing on the website calls them. Check Edge Functions before running the file.
+5. **Job emails are public.** Anyone can read every column of an approved job, including `email`.
+   If that address is not meant to be public, it needs its own change.
+6. **Paid jobs may end early.** `set_job_expiry` knows the plans `premium` and `featured`, but the
+   insert rule allows `premium30` and `premium60`, which would get 10 days. Not a security flaw.
+7. **The schema may have changed since the audit.** Compare the `00_snapshot.sql` output with
+   `tests/db/baseline.sql` first. A missing policy or function cancels the whole batch safely.
+
+Edge Functions and the Supabase Auth settings could not be inspected, so they are still unchecked.
 
 ## Recovery
 

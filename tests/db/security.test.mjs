@@ -114,6 +114,18 @@ test('a surviving column grant is removed too', async () => {
   await denied(as(db, 'authenticated', USER, promote));
 });
 
+test('the review query counts what the old permissions let people fake', async () => {
+  const db = await makeDb();
+  const totals = async () => Object.fromEntries((await db.query(sql('04_review.sql'))).rows.map((r) => [r.item, r.total]));
+  const before = await totals();
+  await as(db, 'authenticated', USER, promote);
+  await as(db, 'anon', null, forge);
+  await as(db, 'authenticated', OTHER, selfApprove);
+  await db.exec(sql('01_containment.sql')); // containment does not undo any of it
+  const after = await totals();
+  for (const item of Object.keys(before)) assert.equal(after[item], before[item] + 1, item);
+});
+
 test('verification query fails before and passes after; snapshot runs', async () => {
   const db = await makeDb();
   assert.ok((await db.query(sql('03_verify.sql'))).rows.some((r) => !r.ok));
