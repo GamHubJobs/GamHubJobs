@@ -144,8 +144,16 @@ test('the review query counts what the old permissions let people fake', async (
   await as(db, 'anon', null, forge);
   await as(db, 'authenticated', OTHER, selfApprove);
   await db.exec(sql('01_containment.sql')); // containment does not undo any of it
+  await db.exec(`update public.profiles set email = 'else@example.test', role = 'boss', free_downloads_used = -5 where id = '${OTHER}';
+    insert into public.payments (user_id, amount, verified, modempay_ref) values (null, 0, true, 'same'), (null, 5, false, 'same')`);
   const after = await totals();
-  for (const item of Object.keys(before)) assert.equal(after[item], before[item] + 1, item);
+  // Every check must react, except the two that nothing here should have changed.
+  const changed = Object.keys(before).filter((item) => after[item] !== before[item]);
+  assert.deepEqual(Object.keys(before).filter((item) => !changed.includes(item)), ['logins without a profile', 'jobs waiting for a decision']);
+  const rows = (await db.query(sql('04_review.sql'))).rows;
+  assert.equal(rows.length, 14);
+  assert.equal(rows.find((r) => r.item === 'accounts holding credits with no verified payment').result, 'look into');
+  assert.ok(!JSON.stringify(rows).includes('@'), 'numbers only');
 });
 
 test('verification query fails before and passes after; snapshot runs', async () => {

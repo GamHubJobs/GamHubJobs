@@ -9,11 +9,31 @@ open to everyone.
 
 ## Before you start (5 minutes)
 
-1. In the dashboard, open **Edge Functions**. If one is listed (for example `modempay-charge`), open its code and
-   search for `add_paid_downloads` and `increment_downloads`. The fix blocks both for everyone, including Edge
-   Functions. If a function still takes real payments, stop and change it first. If it is old, disable it.
+1. Do **Check the Edge Functions**, below. This is the only part that could break a payment.
 2. Find your own user ID under **Authentication > Users** and keep it somewhere private. You need it in step 4,
    and to get back in if you ever lose admin access.
+
+### Check the Edge Functions
+
+They cannot be read with the access used for this review, so only you can check them.
+
+1. Open **supabase.com/dashboard**, choose the project, then **Edge Functions** in the left menu.
+2. If the list is empty, stop here: nothing can break.
+3. For each function, note its name, when it was last updated, and its calls in the last 30 days (the function's own page shows them).
+4. Open its code and search for each of these:
+
+| Search for | If you find it |
+|---|---|
+| `add_paid_downloads`, `increment_downloads` | The fix stops this function from working. If it was called recently and takes real payments, stop and have it changed first |
+| `SUPABASE_SERVICE_ROLE_KEY` | It can change every record. It must check who is calling and what they may do |
+| `modempay`, `webhook` | It must check the payment provider's signature before it trusts a message. If it does not, anyone can fake a payment |
+| `sk_`, `key = "` or a long random text | A secret written in code. Move it to **Edge Functions > Secrets**, then make a new key at the provider |
+
+5. In the function's details, see whether **Verify JWT** is off. Off is normal only for a payment webhook that checks signatures.
+6. Under **Edge Functions > Secrets**, read the names only. A Modem Pay key there means that payments were once connected.
+7. An old function nobody calls: copy its code somewhere private, then delete it.
+
+Also look at **Database > Webhooks** and **Integrations**. Both should be empty.
 
 ## Steps, in the SQL Editor
 
@@ -52,14 +72,30 @@ begin
 end $$;
 ```
 
+If you demote someone, also open **Authentication > Users**, find them and sign them out or reset their password. Then read
+**Logs > Auth** for recent sign-ins you do not recognise. Logs are kept only for a short time, so do this soon.
+
 **Locked out, or no administrator left?** The SQL Editor is not affected by this fix, so you can always run
 `update public.profiles set role = 'admin' where id = '<YOUR_USER_ID>';` there.
 
 ### Reading the review
 
+The last column says `ok`, `look into` or `compare` (compare the number with what you know).
+
 On 19 December 2026 Supabase reported about 59 profiles and no rows in `jobs` or `payments`. These are estimates.
-If that is still so, there are no faked jobs or payments to clean up. Check the number of administrators, and of
-accounts holding paid download credits: with no payments recorded, any credits did not come from a payment.
+If that is still so, there are no faked jobs or payments to clean up.
+
+| If this is not as expected | Do this |
+|---|---|
+| Credits with no verified payment | Compare with your Modem Pay account and WhatsApp messages first: someone may have paid outside the database. Only then set the rest to 0 |
+| A verified payment for no money, or a reference used twice | Look it up in Modem Pay. Do not delete it: mark it as not verified, so a record stays |
+| An approved job that skipped approval | Read it. If you do not know it, set `approved = false, rejected = true`. Do not delete it |
+| Jobs waiting | Read each one before approving, above all the link and the contact address |
+| A profile email that is not the sign-in email | Trust the one under **Authentication**. Never send anything private to the other |
+| A login without a profile | Sign-up failed halfway. That person may be unable to use their account |
+
+The database cannot show everything. Someone could have become an administrator, read data and changed back. If you find signs of
+that, personal data of real people may have been seen. Ask for legal advice on whether to tell them.
 
 ## Does it break anything?
 
@@ -74,6 +110,18 @@ Checked against the code now live (`main`) and tested on a local copy of the dat
 | Updates a profile after sign-in | Already fails today, because it names a column that does not exist |
 | "Delete account" removes the profile | Already removes nothing today, see concern 2 |
 | Payment functions | The website never calls them |
+
+### Every step that could break something
+
+| Step | Could break | How likely |
+|---|---|---|
+| `01`: payment functions blocked for everyone | An Edge Function or outside service that adds download credits | Unknown until you check the Edge Functions |
+| `01`: browser can no longer write profiles | A feature that edits profiles from the browser. None works today | Low |
+| `01`: browser can no longer add jobs | Job posts saved directly. Already refused today | Low |
+| `02`: payments and error logs closed to the browser | A page that writes them. None exists in the live code | Low |
+| `02`: trigger functions not callable | Sign-up, if the database did not run them by itself. It does, and this is tested | Very low |
+| Demoting administrators | The admin page for a colleague you forgot | Check the list first |
+| Deleting an Edge Function | Whatever calls it | Keep a copy |
 
 There are no stored files, scheduled jobs or database web calls in the project that could depend on them.
 Edge Functions could not be inspected, which is why step 1 above matters.
