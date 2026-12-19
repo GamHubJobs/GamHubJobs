@@ -1,0 +1,130 @@
+import mongoose from 'mongoose';
+import { LISTING_TYPES, PLAN_KEYS } from '../lib/plans.js';
+
+const { Schema, model } = mongoose;
+const ref = (name, extra) => ({ type: Schema.Types.ObjectId, ref: name, ...extra });
+const str = (extra) => ({ type: String, trim: true, default: '', ...extra });
+const opts = { timestamps: true };
+
+/* ── People and sessions ── */
+const userSchema = new Schema({
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  passwordHash: { type: String, required: true, select: false },
+  name: str({ required: true }), phone: str(),
+  role: { type: String, enum: ['candidate', 'employer', 'admin'], required: true, index: true },
+  emailVerifiedAt: Date, disabledAt: Date,
+}, opts);
+export const User = model('User', userSchema);
+
+const sessionSchema = new Schema({
+  user: ref('User', { required: true, index: true }),
+  tokenHash: { type: String, required: true, unique: true },
+  expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
+}, opts);
+export const Session = model('Session', sessionSchema);
+
+const emailTokenSchema = new Schema({
+  user: ref('User', { required: true, index: true }),
+  kind: { type: String, enum: ['verify', 'reset'], required: true },
+  tokenHash: { type: String, required: true, unique: true },
+  expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
+}, opts);
+export const EmailToken = model('EmailToken', emailTokenSchema);
+
+/* ── Listings ── */
+const listing = {
+  slug: { type: String, required: true, unique: true },
+  owner: ref('User', { default: null, index: true }), // null: added by GamHub Jobs
+  plan: { type: String, enum: PLAN_KEYS, default: 'free' },
+  status: { type: String, enum: ['pending', 'approved', 'rejected', 'closed'], default: 'pending', index: true },
+  reviewNote: str(), approvedAt: Date,
+  expiresAt: { type: Date, default: null }, // null: no plan limit
+  featured: { type: Boolean, default: false },
+};
+
+const jobSchema = new Schema({
+  ...listing,
+  company: ref('Company', { default: null, index: true }),
+  companyName: str({ required: true }), title: str({ required: true }),
+  location: str(), category: str({ index: true }), type: str(), salary: str(), experience: str(),
+  description: str(), requirements: str(), perks: str(), logoUrl: str(),
+  contactEmail: str(), applyInfo: str(), applyUrl: str(),
+  deadline: { type: Date, default: null }, // the job is open until the end of this day
+  credit: ref('JobCredit', { default: null }),
+}, opts);
+jobSchema.index({ status: 1, featured: -1, approvedAt: -1 });
+export const Job = model('Job', jobSchema);
+
+const companySchema = new Schema({
+  ...listing,
+  name: str({ required: true }), description: str(), industry: str(), location: str(), website: str(),
+  email: str(), phone: str(), logoUrl: str(), size: str(), founded: str(),
+}, opts);
+export const Company = model('Company', companySchema);
+
+const talentSchema = new Schema({
+  ...listing,
+  owner: ref('User', { required: true, unique: true }),
+  name: str({ required: true }), title: str({ required: true }), category: str({ index: true }), summary: str(),
+  skills: [String], experience: str(), location: str(), availability: str(), jobType: str(), salary: str(), link: str(),
+  contactEmail: str(), contactPhone: str(),
+  workHistory: [{ _id: false, role: String, company: String, period: String, description: String }],
+  education: [{ _id: false, degree: String, institution: String, year: String }],
+}, opts);
+export const TalentProfile = model('TalentProfile', talentSchema);
+
+/** One row per free listing used. The unique index is what enforces "one free listing". */
+const freeUsageSchema = new Schema({
+  user: ref('User', { required: true }), listingType: { type: String, enum: LISTING_TYPES, required: true },
+}, opts);
+freeUsageSchema.index({ user: 1, listingType: 1 }, { unique: true });
+export const FreeUsage = model('FreeUsage', freeUsageSchema);
+
+/* ── Applications ── */
+export const APPLICATION_STATUSES = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'];
+const applicationSchema = new Schema({
+  job: ref('Job', { required: true, index: true }), candidate: ref('User', { required: true, index: true }),
+  jobTitle: String, companyName: String, // kept so a candidate's history survives a removed job
+  cvId: { type: Schema.Types.ObjectId, required: true }, coverLetter: str(),
+  status: { type: String, enum: APPLICATION_STATUSES, default: 'submitted', index: true },
+  history: [{ _id: false, status: String, at: { type: Date, default: Date.now }, note: String }],
+}, opts);
+applicationSchema.index({ job: 1, candidate: 1 }, { unique: true });
+export const Application = model('Application', applicationSchema);
+
+/* ── Payments ── */
+const paymentSchema = new Schema({
+  user: ref('User', { default: null, index: true }), // null once the account is deleted
+  listingType: { type: String, enum: LISTING_TYPES, required: true },
+  plan: { type: String, enum: PLAN_KEYS, required: true },
+  listingId: { type: Schema.Types.ObjectId, default: null },
+  amount: { type: Number, required: true, min: 1 }, currency: { type: String, required: true },
+  status: { type: String, enum: ['pending', 'paid', 'cancelled'], default: 'pending', index: true },
+  provider: { type: String, default: 'manual' }, reference: String,
+  paidAt: Date, confirmedBy: ref('User'),
+}, opts);
+// The same provider payment can never be counted twice.
+paymentSchema.index({ provider: 1, reference: 1 }, { unique: true, partialFilterExpression: { reference: { $type: 'string' } } });
+export const Payment = model('Payment', paymentSchema);
+
+/** Job posts bought in a bundle. */
+const jobCreditSchema = new Schema({
+  user: ref('User', { required: true, index: true }),
+  payment: ref('Payment', { required: true, unique: true }),
+  plan: { type: String, enum: PLAN_KEYS, required: true },
+  total: { type: Number, required: true }, used: { type: Number, default: 0 },
+  expiresAt: { type: Date, default: null },
+}, opts);
+export const JobCredit = model('JobCredit', jobCreditSchema);
+
+/* ── Records ── */
+const notificationSchema = new Schema({
+  user: ref('User', { required: true, index: true }), message: { type: String, required: true }, link: str(), readAt: Date,
+}, opts);
+export const Notification = model('Notification', notificationSchema);
+
+const auditSchema = new Schema({
+  actor: ref('User', { default: null }), action: { type: String, required: true, index: true },
+  targetType: String, targetId: Schema.Types.ObjectId, details: Schema.Types.Mixed,
+}, opts);
+export const AuditLog = model('AuditLog', auditSchema);

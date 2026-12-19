@@ -1,0 +1,180 @@
+import { Router } from 'express';
+import { badRequest, conflict, forbidden, isDuplicate, notFound } from '../lib/errors.js';
+import { audit, isOpen, liveFilter, openJobFilter, paginate, slugify, transaction, view } from '../lib/helpers.js';
+import { startOfToday } from '../lib/plans.js';
+import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
+import { requireRole, requireUser, requireVerified } from '../middleware.js';
+import { Application, Company, FreeUsage, Job, JobCredit, TalentProfile } from '../models/index.js';
+
+const employer = [requireRole('employer', 'admin'), requireVerified];
+const candidate = [requireRole('candidate'), requireVerified];
+
+/** Loads a listing the signed-in user owns. Someone else's gives the same answer as none. */
+const own = (Model, what) => async (req, res, next) => {
+  req.doc = await Model.findOne({ _id: parse(objectId, req.params.id), owner: req.user._id });
+  if (!req.doc) throw notFound(what);
+  next();
+};
+
+async function useFreeListing(user, listingType, session) {
+  try {
+    await FreeUsage.create([{ user, listingType }], { session });
+  } catch (err) {
+    if (isDuplicate(err)) throw conflict(`You have already used your free ${listingType} listing.`, 'FREE_LIMIT');
+    throw err;
+  }
+}
+/** Takes one post from a paid bundle in a single step, so it can never be overspent. */
+async function useCredit(user, plan, session) {
+  const credit = await JobCredit.findOneAndUpdate(
+    { user, plan, $expr: { $lt: ['$used', '$total'] }, $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] },
+    { $inc: { used: 1 } }, { session, sort: { expiresAt: -1, createdAt: 1 }, returnDocument: 'after' });
+  if (!credit) throw conflict('You have no posts left on this plan. Please buy the plan first.', 'PAYMENT_REQUIRED');
+  return credit._id;
+}
+async function checkJob(data, user) {
+  if (data.deadline < startOfToday()) {
+    const message = 'Choose today or a later date';
+    throw badRequest(`deadline: ${message}`, 'INVALID_INPUT', [{ field: 'deadline', message }]);
+  }
+  const { companyId, ...job } = data;
+  if (companyId && !await Company.exists({ _id: companyId, owner: user._id })) throw forbidden('You can only post jobs for your own company.');
+  return { ...job, company: companyId ?? null };
+}
+
+/* ── Jobs ── */
+export function jobRoutes() {
+  const r = Router();
+  r.get('/', async (req, res) => {
+    const q = parse(schemas.jobQuery, req.query);
+    const filter = openJobFilter();
+    if (q.q) filter.$and.push({ $or: ['title', 'companyName', 'description'].map((f) => ({ [f]: searchPattern(q.q) })) });
+    if (q.category) filter.category = q.category;
+    if (q.type) filter.type = q.type;
+    if (q.location) filter.location = searchPattern(q.location);
+    const result = await paginate(Job.find(filter).sort({ featured: -1, approvedAt: -1, _id: 1 }), q);
+    res.json({ ...result, items: result.items.map(view.job) });
+  });
+  r.get('/filters', async (req, res) => {
+    const [categories, types] = await Promise.all([Job.distinct('category', openJobFilter()), Job.distinct('type', openJobFilter())]);
+    res.json({ categories: categories.filter(Boolean).sort(), types: types.filter(Boolean).sort() });
+  });
+
+  r.get('/mine', ...employer, async (req, res) => {
+    const jobs = await Job.find({ owner: req.user._id }).sort({ createdAt: -1 });
+    const counts = await Application.aggregate([
+      { $match: { job: { $in: jobs.map((j) => j._id) }, status: { $ne: 'withdrawn' } } },
+      { $group: { _id: '$job', n: { $sum: 1 } } }]);
+    const byJob = new Map(counts.map((c) => [String(c._id), c.n]));
+    res.json({ items: jobs.map((j) => ({ ...view.myJob(j), applications: byJob.get(String(j._id)) ?? 0 })) });
+  });
+
+  r.post('/', ...employer, async (req, res) => {
+    const data = await checkJob(parse(schemas.job, req.body), req.user);
+    const job = await transaction(async (session) => {
+      let credit = null;
+      if (data.plan === 'free') await useFreeListing(req.user._id, 'job', session);
+      else credit = await useCredit(req.user._id, data.plan, session);
+      const [created] = await Job.create([{ ...data, credit, owner: req.user._id, slug: slugify(data.title, data.companyName) }], { session });
+      return created;
+    });
+    res.status(201).json({ job: view.myJob(job) });
+  });
+
+  // Editing is possible until approval. A rejected job goes back into review.
+  r.put('/:id', ...employer, own(Job, 'Job'), async (req, res) => {
+    const data = await checkJob(parse(schemas.job, req.body), req.user);
+    if (data.plan !== req.doc.plan) throw badRequest('The plan cannot be changed after posting.');
+    const job = await Job.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id, status: { $in: ['pending', 'rejected'] } },
+      { ...data, status: 'pending', reviewNote: '' }, { returnDocument: 'after' });
+    if (!job) throw conflict('A live job cannot be edited. Close it, or contact GamHub Jobs.', 'NOT_EDITABLE');
+    res.json({ job: view.myJob(job) });
+  });
+  r.post('/:id/close', ...employer, own(Job, 'Job'), async (req, res) => {
+    req.doc.status = 'closed';
+    await req.doc.save();
+    await audit(req.user, 'job.close', req.doc);
+    res.json({ job: view.myJob(req.doc) });
+  });
+
+  // Closed jobs keep their page, so shared links never break.
+  r.get('/:slug', async (req, res) => {
+    const job = await Job.findOne({ slug: req.params.slug }).populate('company', 'slug status');
+    const mine = job && req.user && (req.user.role === 'admin' || String(job.owner) === String(req.user._id));
+    const published = job?.approvedAt && ['approved', 'closed'].includes(job.status);
+    if (!job || (!published && !mine)) throw notFound('Job');
+    const applied = req.user?.role === 'candidate' &&
+      !!await Application.exists({ job: job._id, candidate: req.user._id, status: { $ne: 'withdrawn' } });
+    res.json({ job: { ...view.job(job), open: isOpen(job), companySlug: job.company?.status === 'approved' ? job.company.slug : null }, applied });
+  });
+  return r;
+}
+
+/* ── Companies ── */
+export function companyRoutes() {
+  const r = Router();
+  r.get('/', async (req, res) => {
+    const q = parse(schemas.listQuery, req.query);
+    const filter = liveFilter();
+    if (q.q) filter.$and = [{ $or: ['name', 'industry', 'location'].map((f) => ({ [f]: searchPattern(q.q) })) }];
+    const result = await paginate(Company.find(filter).sort({ featured: -1, name: 1, _id: 1 }), q);
+    res.json({ ...result, items: result.items.map(view.company) });
+  });
+  r.get('/mine', ...employer, async (req, res) => {
+    res.json({ items: (await Company.find({ owner: req.user._id }).sort({ createdAt: -1 })).map(view.myCompany) });
+  });
+  r.post('/', ...employer, async (req, res) => {
+    const data = parse(schemas.company, req.body);
+    const company = await transaction(async (session) => {
+      await useFreeListing(req.user._id, 'company', session);
+      const [created] = await Company.create([{ ...data, owner: req.user._id, slug: slugify(data.name) }], { session });
+      return created;
+    });
+    res.status(201).json({ company: view.myCompany(company) });
+  });
+  r.put('/:id', ...employer, own(Company, 'Company'), async (req, res) => {
+    Object.assign(req.doc, parse(schemas.company, req.body), { status: 'pending', reviewNote: '' }); // changes are reviewed again
+    await req.doc.save();
+    res.json({ company: view.myCompany(req.doc) });
+  });
+  r.get('/:slug', async (req, res) => {
+    const company = await Company.findOne({ slug: req.params.slug, ...liveFilter() });
+    if (!company) throw notFound('Company');
+    const jobs = await Job.find({ company: company._id, ...openJobFilter() }).sort({ approvedAt: -1 });
+    res.json({ company: view.company(company), jobs: jobs.map(view.job) });
+  });
+  return r;
+}
+
+/* ── Talent profiles. Contact details are shown to confirmed employers only. ── */
+export function talentRoutes() {
+  const r = Router();
+  r.get('/', async (req, res) => {
+    const q = parse(schemas.listQuery, req.query);
+    const filter = liveFilter();
+    if (q.q) filter.$and = [{ $or: ['title', 'category', 'skills', 'location'].map((f) => ({ [f]: searchPattern(q.q) })) }];
+    const result = await paginate(TalentProfile.find(filter).sort({ featured: -1, approvedAt: -1, _id: 1 }), q);
+    res.json({ ...result, items: result.items.map((t) => view.talent(t)) });
+  });
+  r.get('/mine', requireUser, async (req, res) => {
+    const profile = await TalentProfile.findOne({ owner: req.user._id });
+    res.json({ profile: profile && view.myTalent(profile) });
+  });
+  r.put('/mine', ...candidate, async (req, res) => {
+    const data = { ...parse(schemas.talent, req.body), name: req.user.name, status: 'pending', reviewNote: '' };
+    const profile = await TalentProfile.findOneAndUpdate({ owner: req.user._id },
+      { $set: data, $setOnInsert: { slug: slugify(data.title) } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+    res.json({ profile: view.myTalent(profile) });
+  });
+  r.delete('/mine', requireUser, async (req, res) => {
+    await TalentProfile.deleteOne({ owner: req.user._id });
+    res.status(204).end();
+  });
+  r.get('/:slug', async (req, res) => {
+    const profile = await TalentProfile.findOne({ slug: req.params.slug, ...liveFilter() });
+    if (!profile) throw notFound('Profile');
+    const contact = ['employer', 'admin'].includes(req.user?.role) && !!req.user.emailVerifiedAt;
+    res.json({ profile: view.talent(profile, { contact }) });
+  });
+  return r;
+}
