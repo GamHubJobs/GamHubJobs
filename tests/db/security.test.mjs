@@ -114,6 +114,28 @@ test('a surviving column grant is removed too', async () => {
   await denied(as(db, 'authenticated', USER, promote));
 });
 
+test('hardening closes what the Supabase advisor reports, and triggers still run', async () => {
+  const db = await makeDb('01_containment.sql', '02_hardening.sql');
+  const { rows } = await db.query(`select p.proname as name, r.rolname as role from pg_proc p cross join (values ('anon'), ('authenticated')) r(rolname)
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege(r.rolname, p.oid, 'execute')`);
+  assert.deepEqual(rows, [{ name: 'get_all_jobs_admin', role: 'authenticated' }]); // it checks for an administrator itself
+  assert.equal(await value(db, `select count(*)::int from pg_proc where proname in ('set_job_expiry', 'ghj_clean_phone') and proconfig is null`), 0);
+  await as(db, 'authenticated', ADMIN, `update public.jobs set approved = true where title = 'Pending job'`);
+  assert.ok(await value(db, `select expires_at from public.jobs where title = 'Pending job'`)); // the expiry trigger ran
+});
+
+test('what the live website does with the database today is not changed by containment', async () => {
+  const before = await makeDb(); const after = await makeDb('01_containment.sql', '02_hardening.sql');
+  const outcome = async (db, role, uid, q) => as(db, role, uid, q).then((r) => r.rows.length, () => 'refused');
+  for (const [role, uid, q] of [
+    ['anon', null, 'select * from public.jobs limit 1'], // the connection check on every page load
+    ['anon', null, `insert into public.jobs (title, company, email) values ('x','x','x')`], // already refused today
+    ['authenticated', USER, `select role from public.profiles where id = '${USER}'`],
+    ['authenticated', USER, `insert into public.profiles (id, email, updated_at) values ('${USER}', 'x', now()) on conflict (id) do nothing`], // already refused: no such column
+    ['authenticated', ADMIN, 'select * from public.get_all_jobs_admin()'],
+  ]) assert.equal(await outcome(after, role, uid, q), await outcome(before, role, uid, q), q);
+});
+
 test('the review query counts what the old permissions let people fake', async () => {
   const db = await makeDb();
   const totals = async () => Object.fromEntries((await db.query(sql('04_review.sql'))).rows.map((r) => [r.item, r.total]));
