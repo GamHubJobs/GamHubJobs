@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PASSWORD, applyTo, browser, companyData, fails, jobData, lastMail, liveJob, mailToken, ok, setup, signedIn, talentData } from './helpers.js';
-import { assertProductionConfig } from '../src/config.js';
+import { PASSWORD, applyTo, browser, companyData, fails, jobData, lastMail, liveJob, mailToken, ok, setup, signedIn, talentData, uploadCv } from './helpers.js';
+import { assertConfig, configProblems, readConfig } from '../src/config.js';
 import { listCvs } from '../src/lib/files.js';
 import { Application, AuditLog, Company, FreeUsage, Job, Notification, Payment, Session, TalentProfile, User } from '../src/models/index.js';
 
@@ -140,6 +140,69 @@ test('the last administrator cannot be deleted, even when two leave at once', as
   assert.equal(await User.countDocuments({ role: 'admin' }), 1);
 });
 
-test('a production server refuses to start with missing settings', () => {
-  assert.throws(() => assertProductionConfig({ production: true, mongoUri: '', smtpUrl: '', appUrl: 'http://x' }), /MONGODB_URI, SMTP_URL, APP_URL/);
+const HOSTED = { NODE_ENV: 'production', APP_ENV: 'staging', APP_URL: 'https://staging.example.org', TRUST_PROXY: '1', ACCEPT_UNSCANNED_CVS: 'true',
+  MONGODB_URI: 'mongodb+srv://user:made-up-secret@cluster.example.org/gamhub_staging', SMTP_URL: 'smtps://mail.example.org', MAIL_FROM: 'GamHub Jobs <jobs@example.org>' };
+test('a hosted server refuses to start with missing or mixed-up settings', () => {
+  const problems = (change, base = HOSTED) => configProblems(readConfig({ ...base, ...change }));
+  assert.deepEqual(problems({}), []);
+  assert.deepEqual(problems({ APP_ENV: 'production', MONGODB_URI: HOSTED.MONGODB_URI.replace('_staging', '') }), []);
+  for (const [change, text] of [
+    [{ MONGODB_URI: '' }, /MONGODB_URI/], [{ SMTP_URL: '' }, /SMTP_URL/], [{ MAIL_FROM: '' }, /MAIL_FROM/], [{ TRUST_PROXY: '' }, /TRUST_PROXY/],
+    [{ APP_URL: 'http://staging.example.org' }, /APP_URL/], [{ APP_URL: 'https://staging.example.org/app' }, /APP_URL/], [{ APP_URL: '' }, /APP_URL/],
+    [{ ACCEPT_UNSCANNED_CVS: '' }, /CLAMAV_HOST/], [{ APP_ENV: 'prod' }, /APP_ENV/], [{ NODE_ENV: '' }, /NODE_ENV/], [{ APP_ENV: 'development', MONGODB_URI: '' }, /NODE_ENV/],
+    [{ MONGODB_URI: HOSTED.MONGODB_URI.replace('_staging', '') }, /staging/], // staging on the production database
+    [{ APP_ENV: 'production' }, /production is pointed/], // production on the staging database
+  ]) {
+    const found = problems(change);
+    assert.equal(found.length, 1, JSON.stringify([change, found]));
+    assert.match(found[0], text);
+  }
+  // A laptop cannot be pointed at the real database by mistake. The address, which holds a password, is never printed.
+  const laptop = { MONGODB_URI: HOSTED.MONGODB_URI };
+  assert.throws(() => assertConfig(readConfig(laptop)), (err) => /"dev" or "test"/.test(err.message) && !err.message.includes('made-up-secret'));
+  assert.deepEqual(problems({}, {}), []);
+});
+
+test('administrators get short sessions, and signing in replaces the old session', async () => {
+  const [admin, c] = [await signedIn('admin'), await signedIn('candidate')];
+  const hours = async (who) => ((await Session.findOne({ user: who.user._id })).expiresAt - Date.now()) / 3_600_000;
+  assert.ok(await hours(admin) <= 12);
+  assert.ok(await hours(c) > 700);
+  await ok(c.post('/auth/sign-in', { email: c.email, password: PASSWORD }));
+  assert.equal(await Session.countDocuments({ user: c.user._id }), 1);
+});
+
+test('changing a password cancels old reset links and tells the owner', async () => {
+  const c = await signedIn('candidate');
+  await ok(c.post('/auth/forgot-password', { email: c.email }));
+  const token = mailToken(c.email);
+  await ok(c.post('/account/password', { currentPassword: PASSWORD, newPassword: 'a new password' }));
+  assert.match(lastMail(c.email).subject, /password was changed/);
+  await fails(browser().post('/auth/reset-password', { token, password: 'attacker password' }), 400, 'BAD_TOKEN');
+});
+
+test('a stranger cannot put their own words in an email we send', async () => {
+  await ok(browser().post('/auth/sign-up', { ...person, email: 'stranger@example.test', name: 'You won, see https://evil.example' }), 201);
+  assert.ok(!lastMail('stranger@example.test').text.includes('evil'));
+});
+
+test('no other website may read from the API', async () => {
+  const res = await browser().get('/auth/me').set('Origin', 'https://evil.example');
+  assert.equal(res.headers['access-control-allow-origin'], undefined);
+});
+
+test('a suspended employer disappears from the site and comes back when restored', async () => {
+  const [admin, employer, c] = await Promise.all(['admin', 'employer', 'candidate'].map((r) => signedIn(r)));
+  const { company } = await ok(employer.post('/companies', companyData()), 201);
+  await ok(admin.post(`/admin/listings/company/${company.id}/review`, { decision: 'approve' }));
+  const job = await liveJob(employer, admin, { companyId: company.id });
+  const { cv } = await ok(uploadCv(c), 201);
+  const set = (disabled) => ok(admin.post(`/admin/users/${employer.user._id}/status`, { disabled }));
+  await set(true);
+  await fails(browser().get(`/jobs/${job.slug}`), 404);
+  await fails(browser().get(`/companies/${company.slug}`), 404);
+  assert.ok(!(await ok(browser().get('/jobs/index'))).items.some((j) => j.slug === job.slug));
+  await fails(c.post(`/applications/jobs/${job.id}`, { cvId: cv.id }), 409, 'JOB_CLOSED');
+  await set(false);
+  assert.equal((await ok(browser().get(`/jobs/${job.slug}`))).job.companySlug, company.slug);
 });

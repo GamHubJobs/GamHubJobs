@@ -1,17 +1,20 @@
-import { rateLimit } from 'express-rate-limit';
 import { config } from './config.js';
 import { hashToken, newToken } from './lib/crypto.js';
 import { ApiError, forbidden, unauthorized } from './lib/errors.js';
 import { Session } from './models/index.js';
 
-const COOKIE = 'ghj_sid';
-const DAY = 24 * 60 * 60 * 1000;
-const cookieOptions = () => ({ httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' });
+// The "__Host-" prefix makes browsers refuse a copy set by another subdomain or over plain http.
+const COOKIE = config.hosted ? '__Host-ghj_sid' : 'ghj_sid';
+const HOUR = 60 * 60 * 1000;
+const cookieOptions = () => ({ httpOnly: true, sameSite: 'lax', secure: config.hosted, path: '/' });
 
-export async function startSession(res, user, remember = true) {
+export async function startSession(req, res, user, remember = true) {
+  if (req.session) await Session.deleteOne({ _id: req.session._id }); // the one this browser had before
   const token = newToken();
   // Without "remember me" the cookie ends with the browser, and the session within a day.
-  const lifetime = (remember ? config.sessionDays : 1) * DAY;
+  // An administrator can see and change the most, so those sessions are always short.
+  const hours = user.role === 'admin' ? config.adminSessionHours : remember ? config.sessionDays * 24 : 24;
+  const lifetime = hours * HOUR;
   await Session.create({ user: user._id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + lifetime) });
   res.cookie(COOKIE, token, { ...cookieOptions(), ...(remember ? { maxAge: lifetime } : {}) });
 }
@@ -50,26 +53,6 @@ export function csrf(req, res, next) {
   }
   next();
 }
-
-const limiter = (windowMinutes, limit, extra = {}) => rateLimit({
-  windowMs: windowMinutes * 60 * 1000, limit, standardHeaders: 'draft-8', legacyHeaders: false,
-  handler: (req, res, next) => next(new ApiError(429, 'TOO_MANY_REQUESTS', 'Too many attempts. Please wait a few minutes and try again.')),
-  ...extra,
-});
-/** Counts are kept in memory, so they are per server. Use a shared store if you run several. */
-export const createLimits = (enabled) => {
-  const off = (req, res, next) => next();
-  if (!enabled) return { general: off, auth: off, account: off, mail: off };
-  const keyGenerator = (req) => `email:${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254)}`;
-  return {
-    general: limiter(5, 600),
-    auth: limiter(15, 30),
-    // Wrong passwords for one account, even when they come from many addresses.
-    account: limiter(15, 10, { skipSuccessfulRequests: true, keyGenerator }),
-    // Stops this site being used to flood someone's inbox.
-    mail: limiter(60, 5, { keyGenerator }),
-  };
-};
 
 export function errorHandler(err, req, res, next) { // Express needs all four arguments
   if (res.headersSent) return next(err);

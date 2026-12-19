@@ -7,11 +7,12 @@
     "node": ">=24.2"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env src/scripts/dev.js",
     "seed": "node --env-file-if-exists=.env src/scripts/seed.js",
     "make-admin": "node --env-file-if-exists=.env src/scripts/make-admin.js",
-    "test": "node --test --test-force-exit --test-concurrency=2 test/*.test.js"
+    "scan-cvs": "node --env-file-if-exists=.env src/scripts/scan-cvs.js",
+    "test": "node --import ./test/env.js --test --test-force-exit --test-concurrency=2 test/*.test.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

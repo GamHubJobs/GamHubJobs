@@ -40,6 +40,7 @@ const listing = {
   reviewNote: str(), approvedAt: Date,
   expiresAt: { type: Date, default: null }, // null: no plan limit
   featured: { type: Boolean, default: false },
+  hidden: { type: Boolean, default: false }, // while its owner is suspended
 };
 
 const jobSchema = new Schema({
@@ -137,6 +138,10 @@ const jobCreditSchema = new Schema({
   expiresAt: { type: Date, default: null },
 }, opts);
 export const JobCredit = model('JobCredit', jobCreditSchema);
+
+/** Counts for rate limits. Written by lib/rate-limits.js. */
+const rateLimitSchema = new Schema({ _id: String, count: Number, resetAt: { type: Date, index: { expireAfterSeconds: 0 } } });
+export const RateLimit = model('RateLimit', rateLimitSchema);
 
 /* ── Records ── */
 const notificationSchema = new Schema({

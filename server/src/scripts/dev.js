@@ -3,7 +3,7 @@
 import { config } from '../config.js';
 import { start } from '../server.js';
 
-if (config.production) throw new Error('This script is for development only');
+if (config.hosted) throw new Error('This script is for development only');
 if (config.mongoUri) await start();
 else {
   const { MongoMemoryReplSet } = await import('mongodb-memory-server');

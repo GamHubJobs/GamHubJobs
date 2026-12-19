@@ -99,7 +99,8 @@ export function Applicants() {
       {items.length ? <div className="stack">{items.map((a) => (
         <article key={a.id} className="card">
           <div className="row between"><h3>{a.candidate?.name ?? 'Deleted account'}</h3><Badge value={a.status} /></div>
-          {a.candidate && <p className="row"><a href={`mailto:${a.candidate.email}`}>{a.candidate.email}</a>{a.candidate.phone && <a href={`tel:${a.candidate.phone}`}>{a.candidate.phone}</a>}<a href={`/api/cvs/${a.cvId}`}>Download CV</a></p>}
+          {a.candidate && <p className="row"><a href={`mailto:${a.candidate.email}`}>{a.candidate.email}</a>{a.candidate.phone && <a href={`tel:${a.candidate.phone}`}>{a.candidate.phone}</a>}{a.cvScan === 'infected' ? <span>CV blocked by the virus scanner</span> : a.cvScan && <a href={`/api/cvs/${a.cvId}`}>Download CV</a>}</p>}
+          {a.candidate && a.cvScan === 'not_scanned' && <p className="muted small">This CV has not been checked for viruses. Open it with care.</p>}
           {a.coverLetter && <details><summary>Cover letter</summary><p className="prose">{a.coverLetter}</p></details>}
           {a.history.length > 1 && <details><summary>History and notes</summary><ol className="steps">{a.history.map((h, i) => <li key={i}>{label(h.status)} <span className="muted small">{date(h.at)}</span>{h.note && <p className="prose">{h.note}</p>}</li>)}</ol></details>}
           <Form key={a.history.length} button="Update" initial={{ status: NEXT.includes(a.status) ? a.status : 'reviewing' }}

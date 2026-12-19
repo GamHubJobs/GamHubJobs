@@ -17,13 +17,14 @@ export const notify = async (user, message, link, session) => {
 };
 
 /** Approved and inside its plan period. */
-export const liveFilter = (now = new Date()) => ({ status: 'approved', $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] });
+export const liveFilter = (now = new Date()) => ({ status: 'approved', hidden: { $ne: true }, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] });
+export const isLive = (d, now = new Date()) => d.status === 'approved' && !d.hidden && (!d.expiresAt || d.expiresAt > now);
 /** A job is also limited by its deadline, and stays open until the end of that day. */
 export const openJobFilter = (now = new Date()) => ({
-  status: 'approved',
+  status: 'approved', hidden: { $ne: true },
   $and: [{ $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }, { $or: [{ deadline: null }, { deadline: { $gte: startOfToday(now) } }] }],
 });
-export const isOpen = (job, now = new Date()) => job.status === 'approved' &&
+export const isOpen = (job, now = new Date()) => job.status === 'approved' && !job.hidden &&
   (!job.expiresAt || job.expiresAt > now) && (!job.deadline || job.deadline >= startOfToday(now));
 
 export async function paginate(query, { page, limit }) {
@@ -52,7 +53,7 @@ export const view = {
   // Employer notes are private, so the candidate's history leaves them out.
   myApplication: (a) => ({ ...id(a), ...pick(a, ['jobTitle', 'companyName', 'status', 'coverLetter', 'createdAt']), cvId: String(a.cvId),
     jobSlug: a.job?.slug ?? null, history: a.history.map((h) => ({ status: h.status, at: h.at })) }),
-  receivedApplication: (a) => ({ ...id(a), ...pick(a, ['jobTitle', 'status', 'coverLetter', 'createdAt', 'history']), cvId: String(a.cvId),
+  receivedApplication: (a, scan) => ({ ...id(a), ...pick(a, ['jobTitle', 'status', 'coverLetter', 'createdAt', 'history']), cvId: String(a.cvId), cvScan: scan,
     candidate: a.candidate ? pick(a.candidate, ['name', 'email', 'phone']) : null }),
   payment: (p) => ({ ...id(p), ...pick(p, ['listingType', 'plan', 'amount', 'currency', 'status', 'provider', 'reference', 'paidAt', 'createdAt']) }),
 };

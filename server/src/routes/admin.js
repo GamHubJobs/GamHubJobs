@@ -17,7 +17,7 @@ function typeOf(req) {
   return TYPES[req.params.type];
 }
 
-export function adminRoutes() {
+export function adminRoutes(limits) {
   const r = Router();
   r.use(requireRole('admin'));
 
@@ -80,10 +80,14 @@ export function adminRoutes() {
     const user = await User.findById(parse(objectId, req.params.id));
     if (!user) throw notFound('User');
     if (user.role === 'admin') throw badRequest('Administrators cannot be suspended here.');
-    user.disabledAt = disabled ? new Date() : null;
-    await user.save();
-    if (disabled) await Session.deleteMany({ user: user._id });
-    await audit(req.user, disabled ? 'user.disable' : 'user.enable', user);
+    await transaction(async (session) => {
+      const o = { session };
+      await User.updateOne({ _id: user._id }, { disabledAt: disabled ? new Date() : null }, o);
+      // Their listings leave the site with them, so nobody sends a CV to a suspended employer.
+      for (const { Model } of Object.values(TYPES)) await Model.updateMany({ owner: user._id }, { hidden: disabled }, o);
+      if (disabled) await Session.deleteMany({ user: user._id }, o);
+      await audit(req.user, disabled ? 'user.disable' : 'user.enable', user, undefined, session);
+    });
     res.json({ user: { ...view.me(user), disabled } });
   });
 
@@ -92,11 +96,11 @@ export function adminRoutes() {
     const result = await paginate(Payment.find(q.status ? { status: q.status } : {}).sort({ createdAt: -1 }).populate('user', 'name email phone'), q);
     res.json({ ...result, items: result.items.map((p) => ({ ...view.payment(p), user: p.user && { name: p.user.name, email: p.user.email, phone: p.user.phone } })) });
   });
-  r.post('/payments/:id/confirm', async (req, res) => {
+  r.post('/payments/:id/confirm', limits.adminPayment, async (req, res) => {
     const { reference } = parse(schemas.confirmPayment, req.body);
     res.json({ payment: view.payment(await confirmPayment(parse(objectId, req.params.id), { reference, admin: req.user })) });
   });
-  r.post('/payments/:id/cancel', async (req, res) => {
+  r.post('/payments/:id/cancel', limits.adminPayment, async (req, res) => {
     const p = await Payment.findOneAndUpdate({ _id: parse(objectId, req.params.id), status: 'pending' }, { status: 'cancelled' }, { returnDocument: 'after' });
     if (!p) throw conflict('Only a pending payment can be cancelled.', 'ALREADY_PROCESSED');
     await audit(req.user, 'payment.cancel', p);

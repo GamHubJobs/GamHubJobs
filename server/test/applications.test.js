@@ -56,7 +56,7 @@ test('only real PDF and Word files up to 5 MB are accepted', async () => {
   await fails(uploadCv(c, Buffer.from('<script>alert(1)</script>'), 'cv.pdf'), 400, 'BAD_FILE_TYPE');
   await fails(uploadCv(c, Buffer.from('PK\x03\x04 some other zip'), 'cv.docx'), 400, 'BAD_FILE_TYPE');
   await fails(uploadCv(c, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)])), 413, 'FILE_TOO_LARGE');
-  const { cv } = await ok(uploadCv(c, PDF, '../../"evil\r\n.html'), 201);
+  const { cv } = await ok(uploadCv(c, PDF, '../../"evil\r\n.html.pdf'), 201);
   assert.match(cv.name, /^[\w .-]+\.pdf$/);
   for (let i = 0; i < 4; i++) await ok(uploadCv(c), 201);
   await fails(uploadCv(c), 409, 'CV_LIMIT');

@@ -98,7 +98,7 @@ export function practiceRoutes() {
   });
   r.post('/job/:slug', async (req, res) => {
     const { data } = parse(z.strictObject({ data: practiceSession }), req.body);
-    const job = await Job.findOne({ slug: parse(slug, req.params.slug), approvedAt: { $ne: null }, status: { $in: ['approved', 'closed'] } });
+    const job = await Job.findOne({ slug: parse(slug, req.params.slug), approvedAt: { $ne: null }, hidden: { $ne: true }, status: { $in: ['approved', 'closed'] } });
     if (!job) throw notFound('Job');
     if (await PracticeSession.countDocuments({ user: req.user._id }) >= MAX_SESSIONS) {
       throw conflict(`You can keep up to ${MAX_SESSIONS} practice sessions. Clear the history of a job you no longer need.`, 'PRACTICE_LIMIT');

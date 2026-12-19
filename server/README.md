@@ -12,12 +12,13 @@ npm run dev     # temporary database, sample listings, three test accounts
 npm test        # starts its own temporary MongoDB; the first run downloads it
 ```
 
-For a real database, copy `.env.example` to `.env` and fill it in. MongoDB must be a replica set
+For a real database, copy `.env.example` to `.env` and fill it in. To set up a staging server, see `docs/STAGING.md`. MongoDB must be a replica set
 (every MongoDB Atlas cluster is), because posting, payments and account deletion use transactions.
 
 ```
 npm run seed                              # copies the website's jobs and companies, keeping their ids
-npm run make-admin -- person@example.com  # the only way to create an administrator
+npm run make-admin -- person@example.com  # the only way to create an administrator (add --remove to undo)
+npm run scan-cvs                          # scans CVs stored before a virus scanner was set up
 npm start
 ```
 
@@ -29,6 +30,8 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 - Sign-in sets an httpOnly cookie. Only a hash of the session is stored, and sessions can be ended at any time.
 - Requests that change something need the header `X-GHJ-Client: web`, and the `Origin` must match `APP_URL`.
   Serve the API under the same domain as the web app (`/api`).
+- Administrators are signed out after 12 hours, everyone else after 30 days.
+- Suspending someone also hides their listings. Restoring them brings the listings back.
 - Nobody can send their own role, status, price or owner. Unknown fields are refused.
 
 | Who | Can |
@@ -57,8 +60,34 @@ Prices live in `src/lib/plans.js`. A user creates an order, the team collects th
 and an admin confirms it with the payment reference. Confirming unlocks the plan exactly once.
 Online payment is switched off until ModemPay's official documentation and test keys are available.
 
+## CV files
+
+Only PDF and Word (.docx) files up to 5 MB, five per person. The name and the contents must agree. Word files with macros,
+embedded objects or linked templates, and PDFs with visible scripts, programs or attachments, are refused. Files get a random
+name in a private store and leave it only through a permission check.
+
+**This is not virus scanning.** Set `CLAMAV_HOST` to scan every upload with ClamAV, which is free. If the scanner does not
+answer, uploads are refused. Without it, employers are told a CV has not been checked. The connection is tested with a stand-in,
+not yet with a real ClamAV server.
+
+## Rate limits
+
+| What | Limit | Counted per |
+| --- | --- | --- |
+| Wrong passwords at sign-in | 10 in 15 minutes | Account and address |
+| | 50 in 15 minutes | Address |
+| | 100 an hour | Account |
+| Sign-up, reset and confirmation forms | 30 in 15 minutes | Address |
+| Emails to one inbox | 5 an hour | Inbox |
+| Wrong passwords when changing a password or deleting an account | 10 in 15 minutes | Person |
+| CV uploads / applications / payment orders | 20 / 30 / 20 an hour | Person |
+| Admin payment decisions | 120 an hour | Person |
+| Opening talent contact details | 60 an hour | Person |
+| Everything | 1,500 in 5 minutes | Address, on each server |
+
+All but the last are counted in MongoDB, so they hold across servers and restarts, at no extra cost. They work the same in development.
+
 ## Known limits
 
-- Uploaded CVs are checked for type and size, but not scanned for viruses.
-- Rate limits are counted in memory, so each server counts separately.
+- There is no second sign-in step for administrators yet.
 - Editing a live company or talent profile hides it until it is approved again.

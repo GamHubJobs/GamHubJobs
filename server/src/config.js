@@ -1,24 +1,67 @@
-const env = process.env;
-const production = env.NODE_ENV === 'production';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export const config = {
-  production,
-  port: Number(env.PORT) || 4000,
-  mongoUri: env.MONGODB_URI || '',
-  appUrl: (env.APP_URL || 'http://localhost:5180').replace(/\/+$/, ''),
-  trustProxy: Number(env.TRUST_PROXY) || 0,
-  smtpUrl: env.SMTP_URL || '',
-  mailFrom: env.MAIL_FROM || 'GamHub Jobs <no-reply@example.com>',
-  sessionDays: 30,
-  maxCvBytes: 5 * 1024 * 1024,
-};
+const NAMES = ['development', 'test', 'staging', 'production'];
+const serverRoot = fileURLToPath(new URL('..', import.meta.url));
+const FROM_NODE_ENV = { production: 'production', test: 'test' };
 
-/** Refuse to start a production server that would silently misbehave. */
-export function assertProductionConfig(c = config) {
-  if (!c.production) return;
-  const missing = [];
-  if (!c.mongoUri) missing.push('MONGODB_URI');
-  if (!c.smtpUrl) missing.push('SMTP_URL');
-  if (!c.appUrl.startsWith('https://')) missing.push('APP_URL (must be https)');
-  if (missing.length) throw new Error(`Missing production settings: ${missing.join(', ')}`);
+export function readConfig(env = process.env) {
+  const name = env.APP_ENV || FROM_NODE_ENV[env.NODE_ENV] || 'development';
+  const [scannerHost, scannerPort] = (env.CLAMAV_HOST || '').split(':');
+  return {
+    name,
+    /** Staging and production: reachable by other people, so every protection is on. */
+    hosted: name === 'staging' || name === 'production',
+    nodeEnv: env.NODE_ENV || '',
+    port: Number(env.PORT) || 4000,
+    mongoUri: env.MONGODB_URI || '',
+    appUrl: (env.APP_URL || 'http://localhost:5180').replace(/\/+$/, ''),
+    trustProxy: Number(env.TRUST_PROXY) || 0,
+    smtpUrl: env.SMTP_URL || '',
+    mailFrom: env.MAIL_FROM || 'GamHub Jobs <no-reply@example.com>',
+    // Set to serve the built web app from this server, so one address has both. Relative to server/.
+    clientDir: env.CLIENT_DIR ? resolve(serverRoot, env.CLIENT_DIR) : '',
+    scanner: scannerHost ? { host: scannerHost, port: Number(scannerPort) || 3310 } : null,
+    acceptUnscannedCvs: env.ACCEPT_UNSCANNED_CVS === 'true',
+    sessionDays: 30,
+    adminSessionHours: 12,
+    maxCvBytes: 5 * 1024 * 1024,
+  };
+}
+export const config = readConfig();
+
+/** Keeps each environment on its own database. Returns problems in words, never the address itself. */
+export function databaseProblems(c) {
+  if (!c.mongoUri) return c.hosted ? ['MONGODB_URI is missing'] : [];
+  const [, host, db] = c.mongoUri.match(/^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)(?:\/([^?]*))?/) ?? [];
+  if (!host) return ['MONGODB_URI is not a MongoDB address'];
+  const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+  if (!db) return local && !c.hosted ? [] : ['MONGODB_URI must end with a database name'];
+  if (c.name === 'staging' && !/staging/i.test(db)) return ['MONGODB_URI: the staging database name must contain "staging"'];
+  if (c.name === 'production' && /staging|dev|test/i.test(db)) return ['MONGODB_URI: production is pointed at a staging, development or test database'];
+  if (!c.hosted && !local && !/dev|test/i.test(db)) return ['MONGODB_URI: outside staging and production, a remote database name must contain "dev" or "test"'];
+  return [];
+}
+
+export function configProblems(c) {
+  if (!NAMES.includes(c.name)) return [`APP_ENV must be one of: ${NAMES.join(', ')}`];
+  const problems = databaseProblems(c);
+  if (!c.hosted) {
+    if (c.nodeEnv === 'production') problems.push('NODE_ENV=production needs APP_ENV=staging or APP_ENV=production');
+    return problems;
+  }
+  const url = URL.canParse(c.appUrl) ? new URL(c.appUrl) : null;
+  if (c.nodeEnv !== 'production') problems.push('NODE_ENV must be production');
+  if (url?.protocol !== 'https:' || url.origin !== c.appUrl) problems.push('APP_URL must be an https address with nothing after the domain');
+  if (!/^smtps?:\/\//.test(c.smtpUrl)) problems.push('SMTP_URL is missing');
+  if (/example\.(com|test)/.test(c.mailFrom)) problems.push('MAIL_FROM must be your own address');
+  if (!Number.isInteger(c.trustProxy) || c.trustProxy < 1) problems.push('TRUST_PROXY must be the number of proxies in front of the server (usually 1)');
+  if (!c.scanner && !c.acceptUnscannedCvs) problems.push('Set CLAMAV_HOST to scan CVs for viruses, or ACCEPT_UNSCANNED_CVS=true to accept the risk');
+  return problems;
+}
+
+/** Refuses to start a server that would silently misbehave. */
+export function assertConfig(c = config, check = configProblems) {
+  const problems = check(c);
+  if (problems.length) throw new Error(`Settings to fix (${c.name}):\n- ${problems.join('\n- ')}`);
 }

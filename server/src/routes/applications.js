@@ -1,30 +1,26 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
-import { badRequest, conflict, isDuplicate, notFound } from '../lib/errors.js';
-import { cvView, deleteCv, findCv, listCvs, openCv, saveCv } from '../lib/files.js';
-import { isOpen, notify, view } from '../lib/helpers.js';
+import { badRequest, conflict, forbidden, isDuplicate, notFound } from '../lib/errors.js';
+import { checkRoom, cvName, cvScan, cvScans, cvView, deleteCv, findCv, listCvs, openCv, saveCv } from '../lib/files.js';
+import { audit, isOpen, notify, view } from '../lib/helpers.js';
 import { objectId, parse, schemas } from '../lib/validate.js';
 import { requireRole, requireUser, requireVerified } from '../middleware.js';
 import { Application, Job } from '../models/index.js';
 
 const candidate = [requireRole('candidate'), requireVerified];
 const employer = [requireRole('employer', 'admin'), requireVerified];
-const MAX_CVS = 5;
 const same = (a, b) => String(a) === String(b);
 
 /* ── CV files ── */
-export function cvRoutes() {
+export function cvRoutes(limits) {
   const r = Router();
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxCvBytes, files: 1, fields: 0 } }).single('file');
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxCvBytes, files: 1, fields: 0, parts: 1 } }).single('file');
 
   r.get('/', requireRole('candidate'), async (req, res) => {
     res.json({ items: (await listCvs(req.user._id)).map(cvView) });
   });
-  r.post('/', ...candidate, async (req, res, next) => {
-    if ((await listCvs(req.user._id)).length >= MAX_CVS) throw conflict(`You can keep up to ${MAX_CVS} CVs. Delete one first.`, 'CV_LIMIT');
-    next();
-  }, upload, async (req, res) => {
+  r.post('/', ...candidate, limits.upload, async (req, res, next) => { await checkRoom(req.user._id); next(); }, upload, async (req, res) => {
     if (!req.file) throw badRequest('Choose a file to upload.');
     res.status(201).json({ cv: cvView(await saveCv(req.user._id, req.file)) });
   });
@@ -33,14 +29,18 @@ export function cvRoutes() {
   r.get('/:id', requireUser, async (req, res) => {
     const file = await findCv(parse(objectId, req.params.id));
     let allowed = same(file.metadata.owner, req.user._id);
+    const mine = allowed;
     if (!allowed) {
       const jobs = await Application.distinct('job', { cvId: file._id, status: { $ne: 'withdrawn' } });
       allowed = !!await Job.exists({ _id: { $in: jobs }, owner: req.user._id });
     }
     if (!allowed) throw notFound('File');
+    if (cvScan(file) === 'infected') throw forbidden('Our virus scanner blocked this file.', 'INFECTED_FILE');
+    if (!mine) await audit(req.user, 'cv.open', { _id: file._id });
     res.set({
       'Content-Type': file.metadata.type, 'Content-Length': file.length, 'Cache-Control': 'private, no-store',
-      'Content-Disposition': `attachment; filename="${file.filename}"`,
+      'Content-Disposition': `attachment; filename="${cvName(file)}"`,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     });
     openCv(file._id).on('error', () => res.destroy()).pipe(res);
   });
@@ -57,10 +57,10 @@ export function cvRoutes() {
 }
 
 /* ── Applications ── */
-export function applicationRoutes() {
+export function applicationRoutes(limits) {
   const r = Router();
 
-  r.post('/jobs/:id', ...candidate, async (req, res) => {
+  r.post('/jobs/:id', ...candidate, limits.apply, async (req, res) => {
     const { cvId, coverLetter = '' } = parse(schemas.apply, req.body);
     const job = await Job.findById(parse(objectId, req.params.id));
     if (!job?.approvedAt) throw notFound('Job');
@@ -104,7 +104,8 @@ export function applicationRoutes() {
     const job = await Job.findOne({ _id: parse(objectId, req.params.jobId), owner: req.user._id });
     if (!job) throw notFound('Job');
     const items = await Application.find({ job: job._id, status: { $ne: 'withdrawn' } }).sort({ createdAt: -1 }).populate('candidate', 'name email phone');
-    res.json({ job: view.myJob(job), items: items.map(view.receivedApplication) });
+    const scans = await cvScans(items.map((a) => a.cvId));
+    res.json({ job: view.myJob(job), items: items.map((a) => view.receivedApplication(a, scans.get(String(a.cvId)) ?? null)) });
   });
   r.post('/:id/status', ...employer, async (req, res) => {
     const { status, note } = parse(schemas.applicationStatus, req.body);
@@ -115,7 +116,8 @@ export function applicationRoutes() {
       { returnDocument: 'after' }).populate('candidate', 'name email phone');
     if (!a) throw conflict('The candidate has withdrawn this application.', 'WITHDRAWN');
     if (found.status !== status) await notify(a.candidate?._id, `Your application for ${a.jobTitle} is now: ${status}`, '/candidate');
-    res.json({ application: view.receivedApplication(a) });
+    const scans = await cvScans([a.cvId]);
+    res.json({ application: view.receivedApplication(a, scans.get(String(a.cvId)) ?? null) });
   });
   return r;
 }

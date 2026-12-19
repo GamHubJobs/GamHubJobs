@@ -14,7 +14,7 @@ test('write a letter for one job, finish it, download it and send it', async () 
   await signIn(page, 'candidate');
   await call(page, 'PUT', '/documents/cv', { rev: 0, data: CV });
   await page.goto(`${URL_}/job/${job.slug}`);
-  await page.getByLabel('Upload your CV').setInputFiles({ name: 'my cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made-up') });
+  await page.getByLabel('Upload your CV').setInputFiles({ name: 'my cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made-up %%EOF') });
   await page.getByRole('link', { name: 'Write a cover letter for this job' }).click();
   await page.getByRole('button', { name: 'Start this letter' }).click();
   await page.waitForURL('**/cover-letter/*');

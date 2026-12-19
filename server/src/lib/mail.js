@@ -2,19 +2,19 @@ import nodemailer from 'nodemailer';
 import { config } from '../config.js';
 
 let transport;
-/** Recent messages, kept only outside production so tests and developers can read links. */
+/** Recent messages, kept only in development and tests so tests and developers can read links. */
 export const outbox = [];
 
 export async function sendMail({ to, subject, text }) {
   if (config.smtpUrl) {
-    transport ??= nodemailer.createTransport(config.smtpUrl);
+    transport ??= nodemailer.createTransport({ url: config.smtpUrl, requireTLS: config.hosted, connectionTimeout: 10_000, socketTimeout: 20_000 });
     await transport.sendMail({ from: config.mailFrom, to, subject, text });
     return;
   }
-  if (config.production) throw new Error('Email is not configured');
+  if (config.hosted) throw new Error('Email is not configured');
   outbox.push({ to, subject, text });
   if (outbox.length > 100) outbox.shift();
-  if (process.env.NODE_ENV !== 'test') console.log(`[mail] To: ${to}\n${subject}\n${text}\n`);
+  if (config.name !== 'test') console.log(`[mail] To: ${to}\n${subject}\n${text}\n`);
 }
 
 /** For messages that must not make the request fail. */

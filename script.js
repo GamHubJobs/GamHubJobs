@@ -3258,13 +3258,8 @@ async function checkAdminAccess() {
       renderAdminPanel();
       toast('Admin access granted ✦', 'gold');
     } else {
-      const role = (data && data.role) ? data.role : 'user';
       if (statusEl) statusEl.innerHTML =
-        '<span style="color:#EF4444">Access denied.</span> Your role is <code style="color:var(--gold)">' +
-        h(role) + '</code>. ' +
-        'To become an admin, set <code style="color:var(--gold)">role = admin</code> ' +
-        'in the Supabase profiles table for your user ID: ' +
-        '<code style="color:var(--text2);font-size:11px">' + h(currentUser.id) + '</code>';
+        '<span style="color:#EF4444">Access denied.</span> This page is for GamHub Jobs administrators.';
       toast('Access denied — you are not an admin', 'error');
     }
   } catch(err) {

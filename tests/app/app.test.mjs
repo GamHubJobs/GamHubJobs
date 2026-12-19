@@ -34,13 +34,14 @@ test('employer posts, admin approves, candidate applies, employer replies', asyn
   await candidate.waitForURL('**/job/**'); // returns to the job
   await candidate.getByLabel('Upload your CV').setInputFiles({ name: 'fake.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
   await candidate.getByText('Please upload your CV as a PDF').waitFor();
-  await candidate.getByLabel('Upload your CV').setInputFiles({ name: 'my cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made-up') });
+  await candidate.getByLabel('Upload your CV').setInputFiles({ name: 'my cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made-up %%EOF') });
   await candidate.getByLabel('Cover letter').fill('Hello');
   await candidate.getByRole('button', { name: 'Send application' }).click();
   await candidate.getByText('You have applied').waitFor();
 
   await employer.goto(`${URL_}/employer`);
   await employer.getByRole('link', { name: 'Applicants (1)' }).click();
+  await employer.getByText('not been checked for viruses').waitFor();
   const [download] = await Promise.all([employer.waitForEvent('download'), employer.getByRole('link', { name: 'Download CV' }).click()]);
   assert.equal(download.suggestedFilename(), 'my cv.pdf');
   await employer.getByLabel('New status').selectOption('interview');

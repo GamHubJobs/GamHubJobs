@@ -2,7 +2,7 @@
 // /job/<id> and /company/<id> links still work. Safe to repeat: it never overwrites.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { config } from '../config.js';
+import { assertConfig, config, databaseProblems } from '../config.js';
 import { connect, disconnect } from '../db.js';
 import { Company, Job } from '../models/index.js';
 
@@ -41,6 +41,7 @@ export async function seed() {
 }
 
 if (import.meta.main) {
+  assertConfig(config, databaseProblems);
   await connect(config.mongoUri);
   console.log(await seed());
   await disconnect();

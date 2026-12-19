@@ -3,8 +3,10 @@ import { hashPassword, verifyPassword } from '../lib/crypto.js';
 import { ApiError, conflict } from '../lib/errors.js';
 import { deleteCv, listCvs } from '../lib/files.js';
 import { audit, paginate, transaction, view } from '../lib/helpers.js';
+import { sendMailSafely } from '../lib/mail.js';
 import { parse, schemas } from '../lib/validate.js';
 import { endSession, requireUser } from '../middleware.js';
+import { passwordChangedMail } from './auth.js';
 import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, SavedDocument, Session, TalentProfile, User } from '../models/index.js';
 
 async function checkPassword(user, password) {
@@ -22,21 +24,22 @@ export function accountRoutes(limits) {
     res.json({ user: view.me(req.user) });
   });
 
-  r.post('/password', limits.auth, async (req, res) => {
+  r.post('/password', limits.password, async (req, res) => {
     const { currentPassword, newPassword } = parse(schemas.changePassword, req.body);
     await checkPassword(req.user, currentPassword);
     await User.updateOne({ _id: req.user._id }, { passwordHash: await hashPassword(newPassword) });
     await Session.deleteMany({ user: req.user._id, _id: { $ne: req.session._id } });
+    await EmailToken.deleteMany({ user: req.user._id, kind: 'reset' }); // an old reset link must not undo this
+    sendMailSafely(passwordChangedMail(req.user));
     await audit(req.user, 'password.change', req.user);
     res.json({ message: 'Your password is changed. Other devices are signed out.' });
   });
 
   /* Deletes the signed-in person's own account. The id never comes from the request.
      Payment records stay for accounting, without a link to the person. */
-  r.post('/delete', limits.auth, async (req, res) => {
+  r.post('/delete', limits.password, async (req, res) => {
     await checkPassword(req.user, parse(schemas.deleteAccount, req.body).password);
     const user = req.user._id;
-    const cvs = await listCvs(user);
     await transaction(async (session) => {
       const o = { session };
       if (req.user.role === 'admin') {
@@ -60,7 +63,7 @@ export function accountRoutes(limits) {
       await audit(null, 'account.delete', req.user, { role: req.user.role }, session);
     });
     // Files are not part of the transaction. Nobody can open them once the account is gone.
-    for (const f of cvs) await deleteCv(f._id).catch((err) => console.error('[delete] CV left behind:', String(f._id), err.message));
+    for (const f of await listCvs(user)) await deleteCv(f._id).catch((err) => console.error('[delete] CV left behind:', String(f._id), err.message));
     await endSession(req, res);
     res.json({ message: 'Your account and personal data have been deleted.' });
   });

@@ -8,7 +8,7 @@ import { Company, JobCredit, Payment, TalentProfile } from '../models/index.js';
 
 const LISTING = { company: Company, talent: TalentProfile };
 
-export function paymentRoutes() {
+export function paymentRoutes(limits) {
   const r = Router();
   // Online payment stays off until ModemPay's official documentation and test keys are confirmed.
   r.get('/plans', (req, res) => res.json({ currency: CURRENCY, plans: PLANS, onlinePayment: false }));
@@ -24,7 +24,7 @@ export function paymentRoutes() {
 
   /* Creates an order for the team to collect payment on, as the website does today.
      The price always comes from the server's own list. */
-  r.post('/orders', requireRole('employer', 'candidate'), requireVerified, async (req, res) => {
+  r.post('/orders', requireRole('employer', 'candidate'), requireVerified, limits.order, async (req, res) => {
     const { listingType, plan, listingId } = parse(schemas.order, req.body);
     if ((listingType === 'talent') !== (req.user.role === 'candidate')) throw forbidden('That plan is not for your type of account.');
     if (listingId && !await LISTING[listingType].exists({ _id: listingId, owner: req.user._id })) throw notFound('Listing');

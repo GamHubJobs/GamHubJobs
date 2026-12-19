@@ -1,4 +1,3 @@
-process.env.NODE_ENV = 'test';
 import { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
