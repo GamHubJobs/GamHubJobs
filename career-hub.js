@@ -56,9 +56,11 @@ function chOpenJobs() {
 }
 function chJobsFor(id) {
   const c = chCareer(id); if (!c) return [];
-  const kws = (c.jobKeywords || []).map(k => k.toLowerCase());
+  // Match from the start of a word, so "it " does not match "Audit Officer".
+  const words = t => ' ' + t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trimStart();
+  const kws = (c.jobKeywords || []).map(words);
   return chOpenJobs().filter(j => {
-    const hay = ' ' + [j.title, j.category, j.industry].join(' ').toLowerCase() + ' ';
+    const hay = words([j.title, j.category, j.industry].join(' ') + ' ');
     return kws.some(k => hay.indexOf(k) !== -1);
   });
 }

@@ -73,3 +73,9 @@ input[type="radio"] { width: auto; } .swatch { width: 16px; height: 16px; border
 .pdf-shell > *, .html2pdf__container > * { width: 794px !important; max-width: 794px !important; box-shadow: none !important; border-radius: 0 !important; }
 hr { width: 100%; border: 0; border-top: 1px solid var(--line); }
 .checks { list-style: none; padding: 0; margin: .5rem 0; } .checks li { display: flex; gap: .6rem; padding: .3rem 0; } .checks .yes > :first-child { color: var(--ok); } .picker li { padding: .3rem 0; }
+
+/* Career guide */
+a.tab { text-decoration: none; } .icon { font-size: 1.8rem; line-height: 1; } .end { align-items: end; } .wide-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.path { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); padding: 0; list-style: none; } .path .link { text-align: left; padding: 0; } .path li { border-top: 3px solid var(--line); padding-top: .5rem; } .path .now { border-color: var(--gold); }
+.bar { width: 160px; max-width: 100%; height: 8px; accent-color: var(--gold-fill); vertical-align: middle; } section > .bar { width: 100%; }
+button.choice { font: inherit; font-size: .875rem; color: inherit; background: none; } .skill { gap: .5rem; } .card h3:not(:first-child) { margin-top: 1rem; } .card > .grid { margin-top: 1rem; }

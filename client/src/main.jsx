@@ -16,6 +16,7 @@ const [Employer, JobForm, Applicants] = ['Employer', 'JobForm', 'Applicants'].ma
 const CvBuilder = page(() => import('./pages/cv.jsx'), 'CvBuilder');
 const letters = () => import('./pages/letters.jsx');
 const [CoverLetters, SavedLetter] = ['CoverLetters', 'SavedLetter'].map((n) => page(letters, n));
+const CareerGuide = page(() => import('./pages/career.jsx'), 'CareerGuide');
 const Admin = page(() => import('./pages/admin.jsx'), 'Admin');
 
 // Same setting as the main website, so the choice carries over.
@@ -47,6 +48,7 @@ function Header() {
         <NavLink to="/jobs">Jobs</NavLink>
         <NavLink to="/companies">Companies</NavLink>
         <NavLink to="/talent">Talent</NavLink>
+        <NavLink to="/career-guide">Career guide</NavLink>
         <NavLink to="/cv-builder">CV Builder</NavLink>
         {user && <NavLink to={HOME[user.role]}>Dashboard</NavLink>}
         {user && <NavLink to="/account">Account</NavLink>}
@@ -82,6 +84,8 @@ function App() {
               <Route path="/cv-builder" element={<CvBuilder />} />
               <Route path="/cover-letter" element={<CoverLetters />} />
               <Route path="/cover-letter/:id" element={only(null, <SavedLetter />)} />
+              <Route path="/career-guide" element={<CareerGuide />} />
+              <Route path="/career-guidance" element={<CareerGuide />} />
               <Route path="/sign-in" element={<SignIn />} />
               <Route path="/sign-up" element={<SignUp />} />
               <Route path="/forgot-password" element={<Forgot />} />
@@ -100,7 +104,7 @@ function App() {
         </main>
         <footer>
           <span>GamHub Jobs</span>
-          <span><a href="https://www.gamhubjobs.com/">CV builder, cover letters and career guide</a></span>
+          <nav className="row" aria-label="Career tools"><Link to="/cv-builder">CV Builder</Link><Link to="/cover-letter">Cover letters</Link><Link to="/career-guide">Career guide</Link></nav>
         </footer>
       </BrowserRouter>
     </AuthContext>
