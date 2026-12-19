@@ -7,3 +7,7 @@ dist/
 .build-tmp.css
 tests/.artifacts/
 *.log
+*.pem
+*.key
+*.dump
+*.archive

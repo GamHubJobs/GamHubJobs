@@ -72,6 +72,22 @@ Older suites: `node legacy-runner.cjs tour-e2e.js desktop`, likewise `mobile`,
 - **Not ported:** the Career Hub's separate portfolio description helper.
 - Supabase fix reviewed again. Remaining concerns are in `database/supabase/README.md`. **It has not been run.**
 
+## P4: security and staging (19 December 2026)
+Fixed in the new app (none of these were ever live):
+- **High:** a job taken down by an administrator became public again, with unreviewed edits, when its owner closed it.
+- **High:** a company edit saved at the moment of approval could go live unread.
+- **High:** suspending an employer left their jobs open and collecting CVs.
+- **Medium:** confirmation emails could flood an inbox; sign-up let strangers put text in our emails; password guesses could
+  lock the owner out; old reset links survived a password change; loose Word file checks; a CV could outlive a deleted account.
+- Short administrator sessions, stricter cookie, CV opens recorded, password-change emails.
+
+Added: shared rate limits in MongoDB, ClamAV connection, settings checks for each environment, one-address hosting with
+strict page rules, a secret check (`npm run test:repo`), and `docs/STAGING.md` and `docs/PRIVACY.md`.
+
+On the website: the admin page no longer explains how to become an administrator.
+
+Supabase: the guide is rewritten and the second file now covers two advisor warnings. **Not run. The live flaws remain.**
+
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
 - Blocked: ModemPay (needs official documentation and test keys) and social media packages
