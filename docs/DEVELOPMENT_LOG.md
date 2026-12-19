@@ -88,6 +88,16 @@ On the website: the admin page no longer explains how to become an administrator
 
 Supabase: the guide is rewritten and the second file now covers two advisor warnings. **Not run. The live flaws remain.**
 
+## P5: administrators, privacy and staging (19 December 2026)
+- **Two-step verification** is required for administrators, with recovery codes and a fresh code for sensitive actions.
+- **CV time limit** and **employer approval** are built and switched off. `docs/PRIVACY.md` explains both for the owner.
+- **Talent profiles:** consent, "who can find you", short names, hidden from search engines.
+- **ClamAV:** tested with the real program. Finding: uploads are refused for about 45 seconds while definitions reload.
+- Candidates can now delete a CV after being hired. Before, only after a rejection or withdrawal.
+- Staging: `check-setup`, made-up data, private request log, backups, costs. `docs/RELEASE.md` has the checklist and the way back.
+- Supabase: the review query now has 14 checks, and the guide covers Edge Functions. **Not run. The live flaws remain.**
+- Nothing was pushed, deployed or changed in production.
+
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
 - Blocked: ModemPay (needs official documentation and test keys) and social media packages
