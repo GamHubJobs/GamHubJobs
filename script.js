@@ -1037,7 +1037,8 @@ function freeListingCountRemaining(type) {
 
 /**
  * Records a new free listing timestamp.
- * Call this only AFTER the listing is confirmed saved.
+ * Counted when the WhatsApp message is prepared: the browser cannot tell
+ * whether the user pressed Send.
  * @param {'job'|'talent'|'company'} type
  */
 function freeListingRecordUsage(type) {
@@ -1064,12 +1065,44 @@ function freeListingRecordUsage(type) {
  * @param {'job'|'talent'|'company'} type
  */
 function freeListingShowLimitMessage(type) {
+  // The limit is counted when WhatsApp opens, not when the message is sent, so
+  // give people who never pressed Send a way back to their submission.
+  const lastUrl = ghjLastSubmissionUrl(type);
   toast(
-    FREE_LISTING_LIMIT_MESSAGES[type] || 'Free listing limit reached.',
+    (FREE_LISTING_LIMIT_MESSAGES[type] || 'Free listing limit reached.') +
+      (lastUrl ? ' Did you press Send in WhatsApp? You can open it again.' : ''),
     'error',
-    6000
+    lastUrl ? 12000 : 6000,
+    lastUrl ? { action: { label: 'Open WhatsApp', onClick: () => window.open(lastUrl, '_blank', 'noopener,noreferrer') } } : undefined
   );
 }
+
+/* ============================================================
+   WHATSAPP SUBMISSION HAND-OFF
+   Shared by Post a Job, List Your Company and Post My Profile.
+   GamHub Jobs only receives a submission when the user presses Send in
+   WhatsApp, so the screens must never claim it already arrived.
+   ============================================================ */
+const GHJ_LAST_SUBMISSION_KEY = 'ghj_last_submission_';
+
+function ghjLastSubmissionKey(type) {
+  const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.id) || 'anon';
+  return GHJ_LAST_SUBMISSION_KEY + type + '_' + uid;
+}
+function ghjLastSubmissionUrl(type) {
+  let url = '';
+  try { url = localStorage.getItem(ghjLastSubmissionKey(type)) || ''; } catch (e) {}
+  return url.startsWith('https://wa.me/') ? url : '';
+}
+/** Opens WhatsApp and points the panel's visible link at the same message, in
+    case the browser blocked the new tab. */
+function ghjOpenWhatsAppSubmission(type, url, linkId) {
+  try { localStorage.setItem(ghjLastSubmissionKey(type), url); } catch (e) {}
+  const link = document.getElementById(linkId);
+  if (link) link.href = url;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 /* ============================================================
    DATA STORES
    ============================================================ */
@@ -2539,13 +2572,9 @@ let SB_KEY  = APP_CONFIG.SUPABASE_ANON_KEY;
 let SB_CONNECTED = false;
 
 function sbLoad() {
-  const cfg = loadData_raw(EMPLOYER_STORAGE.config);
-  if (cfg && cfg.url && cfg.key) {
-    SB_URL = cfg.url.replace(/\/+$/, '');
-    SB_KEY = cfg.key;
-  } else {
-    saveData_raw(EMPLOYER_STORAGE.config, { url: APP_CONFIG.SUPABASE_URL, key: APP_CONFIG.SUPABASE_ANON_KEY });
-  }
+  // Older versions cached the project URL and key here and then trusted the
+  // copy, so a changed (or tampered) value could override APP_CONFIG.
+  try { localStorage.removeItem(EMPLOYER_STORAGE.config); } catch (e) {}
   sbTestConnection();
 }
 
@@ -2572,43 +2601,6 @@ async function sbTestConnection() {
     SB_CONNECTED = false;
     console.warn('[Supabase] Could not connect:', e.message);
   }
-}
-
-async function sbInsertJob(job) {
-  if (!rateLimiter.check('supabase_write')) {
-    const wait = rateLimiter.waitSeconds('supabase_write');
-    throw new Error('Too many requests — please wait ' + wait + ' seconds before submitting again.');
-  }
-  const res = await fetch(`${SB_URL}/rest/v1/jobs`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': SB_KEY,
-      'Authorization': `Bearer ${SB_KEY}`,
-      'Prefer': 'return=representation',
-    },
-    body: JSON.stringify(job),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(err || `HTTP ${res.status}`);
-  }
-  return await res.json();
-}
-
-async function sbFetchJobs(adminMode = false) {
-  if (!rateLimiter.check('supabase_read')) {
-    throw new Error('Too many read requests — please wait ' + rateLimiter.waitSeconds('supabase_read') + 's.');
-  }
-  const filter = adminMode ? '' : '?approved=eq.false&order=created_at.desc';
-  const url = `${SB_URL}/rest/v1/jobs${filter || '?order=created_at.desc'}`;
-  const res = await fetch(url, {
-    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return await res.json();
 }
 
 async function sbUpdateJob(id, patch) {
@@ -2879,7 +2871,7 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
     const encoded = encodeURIComponent(msg);
     const waUrl = 'https://wa.me/2206371941?text=' + encoded;
 
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    ghjOpenWhatsAppSubmission('job', waUrl, 'job-wa-link');
 
   } catch(err) {
     console.error('[WhatsApp notify] Failed:', err);
@@ -3266,13 +3258,8 @@ async function checkAdminAccess() {
       renderAdminPanel();
       toast('Admin access granted ✦', 'gold');
     } else {
-      const role = (data && data.role) ? data.role : 'user';
       if (statusEl) statusEl.innerHTML =
-        '<span style="color:#EF4444">Access denied.</span> Your role is <code style="color:var(--gold)">' +
-        h(role) + '</code>. ' +
-        'To become an admin, set <code style="color:var(--gold)">role = admin</code> ' +
-        'in the Supabase profiles table for your user ID: ' +
-        '<code style="color:var(--text2);font-size:11px">' + h(currentUser.id) + '</code>';
+        '<span style="color:#EF4444">Access denied.</span> This page is for GamHub Jobs administrators.';
       toast('Access denied — you are not an admin', 'error');
     }
   } catch(err) {
@@ -3421,7 +3408,7 @@ document.addEventListener('DOMContentLoaded', () => { sbLoad(); });
    or remove listings; nothing below needs to change. */
 
 function initJobSearchView() {
-  renderJobs(JOB_LISTINGS);
+  renderJobs(ghjOpenJobs());
 }
 
 let _jobSearchTrackTimer = null;
@@ -3430,7 +3417,7 @@ function filterJobs() {
   const cat = document.getElementById('js-cat')?.value  || '';
   const typ = document.getElementById('js-type')?.value || '';
 
-  const filtered = JOB_LISTINGS.filter(job => {
+  const filtered = ghjOpenJobs().filter(job => {
     const inText = !kw ||
       job.title.toLowerCase().includes(kw) ||
       job.description.toLowerCase().includes(kw) ||
@@ -3467,7 +3454,7 @@ function renderJobs(list) {
 
   grid.style.display = '';
   empty.style.display = 'none';
-  if (meta) meta.innerHTML = 'Showing <strong>' + list.length + '</strong> of <strong>' + JOB_LISTINGS.length + '</strong> jobs';
+  if (meta) meta.innerHTML = 'Showing <strong>' + list.length + '</strong> of <strong>' + ghjOpenJobs().length + '</strong> jobs';
 
   list.forEach((job, idx) => {
     grid.appendChild(createJobCard(job, idx));
@@ -3503,6 +3490,10 @@ function extractApplyEmail(job) {
 function applyNowEmail(jobId) {
   const job = JOB_LISTINGS.find(j => j.id === jobId);
   if (!job) return;
+  if (ghjJobIsClosed(job)) {
+    toast('Applications for this job have closed.', 'default', 5000);
+    return;
+  }
 
   // ── GA: track apply click ──
   trackApply(job.title || jobId);
@@ -3956,7 +3947,9 @@ function openJobPage(job, opts) {
   document.getElementById('jd-page-title').textContent   = job.title;
   document.getElementById('jd-page-company').textContent = job.company+(job.industry?' · '+job.industry:'');
   const typeClass={'Remote':'remote','Part-Time':'part','Internship':'intern','Contract':'contract'}[job.type]||'';
+  const isClosed = ghjJobIsClosed(job);
   let chips='';
+  if(isClosed)     chips+='<span class="jd-chip jd-chip-closed">Closed</span>';
   if(job.type)     chips+='<span class="jd-chip jd-chip-type '+typeClass+'">'+escHtml(job.type)+'</span>';
   if(job.deadline) chips+='<span class="jd-chip jd-chip-deadline">Deadline: '+escHtml(job.deadline)+'</span>';
   if(job.salary)   chips+='<span class="jd-chip jd-chip-salary">'+escHtml(job.salary)+'</span>';
@@ -3983,7 +3976,9 @@ function openJobPage(job, opts) {
   document.getElementById('jd-page-perks').innerHTML=renderListText(job.perks);
   document.getElementById('jd-page-sec-perks').style.display=job.perks?'':'none';
   if (typeof jdocUpdateSection === 'function') jdocUpdateSection(job, 'jd-page-sec-documents', 'jd-page-documents-actions');
-  document.getElementById('jd-page-apply-info').textContent=job.applyInfo||'';
+  document.getElementById('jd-page-apply-info').textContent=isClosed
+    ? 'Applications closed on '+job.deadline+'. This page is kept for reference.'
+    : (job.applyInfo||'');
   document.getElementById('jd-page-sec-apply').style.display=(job.applyInfo||job.applyLink)?'':'none';
 
   const ae=document.getElementById('jd-page-actions');
@@ -3991,8 +3986,13 @@ function openJobPage(job, opts) {
 
   const applyBtn=document.createElement('button');
   applyBtn.className='jd-apply-btn jd-apply-btn-primary';
-  applyBtn.textContent='Apply Now →';
-  applyBtn.addEventListener('click',()=>applyNowEmail(job.id));
+  if (isClosed) {
+    applyBtn.textContent='Applications closed';
+    applyBtn.disabled=true;
+  } else {
+    applyBtn.textContent='Apply Now →';
+    applyBtn.addEventListener('click',()=>applyNowEmail(job.id));
+  }
   ae.appendChild(applyBtn);
 
   const jobUrl = (typeof GHJRouter !== 'undefined')
@@ -4221,12 +4221,12 @@ let clAutoSaveTimer = null;
 let clMobileShowPreview = false;
 
 const CL_TONES = {
-  professional: { opener:'I am writing to express my interest in', fit:'With a proven track record in', energy:'measured and results-focused' },
+  professional: { opener:'I am writing to express my interest in', fit:'I have a proven track record in', energy:'measured and results-focused' },
   confident:    { opener:'I am excited to apply for', fit:'I bring a strong background in', energy:'assertive and achievement-driven' },
   warm:         { opener:'It is with great enthusiasm that I apply for', fit:'Throughout my career, I have developed a passion for', energy:'personable and relationship-focused' },
   concise:      { opener:'I am applying for', fit:'My key qualifications include', energy:'direct and impact-focused' },
-  creative:     { opener:'Storytelling, strategy, and results — these are the things I live for. I am applying for', fit:'My unique blend of skills in', energy:'imaginative and bold' },
-  formal:       { opener:'I respectfully wish to apply for the position of', fit:'My professional background encompasses', energy:'formal and thorough' },
+  creative:     { opener:'Storytelling, strategy, and results — these are the things I live for. I am applying for', fit:'I bring a blend of skills in', energy:'imaginative and bold' },
+  formal:       { opener:'I respectfully wish to apply for', fit:'My professional background encompasses', energy:'formal and thorough' },
 };
 
 const CL_PLACEHOLDERS = {
@@ -5096,9 +5096,10 @@ function qaBuildSummary() {
 
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+  const an = s => (/^[aeiou]/i.test(s) ? 'An ' : 'A ') + s;
   const openers = [
-    `A ${adj[0]} ${title} with ${years} of experience in the ${industry} sector.`,
-    `An ${adj[1]} ${title} bringing ${years} of hands-on experience across ${industry}.`,
+    `${an(adj[0])} ${title} with ${years} of experience in the ${industry} sector.`,
+    `${an(adj[1])} ${title} bringing ${years} of hands-on experience across ${industry}.`,
     `${cap(years)} ${industry} professional with a strong background as a ${title}.`,
   ];
   const opener = openers[Math.floor(Math.random() * openers.length)];
@@ -5239,17 +5240,17 @@ function trackFreeJobPost(companyName, jobTitle) {
    a magic link alone can't distinguish new signups from returning
    logins, since the same request path (shouldCreateUser:true)
    handles both. ── */
-function trackNewUserSignup() {
+function trackNewUserSignup(method) {
   _gtag('sign_up', {
-    method:         'magic_link',
+    method:         method || 'email',
     event_category: 'auth',
   });
 }
 
 /* ── User signed in ── */
-function trackUserLogin() {
+function trackUserLogin(method) {
   _gtag('login', {
-    method:         'magic_link',
+    method:         method || 'email',
     event_category: 'auth',
   });
 }

@@ -45,7 +45,7 @@
      `background: var(--gradient-gold)` keeps working) but resolved
      to flat colour: a gradient of one colour renders solid. */
   --gradient-hero:    linear-gradient(var(--bg), var(--bg));
-  --gradient-gold:    linear-gradient(var(--gold), var(--gold));
+  --gradient-gold:    linear-gradient(var(--gold-fill), var(--gold-fill));
   --gradient-success: linear-gradient(var(--success), var(--success));
 
   /* Focus ring — one definition for every interactive element */
@@ -150,7 +150,7 @@ input, textarea, select { font-family: var(--font-body); }
   background: rgba(255,255,255,0.1);
   transition: background 0.3s;
 }
-.qa-progress-dot.done { background: var(--gold); }
+.qa-progress-dot.done { background: var(--gold-fill); }
 .qa-step-label {
   font-size: 12px;
   color: var(--muted);
@@ -204,10 +204,10 @@ h1,h2,h3,h4 { font-family: var(--font-display); font-weight: 600; line-height: 1
 }
 .btn:active { transform: translateY(1px); }
 .btn-gold {
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827;
 }
-.btn-gold:hover { background: var(--gold2); }
+.btn-gold:hover { background: var(--gold-fill2); }
 .btn-outline {
   background: transparent;
   border: 1px solid var(--gold);
@@ -314,7 +314,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+::-webkit-scrollbar-thumb:hover { background: var(--gold-fill); }
 
 /* Section label */
 .section-label {
@@ -328,7 +328,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 .section-label::before {
   content: '';
   display: block; width: 24px; height: 1px;
-  background: var(--gold);
+  background: var(--gold-fill);
 }
 
 /* Divider */
@@ -409,7 +409,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   left: 14px; right: 14px; bottom: 2px;
   height: 2px;
   border-radius: 2px;
-  background: var(--gold);
+  background: var(--gold-fill);
   transform: scaleX(0);
   transform-origin: center;
   opacity: 0;
@@ -590,7 +590,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 .hero-eyebrow::before {
   content: '';
   display: block; width: 24px; height: 1px;
-  background: var(--gold);
+  background: var(--gold-fill);
 }
 
 .hero-title {
@@ -885,7 +885,7 @@ footer {
 }
 .wizard-progress-fill {
   height: 100%;
-  background: var(--gold);
+  background: var(--gold-fill);
   transition: width 0.5s var(--ease);
 }
 
@@ -909,7 +909,7 @@ footer {
   background: rgba(255,255,255,0.06);
   border: 1px solid rgba(255,255,255,0.1);
 }
-.wsi-step.active .wsi-num { background: var(--gold); color: #111827; border-color: var(--gold); }
+.wsi-step.active .wsi-num { background: var(--gold-fill); color: #111827; border-color: var(--gold); }
 .wsi-step.done .wsi-num { background: rgba(100,200,100,0.2); border-color: rgba(100,200,100,0.4); }
 
 .wizard-body {
@@ -1735,7 +1735,7 @@ footer {
   top: 0; left: 0; right: 0;
   height: 2px;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--gold);
+  background: var(--gold-fill);
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -1754,7 +1754,7 @@ footer {
 .js-featured-tag {
   position: absolute;
   top: 14px; right: 14px;
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827;
   font-size: 10px; font-weight: 800;
   letter-spacing: 0.06em; text-transform: uppercase;
@@ -2086,6 +2086,12 @@ footer {
   font-size: 12px;
   font-weight: 600;
 }
+.jd-chip-closed {
+  background: rgba(148,163,184,0.14);
+  border: 1px solid rgba(148,163,184,0.45);
+  color: var(--text2);
+}
+.jd-apply-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .jd-chip-deadline {
   background: rgba(251,146,60,0.12);
   border: 1px solid rgba(251,146,60,0.3);
@@ -2238,7 +2244,7 @@ footer {
   letter-spacing: 0.03em;
 }
 .jd-apply-btn-primary {
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #0a0a0a;
 }
 .jd-apply-btn-primary:hover {
@@ -2278,7 +2284,7 @@ footer {
 }
 .js-btn-view:hover { border-color: var(--gold); color: var(--gold); }
 .js-btn-apply {
-  background: var(--gold);
+  background: var(--gold-fill);
   border: none;
   color: #0a0a0a;
   border-radius: var(--radius);
@@ -2541,7 +2547,7 @@ footer {
   transition: all 0.25s;
 }
 .portal-tab.active {
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827;
 }
 .portal-tab:hover:not(.active) { color: var(--text); }
@@ -3505,7 +3511,7 @@ footer {
 }
 .nav-user-avatar {
   width: 26px; height: 26px;
-  background: var(--gold);
+  background: var(--gold-fill);
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; font-weight: 800; color: #111827;
@@ -3610,7 +3616,7 @@ footer {
 .auth-input:focus { border-color: var(--gold); background: rgba(200,155,60,0.05); }
 .auth-input::placeholder { color: var(--muted); }
 .auth-btn {
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827; border: none;
   border-radius: var(--radius);
   padding: 14px; font-size: 15px; font-weight: 700;
@@ -4364,7 +4370,7 @@ body.cookie-visible .wa-widget { bottom: 100px; }
 .ghj-tab:hover { color: var(--text); border-color: var(--border); }
 .ghj-tab.active {
   color: #111827;
-  background: var(--gold);
+  background: var(--gold-fill);
   border-color: transparent;
   font-weight: 700;
 }

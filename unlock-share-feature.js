@@ -62,14 +62,7 @@ function ghjGetActiveJobs() {
   if (typeof JOB_LISTINGS === 'undefined' || !Array.isArray(JOB_LISTINGS) || !JOB_LISTINGS.length) {
     return [];
   }
-  const today = new Date();
-  const stillOpen = JOB_LISTINGS.filter(job => {
-    if (!job.deadline) return true;
-    const parsed = new Date(job.deadline);
-    if (isNaN(parsed)) return true;
-    return parsed >= today;
-  });
-  return stillOpen.length ? stillOpen : JOB_LISTINGS;
+  return ghjOpenJobs();
 }
 
 function ghjPickRandomJob() {
@@ -586,22 +579,12 @@ async function submitJobPost() {
 }
 
 /* ============================================================
-   INTERNAL: save job + send admin WhatsApp notification
-   Called directly from submitJobPost() — job listings have no share gate.
+   INTERNAL: keep a local copy + hand the job over to WhatsApp.
+   Nothing is stored on a server here: GamHub Jobs receives the job
+   only when the employer presses Send in WhatsApp.
    ============================================================ */
 async function _saveJobAndNotify(jobPayload) {
-  let savedRemotely = false;
-  try {
-    if (typeof SB_CONNECTED !== 'undefined' && SB_CONNECTED) {
-      await sbInsertJob(jobPayload);
-      savedRemotely = true;
-    }
-  } catch (err) {
-    console.warn('[Employer] Supabase insert failed:', err.message);
-  }
-
-  const localId  = `local-${Date.now()}`;
-  const localJob = { ...jobPayload, id: localId, _local: !savedRemotely };
+  const localJob = { ...jobPayload, id: `local-${Date.now()}`, _local: true };
   const myJobs   = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
   myJobs.unshift(localJob);
   saveData_raw(EMPLOYER_STORAGE.myJobs, myJobs);
@@ -615,9 +598,9 @@ async function _saveJobAndNotify(jobPayload) {
   document.getElementById('submission-success').classList.add('show');
   if (typeof pjClearDraft === 'function') pjClearDraft();
 
-  // Core required behavior: redirect to WhatsApp with the pre-filled
-  // message. This must not be blockable by any non-critical side effect
-  // below (analytics, portal stats), so it runs first and is isolated.
+  // Core required behavior: open WhatsApp with the pre-filled message.
+  // This must not be blockable by any non-critical side effect below
+  // (analytics, portal stats), so it runs first and is isolated.
   sendJobNotificationWhatsApp(jobPayload, jobPayload.plan || 'free');
 
   try { trackFreeJobPost(jobPayload.company, jobPayload.title); }
@@ -626,7 +609,7 @@ async function _saveJobAndNotify(jobPayload) {
   try { if (typeof updatePortalStats === 'function') updatePortalStats(); }
   catch (err) { console.warn('[Employer] updatePortalStats failed:', err); }
 
-  toast('Job posted! We\'ll review it shortly ✦', 'success', 5000);
+  toast('Press Send in WhatsApp to finish submitting your job.', 'gold', 7000);
 }
 
 /* ============================================================

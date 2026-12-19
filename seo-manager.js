@@ -232,7 +232,9 @@ const GHJSEO = (() => {
     const salary = parseSalary(job.salary);
     if (salary) jsonLd.baseSalary = salary;
 
-    setJsonLd('seo-jsonld-dynamic', jsonLd);
+    // A closed vacancy must not be advertised to Google as an open one.
+    const closed = typeof ghjJobIsClosed === 'function' && ghjJobIsClosed(job);
+    setJsonLd('seo-jsonld-dynamic', closed ? null : jsonLd);
   }
 
   function applyCompany(company) {

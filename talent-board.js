@@ -984,6 +984,11 @@ function tbRenderProfiles(list) {
    CREATE PROFILE CARD
    Entire card is clickable — matches job search card pattern.
    ============================================================ */
+/* Demonstration entries use a "sample-" id in talent-board-data.js. */
+function tbIsSample(profile) {
+  return /^sample-/.test(String((profile && profile.id) || ''));
+}
+
 function tbCreateCard(profile) {
   const card = document.createElement('div');
   card.className = 'tb-card' + (profile.featured ? ' tb-card-featured' : '');
@@ -1022,6 +1027,7 @@ function tbCreateCard(profile) {
       <div class="tb-card-info">
         <h3 class="tb-card-name">${tbEsc(profile.name)}</h3>
         <p class="tb-card-title">${tbEsc(profile.title)}</p>
+        ${tbIsSample(profile) ? '<span class="tb-sample-tag">Sample profile</span>' : ''}
       </div>
       <div class="tb-avail-badge ${availClass}">${tbEsc(profile.availability || 'Open')}</div>
     </div>
@@ -1178,6 +1184,7 @@ function tbOpenProfilePage(profile, opts) {
 
   const chipsEl = document.getElementById('tp-profile-chips');
   if (chipsEl) chipsEl.innerHTML = [
+    tbIsSample(profile) && '<span class="jd-chip jd-chip-closed">Sample profile — not a real candidate</span>',
     profile.featured     && `<span class="jd-chip" style="background:rgba(200,155,60,0.12);border:1px solid rgba(200,155,60,0.35);color:var(--gold2)">${TB_ICON.star} Featured</span>`,
     profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">⚡ ${tbEsc(profile.availability)}</span>`,
     profile.job_type     && `<span class="jd-chip jd-chip-type">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`,
@@ -1776,7 +1783,7 @@ function tbFinaliseProfileSubmit(payload) {
   trackTalentProfilePosted(payload.category, payload.plan); // ← ADD THIS LINE
   tbSendAdminNotification(payload);
   tbRenderProfiles(TB_PROFILES);
-  tbToast('Profile submitted for review ✦', 'success', 5000);
+  tbToast('Press Send in WhatsApp to finish submitting your profile.', 'gold', 7000);
 }
 
 /* ============================================================
@@ -1857,7 +1864,7 @@ function tbSendAdminNotification(profile) {
       '🕐 Submitted: '  + submittedAt;
 
     const encoded = encodeURIComponent(msg);
-    window.open('https://wa.me/' + TB_ADMIN_WA_NUM + '?text=' + encoded, '_blank', 'noopener,noreferrer');
+    ghjOpenWhatsAppSubmission('talent', 'https://wa.me/' + TB_ADMIN_WA_NUM + '?text=' + encoded, 'tp-wa-link');
   } catch(e) {
     console.warn('[TalentBoard] Admin notification failed:', e);
   }

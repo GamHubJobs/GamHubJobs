@@ -95,6 +95,7 @@ const jobListings = [
   id: 'engineering-asset-investment-manager-sesco',
   title: 'Engineering Asset & Investment Manager',
   companyId: 'sesco-gambia',
+  company: 'Sustainable Energy Services Company (SESco) Ltd',
   location: 'Bakau, Gambia',
   category: 'Engineering',
   type: 'Full-Time',
@@ -114,6 +115,7 @@ const jobListings = [
   id: 'driver-a-reputable-company-bakau',
   title: 'Driver',
   companyId: 'a-reputable-company',
+  company: 'A reputable company (Bakau)',
   location: 'Bakau, Gambia',
   category: 'Logistics & Transport',
   type: 'Full-Time',
@@ -133,6 +135,7 @@ const jobListings = [
   id: 'finance-admin-manager-nccrm',
   title: 'Finance & Administration Manager',
   companyId: 'nccrm-gambia',
+  company: 'National Early Warning and Response Mechanism Coordinating Centre (NCCRM)',
   location: 'Kololi, Gambia',
   category: 'Finance',
   type: 'Full-Time',
@@ -152,6 +155,7 @@ const jobListings = [
   id: 'sales-officer-medisys',
   title: 'Sales Officer',
   companyId: 'medisys-gambia-ltd',
+  company: 'Medisys Gambia Ltd',
   location: 'Brusubi, Gambia',
   category: 'Sales & Marketing',
   type: 'Full-Time',
@@ -171,6 +175,7 @@ const jobListings = [
   id: 'food-control-director-fsqa',
   title: 'Food Control Director',
   companyId: 'fsqa-gambia',
+  company: 'Food Safety and Quality Authority of The Gambia (FSQA)',
   location: 'The Gambia',
   category: 'Operations',
   type: 'Full-Time',
@@ -190,6 +195,7 @@ const jobListings = [
   id: 'scientific-committee-member-fsqa',
   title: 'Scientific Committee Member',
   companyId: 'fsqa-gambia',
+  company: 'Food Safety and Quality Authority of The Gambia (FSQA)',
   location: 'The Gambia',
   category: 'Other',
   type: 'Full-Time',
@@ -208,6 +214,7 @@ const jobListings = [
   id: 'nurse-early-screening-ncd-defeat-ncd',
   title: 'Nurse – Early Screening Programme for NCDs',
   companyId: 'defeat-ncd-partnership',
+  company: 'The Defeat-NCD Partnership',
   location: 'Kairaba Avenue, Gambia',
   category: 'Healthcare',
   type: 'Full-Time',
@@ -227,6 +234,7 @@ const jobListings = [
   id: 'junior-medical-officer-early-screening-ncd-defeat-ncd',
   title: 'Junior Medical Officer – Early Screening Programme for NCDs',
   companyId: 'defeat-ncd-partnership',
+  company: 'The Defeat-NCD Partnership',
   location: 'Kairaba Avenue, Gambia',
   category: 'Healthcare',
   type: 'Full-Time',
@@ -282,6 +290,7 @@ const jobListings = [
   id: 'executive-assistant-tbc',
   title: 'Executive Assistant',
   companyId: 'transgambia-bridge-company',
+  company: 'Transgambia Bridge Company Ltd (TBC Ltd)',
   location: 'Bereto, Gambia',
   category: 'Administration',
   type: 'Full-Time',
@@ -301,6 +310,7 @@ const jobListings = [
   id: 'traffic-manager-tbc',
   title: 'Traffic Manager',
   companyId: 'transgambia-bridge-company',
+  company: 'Transgambia Bridge Company Ltd (TBC Ltd)',
   location: 'Farafenni, Gambia',
   category: 'Operations',
   type: 'Full-Time',
@@ -329,6 +339,28 @@ const jobListings = [
    edit the company once in companies-data.js and every job
    using it updates automatically.
    ============================================================ */
+/* The single open/closed rule for the whole app and the sitemap. A job stays
+   open until the end of its deadline day. No deadline means open. */
+function ghjParseDeadline(text) {
+  if (!text) return null;
+  const d = new Date(String(text).replace(/(\d{1,2}) (\w{3,}) (\d{4})/, '$2 $1, $3'));
+  if (isNaN(d.getTime())) return null;
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+function ghjJobIsClosed(job, now) {
+  if (!job) return false;
+  if (job.expired) return true;
+  const deadline = ghjParseDeadline(job.deadline);
+  if (!deadline) return false;
+  const today = now ? new Date(now) : new Date();
+  today.setHours(0, 0, 0, 0);
+  return deadline < today;
+}
+function ghjOpenJobs() {
+  return JOB_LISTINGS.filter(job => !ghjJobIsClosed(job));
+}
+
 const JOB_LISTINGS = jobListings.map(job => {
   const company = (typeof getCompanyListingById === 'function')
     ? getCompanyListingById(job.companyId)

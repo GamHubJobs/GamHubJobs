@@ -80,10 +80,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@300;400;500;600&family=Roboto+Slab:wght@300;400;600&family=Pacifico&family=Baloo+2:wght@400;600&family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
 
 <!-- html2pdf -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
 
 <!-- Supabase JS v2 — for authentication -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 
 <link rel="icon" type="image/png" href="/favicon.png">
 
@@ -401,7 +401,7 @@
       <div class="bento-card col-6 featured" style="cursor:pointer" onclick="showView('employer')">
         <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></div>
         <h3>Employer Job Portal</h3>
-        <p>Businesses can post jobs directly on GamHub Jobs — free basic listing, reviewed within 24 hours, and live on the job board for thousands of Gambian professionals to see.</p>
+        <p>Businesses can post jobs directly on GamHub Jobs — free basic listing, reviewed within 24 hours, and then live on the job board for Gambian professionals to see.</p>
         <div style="margin-top:16px">
           <button class="btn btn-gold btn-sm" onclick="showView('employer')">Post a Job →</button>
         </div>
@@ -450,7 +450,7 @@
   <div class="section-cta">
     <div class="cta-orb"></div>
     <h2>Ready to build, apply<br><em>&amp; get hired in The Gambia?</em></h2>
-    <p>Join thousands of Gambians building careers, finding jobs, and hiring talent on GamHub Jobs.</p>
+    <p>Build your career, find a job, or hire talent on GamHub Jobs.</p>
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
       <button class="btn btn-gold btn-lg" onclick="showView('wizard')">Build My CV Free</button>
       <button class="btn btn-outline btn-lg" onclick="showView('job-search')">Browse Jobs →</button>
@@ -1158,13 +1158,14 @@
     <!-- Success state -->
     <div class="submission-success" id="ac-submission-success">
       <div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
-      <h3>Company Submitted Successfully!</h3>
+      <h3>One last step: press Send in WhatsApp</h3>
       <p>
-        Your company profile has been submitted and is under review.
-        It will appear in the GamHub Jobs Companies directory once approved.
+        We've prepared a WhatsApp message with your company details. We only receive them
+        when you press <strong>Send</strong> there. We then review your company before it is listed.
       </p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-        <button class="btn btn-gold" onclick="resetCompanyForm()">List Another Company</button>
+        <a class="btn btn-gold" id="ac-wa-link" href="#" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+        <button class="btn btn-outline" onclick="resetCompanyForm()">List Another Company</button>
       </div>
     </div>
 
@@ -1813,20 +1814,21 @@
           <!-- Success state -->
           <div class="submission-success" id="submission-success">
             <div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
-            <h3>Job Posted Successfully!</h3>
+            <h3>One last step: press Send in WhatsApp</h3>
             <p>
-              Your listing has been submitted and is under review.
-              It will appear on the GamHub Jobs job board within 24 hours.
+              We've prepared a WhatsApp message with your job details. We only receive
+              your job when you press <strong>Send</strong> there. We then review it before it goes live.
             </p>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-              <button class="btn btn-gold" onclick="resetPostForm()">Post Another Job</button>
+              <a class="btn btn-gold" id="job-wa-link" href="#" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+              <button class="btn btn-outline" onclick="resetPostForm()">Post Another Job</button>
             </div>
           </div>
 
           <!-- Post form -->
           <div class="post-job-form" id="post-job-form">
             <h3>Post a Job</h3>
-            <p class="form-subtitle">Reach thousands of qualified Gambian professionals. Free basic listing, no credit card required.</p>
+            <p class="form-subtitle">Reach Gambian professionals. Free basic listing, no credit card required.</p>
 
             <div class="section-label" style="margin-bottom:20px">Company Details</div>
             <div class="form-row">
@@ -2104,17 +2106,14 @@
           </div>
           <div class="sidebar-card">
             <h4>📊 Why Post Here?</h4>
-            <div class="sidebar-stat"><span>Monthly visitors</span><span class="sidebar-stat-val">2,400+</span></div>
-            <div class="sidebar-stat"><span>CV profiles</span><span class="sidebar-stat-val">1,100+</span></div>
-            <div class="sidebar-stat"><span>AI-matched daily</span><span class="sidebar-stat-val">340+</span></div>
-            <div class="sidebar-stat"><span>Avg. apply time</span><span class="sidebar-stat-val">&lt; 2 min</span></div>
+            <div class="sidebar-stat"><span>Reviewed before going live</span><span class="sidebar-stat-val">Always</span></div>
+            <div class="sidebar-stat"><span>Candidates apply</span><span class="sidebar-stat-val">Directly to you</span></div>
             <div class="sidebar-stat"><span>Free listing cost</span><span class="sidebar-stat-val">GMD 0</span></div>
           </div>
           <div class="sidebar-card">
             <h4>💡 Tips for a Great Listing</h4>
             <p>
-              Jobs with a clear salary range get <strong style="color:var(--gold)">3× more applications</strong>.
-              Listings with 150+ word descriptions see 60% higher engagement.
+              Give a clear salary range if you can, and describe the role in 150 words or more.
               Always include a specific application deadline.
             </p>
           </div>
@@ -2545,12 +2544,12 @@
 <div id="view-privacy" class="view">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Privacy Policy</div>
-    <span class="legal-topbar-date">Last updated: 18 March 2026</span>
+    <span class="legal-topbar-date">Last updated: 19 December 2026</span>
     <button class="btn btn-ghost btn-sm" onclick="history.back();showView('landing')">← Back</button>
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">📅 Last updated: 18 March 2026</div>
+      <div class="legal-last-updated">📅 Last updated: 19 December 2026</div>
       <h1>Privacy Policy</h1>
       <p>GamHub Jobs is committed to protecting your personal information. This policy explains what data we collect, why we collect it, how it is stored, and your rights as a user operating in The Gambia and beyond.</p>
     </div>
@@ -2588,7 +2587,9 @@
       <p>We collect the following categories of personal information:</p>
       <p><strong>Account and Identity Data</strong></p>
       <ul>
-        <li>Email address (used as your account identifier via Supabase Auth magic link)</li>
+        <li>Email address (your account identifier)</li>
+        <li>Phone number (given when you sign up with an email and password)</li>
+        <li>Your password, stored only in hashed form by Supabase Auth, or your basic Google profile if you sign in with Google</li>
         <li>Name and professional title (provided voluntarily when building your CV)</li>
       </ul>
       <p><strong>CV and Professional Data</strong></p>
@@ -2608,6 +2609,8 @@
       <p><strong>Usage Data</strong></p>
       <ul>
         <li>Saved job listings (stored in your browser's local storage)</li>
+        <li>Career guide and interview practice progress. When you are signed in, a summary (such as scores and checklists, not your written answers) is also saved to your account so it follows you between devices</li>
+        <li>Pages viewed and features used, through Google Analytics (after you accept the notice) and Vercel Web Analytics</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
       </ul>
     </div>
@@ -2629,8 +2632,9 @@
       <h2>Data Storage and Security</h2>
       <p>Your data is stored in two places:</p>
       <ul>
-        <li><strong>Supabase (cloud database):</strong> Your account profile, email address, and submitted job listings are stored in a PostgreSQL database hosted by Supabase in the European Union (West EU region). Supabase applies industry-standard encryption at rest and in transit.</li>
-        <li><strong>Your browser (local storage):</strong> Your CV content, design choices, saved jobs, and wizard settings are stored in your browser's local storage on your device. This data does not leave your device unless you explicitly use a feature that sends it to our servers.</li>
+        <li><strong>Supabase (cloud database):</strong> Your account, email address, phone number, and saved career and interview progress are stored in a PostgreSQL database hosted by Supabase in the European Union (West EU region). Supabase applies industry-standard encryption at rest and in transit.</li>
+        <li><strong>Your browser (local storage):</strong> Your CV content, design choices, saved jobs, and wizard settings are stored in your browser's local storage on your device. This data stays on your device unless you use a feature that sends it, such as submitting a listing or signing in to sync your progress.</li>
+        <li><strong>WhatsApp and email:</strong> Job, company and talent submissions are sent to us by you through WhatsApp or email. We keep those messages to review and publish your listing.</li>
       </ul>
       <p>We take reasonable technical measures to protect your data, including HTTPS encryption for all connections and Row Level Security (RLS) on our database so users can only access their own records.</p>
     </div>
@@ -2644,6 +2648,7 @@
         <li><strong>gamhubjobs_cv_theme</strong> — your selected CV theme</li>
         <li><strong>folio_saved_jobs</strong> — jobs you have saved</li>
         <li><strong>folio_cookie_consent</strong> — records whether you have accepted this notice</li>
+        <li><strong>ghj_session_alive</strong> — a cookie set only if you sign in with "Remember me" unticked. It is removed when you close your browser, so you are signed out</li>
       </ul>
       <p>You can clear all locally stored data at any time through your browser's developer tools or settings.</p>
     </div>
@@ -2652,7 +2657,10 @@
       <h2>Third-Party Services</h2>
       <ul>
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
-        <li><strong>GamHubJobs.com</strong> — We display publicly available job listings sourced from GamHubJobs. We do not share your data with GamHubJobs.</li>
+        <li><strong>WhatsApp (Meta)</strong> — Opens when you submit or share a listing. WhatsApp's own privacy policy applies to messages you send.</li>
+        <li><strong>Google</strong> — Google Analytics (only after you accept the notice), and Google sign-in if you choose it.</li>
+        <li><strong>Vercel</strong> — Website hosting and Vercel Web Analytics.</li>
+        <li><strong>jsDelivr</strong> — Delivers the Supabase sign-in library. It may log your IP address.</li>
         <li><strong>Google Fonts</strong> — Typography loaded from Google's CDN. Google may log your IP address when fonts are loaded.</li>
         <li><strong>html2pdf.js / Cloudflare CDN</strong> — PDF generation library loaded from Cloudflare's CDN.</li>
       </ul>
@@ -2663,7 +2671,7 @@
       <ul>
         <li><strong>Right to access:</strong> You can request a copy of all personal data we hold about you.</li>
         <li><strong>Right to rectification:</strong> You can update or correct your information at any time by editing your CV or profile.</li>
-        <li><strong>Right to erasure:</strong> You can request that we delete your account and all associated data. Email us at <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>.</li>
+        <li><strong>Right to erasure:</strong> You can request that we delete your account and associated data from the My Account page, or by emailing us at <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>.</li>
         <li><strong>Right to data portability:</strong> Your CV data is yours. You can download it as a PDF at any time.</li>
         <li><strong>Right to withdraw consent:</strong> You can delete your locally stored data through your browser settings at any time.</li>
       </ul>
@@ -2700,12 +2708,12 @@
 <div id="view-terms" class="view">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Terms of Service</div>
-    <span class="legal-topbar-date">Last updated: 18 March 2026</span>
+    <span class="legal-topbar-date">Last updated: 19 December 2026</span>
     <button class="btn btn-ghost btn-sm" onclick="history.back();showView('landing')">← Back</button>
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">📅 Last updated: 18 March 2026</div>
+      <div class="legal-last-updated">📅 Last updated: 19 December 2026</div>
       <h1>Terms of Service</h1>
       <p>These terms govern your use of GamHub Jobs, including the CV builder, cover letter generator, job search, and employer job posting features. By using GamHub Jobs you agree to these terms.</p>
     </div>
@@ -2755,7 +2763,7 @@
   <li>Building a cover letter using the Cover Letter Generator</li>
   <li>Previewing your CV in all four themes (Classic, Minimal, Bold, Elegant)</li>
   <li>Browsing and searching job listings</li>
-  <li>Downloading your CV, cover letter, or both as a PDF</li>
+  <li>Downloading your CV, cover letter, or both as a PDF (unlocked by sharing GamHub Jobs on WhatsApp)</li>
   <li>Posting a Free Company Listing, Free Job Listing, or Free Talent Board Profile</li>
 </ul>
 <p><strong>Optional paid upgrades:</strong> Employers and Talent Board users may choose a paid plan for extended visibility or duration (for example, Standard or Premium Company and Job Listings, and Standard or Premium Talent Board Profiles), each shown with its price in GMD (Gambian Dalasi) at the time of posting. Choosing a paid plan is optional — a free tier is always available for these features. Where payment is made online, our <a href="#terms-12" style="color:var(--gold)">Processing Fee Policy</a> (Section 12) applies.</p>
@@ -2780,7 +2788,7 @@
       <div class="legal-section-num">Section 06</div>
       <h2>User Accounts</h2>
       <ul>
-        <li>Accounts are created via email magic link (passwordless login).</li>
+        <li>You can create an account with an email and password, an email magic link, or Google.</li>
         <li>You must be at least 16 years old to create an account.</li>
         <li>Creating multiple accounts to circumvent free listing limits or the WhatsApp-share unlock is a violation of these terms.</li>
       </ul>
@@ -2813,8 +2821,8 @@
     <div class="legal-section" id="terms-12">
   <div class="legal-section-num">Section 12</div>
   <h2>Processing Fee Policy</h2>
-  <p>Please note that any payment processing fees charged by Modem Pay are the responsibility of the customer and are not covered by GamHub Jobs.</p>
-  <p>The applicable processing fee will be added to your payment total. Please review the final amount and complete your payment to proceed.</p>
+  <p>Online payment is not currently available on the website. If you choose a paid plan, our team will contact you to arrange payment.</p>
+  <p>Any processing fee charged by a payment provider is the responsibility of the customer. We will tell you the full amount before you pay.</p>
 </div>
     <div class="legal-section" id="terms-13">
       <div class="legal-section-num">Section 13</div>
@@ -3012,12 +3020,13 @@
 
     <!-- Success state -->
     <div id="tp-page-success" style="display:none;text-align:center;padding:60px 40px">
-      <div style="font-size:52px;margin-bottom:16px">🎉</div>
-      <h3 style="font-size:26px;margin-bottom:10px">Profile Posted Successfully!</h3>
+      <h3 style="font-size:26px;margin-bottom:10px">One last step: press Send in WhatsApp</h3>
       <p style="font-size:14px;color:var(--text2);margin-bottom:28px;line-height:1.7">
-        Your profile listing has been submitted and is under review. It will appear on the GamHub Jobs Talent Board within 24 hours.
+        We've prepared a WhatsApp message with your profile. We only receive it when you press
+        <strong>Send</strong> there. We then review it before it appears on the Talent Board.
       </p>
-      <button class="btn btn-gold" onclick="showView('talent-board')">View Talent Board →</button>
+      <a class="btn btn-gold" id="tp-wa-link" href="#" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+      <button class="btn btn-outline" onclick="showView('talent-board')">View Talent Board →</button>
     </div>
 
     <!-- Form -->
@@ -4499,7 +4508,7 @@
 <div id="cookie-banner" style="display:none">
   <div class="cookie-text">
     <strong>Before you continue.</strong>
-    GamHub Jobs stores your CV data, design choices, and session in your browser's local storage so your work is saved between visits. We also use Supabase (EU servers) for authentication and download tracking. No advertising cookies. No data sold.
+    GamHub Jobs stores your CV data, design choices, and session in your browser's local storage so your work is saved between visits. We use Supabase for accounts and, once you accept, Google Analytics to see how the site is used. No advertising cookies. No data sold.
   </div>
   <div class="cookie-actions">
     <button class="btn btn-ghost btn-sm" onclick="showView('privacy')">Privacy Policy</button>
@@ -4764,8 +4773,13 @@
   </div>
   <div class="ghj-acct-section-label" style="margin-top:22px">Danger Zone</div>
   <div class="ghj-danger-zone">
-    <p>Permanently delete your account and all associated data. This action cannot be undone.</p>
-    <button class="ghj-btn-danger" onclick="ghjDeleteAccount()">Delete My Account</button>
+    <p>Ask us to permanently delete your account and the personal data linked to it. Send the request from your account's email address so we can confirm it's yours.</p>
+    <button class="ghj-btn-danger" onclick="ghjDeleteAccount()">Request Account Deletion</button>
+    <p id="ghj-acct-delete-status" role="status" hidden style="margin-top:14px">
+      <strong>Your request isn't sent until you press Send in your email app.</strong>
+      If nothing opened, <a id="ghj-acct-delete-link" href="mailto:gamhubjobs@gmail.com">open the email again</a>
+      or write to gamhubjobs@gmail.com. Your account stays active until we reply.
+    </p>
   </div>
   <div style="margin-top:28px;text-align:center">
     <button class="btn btn-ghost" onclick="showView('landing')">← Back to Home</button>
@@ -4792,7 +4806,7 @@
       🚀 Get Instant Job Alerts<br><span>Before Anyone Else!</span>
     </div>
     <p class="wac-sub">
-      Thousands of Gambians are already getting hired faster.<br>
+      See new vacancies as soon as we share them.<br>
       Join the <strong style="color:#fff">GamHub Jobs WhatsApp Channel</strong> and never miss an opportunity.
     </p>
     <ul class="wac-benefits">
@@ -4855,7 +4869,7 @@
     <!-- Progress bar -->
     <div style="margin-bottom:24px" id="qa-progress-wrap">
       <div style="display:flex;gap:8px;margin-bottom:8px">
-        <div id="qa-d1" style="height:3px;flex:1;border-radius:2px;background:var(--gold);transition:background 0.3s"></div>
+        <div id="qa-d1" style="height:3px;flex:1;border-radius:2px;background:var(--gold-fill);transition:background 0.3s"></div>
         <div id="qa-d2" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
         <div id="qa-d3" style="height:3px;flex:1;border-radius:2px;background:rgba(255,255,255,0.1);transition:background 0.3s"></div>
       </div>
@@ -5061,6 +5075,7 @@
 <script src="/update-request.js" defer></script>
 <script src="/smart-search.js" defer></script>
 <script src="/theme-toggle.js" defer></script>
+<script src="/a11y.js" defer></script>
 <script src="/motion.js" defer></script>
 </body>
 </html>

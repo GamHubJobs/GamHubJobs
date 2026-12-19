@@ -218,7 +218,7 @@
   opacity: 1;
 }
 .ghj-unlock-fill.complete {
-  background: var(--gold);
+  background: var(--gold-fill);
   animation: unlockFillShimmer 1.5s ease-in-out infinite;
 }
 @keyframes unlockFillShimmer {
@@ -353,7 +353,7 @@
 .ghj-unlock-proceed-btn {
   width: 100%;
   padding: 15px 24px;
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827;
   font-family: var(--font-body);
   font-size: 15px;

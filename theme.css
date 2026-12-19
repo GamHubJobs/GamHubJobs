@@ -30,6 +30,10 @@
 /* ============================================================
    1. THEME TOKENS
    ============================================================ */
+/* Defaults come first: :root and [data-theme] have equal weight, so the later rule wins. */
+:root { --gold-fill: #C89B3C; --gold-fill2: #E5B64A; }
+:root, [data-theme="dark"] { color-scheme: dark; }
+
 [data-theme="light"] {
   --bg:      #F8F9FB;
   --bg2:     #ffffff;
@@ -37,8 +41,11 @@
   --surface: #FFFFFF;
   --border:  #E5E7EB;
 
-  --gold:    #B8860B;
-  --gold2:   #C89B3C;
+  /* Gold text needs 4.5:1 on light backgrounds; gold fills carry dark text. */
+  --gold:      #8A6100;
+  --gold2:     #7A5600;
+  --gold-fill: #B8860B;
+  --gold-fill2: #C89B3C;
 
   --muted:   #6B7280;
   --text:    #111827;
@@ -46,8 +53,6 @@
 
   color-scheme: light;
 }
-
-:root, [data-theme="dark"] { color-scheme: dark; }
 
 /* ============================================================
    2. SMOOTH TRANSITIONS (scoped — not a blanket `*` rule,

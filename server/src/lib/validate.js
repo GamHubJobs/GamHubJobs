@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import { badRequest } from './errors.js';
+import { LISTING_TYPES, PAID_PLANS, PLAN_KEYS } from './plans.js';
+
+export function parse(schema, data) {
+  const result = schema.safeParse(data ?? {});
+  if (result.success) return result.data;
+  const details = result.error.issues.map((i) => ({ field: i.path.join('.') || i.keys?.join(', ') || '', message: i.message }));
+  throw badRequest(details[0]?.field ? `${details[0].field}: ${details[0].message}` : 'Please check the form.', 'INVALID_INPUT', details);
+}
+
+const text = (max, min = 0) => z.string().trim().min(min).max(max);
+const optional = (max) => text(max).optional();
+// Blocks javascript: and data: links that would run when clicked.
+const webUrl = z.union([z.literal(''), z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(500)]).optional();
+export const objectId = z.string().regex(/^[a-f0-9]{24}$/, 'Invalid id');
+const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const password = z.string().min(8, 'Use at least 8 characters').max(200);
+// Must match a real date: 31 February is refused, not moved into March.
+const day = z.iso.date().transform((s) => new Date(`${s}T00:00:00Z`));
+const plan = z.enum(PLAN_KEYS);
+
+// strictObject refuses unknown fields, so nobody can send role, status, price or owner.
+export const schemas = {
+  signUp: z.strictObject({
+    email, password, name: text(100, 1),
+    phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, 'Use the full number, such as +2203123456').optional(),
+    role: z.enum(['candidate', 'employer']),
+  }),
+  signIn: z.strictObject({ email, password: z.string().min(1).max(200), remember: z.boolean().default(true) }),
+  code: z.strictObject({ code: z.string().min(6).max(40) }),
+  setupCode: z.strictObject({ setupCode: z.string().trim().min(20).max(100) }),
+  emailOnly: z.strictObject({ email }),
+  token: z.strictObject({ token: z.string().min(20).max(100) }),
+  resetPassword: z.strictObject({ token: z.string().min(20).max(100), password }),
+  changePassword: z.strictObject({ currentPassword: z.string().min(1).max(200), newPassword: password }),
+  updateAccount: z.strictObject({
+    name: text(100, 1).optional(),
+    phone: z.union([z.literal(''), z.string().trim().regex(/^\+[1-9]\d{6,14}$/)]).optional(),
+  }),
+  deleteAccount: z.strictObject({ password: z.string().min(1).max(200), confirm: z.literal('DELETE') }),
+
+  job: z.strictObject({
+    title: text(120, 3), companyId: objectId.optional(), companyName: text(100, 1),
+    contactEmail: email, location: text(100, 1), category: text(60, 1),
+    type: z.enum(['Full-Time', 'Part-Time', 'Contract', 'Freelance', 'Internship', 'Remote']),
+    salary: optional(80), experience: optional(120),
+    description: text(5000, 100), requirements: optional(3000), perks: optional(1000),
+    applyInfo: optional(1500), applyUrl: webUrl, deadline: day, plan,
+  }),
+  company: z.strictObject({
+    name: text(100, 2), description: text(4000, 50), industry: text(80, 1), location: text(100, 1),
+    website: webUrl, email, phone: optional(30), logoUrl: webUrl, size: optional(40),
+    founded: z.union([z.literal(''), z.string().regex(/^\d{4}$/)]).optional(),
+  }),
+  visibility: z.strictObject({ visibility: z.enum(['public', 'employers', 'hidden']), showName: z.enum(['full', 'short']) }),
+  employerApproval: z.strictObject({ approved: z.boolean() }),
+  talent: z.strictObject({
+    consent: z.literal(true, 'Please agree before we publish your profile'),
+    title: text(120, 2), category: text(80, 1), summary: text(1000, 80), skills: z.array(text(50, 1)).max(30).default([]),
+    experience: optional(50), location: optional(100),
+    availability: z.enum(['Immediately', '2 Weeks', '1 Month', 'Open to Offers']).default('Open to Offers'),
+    jobType: optional(40), salary: optional(80), link: webUrl,
+    contactEmail: email, contactPhone: optional(30),
+    workHistory: z.array(z.strictObject({ role: text(120, 1), company: optional(120), period: optional(60), description: optional(1000) })).max(20).default([]),
+    education: z.array(z.strictObject({ degree: text(160, 1), institution: optional(160), year: optional(20) })).max(20).default([]),
+  }),
+  apply: z.strictObject({ cvId: objectId, coverLetter: optional(5000) }),
+  applicationStatus: z.strictObject({
+    status: z.enum(['reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected']), note: optional(1000),
+  }),
+  review: z.strictObject({ decision: z.enum(['approve', 'reject']), note: optional(500), seen: z.iso.datetime().optional() })
+    .refine((v) => v.decision === 'approve' || v.note, { path: ['note'], message: 'Say why it was rejected' }),
+  order: z.strictObject({ listingType: z.enum(LISTING_TYPES), plan: z.enum(PAID_PLANS), listingId: objectId.optional() })
+    .refine((v) => v.listingType === 'job' ? !v.listingId : v.listingId, { path: ['listingId'], message: 'Choose the listing to upgrade' }),
+  confirmPayment: z.strictObject({ reference: text(100, 3) }),
+  setUserStatus: z.strictObject({ disabled: z.boolean() }),
+  jobQuery: z.object({
+    q: optional(100), category: optional(60), type: optional(40), location: optional(100),
+    page: z.coerce.number().int().min(1).max(1000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20),
+  }),
+  listQuery: z.object({
+    q: optional(100), status: optional(20),
+    page: z.coerce.number().int().min(1).max(1000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20),
+  }),
+};
+
+/** Escapes user text used in a search pattern. */
+export const searchPattern = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

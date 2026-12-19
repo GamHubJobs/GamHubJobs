@@ -48,6 +48,7 @@ const JS_FILES = [
   'smart-search.js',
   'theme-toggle.js',
   'update-request.js',
+  'a11y.js',
   'motion.js',        // must stay last — wraps globals defined by the files above
 ];
 
@@ -72,8 +73,8 @@ const CSS_FILES = [
 // Third-party CDN tags stay exactly as-is — they're not ours to hide, and
 // rewriting them buys nothing (their URLs are already public/versioned).
 const KEEP_SCRIPT_TAGS = [
-  '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>',
-  '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>',
+  '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>',
+  '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>',
 ];
 
 function hash8(buf) {
@@ -189,43 +190,54 @@ function rewriteHtml(jsName, cssName) {
 // never drift out of sync with what Bamba actually edits in those
 // files — no separate list to hand-maintain.
 //
-// Only URLs that are genuinely indexable under the current
-// client-rendered SPA are listed: the homepage, the working
-// /career-guidance path, and the ?job=/?company= deep-links that
-// script.js/companies.js already parse on load. Speculative clean
-// paths (e.g. /jobs, /companies) are deliberately left out — nothing
-// in the app currently routes them, so Google would just see the
-// landing page there, which is worse than not listing them.
+// Lists the homepage, the career guidance page, and the canonical /job/<id>
+// and /company/<id> pages. Jobs past their deadline are left out, so the
+// sitemap is only as fresh as the last build.
 function readDataArrays() {
   let captured = null;
-  const ctx = { __capture: (jobListings, companyListings) => { captured = { jobListings, companyListings }; } };
+  const ctx = { __capture: (jobs, open, companyListings) => { captured = { jobs, open, companyListings }; } };
   vm.createContext(ctx);
   const src = [
     readFileSync(path.join(ROOT, 'companies-data.js'), 'utf8'),
     readFileSync(path.join(ROOT, 'job-listings-data.js'), 'utf8'),
-    '__capture(jobListings, companyListings);',
+    '__capture(JOB_LISTINGS, ghjOpenJobs(), companyListings);',
   ].join('\n');
   vm.runInContext(src, ctx);
-  return captured || { jobListings: [], companyListings: [] };
+  return captured;
+}
+
+// Stops a bad edit from being deployed: a job whose companyId has no entry in
+// companies-data.js, and no `company` of its own, shows a blank employer.
+function checkListings({ jobs }) {
+  const problems = [];
+  const seen = new Set();
+  for (const j of jobs) {
+    if (!j.id || seen.has(j.id)) problems.push(`duplicate or missing id: ${j.id}`);
+    seen.add(j.id);
+    if (!j.company) problems.push(`${j.id}: no company name (unknown companyId "${j.companyId}")`);
+    if (!j.title || !j.description) problems.push(`${j.id}: title and description are required`);
+    if (j.deadline && !/^\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(j.deadline)) problems.push(`${j.id}: deadline must look like "05 Jan 2027"`);
+  }
+  if (problems.length) throw new Error('job-listings-data.js needs fixing:\n  ' + problems.join('\n  '));
 }
 
 function xmlEsc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 }
 
-function buildSitemap({ jobListings, companyListings }) {
+function buildSitemap({ open, companyListings }) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0', lastmod: today },
     { loc: `${SITE_URL}/career-guidance`, changefreq: 'monthly', priority: '0.5', lastmod: today },
-    ...jobListings.map(j => ({
-      loc: `${SITE_URL}/?job=${encodeURIComponent(j.id)}`,
+    ...open.map(j => ({
+      loc: `${SITE_URL}/job/${encodeURIComponent(j.id)}`,
       changefreq: 'weekly',
       priority: '0.8',
       lastmod: today,
     })),
     ...companyListings.map(c => ({
-      loc: `${SITE_URL}/?company=${encodeURIComponent(c.id)}`,
+      loc: `${SITE_URL}/company/${encodeURIComponent(c.id)}`,
       changefreq: 'monthly',
       priority: '0.6',
       lastmod: today,
@@ -242,6 +254,9 @@ function buildRobots() {
 }
 
 async function main() {
+  const data = readDataArrays();
+  checkListings(data);
+
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
 
@@ -257,7 +272,6 @@ async function main() {
   cpSync(path.join(ROOT, 'assets'), path.join(DIST, 'assets'), { recursive: true });
 
   // Regenerate SEO files fresh on every build so they never go stale.
-  const data = readDataArrays();
   writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(data));
   writeFileSync(path.join(DIST, 'robots.txt'), buildRobots());
 

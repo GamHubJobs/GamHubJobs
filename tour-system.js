@@ -296,6 +296,7 @@ const GHJTour = (() => {
     {
       id: 'jobdetails-apply',
       targetId: 'jd-page-apply-target',
+      optional: true, // the button is disabled once applications close
       resolve: () => document.querySelector('#jd-page-actions .jd-apply-btn-primary'),
       text: 'Ready? Tap <em>Apply Now →</em> to send your application — attach your downloaded CV and cover letter',
       side: 'top',

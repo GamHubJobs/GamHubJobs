@@ -255,7 +255,7 @@ function ssRunSearchFromForm() {
 function ssRunSearch(prefs) {
   if (typeof JOB_LISTINGS === 'undefined') { ssShowNoResults(); return; }
 
-  const scored = JOB_LISTINGS
+  const scored = ghjOpenJobs()
     .map(job => ({ job, result: ssComputeScore(job, prefs) }))
     .sort((a, b) => b.result.score - a.result.score);
 

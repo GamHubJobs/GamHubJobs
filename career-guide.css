@@ -69,7 +69,7 @@
 .cg-progress-fill {
   height: 100%;
   width: 0%;
-  background: var(--gold);
+  background: var(--gold-fill);
   transition: width 0.4s var(--ease, ease);
 }
 .cg-progress-label {
@@ -143,7 +143,7 @@
 }
 .cg-option-card.selected .cg-option-marker {
   border-color: var(--gold);
-  background: var(--gold);
+  background: var(--gold-fill);
   color: #111827;
 }
 .cg-option-label { line-height: 1.4; }

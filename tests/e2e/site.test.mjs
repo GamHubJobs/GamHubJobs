@@ -1,0 +1,239 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { launch, open, signIn, signedIn, ARTIFACTS, USER } from './helpers.mjs';
+
+let browser;
+before(async () => { mkdirSync(ARTIFACTS, { recursive: true }); browser = await launch(); });
+after(() => browser?.close());
+
+const CLOSED = 'traffic-manager-tbc';
+const LAST_DAY = 'driver-a-reputable-company-bakau'; // deadline 20 Dec 2026
+
+test('job search shows only open jobs, each with an employer name', async () => {
+  const { ctx, page, errors } = await open(browser, { url: '/job-search' });
+  await page.waitForSelector('#js-job-grid .js-card');
+  const companies = await page.$$eval('#js-job-grid .js-card-company', (els) => els.map((e) => e.textContent.trim()));
+  assert.equal(companies.length, 4);
+  assert.ok(companies.every(Boolean));
+  assert.equal(await page.evaluate(() => JOB_LISTINGS.filter((j) => !j.company).length), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('a job stays open through its deadline day and closes the next day', async () => {
+  for (const [now, closed] of [['2026-12-20T20:00:00Z', false], ['2026-12-21T12:00:00Z', true]]) {
+    const { ctx, page } = await open(browser, { now });
+    assert.equal(await page.evaluate((id) => ghjJobIsClosed(JOB_LISTINGS.find((j) => j.id === id)), LAST_DAY), closed, now);
+    await ctx.close();
+  }
+});
+
+for (const url of [`/job/${CLOSED}`, `/?job=${CLOSED}`]) {
+  test(`closed job link still opens and cannot be applied to: ${url}`, async () => {
+    const { ctx, page, errors } = await open(browser, { url });
+    await page.waitForSelector('#jd-page-chips .jd-chip-closed');
+    assert.equal(await page.textContent('#jd-page-title'), 'Traffic Manager');
+    assert.ok(await page.isDisabled('#jd-page-actions .jd-apply-btn-primary'));
+    assert.match(await page.textContent('#jd-page-apply-info'), /closed on 06 Dec 2026/);
+    assert.equal(await page.$('#seo-jsonld-dynamic'), null, 'not advertised as an open vacancy');
+    assert.equal(new URL(page.url()).pathname, `/job/${CLOSED}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('open job page can be applied to and is described to search engines', async () => {
+  const { ctx, page } = await open(browser, { url: `/job/${LAST_DAY}` });
+  await page.waitForSelector('#jd-page-actions .jd-apply-btn-primary');
+  assert.ok(await page.isEnabled('#jd-page-actions .jd-apply-btn-primary'));
+  assert.match(await page.textContent('#seo-jsonld-dynamic'), /JobPosting/);
+  await ctx.close();
+});
+
+test('wrong password keeps the typed email and shows the error', async () => {
+  const { ctx, page } = await open(browser);
+  await signIn(page, { password: 'wrong' });
+  await page.waitForFunction(() => /Incorrect email or password/.test(document.getElementById('ghj-login-banner').textContent));
+  assert.equal(await page.inputValue('#ghj-li-email'), USER.email);
+  await ctx.close();
+});
+
+test('Enter on "Forgot password?" opens that panel instead of logging in', async () => {
+  const { ctx, page, calls } = await open(browser);
+  await page.evaluate(() => showAuthModal());
+  await page.fill('#ghj-li-email', USER.email);
+  await page.focus('#ghj-panel-login >> text=Forgot password?');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#ghj-panel-forgot', { state: 'visible' });
+  assert.equal(calls.filter((c) => c.path === '/auth/v1/token').length, 0);
+  await page.evaluate(() => ghjShowPanel('login'));
+  await page.fill('#ghj-li-pw', USER.password);
+  await page.keyboard.press('Enter');
+  await signedIn(page);
+  await ctx.close();
+});
+
+test('auto-focus never moves the cursor while someone is typing', async () => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => { showAuthModal(); document.getElementById('ghj-li-pw').focus(); });
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ghj-li-pw');
+  await page.evaluate(() => { document.activeElement.blur(); ghjShowPanel('login'); });
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ghj-li-email');
+  await ctx.close();
+});
+
+test('Remember me off: refresh and new tabs stay signed in, closing the browser signs out', async () => {
+  const { ctx, page } = await open(browser);
+  await signIn(page, { remember: false });
+  await signedIn(page);
+  await page.reload();
+  await page.waitForFunction(() => currentUser);
+  const second = await open(browser, { context: ctx });
+  await second.page.waitForFunction(() => currentUser);
+  const state = await ctx.storageState();
+  await ctx.close();
+
+  state.cookies = state.cookies.filter((c) => c.expires !== -1); // what closing the browser does
+  const later = await open(browser, { storageState: state });
+  await later.page.waitForFunction(() => !Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k)));
+  assert.equal(await later.page.evaluate(() => currentUser), null);
+  await later.ctx.close();
+});
+
+test('Remember me on: still signed in after closing the browser', async () => {
+  const { ctx, page } = await open(browser);
+  await signIn(page);
+  await signedIn(page);
+  const state = await ctx.storageState();
+  await ctx.close();
+  state.cookies = state.cookies.filter((c) => c.expires !== -1);
+  const later = await open(browser, { storageState: state });
+  await later.page.waitForFunction(() => currentUser);
+  await later.ctx.close();
+});
+
+async function fillJob(page) {
+  await page.evaluate(() => showView('employer'));
+  await page.fill('#pj-title', 'Test Accountant');
+  await page.fill('#pj-company', 'Example Ltd');
+  await page.fill('#pj-email', 'hr@example.test');
+  await page.selectOption('#pj-location', { index: 1 });
+  await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
+}
+
+test('job submission is honest: nothing saved, WhatsApp opened, link offered', async () => {
+  const { ctx, page, calls, opened, errors } = await open(browser);
+  await signIn(page); await signedIn(page);
+  await fillJob(page);
+  await page.click('#submit-job-btn');
+  await page.waitForSelector('#submission-success.show');
+  const text = await page.textContent('#submission-success');
+  assert.match(text, /only receive\s+your job when you press Send/);
+  assert.doesNotMatch(text, /successfully|under review/i);
+  assert.equal(opened.length, 1);
+  assert.match(decodeURIComponent(opened[0]), /^https:\/\/wa\.me\/.*Test Accountant/s);
+  assert.equal(await page.getAttribute('#job-wa-link', 'href'), opened[0]);
+  assert.equal(calls.filter((c) => c.method === 'POST' && c.path.startsWith('/rest/')).length, 0);
+
+  // Someone who never pressed Send can get back to the message.
+  await page.evaluate(() => resetPostForm());
+  await fillJob(page);
+  await page.click('#submit-job-btn');
+  await page.click('button:has-text("Open WhatsApp")');
+  assert.equal(opened[1], opened[0]);
+  await page.screenshot({ path: `${ARTIFACTS}/job-limit.png` });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+for (const [name, view, panel, link, submit] of [
+  ['company', 'add-company', '#ac-submission-success', '#ac-wa-link', () => _saveCompanyAndNotify({ name: 'Example Ltd', plan: 'free' })],
+  ['talent', 'talent-post', '#tp-page-success', '#tp-wa-link', () => tbFinaliseProfileSubmit({ id: 'x', name: 'Example Person', plan: 'free' })],
+]) {
+  test(`${name} submission asks the user to press Send`, async () => {
+    const { ctx, page, opened, errors } = await open(browser);
+    await page.evaluate((v) => showView(v), view);
+    await page.evaluate(submit);
+    await page.waitForSelector(panel, { state: 'visible' });
+    const text = await page.textContent(panel);
+    assert.match(text, /press\s+Send/);
+    assert.doesNotMatch(text, /successfully|under review/i);
+    assert.equal(await page.getAttribute(link, 'href'), opened[0]);
+    assert.match(decodeURIComponent(opened[0]), /wa\.me.*Example/s);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('signed-out employers are asked to sign in first', async () => {
+  const { ctx, page, opened } = await open(browser);
+  await fillJob(page);
+  await page.click('#submit-job-btn');
+  await page.waitForSelector('#ghj-auth-overlay.open');
+  assert.equal(opened.length, 0);
+  await ctx.close();
+});
+
+test('account deletion is a request: no false success, no data calls, still signed in', async () => {
+  const { ctx, page, calls, opened } = await open(browser);
+  await signIn(page); await signedIn(page);
+  await page.evaluate(() => ghjShowAccount());
+  const before = calls.length;
+  await page.click('text=Request Account Deletion');
+  await page.waitForSelector('#ghj-acct-delete-status', { state: 'visible' });
+  assert.match(opened[0], /^mailto:gamhubjobs@gmail\.com\?subject=Account%20deletion%20request/);
+  assert.ok(decodeURIComponent(opened[0]).includes(USER.id));
+  assert.equal(calls.slice(before).filter((c) => c.method === 'DELETE' || /logout/.test(c.path)).length, 0);
+  assert.ok(await page.evaluate(() => !!currentUser));
+  assert.doesNotMatch(await page.textContent('body'), /Account deleted/);
+  await page.screenshot({ path: `${ARTIFACTS}/account.png`, fullPage: true });
+  await ctx.close();
+});
+
+test('keyboard users can choose plans and perks, and fields have names', async () => {
+  const { ctx, page } = await open(browser);
+  await page.evaluate(() => showView('employer'));
+  const card = page.locator('#job-plan-cards .plan-card').nth(1);
+  await card.focus(); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('#job-plan-cards .plan-card')[1].getAttribute('aria-pressed') === 'true');
+  assert.equal(await page.locator('#job-plan-cards .plan-card').first().getAttribute('aria-pressed'), 'false');
+  const perk = page.locator('#panel-post .perk-chip').first();
+  await perk.focus(); await page.keyboard.press('Space');
+  assert.match(await perk.getAttribute('class'), /selected/);
+  const unnamed = await page.evaluate(() => ['employer', 'add-company', 'talent-post'].flatMap((v) =>
+    [...document.querySelectorAll(`#view-${v} input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=hidden]), #view-${v} select, #view-${v} textarea`)]
+      .filter((e) => !e.labels?.length && !e.getAttribute('aria-label')).map((e) => e.id || e.outerHTML.slice(0, 80))));
+  assert.deepEqual(unnamed, []);
+  await ctx.close();
+});
+
+test('sample talent profiles are labelled', async () => {
+  const { ctx, page } = await open(browser, { url: '/talent/sample-1' });
+  await page.waitForSelector('#tp-profile-chips >> text=Sample profile');
+  await ctx.close();
+});
+
+for (const mobile of [false, true]) for (const theme of ['light', 'dark']) {
+  test(`pages render without errors or sideways scrolling (${mobile ? 'mobile' : 'desktop'}, ${theme})`, async () => {
+    const { ctx, page, errors } = await open(browser, { mobile, theme });
+    const look = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.colorScheme, s.getPropertyValue('--gold-fill').trim()]; });
+    assert.deepEqual(look, theme === 'light' ? ['light', '#B8860B'] : ['dark', '#C89B3C']);
+    for (const view of ['landing', 'job-search', 'companies', 'talent-board', 'employer', 'add-company', 'talent-post', 'career-guide', 'privacy', 'terms']) {
+      await page.evaluate((v) => showView(v), view);
+      await page.waitForTimeout(350);
+      const text = await page.evaluate((v) => {
+        const el = document.getElementById('view-' + v);
+        return el && el.offsetParent !== null ? el.innerText.trim().length : 0;
+      }, view);
+      assert.ok(text > 200, `${view} looks empty (${text} characters)`);
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(extra <= 1, `${view} is ${extra}px too wide`);
+      await page.screenshot({ path: `${ARTIFACTS}/${mobile ? 'm' : 'd'}-${theme}-${view}.png` });
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

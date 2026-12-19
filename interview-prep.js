@@ -81,15 +81,7 @@ function ipFindCompany(job) {
   if (!job || !job.companyId || typeof getCompanyListingById !== 'function') return null;
   try { return getCompanyListingById(job.companyId) || null; } catch (e) { return null; }
 }
-function ipJobIsClosed(job) {
-  if (!job) return false;
-  if (job.expired) return true;
-  if (!job.deadline) return false;
-  const d = new Date(String(job.deadline).replace(/(\d{1,2}) (\w{3}) (\d{4})/, '$2 $1, $3'));
-  if (isNaN(d.getTime())) return false;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  return d < today;
-}
+function ipJobIsClosed(job) { return ghjJobIsClosed(job); }
 
 /* ============================================================
    INTERVIEW PLAN — derived from the job's own data
@@ -138,7 +130,7 @@ function ipSplitTopLevel(text) {
 // "N years" / "N–M years" / "N+ years" of experience — but never ages
 // ("at least 25 years of age", "aged 21–35 years").
 const IP_YEARS_RE = /(?<!\d)(?<!\d\s?[-–]\s?)(?<!aged?\s)(?<!between\s)(\d+)\)?\s*(?:\+|–|-|to)?\s*(\d+)?\s*\+?\s*(?:years?|yrs)\b(?!\s*(?:of\s+age|old)\b)/i;
-const IP_ELIGIBILITY = /\b(years of age|years old|\baged?\s+\d|age (limit|between|range)|holder of a valid|valid (gambian |national )?(driver'?s?|driving) licen[cs]e|licen[cs]e holder|nationality|must be (a )?(gambian|citizen|resident)|citizens? of|resident (in|of)|willing to relocate|police clearance|medical fitness certificate|valid passport|national id(entity)? card)\b/i;
+const IP_ELIGIBILITY = /\b(years of age|years old|\baged?\s+(between\s+|from\s+)?\d+|age (limit|between|range)|holder of a valid|valid (gambian |national )?(driver'?s?|driving) licen[cs]e|licen[cs]e holder|nationality|must be (a )?(gambian|citizen|resident)|citizens? of|resident (in|of)|willing to relocate|police clearance|medical fitness certificate|valid passport|national id(entity)? card)\b/i;
 
 function ipParseRequirements(job) {
   return String(job.requirements || '').split(/\n+/)
@@ -561,8 +553,8 @@ function ipEvaluate(q, text, opts) {
   opts = opts || {};
   /* Unfilled [placeholders] from a suggested answer are not the
      candidate's experience: score the answer without them, then cap. */
-  const placeholders = String(text || '').match(/\[[^\]\n]{2,80}\]/g) || [];
-  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(/\[[^\]\n]{2,80}\]/g, ' ');
+  const placeholders = String(text || '').match(/\[[^\]\n]{2,160}\]/g) || [];
+  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(/\[[^\]\n]{2,160}\]/g, ' ');
   const raw = String(text || '').trim();
   const lower = ' ' + raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ') + ' ';
   const words = (raw.toLowerCase().match(/[a-z0-9']+/g) || []);

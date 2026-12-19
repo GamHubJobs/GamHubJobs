@@ -332,7 +332,7 @@ function cgRenderMatchingJobs(career) {
   if (!grid || typeof JOB_LISTINGS === 'undefined') return;
 
   const kw = (career.searchKeyword || '').toLowerCase();
-  const matches = JOB_LISTINGS.filter(job => {
+  const matches = ghjOpenJobs().filter(job => {
     const inCat = career.categoryMatch && job.category === career.categoryMatch;
     const inText = kw && (
       job.title.toLowerCase().includes(kw) ||
