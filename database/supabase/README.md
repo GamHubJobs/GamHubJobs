@@ -9,7 +9,8 @@ open to everyone.
 
 ## Before you start (5 minutes)
 
-1. Do **Check the Edge Functions**, below. This is the only part that could break a payment.
+1. One function was found on 19 December 2026: `modempay-webhook`. The website stopped using ModemPay in July 2026, so it is probably
+   a leftover. The fix does not stop it. Check it afterwards, see **Check the Edge Functions**.
 2. Find your own user ID under **Authentication > Users** and keep it somewhere private. You need it in step 4,
    and to get back in if you ever lose admin access.
 
@@ -24,7 +25,7 @@ They cannot be read with the access used for this review, so only you can check 
 
 | Search for | If you find it |
 |---|---|
-| `add_paid_downloads`, `increment_downloads` | The fix stops this function from working. If it was called recently and takes real payments, stop and have it changed first |
+| `add_paid_downloads`, `increment_downloads` | It keeps working after the fix, because it uses the server key. If nobody calls it any more, delete it and run `05_retire_payments.sql` |
 | `SUPABASE_SERVICE_ROLE_KEY` | It can change every record. It must check who is calling and what they may do |
 | `modempay`, `webhook` | It must check the payment provider's signature before it trusts a message. If it does not, anyone can fake a payment |
 | `sk_`, `key = "` or a long random text | A secret written in code. Move it to **Edge Functions > Secrets**, then make a new key at the provider |
@@ -115,7 +116,8 @@ Checked against the code now live (`main`) and tested on a local copy of the dat
 
 | Step | Could break | How likely |
 |---|---|---|
-| `01`: payment functions blocked for everyone | An Edge Function or outside service that adds download credits | Unknown until you check the Edge Functions |
+| `01`: payment functions blocked for browsers | Something that calls them with the public key. The website does not | Very low |
+| `05`: the same functions blocked for servers | `modempay-webhook`, if it still takes payments | Run it only when that is certain |
 | `01`: browser can no longer write profiles | A feature that edits profiles from the browser. None works today | Low |
 | `01`: browser can no longer add jobs | Job posts saved directly. Already refused today | Low |
 | `02`: payments and error logs closed to the browser | A page that writes them. None exists in the live code | Low |

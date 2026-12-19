@@ -9,7 +9,7 @@ select check_name, ok from (
   from unnest(array['anon', 'authenticated']) r
   union all
   select r || ' cannot run ' || f, not has_function_privilege(r, f, 'EXECUTE')
-  from unnest(array['anon', 'authenticated', 'service_role']) r
+  from unnest(array['anon', 'authenticated']) r
   cross join unnest(array['public.add_paid_downloads(uuid,text,text,integer,text)',
                           'public.increment_downloads(uuid)']) f
   union all
