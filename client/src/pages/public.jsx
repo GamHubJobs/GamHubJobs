@@ -1,0 +1,194 @@
+import { useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { api, date, post, query } from '../api.js';
+import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useLoad, useTitle } from '../ui.jsx';
+
+/* ── Shared pieces ── */
+const Text = ({ title, children }) => children ? <section><h2>{title}</h2><p className="prose">{children}</p></section> : null;
+const Chips = ({ items }) => <div className="chips">{items.filter(Boolean).map((t, i) => <span key={i} className="chip">{t}</span>)}</div>;
+const Out = ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>;
+
+function JobCard({ job }) {
+  return (
+    <article className="card">
+      <h3><Link to={`/job/${job.slug}`}>{job.title}</Link></h3>
+      <p className="muted">{job.companyName}</p>
+      <Chips items={[job.featured && 'Featured', job.type, job.category, job.location]} />
+      <p className="clamp">{job.description}</p>
+      <p className="muted small">{job.deadline ? `Apply by ${date(job.deadline)}` : 'No closing date given'}{job.salary && ` · ${job.salary}`}</p>
+    </article>
+  );
+}
+
+/** A list with search, filters and pages, all kept in the address so it can be shared. */
+function Listing({ title, intro, path, filters = [], none, children }) {
+  const [params, setParams] = useSearchParams();
+  const values = Object.fromEntries(['q', 'page', ...filters.map((f) => f.name)].map((k) => [k, params.get(k)]));
+  const { data, stale, error, reload } = useLoad(path + query(values));
+  const shown = data ?? stale; // keep the old results on screen while new ones load
+  const search = (e) => {
+    e.preventDefault();
+    const next = [...new FormData(e.currentTarget)].filter(([, v]) => String(v).trim());
+    setParams(next);
+  };
+  return (
+    <Page title={title} intro={intro}>
+      <form className="search" role="search" onSubmit={search} key={params.toString()}>
+        <input name="q" defaultValue={values.q ?? ''} maxLength={100} placeholder="Search by keyword" aria-label="Search by keyword" />
+        {filters.map((f) => (
+          <select key={f.name} name={f.name} defaultValue={values[f.name] ?? ''} aria-label={f.label}>
+            <option value="">{f.label}</option>
+            {f.options.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        ))}
+        <button className="btn gold">Search</button>
+      </form>
+      {error && <Problem error={error} retry={reload} />}
+      {!shown && !error && <p className="muted" role="status">Loading…</p>}
+      {shown && !error && <>
+        <p className="muted" role="status">{shown.total} {shown.total === 1 ? 'result' : 'results'}</p>
+        {shown.items.length ? <div className="grid" aria-busy={!data}>{shown.items.map(children)}</div> : <Empty title={none}>Try fewer or different words.</Empty>}
+        <Pager {...shown} go={(p) => { params.set('page', p); setParams(params); }} />
+      </>}
+    </Page>
+  );
+}
+
+/* ── Pages ── */
+export function Home() {
+  useTitle('');
+  return (
+    <>
+      <section className="hero">
+        <h1>Find work in The Gambia</h1>
+        <p>Browse open jobs, apply with your CV and follow every application in one place.</p>
+        <div className="row"><Link className="btn gold" to="/jobs">See open jobs</Link><Link className="btn ghost" to="/sign-up?role=employer">Hire someone</Link></div>
+      </section>
+      <div className="page">
+        <h2>Latest jobs</h2>
+        <Load path="/jobs?limit=6">{({ items }) => items.length
+          ? <div className="grid">{items.map((j) => <JobCard key={j.id} job={j} />)}</div>
+          : <Empty title="No open jobs right now">New jobs appear here once they are approved.</Empty>}</Load>
+      </div>
+    </>
+  );
+}
+
+export function Jobs() {
+  const { data } = useLoad('/jobs/filters');
+  return (
+    <Listing title="Jobs" intro="Every job here is still open." path="/jobs" none="No open jobs match"
+      filters={[{ name: 'category', label: 'All categories', options: data?.categories ?? [] }, { name: 'type', label: 'All types', options: data?.types ?? [] }]}>
+      {(j) => <JobCard key={j.id} job={j} />}
+    </Listing>
+  );
+}
+
+export function Job() {
+  const { slug } = useParams();
+  return <Load path={`/jobs/${encodeURIComponent(slug)}`}>{({ job, applied }, reload) => (
+    <Page title={job.title} intro={job.companySlug ? <Link to={`/company/${job.companySlug}`}>{job.companyName}</Link> : job.companyName}>
+      <Chips items={[!job.open && 'Closed', job.type, job.category, job.location, job.salary, job.deadline && `Apply by ${date(job.deadline)}`]} />
+      <div className="detail">
+        <div>
+          <Text title="About the job">{job.description}</Text>
+          <Text title="Requirements">{job.requirements}</Text>
+          <Text title="Experience">{job.experience}</Text>
+          <Text title="Benefits">{job.perks}</Text>
+        </div>
+        <aside className="card"><h2>Apply</h2><Apply job={job} applied={applied} reload={reload} /></aside>
+      </div>
+    </Page>
+  )}</Load>;
+}
+
+function Apply({ job, applied, reload }) {
+  const { user } = useAuth();
+  if (applied) return <p className="notice ok">You have applied. <Link to="/candidate">Follow your application</Link></p>;
+  if (!job.open) return <p>Applications for this job have closed.</p>;
+  if (!job.canApplyHere) {
+    return <>
+      <p className="prose">{job.applyInfo || 'Use the link below to apply.'}</p>
+      {job.applyUrl && <Out href={job.applyUrl}>Open the application page</Out>}
+      <p className="muted small">This job takes applications outside GamHub Jobs.</p>
+    </>;
+  }
+  if (!user) return <><p>Sign in to apply with your CV.</p><SignInLink>Sign in to apply</SignInLink></>;
+  if (user.role !== 'candidate') return <p>Only candidate accounts can apply.</p>;
+  if (!user.emailVerified) return <p>Confirm your email address first, then you can apply.</p>;
+  return <Load path="/cvs">{({ items }, reloadCvs) => <ApplyForm job={job} cvs={items} done={reload} reloadCvs={reloadCvs} />}</Load>;
+}
+
+function ApplyForm({ job, cvs, done, reloadCvs }) {
+  return <>
+    <CvUpload done={reloadCvs} first={!cvs.length} />
+    {cvs.length > 0 && <Form key={cvs[0].id} button="Send application" submit={async (data) => { await post(`/applications/jobs/${job.id}`, data); await done(); }}
+      fields={[
+        { name: 'cvId', label: 'CV to send', options: cvs.map((c) => [c.id, `${c.name} (${date(c.uploadedAt)})`]), wide: true },
+        { name: 'coverLetter', label: 'Cover letter (optional)', rows: 6, max: 5000 },
+      ]} />}
+  </>;
+}
+
+export function CvUpload({ done, first }) {
+  const [state, setState] = useState({});
+  const change = async (e) => {
+    const input = e.target; const file = input.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { input.value = ''; return setState({ error: 'The file is too large. The limit is 5 MB.' }); }
+    setState({ busy: true });
+    try { await api('/cvs', { method: 'POST', file }); setState({}); await done(); } catch (err) { setState({ error: err.message }); }
+    input.value = '';
+  };
+  return (
+    <div className="field">
+      <label htmlFor="cv-file">{first ? 'Upload your CV' : 'Upload another CV'}</label>
+      <input id="cv-file" type="file" accept=".pdf,.docx" disabled={state.busy} onChange={change} aria-describedby="cv-note" />
+      <p id="cv-note" className={state.error ? 'field-error' : 'hint'} role={state.error ? 'alert' : undefined}>{state.error || (state.busy ? 'Uploading…' : 'PDF or Word (.docx), up to 5 MB')}</p>
+    </div>
+  );
+}
+
+export const Companies = () => (
+  <Listing title="Companies" path="/companies" none="No companies match">
+    {(c) => <article key={c.id} className="card"><h3><Link to={`/company/${c.slug}`}>{c.name}</Link></h3><Chips items={[c.featured && 'Featured', c.industry, c.location]} /><p className="clamp">{c.description}</p></article>}
+  </Listing>
+);
+export function Company() {
+  return <Load path={`/companies/${encodeURIComponent(useParams().slug)}`}>{({ company: c, jobs }) => (
+    <Page title={c.name}>
+      <Chips items={[c.industry, c.location, c.size, c.founded && `Founded ${c.founded}`]} />
+      <Text title="About">{c.description}</Text>
+      <p className="row">{c.website && <Out href={c.website}>Website</Out>}{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}{c.phone && <span>{c.phone}</span>}</p>
+      <h2>Open jobs</h2>
+      {jobs.length ? <div className="grid">{jobs.map((j) => <JobCard key={j.id} job={j} />)}</div> : <p className="muted">No open jobs at the moment.</p>}
+    </Page>
+  )}</Load>;
+}
+
+export const Talent = () => (
+  <Listing title="Talent" intro="People looking for work. Employers can see contact details after signing in." path="/talent" none="No profiles match">
+    {(t) => <article key={t.id} className="card"><h3><Link to={`/talent/${t.slug}`}>{t.name}</Link></h3><p className="muted">{t.title}</p><Chips items={[t.featured && 'Featured', t.availability, t.location, ...t.skills.slice(0, 4)]} /><p className="clamp">{t.summary}</p></article>}
+  </Listing>
+);
+export function Profile() {
+  const { user } = useAuth();
+  return <Load path={`/talent/${encodeURIComponent(useParams().slug)}`}>{({ profile: t }) => (
+    <Page title={t.name} intro={t.title}>
+      <Chips items={[t.availability, t.category, t.location, t.jobType, t.salary, t.experience]} />
+      <div className="detail">
+        <div>
+          <Text title="About">{t.summary}</Text>
+          {t.skills.length > 0 && <section><h2>Skills</h2><Chips items={t.skills} /></section>}
+          {t.workHistory.length > 0 && <section><h2>Experience</h2><ul>{t.workHistory.map((w, i) => <li key={i}><strong>{w.role}</strong> {[w.company, w.period].filter(Boolean).join(', ')}</li>)}</ul></section>}
+          {t.education.length > 0 && <section><h2>Education</h2><ul>{t.education.map((e, i) => <li key={i}><strong>{e.degree}</strong> {[e.institution, e.year].filter(Boolean).join(', ')}</li>)}</ul></section>}
+        </div>
+        <aside className="card"><h2>Contact</h2>
+          {t.contactEmail ? <><p><a href={`mailto:${t.contactEmail}`}>{t.contactEmail}</a></p><p>{t.contactPhone}</p></> : <p>Contact details are shown to employers with a confirmed email.</p>}
+          {t.link && <Out href={t.link}>Portfolio or website</Out>}
+          {!user && <SignInLink>Sign in as an employer</SignInLink>}
+        </aside>
+      </div>
+    </Page>
+  )}</Load>;
+}

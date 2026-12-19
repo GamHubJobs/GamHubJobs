@@ -44,11 +44,13 @@ export function adminRoutes() {
   r.post('/listings/:type/:id/review', async (req, res) => {
     const t = typeOf(req);
     const { type } = req.params;
-    const { decision, note = '' } = parse(schemas.review, req.body);
+    const { decision, note = '', seen } = parse(schemas.review, req.body);
     const doc = await transaction(async (session) => {
       const d = await t.Model.findById(parse(objectId, req.params.id)).session(session);
       if (!d) throw notFound('Listing');
       if (d.status === 'closed') throw conflict('This listing was closed by its owner.', 'CLOSED');
+      // Otherwise an owner could swap the text between the admin reading it and approving it.
+      if (seen && new Date(seen).getTime() !== d.updatedAt.getTime()) throw conflict('The owner changed this listing while you were reading it. Reload and check it again.', 'CHANGED');
       if (decision === 'approve') {
         if (d.status === 'approved') throw conflict('This listing is already live.', 'ALREADY_REVIEWED');
         if (d.expiresAt && d.expiresAt <= new Date()) throw conflict('The plan for this listing has ended. It needs a new plan before it can go live.', 'PLAN_EXPIRED');

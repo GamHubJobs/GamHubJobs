@@ -44,3 +44,28 @@ From `tests/`: `npm install`, then `npm run test:db` and `npm run test:e2e` (run
 `npm run build` in the project root first; needs Chrome).
 Older suites: `node legacy-runner.cjs tour-e2e.js desktop`, likewise `mobile`,
 `timerbar-e2e.js` and `iam-e2e.js`.
+
+## P1: API (`server/`) (19 December 2026)
+- Accounts, jobs, companies, talent profiles, applications, private CVs, notifications,
+  payments and an audit log. Roles and ownership are checked on the server.
+- Sign-in uses one revocable session in an httpOnly cookie, not the access and refresh tokens
+  in the plan. It is simpler, and suspending someone takes effect at once.
+- The seed script copies the current jobs and companies and keeps their ids.
+- Limits are in `server/README.md`: no virus scan on CVs, and rate limits count per server.
+
+## P2: web app (`client/`) (19 December 2026)
+- Public pages, sign-up and sign-in, and candidate, employer and admin dashboards with
+  application tracking and reports. `/job/<id>` and `/company/<id>` links keep working.
+- Not ported: CV builder, cover letters, career guide, interview practice, the tour.
+- Admin approval applies only to the version the admin read.
+
+## P3: payments (partly done)
+- Done: server-side prices, orders, confirmation by an admin, job post bundles.
+- Blocked: ModemPay (needs official documentation and test keys) and social media packages
+  (no prices or contents exist in the project).
+
+## Fixed after P0
+- Light theme used the dark theme's gold and dark native controls.
+
+### Tests
+`npm test` in `server/`; `npm run test:app` in `tests/` after `npm run build` in `client/`.

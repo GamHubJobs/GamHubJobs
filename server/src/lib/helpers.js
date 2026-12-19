@@ -35,7 +35,7 @@ export async function paginate(query, { page, limit }) {
 /* Each view lists exactly what leaves the server, so a new private field stays private. */
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 const LISTING = ['slug', 'plan', 'featured', 'approvedAt'];
-const MANAGE = ['status', 'reviewNote', 'expiresAt', 'createdAt'];
+const MANAGE = ['status', 'reviewNote', 'expiresAt', 'createdAt', 'updatedAt'];
 const JOB = ['title', 'companyName', 'location', 'category', 'type', 'salary', 'experience', 'description', 'requirements', 'perks', 'logoUrl', 'applyInfo', 'applyUrl', 'deadline'];
 const COMPANY = ['name', 'description', 'industry', 'location', 'website', 'email', 'phone', 'logoUrl', 'size', 'founded'];
 const TALENT = ['name', 'title', 'category', 'summary', 'skills', 'experience', 'location', 'availability', 'jobType', 'salary', 'link', 'workHistory', 'education'];

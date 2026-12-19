@@ -21,6 +21,9 @@ npm run make-admin -- person@example.com  # the only way to create an administra
 npm start
 ```
 
+The test database is MongoDB 7.0, because MongoDB 8 does not start on Windows 10. To use a copy you
+already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
+
 ## How access works
 
 - Sign-in sets an httpOnly cookie. Only a hash of the session is stored, and sessions can be ended at any time.

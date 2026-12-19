@@ -64,7 +64,7 @@ export const schemas = {
   applicationStatus: z.strictObject({
     status: z.enum(['reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected']), note: optional(1000),
   }),
-  review: z.strictObject({ decision: z.enum(['approve', 'reject']), note: optional(500) })
+  review: z.strictObject({ decision: z.enum(['approve', 'reject']), note: optional(500), seen: z.iso.datetime().optional() })
     .refine((v) => v.decision === 'approve' || v.note, { path: ['note'], message: 'Say why it was rejected' }),
   order: z.strictObject({ listingType: z.enum(LISTING_TYPES), plan: z.enum(PAID_PLANS), listingId: objectId.optional() })
     .refine((v) => v.listingType === 'job' ? !v.listingId : v.listingId, { path: ['listingId'], message: 'Choose the listing to upgrade' }),

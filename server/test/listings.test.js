@@ -83,6 +83,15 @@ test('rejecting needs a reason, and the employer can fix and resend', async () =
   assert.equal((await ok(employer.put(`/jobs/${job.id}`, jobData({ salary: 'D20,000' })))).job.status, 'pending');
 });
 
+test('approval applies only to the version the administrator read', async () => {
+  const [employer, admin] = [await signedIn('employer'), await signedIn('admin')];
+  const { job } = await ok(employer.post('/jobs', jobData()), 201);
+  const approveSeen = (seen) => admin.post(`/admin/listings/job/${job.id}/review`, { decision: 'approve', seen });
+  const { job: edited } = await ok(employer.put(`/jobs/${job.id}`, jobData({ title: 'Swapped text' })));
+  await fails(approveSeen(job.updatedAt), 409, 'CHANGED');
+  await ok(approveSeen(edited.updatedAt));
+});
+
 test('closed, expired and past-deadline jobs leave the list but keep their page', async () => {
   const [employer, admin, visitor] = [await signedIn('employer'), await signedIn('admin'), browser()];
   const job = await liveJob(employer, admin, { title: 'Closing soon' });

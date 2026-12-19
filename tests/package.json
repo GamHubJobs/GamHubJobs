@@ -5,6 +5,7 @@
   "scripts": {
     "test:db": "node --test db/*.test.mjs",
     "test:e2e": "node --test e2e/*.test.mjs",
+    "test:app": "node --test app/*.test.mjs",
     "test": "npm run test:db && npm run test:e2e"
   },
   "devDependencies": {

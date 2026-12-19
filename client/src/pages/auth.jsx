@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { api, date, money, post } from '../api.js';
+import { Action, Badge, Form, Load, Page, useAuth } from '../ui.jsx';
+
+const email = { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email', wide: true };
+const newPassword = (name = 'password', label = 'Password') => ({ name, label, type: 'password', required: true, min: 8, max: 200, autoComplete: 'new-password', hint: 'At least 8 characters', wide: true });
+
+export function SignIn() {
+  const { user, setUser } = useAuth();
+  const from = useLocation().state?.from;
+  if (user) {
+    // Return to the page they came from, unless it is another role's dashboard.
+    const otherRole = ['candidate', 'employer', 'admin'].some((r) => r !== user.role && from?.startsWith(`/${r}`));
+    return <Navigate to={from && !otherRole ? from : `/${user.role}`} replace />;
+  }
+  return (
+    <Page title="Sign in" narrow>
+      <Form button="Sign in" submit={async (data) => setUser((await post('/auth/sign-in', data)).user)}
+        fields={[email, { name: 'password', label: 'Password', type: 'password', required: true, autoComplete: 'current-password', wide: true },
+          { name: 'remember', label: 'Keep me signed in on this device', type: 'checkbox', value: true }]} />
+      <p><Link to="/forgot-password">Forgot your password?</Link></p>
+      <p>New here? <Link to="/sign-up">Create an account</Link></p>
+    </Page>
+  );
+}
+
+export function SignUp() {
+  const [params] = useSearchParams();
+  const [done, setDone] = useState('');
+  if (done) return <Page title="Check your email" narrow><p className="notice ok" role="status">{done}</p><p><Link to="/sign-in">Go to sign in</Link></p></Page>;
+  return (
+    <Page title="Create an account" narrow>
+      <Form button="Create account" initial={{ role: params.get('role') === 'employer' ? 'employer' : 'candidate' }}
+        submit={async (data) => setDone((await post('/auth/sign-up', data)).message)}
+        fields={[{ name: 'role', label: 'I want to', options: [['candidate', 'Find work'], ['employer', 'Hire people']], wide: true },
+          { name: 'name', label: 'Full name', required: true, max: 100, autoComplete: 'name', wide: true }, email,
+          { name: 'phone', label: 'Phone (optional)', type: 'tel', omitEmpty: true, placeholder: '+2203123456', autoComplete: 'tel', read: (v) => v.replace(/[\s()-]/g, ''), wide: true },
+          newPassword()]} />
+      <p>Already have an account? <Link to="/sign-in">Sign in</Link></p>
+    </Page>
+  );
+}
+
+export const Forgot = () => (
+  <Page title="Reset your password" narrow>
+    <Form button="Send reset link" fields={[email]} submit={async (data) => (await post('/auth/forgot-password', data)).message} />
+  </Page>
+);
+
+/** The link's token is after "#" so it never reaches server logs. */
+const linkToken = () => window.location.hash.slice(1);
+
+export function Reset() {
+  const navigate = useNavigate();
+  const { refresh } = useAuth();
+  return (
+    <Page title="Choose a new password" narrow>
+      <Form button="Save password" fields={[newPassword('password', 'New password')]}
+        submit={async (data) => { await post('/auth/reset-password', { ...data, token: linkToken() }); await refresh(); navigate('/sign-in', { replace: true }); }} />
+    </Page>
+  );
+}
+export function Verify() {
+  const { user, refresh } = useAuth();
+  const [done, setDone] = useState(false);
+  // A button, because some email scanners open links and would use it up.
+  return (
+    <Page title="Confirm your email" narrow>
+      {done ? <><p className="notice ok" role="status">Your email is confirmed.</p><Link className="btn gold" to={user ? '/account' : '/sign-in'}>Continue</Link></>
+        : <Action className="btn gold" run={async () => { await post('/auth/verify-email', { token: linkToken() }); await refresh(); setDone(true); }}>Confirm my email</Action>}
+    </Page>
+  );
+}
+
+export function Account() {
+  const { user, setUser, refresh } = useAuth();
+  const navigate = useNavigate();
+  return (
+    <Page title="Account" intro={user.email}>
+      <section className="card"><h2>Notifications</h2>
+        <Load path="/account/notifications">{({ items, unread }, reload) => items.length ? <>
+          <ul className="list">{items.map((n) => <li key={n.id} className={n.read ? '' : 'unread'}>{n.link && n.link !== '/account' ? <Link to={n.link}>{n.message}</Link> : n.message} <span className="muted small">{date(n.createdAt)}</span></li>)}</ul>
+          {unread > 0 && <Action run={async () => { await post('/account/notifications/read'); await reload(); }}>Mark all as read</Action>}
+        </> : <p className="muted">Nothing yet.</p>}</Load>
+      </section>
+      {user.role !== 'admin' && <Payments />}
+      <section className="card"><h2>Your details</h2>
+        <Form button="Save" initial={user} submit={async (data) => { setUser((await api('/account', { method: 'PATCH', body: data })).user); return 'Saved.'; }}
+          fields={[{ name: 'name', label: 'Full name', required: true, max: 100, autoComplete: 'name' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+2203123456', autoComplete: 'tel', read: (v) => v.replace(/[\s()-]/g, '') }]} />
+      </section>
+      <section className="card"><h2>Change password</h2>
+        <Form button="Change password" submit={async (data, form) => { const r = await post('/account/password', data); form.reset(); return r.message; }}
+          fields={[{ name: 'currentPassword', label: 'Current password', type: 'password', required: true, autoComplete: 'current-password' }, newPassword('newPassword', 'New password')]} />
+      </section>
+      <section className="card danger"><h2>Delete account</h2>
+        <p>This removes your account, listings, applications and CVs for good. It cannot be undone. Payment records are kept without your name.</p>
+        <Form button="Delete my account" submit={async (data) => { await post('/account/delete', data); await refresh(); navigate('/', { replace: true }); }}
+          fields={[{ name: 'password', label: 'Your password', type: 'password', required: true, autoComplete: 'current-password' }, { name: 'confirm', label: 'Type DELETE to confirm', required: true, autoComplete: 'off' }]} />
+      </section>
+    </Page>
+  );
+}
+
+const Payments = () => (
+  <section className="card"><h2>Payments</h2>
+    <Load path="/payments/mine">{({ payments }) => payments.length
+      ? <ul className="list">{payments.map((p) => <li key={p.id}>{money(p.amount, p.currency)} for a {p.listingType} plan, {date(p.createdAt)} <Badge value={p.status === 'pending' ? 'awaiting payment' : p.status} /></li>)}</ul>
+      : <p className="muted">No payments yet.</p>}</Load>
+  </section>
+);
