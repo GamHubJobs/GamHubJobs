@@ -60,6 +60,12 @@ export function jobRoutes() {
     res.json({ categories: categories.filter(Boolean).sort(), types: types.filter(Boolean).sort() });
   });
 
+  /** Every open job in short form, for the career guide's counts and matches. */
+  r.get('/index', async (req, res) => {
+    const jobs = await Job.find(openJobFilter()).select('slug title companyName category type location').sort({ featured: -1, approvedAt: -1 }).limit(1000);
+    res.json({ items: jobs.map((j) => ({ slug: j.slug, title: j.title, companyName: j.companyName, category: j.category, type: j.type, location: j.location })) });
+  });
+
   r.get('/mine', ...employer, async (req, res) => {
     const jobs = await Job.find({ owner: req.user._id }).sort({ createdAt: -1 });
     const counts = await Application.aggregate([

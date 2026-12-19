@@ -92,6 +92,27 @@ const applicationSchema = new Schema({
 applicationSchema.index({ job: 1, candidate: 1 }, { unique: true });
 export const Application = model('Application', applicationSchema);
 
+/* ── Private documents: only ever read or changed by their owner ── */
+const savedDocumentSchema = new Schema({
+  user: ref('User', { required: true }),
+  kind: { type: String, enum: ['cv', 'letter', 'career'], required: true },
+  key: { type: String, required: true }, // "cv", "career" or "letter:<id>"
+  data: { type: Schema.Types.Mixed, required: true }, rev: { type: Number, required: true },
+}, { ...opts, minimize: false });
+savedDocumentSchema.index({ user: 1, key: 1 }, { unique: true });
+export const SavedDocument = model('SavedDocument', savedDocumentSchema);
+
+const practiceSchema = new Schema({
+  user: ref('User', { required: true }),
+  jobSlug: { type: String, required: true }, jobTitle: String, companyName: String, // kept so practice survives a removed job
+  status: { type: String, enum: ['active', 'completed'], default: 'active' }, endedAt: Date,
+  data: { type: Schema.Types.Mixed, required: true }, rev: { type: Number, required: true },
+}, { ...opts, minimize: false });
+practiceSchema.index({ user: 1, jobSlug: 1, createdAt: 1 });
+// One practice interview at a time for each job.
+practiceSchema.index({ user: 1, jobSlug: 1 }, { unique: true, partialFilterExpression: { status: 'active' }, name: 'one_active' });
+export const PracticeSession = model('PracticeSession', practiceSchema);
+
 /* ── Payments ── */
 const paymentSchema = new Schema({
   user: ref('User', { default: null, index: true }), // null once the account is deleted

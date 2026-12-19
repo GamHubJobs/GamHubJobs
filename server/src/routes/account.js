@@ -5,7 +5,7 @@ import { deleteCv, listCvs } from '../lib/files.js';
 import { audit, paginate, transaction, view } from '../lib/helpers.js';
 import { parse, schemas } from '../lib/validate.js';
 import { endSession, requireUser } from '../middleware.js';
-import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, Session, TalentProfile, User } from '../models/index.js';
+import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, SavedDocument, Session, TalentProfile, User } from '../models/index.js';
 
 async function checkPassword(user, password) {
   const { passwordHash } = await User.findById(user._id).select('+passwordHash');
@@ -53,7 +53,7 @@ export function accountRoutes(limits) {
       await Job.deleteMany({ owner: user }, o);
       await Company.deleteMany({ owner: user }, o);
       await TalentProfile.deleteMany({ owner: user }, o);
-      for (const M of [FreeUsage, JobCredit, Notification, EmailToken, Session]) await M.deleteMany({ user }, o);
+      for (const M of [FreeUsage, JobCredit, Notification, SavedDocument, PracticeSession, EmailToken, Session]) await M.deleteMany({ user }, o);
       await Payment.updateMany({ user, status: 'pending' }, { status: 'cancelled' }, o);
       await Payment.updateMany({ user }, { $set: { user: null } }, o);
       await User.deleteOne({ _id: user }, o);
