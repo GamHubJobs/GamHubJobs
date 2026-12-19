@@ -3,7 +3,17 @@
 **Status, 19 December 2026:** the owner ran `01_containment.sql`, and every check in `03_verify.sql` then passed on the real project.
 The review found 59 accounts, no administrators, no download credits, no payments and no jobs, so nothing to clean up.
 
-Still to do: `02_hardening.sql`, checking the `modempay-webhook` Edge Function, and choosing an administrator (there is none).
+`02_hardening.sql` was run and checked the same day, and there is now one administrator.
+
+**`modempay-webhook`, reviewed the same day: retire it.** It refuses callers without the secret key, so strangers cannot fake payments. But:
+- It writes the whole message to the logs before checking it, including customers' details and possibly the secret key.
+- It expects ModemPay to send the secret key itself. Check ModemPay's documents: payment services normally sign messages instead.
+- A repeated message adds credits again, and the amount is never compared with a price.
+- Job payments can never be saved: it writes a column `paid` that does not exist, then still answers that all is well.
+
+No payment was ever recorded and nothing called it in the last day. Still to do: compare ModemPay's own payment list for customers who
+paid and received nothing, remove the webhook address there, replace the secret key, delete the function, then run `05_retire_payments.sql`.
+Do not reuse this code for new payments.
 
 Nothing here runs by itself. The files are kept outside `supabase/migrations/` so that no tool applies them automatically.
 Before the fix, anyone with an account could make themselves an administrator, and anyone at all could add paid downloads.
