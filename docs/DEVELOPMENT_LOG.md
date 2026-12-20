@@ -100,8 +100,9 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
   passed. The admin and payment flaws are closed. The new app is still not deployed.
 
 ## 20 December 2026
-- **Website:** the large PDF library loads on the first download instead of on every page. Not released yet.
-- **Staging:** database and email work. `npm run check-staging` checks the running site from outside.
+- **Website:** the large PDF library loads on the first download instead of on every page. Released as `db7cb24`; way back: `4d60260`.
+- **Staging:** running at gamhub-jobs-staging.onrender.com with one administrator. Email is sent from noreply@gamhubjobs.com;
+  with the Gmail address as sender, messages did not arrive. `npm run check-staging` checks the running site from outside.
 - **New app:** administrators add, correct, close and reopen GamHub Jobs' own jobs at `/admin/jobs/new`. They go live at once.
   An employer's own job still changes only through the employer and a review.
 - **New app:** emails about new applications, application steps and reviews, with a switch under Account.
