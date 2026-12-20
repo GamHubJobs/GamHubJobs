@@ -28,8 +28,8 @@ test('no tracked file holds a secret', () => {
 });
 
 test('settings files are ignored by git, and only the example is tracked', () => {
-  assert.deepEqual(files.filter((f) => /(^|\/)\.env/.test(f)), ['server/.env.example']);
-  for (const f of ['.env', 'server/.env', 'server/.env.staging', 'server/.env.production', 'client/.env.local', 'server/key.pem', 'backup.dump']) {
+  assert.deepEqual(files.filter((f) => /(^|\/)\.env/.test(f)), ['backend/.env.example']);
+  for (const f of ['.env', 'backend/.env', 'backend/.env.staging', 'backend/.env.production', 'frontend/.env.local', 'backend/key.pem', 'backup.dump']) {
     assert.doesNotThrow(() => git('check-ignore', '-q', f), f);
   }
 });

@@ -10,9 +10,9 @@ import { readFileSync } from 'node:fs';
 const HOST = 'http://localhost:4100';
 let server; let printed = '';
 before(async () => {
-  server = spawn(process.execPath, ['src/scripts/dev.js'], { cwd: fileURLToPath(new URL('../../server', import.meta.url)),
+  server = spawn(process.execPath, ['src/scripts/dev.js'], { cwd: fileURLToPath(new URL('../../backend', import.meta.url)),
     env: { ...process.env, MONGODB_URI: '', NODE_ENV: 'development', PORT: '4100', APP_URL: HOST, GOOGLE_CLIENT_ID: 'made-up-id', GOOGLE_CLIENT_SECRET: 'made-up-secret',
-      MODEMPAY_SECRET_KEY: 'sk_test_x', MODEMPAY_WEBHOOK_SECRET: 'wh_made_up', NODE_OPTIONS: `--import=${new URL('./pretend-modempay.mjs', import.meta.url)}`, CLIENT_DIR: '../client/dist' } });
+      MODEMPAY_SECRET_KEY: 'sk_test_x', MODEMPAY_WEBHOOK_SECRET: 'wh_made_up', NODE_OPTIONS: `--import=${new URL('./pretend-modempay.mjs', import.meta.url)}`, CLIENT_DIR: '../frontend/dist' } });
   await new Promise((resolve, reject) => {
     for (const s of [server.stdout, server.stderr]) s.on('data', (d) => { printed += d; if (printed.includes('Temporary database ready')) resolve(); });
     server.once('exit', () => reject(new Error(printed)));
@@ -61,7 +61,7 @@ test('the page rules block injected scripts, and the API stays separate', async 
   assert.equal(await page.evaluate(() => window.hacked), undefined);
   assert.equal((await fetch(`${HOST}/api/no-such-thing`)).status, 404);
   assert.equal((await fetch(`${HOST}/assets/no-such-file.js`)).status, 404);
-  for (const path of ['/..%2f..%2fserver/package.json', '/%2e%2e/%2e%2e/server/.env.example']) {
+  for (const path of ['/..%2f..%2fbackend/package.json', '/%2e%2e/%2e%2e/backend/.env.example']) {
     assert.ok(!(await (await fetch(HOST + path)).text()).includes('MONGODB'), path);
   }
 });

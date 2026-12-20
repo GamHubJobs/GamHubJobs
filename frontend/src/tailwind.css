@@ -1,0 +1,5 @@
+/* Tailwind CSS, for responsive layouts. Only its theme and utilities are loaded, not its reset ("preflight"),
+   so the site keeps its own look. Every class has the tw: prefix, for example tw:grid tw:md:grid-cols-2. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);

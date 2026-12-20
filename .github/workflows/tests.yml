@@ -21,21 +21,21 @@ jobs:
           cache-dependency-path: '**/package-lock.json'
       - run: npm ci
       - run: npm ci
-        working-directory: server
+        working-directory: backend
       - run: npm ci
-        working-directory: client
+        working-directory: frontend
       - run: npm ci
         working-directory: tests
       - name: No secrets in the repository
         run: npm run test:repo
         working-directory: tests
       - name: Known security problems in packages
-        run: for d in . server client tests; do npm audit --audit-level=high --prefix "$d"; done
+        run: for d in . backend frontend tests; do npm audit --audit-level=high --prefix "$d"; done
       - name: Build the website and the app
-        run: npm run build && npm run build --prefix client
+        run: npm run build && npm run build --prefix frontend
       - name: Server
         run: npm test
-        working-directory: server
+        working-directory: backend
       - name: Supabase permissions
         run: npm run test:db
         working-directory: tests
