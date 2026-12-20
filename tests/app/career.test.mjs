@@ -21,6 +21,7 @@ test('explore careers, set a goal and follow its roadmap, saved to the account',
 
   // Ticking every box finishes the stage, and the stage stays open meanwhile.
   const first = page.locator('details').first();
+  await first.getByRole('checkbox').first().waitFor(); // all() does not wait for the page
   const boxes = await first.getByRole('checkbox').all();
   assert.ok(boxes.length >= 5);
   for (const b of boxes) await b.check();
