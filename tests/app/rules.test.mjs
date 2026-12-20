@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { siteCode } from '../../client/site-code.js';
-import { practiceSession } from '../../server/src/lib/documents.js';
+import { siteCode } from '../../frontend/site-code.js';
+import { practiceSession } from '../../backend/src/lib/documents.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const { code } = siteCode().transform.call({ addWatchFile() {} }, read('client/src/site/interview.js'), '/src/site/interview.js');
+const { code } = siteCode().transform.call({ addWatchFile() {} }, read('frontend/src/site/interview.js'), '/src/site/interview.js');
 const rules = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 const { jobs, companies } = vm.runInNewContext(`${read('companies-data.js')}\n;${read('job-listings-data.js')}\n;({ jobs: JOB_LISTINGS, companies: companyListings })`, { console });
 const all = JSON.parse(JSON.stringify(jobs)).map((j) => {

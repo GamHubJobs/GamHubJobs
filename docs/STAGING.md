@@ -26,8 +26,8 @@ will land in spam. For staging, a test inbox service is safer than real delivery
 | | |
 |---|---|
 | Node | 24.2 or newer |
-| Build | `npm ci && npm run build` in `client/`, then `npm ci --omit=dev` in `server/` |
-| Start | `npm start` in `server/` |
+| Build | `npm ci && npm run build` in `frontend/`, then `npm ci --omit=dev` in `backend/` |
+| Start | `npm start` in `backend/` |
 | Health check | `/api/health` |
 
 The web app build copies rules from the website's files in the project root, so the host needs the whole repository.
@@ -37,12 +37,12 @@ The web app has no settings or secrets of its own.
 APP_ENV=staging
 NODE_ENV=production
 APP_URL=https://<your staging address>
-CLIENT_DIR=../client/dist
+CLIENT_DIR=../frontend/dist
 MONGODB_URI=<secret>
 SMTP_URL=<secret>
 MAIL_FROM=GamHub Jobs <address on your domain>
 TRUST_PROXY=1
-TWO_FACTOR_KEY=<secret>            see server/.env.example for how to make one
+TWO_FACTOR_KEY=<secret>            see backend/.env.example for how to make one
 CV_ACCESS_MONTHS=                  owner decisions: leave empty until docs/PRIVACY.md is decided
 TALENT_CONTACT_POLICY=confirmed-email
 CLAMAV_HOST=<scanner address>      or ACCEPT_UNSCANNED_CVS=true for made-up CVs only
@@ -62,7 +62,7 @@ sends you one message.
 - CORS is off on purpose. Other sites cannot read the API from a browser, and the web app does not need it.
 
 ### Render and Brevo, as set up on 20 December 2026
-- Build: `cd client && npm ci --include=dev && npm run build && cd ../server && npm ci --omit=dev`. Start: `cd server && npm start`.
+- Build: `cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --omit=dev`. Start: `cd backend && npm start`.
   `--include=dev` matters: with `NODE_ENV=production` the build tool is otherwise left out.
 - Add the service's **Outbound** addresses to Atlas Network Access. Without them the app cannot start.
 - Render's free plan blocks email ports 25, 465 and 587. Brevo also accepts 2525, so `SMTP_URL` uses that one.
@@ -101,7 +101,7 @@ Refunds are made in the ModemPay dashboard within 48 hours. Payments that do not
    scan the QR code with an authenticator app, and keep the recovery codes off your phone. Make a second administrator too.
 3. Check `TRUST_PROXY`: enter a wrong password 10 times from a phone on mobile data. A computer on another connection
    must still be able to sign in to the same account.
-4. From your own computer: `npm run check-staging -- https://your-staging-address` in `server/`.
+4. From your own computer: `npm run check-staging -- https://your-staging-address` in `backend/`.
 5. Try with made-up people: sign up, reset a password, upload a CV, post and approve a job, apply, suspend and restore the employer,
    delete an account.
 
@@ -126,7 +126,7 @@ ClamAV is free. Tested here with the real ClamAV 1.5.5 on Windows and that day's
 - Run `npm run scan-cvs` once for files stored earlier, and `npm run scan-cvs -- --all` each month, because new viruses become known later.
 - "Nothing found" never means a file is certainly safe. Employers see that wording.
 
-To repeat the test: start ClamAV, then `CLAMAV_HOST=127.0.0.1:3310 npm run test:scanner` in `server/`.
+To repeat the test: start ClamAV, then `CLAMAV_HOST=127.0.0.1:3310 npm run test:scanner` in `backend/`.
 
 ## 6. Logs and monitoring
 - When hosted, the server writes one line for each API request: time, route, result, duration, and a short code. It leaves out names,
@@ -138,7 +138,7 @@ To repeat the test: start ClamAV, then `CLAMAV_HOST=127.0.0.1:3310 npm run test:
 
 ## 7. Backups and recovery
 Production needs a backup every day, kept at least 7 days, in a different account from the server. Atlas Flex and larger do this.
-Without it, use the app's own tool, in `server/` on a computer that is not the server:
+Without it, use the app's own tool, in `backend/` on a computer that is not the server:
 
 ```
 npm run backup -- new-key                     once: set it as BACKUP_KEY, and keep a copy somewhere else

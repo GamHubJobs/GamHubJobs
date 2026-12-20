@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { codeFor } from '../../server/src/lib/two-factor.js';
+import { codeFor } from '../../backend/src/lib/two-factor.js';
 import { SHOTS, URL_, PASSWORD, call, field, liveJob, nextCode, signIn, visit } from './harness.mjs';
 
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -58,7 +58,7 @@ test('a sensitive action asks for a code, then finishes by itself', async () => 
   await signIn(page, 'admin');
   await page.goto(`${URL_}/admin?tab=users`);
   const row = page.locator('article', { hasText: 'employer@example.test' });
-  // Plays a session whose code is too old. The server's own rule is tested in server/test/two-factor.test.js.
+  // Plays a session whose code is too old. The server's own rule is tested in backend/test/two-factor.test.js.
   let asked = 0;
   await page.route('**/employer-approval', (r) => (asked++ % 2 ? r.continue() : r.fulfill({ status: 403, json: { error: { code: 'CONFIRM_CODE', message: 'Enter a code from your authenticator app to continue.' } } })));
   await row.getByRole('button', { name: 'Approve employer' }).click();

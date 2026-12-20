@@ -25,8 +25,8 @@ function start(args, cwd, text) {
 }
 before(async () => {
   mkdirSync(SHOTS, { recursive: true });
-  await Promise.all([start(['src/scripts/dev.js'], root('server'), 'Temporary database ready'),
-    start(['node_modules/vite/bin/vite.js', 'preview'], root('client'), 'localhost:5180')]);
+  await Promise.all([start(['src/scripts/dev.js'], root('backend'), 'Temporary database ready'),
+    start(['node_modules/vite/bin/vite.js', 'preview'], root('frontend'), 'localhost:5180')]);
   browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
 }, { timeout: 120_000 });
 // Waits until they have really stopped, so the next test file can use the same ports.

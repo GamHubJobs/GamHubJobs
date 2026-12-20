@@ -8,7 +8,7 @@ Their content and rules are not copied by hand. Files in `src/site/` name what t
 files, and `site-code.js` copies it at build time, so a fix on the website reaches the app too. The build stops if
 something named there no longer exists.
 
-In one terminal, in `server/`: `npm install`, then `npm run dev`.
+In one terminal, in `backend/`: `npm install`, then `npm run dev`.
 In another, here: `npm install`, then `npm run dev`, and open http://localhost:5180.
 
 Test accounts: `candidate@example.test`, `employer@example.test` and `admin@example.test`, password `test-password`.

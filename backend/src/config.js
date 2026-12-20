@@ -22,7 +22,7 @@ export function readConfig(env = process.env) {
     smtpUrl: env.SMTP_URL || '',
     contactEmail: 'gamhubjobs@gmail.com',
     mailFrom: env.MAIL_FROM || 'GamHub Jobs <no-reply@example.com>',
-    // Set to serve the built web app from this server, so one address has both. Relative to server/.
+    // Set to serve the built web app from this server, so one address has both. Relative to backend/.
     clientDir: env.CLIENT_DIR ? resolve(serverRoot, env.CLIENT_DIR) : '',
     scanner: scannerHost ? { host: scannerHost, port: Number(scannerPort) || 3310 } : null,
     acceptUnscannedCvs: env.ACCEPT_UNSCANNED_CVS === 'true',
