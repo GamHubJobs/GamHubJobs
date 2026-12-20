@@ -66,6 +66,8 @@ sends you one message.
   `--include=dev` matters: with `NODE_ENV=production` the build tool is otherwise left out.
 - Add the service's **Outbound** addresses to Atlas Network Access. Without them the app cannot start.
 - Render's free plan blocks email ports 25, 465 and 587. Brevo also accepts 2525, so `SMTP_URL` uses that one.
+- `TRUST_PROXY=3` on Render: Cloudflare and Render's own proxies stand in front of the app. With 1 the app saw only Render's
+  proxies, so all visitors shared one count. Render does not document the number: run `check-staging` after changes there.
 - A free service sleeps after 15 minutes without visitors.
 
 ## 4. First start
