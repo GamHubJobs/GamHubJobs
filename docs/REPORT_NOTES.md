@@ -7,7 +7,7 @@ These are facts to draw on. The report itself (overview, purpose, challenges in 
 | Item | Value |
 | --- | --- |
 | GitHub repository | the repository link (it has `frontend/` and `backend/`) |
-| Live app URL | the Netlify address (see [NETLIFY.md](NETLIFY.md)) |
+| Live app URL | https://gamhub-jobs.netlify.app |
 | Live API URL | https://gamhub-jobs-staging.onrender.com/api |
 | PDF report | your report, using the sections below |
 
