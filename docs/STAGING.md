@@ -61,6 +61,13 @@ sends you one message.
   cannot share a sign-in.
 - CORS is off on purpose. Other sites cannot read the API from a browser, and the web app does not need it.
 
+### Render and Brevo, as set up on 20 December 2026
+- Build: `cd client && npm ci --include=dev && npm run build && cd ../server && npm ci --omit=dev`. Start: `cd server && npm start`.
+  `--include=dev` matters: with `NODE_ENV=production` the build tool is otherwise left out.
+- Add the service's **Outbound** addresses to Atlas Network Access. Without them the app cannot start.
+- Render's free plan blocks email ports 25, 465 and 587. Brevo also accepts 2525, so `SMTP_URL` uses that one.
+- A free service sleeps after 15 minutes without visitors.
+
 ## 4. First start
 1. `npm run seed-made-up` adds made-up people, jobs and profiles, and prints their password. It refuses to run in production.
    (`npm run seed` copies the website's real public listings instead. Keep that for production.)
@@ -68,7 +75,8 @@ sends you one message.
    scan the QR code with an authenticator app, and keep the recovery codes off your phone. Make a second administrator too.
 3. Check `TRUST_PROXY`: enter a wrong password 10 times from a phone on mobile data. A computer on another connection
    must still be able to sign in to the same account.
-4. Try with made-up people: sign up, reset a password, upload a CV, post and approve a job, apply, suspend and restore the employer,
+4. From your own computer: `npm run check-staging -- https://your-staging-address` in `server/`.
+5. Try with made-up people: sign up, reset a password, upload a CV, post and approve a job, apply, suspend and restore the employer,
    delete an account.
 
 **Use made-up people and CVs only.** Staging tells search engines to stay away, but anyone with the address can open it.

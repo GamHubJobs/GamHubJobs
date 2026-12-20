@@ -99,6 +99,10 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 - **Later the same day:** the branch was merged and the corrected website went live. The owner ran the first Supabase file, and all checks
   passed. The admin and payment flaws are closed. The new app is still not deployed.
 
+## 20 December 2026
+- **Website:** the large PDF library loads on the first download instead of on every page. Not released yet.
+- **Staging:** database and email work. `npm run check-staging` checks the running site from outside.
+
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
 - Blocked: ModemPay (needs official documentation and test keys) and social media packages
