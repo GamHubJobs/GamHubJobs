@@ -3529,7 +3529,17 @@ function applyNowEmail(jobId) {
   // ── GA: track apply click ──
   trackApply(job.title || jobId);
 
-  const email = extractApplyEmail(job);
+  // Some employers accept applications only through their own online form.
+  if (/^https?:\/\//i.test(job.applyLink || '')) {
+    window.open(job.applyLink, '_blank', 'noopener,noreferrer');
+    toast("This employer takes applications on its own website. It opens in a new tab.", 'gold', 6000);
+    return;
+  }
+
+  // The employer's own mail link first: it holds the subject and copy they ask for.
+  const mailLink = /^mailto:([^?]+)\??(.*)$/i.exec(job.applyLink || '');
+  const wanted = new URLSearchParams(mailLink ? mailLink[2] : '');
+  const email = mailLink ? mailLink[1] : extractApplyEmail(job);
 
   if (!email) {
     toast('No valid application email found for this job. Please check the job details for instructions.', 'error', 6000);
@@ -3538,13 +3548,14 @@ function applyNowEmail(jobId) {
 
   toast('📎 Make sure you have downloaded your CV and attach it before sending.', 'gold', 6000);
 
-  const subject = encodeURIComponent('Job Application for ' + job.title);
+  const subject = encodeURIComponent(wanted.get('subject') || 'Job Application for ' + job.title);
+  const cc = wanted.get('cc') ? '&cc=' + encodeURIComponent(wanted.get('cc')) : '';
   const body = encodeURIComponent(
   'Dear Hiring Manager,\n\nI came across your job posting for ' + job.title + ' on GamHubJobs.com and would like to express my interest in the position.\n\nPlease find my CV attached for your consideration.\n\nThank you for your time, and I look forward to hearing from you.\n\nKind regards,'
 );
 
   setTimeout(() => {
-    window.location.href = 'mailto:' + email + '?subject=' + subject + '&body=' + body;
+    window.location.href = 'mailto:' + email + '?subject=' + subject + cc + '&body=' + body;
   }, 800);
 }
 
