@@ -117,8 +117,8 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
-- Built: online payment with ModemPay, from its official documentation. Off without keys. Tested only with a pretend ModemPay:
-  a payment in ModemPay's own test mode is still to do.
+- Built: online payment with ModemPay, from its official documentation. Off without keys. Tested with a pretend ModemPay,
+  and the owner made a payment in ModemPay's test mode on staging on 20 December 2026, which worked.
 - Blocked: social media packages
   (no prices or contents exist in the project).
 
