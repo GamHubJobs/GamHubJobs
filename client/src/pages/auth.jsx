@@ -94,7 +94,8 @@ export function Account() {
       {user.role === 'admin' ? <TwoFactorCard /> : <Payments />}
       <section className="card"><h2>Your details</h2>
         <Form button="Save" initial={user} submit={async (data) => { setUser((await api('/account', { method: 'PATCH', body: data })).user); return 'Saved.'; }}
-          fields={[{ name: 'name', label: 'Full name', required: true, max: 100, autoComplete: 'name' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+2203123456', autoComplete: 'tel', read: (v) => v.replace(/[\s()-]/g, '') }]} />
+          fields={[{ name: 'name', label: 'Full name', required: true, max: 100, autoComplete: 'name' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+2203123456', autoComplete: 'tel', read: (v) => v.replace(/[\s()-]/g, '') },
+            ...(user.role === 'admin' ? [] : [{ name: 'emailNotices', label: 'Email me news about my jobs and applications', type: 'checkbox', wide: true }])]} />
       </section>
       <section className="card"><h2>Change password</h2>
         <Form button="Change password" submit={async (data, form) => { const r = await post('/account/password', data); form.reset(); return r.message; }}

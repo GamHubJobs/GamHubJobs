@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { scannerVersion } from '../lib/cv-check.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit, notify, openJobFilter, paginate, slugify, transaction, view } from '../lib/helpers.js';
+import { mailReview } from '../lib/notices.js';
 import { PLANS, addDays, startOfToday } from '../lib/plans.js';
 import { policyPreview } from '../lib/policies.js';
 import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
@@ -74,6 +75,7 @@ export function adminRoutes(limits) {
       await audit(req.user, `${type}.${decision}`, d, note ? { note } : undefined, session);
       return d;
     });
+    mailReview(doc.owner, t.name(doc), decision === 'approve', note);
     res.json({ item: t.view(doc) });
   });
 

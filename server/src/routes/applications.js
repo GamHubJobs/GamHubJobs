@@ -6,6 +6,7 @@ import { checkRoom, cvName, cvScan, cvScans, cvView, deleteCv, findCv, listCvs, 
 import { audit, isOpen, notify, view } from '../lib/helpers.js';
 import { JOB_END_FIELDS, cvAccessEnded } from '../lib/policies.js';
 import { objectId, parse, schemas } from '../lib/validate.js';
+import { applicantsLink, firstToday, mailNewApplication, mailStatus } from '../lib/notices.js';
 import { requireRole, requireUser, requireVerified } from '../middleware.js';
 import { Application, Job } from '../models/index.js';
 
@@ -84,7 +85,9 @@ export function applicationRoutes(limits) {
         throw err;
       }
     }
-    await notify(job.owner, `New application for ${job.title}`, `/employer/jobs/${job._id}`);
+    const byEmail = await firstToday(job);
+    await notify(job.owner, `New application for ${job.title}`, applicantsLink(job));
+    if (byEmail) mailNewApplication(job);
     res.status(201).json({ application: view.myApplication(application) });
   });
 
@@ -117,7 +120,10 @@ export function applicationRoutes(limits) {
       { $set: { status }, $push: { history: { status, note, at: new Date() } } },
       { returnDocument: 'after' }).populate('candidate', 'name email phone');
     if (!a) throw conflict('The candidate has withdrawn this application.', 'WITHDRAWN');
-    if (found.status !== status) await notify(a.candidate?._id, `Your application for ${a.jobTitle} is now: ${status}`, '/candidate');
+    if (found.status !== status) {
+      await notify(a.candidate?._id, `Your application for ${a.jobTitle} is now: ${status}`, '/candidate');
+      mailStatus(a, status);
+    }
     const scans = await cvScans([a.cvId]);
     res.json({ application: view.receivedApplication(a, found.job, scans.get(String(a.cvId))) });
   });

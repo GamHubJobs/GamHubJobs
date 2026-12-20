@@ -41,6 +41,7 @@ export const schemas = {
   resetPassword: z.strictObject({ token: z.string().min(20).max(100), password }),
   changePassword: z.strictObject({ currentPassword: z.string().min(1).max(200), newPassword: password }),
   updateAccount: z.strictObject({
+    emailNotices: z.boolean().optional(),
     name: text(100, 1).optional(),
     phone: z.union([z.literal(''), z.string().trim().regex(/^\+[1-9]\d{6,14}$/)]).optional(),
   }),
