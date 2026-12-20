@@ -28,12 +28,12 @@ export function adminRoutes(limits) {
   r.get('/report', async (req, res) => {
     const month = { createdAt: { $gte: addDays(new Date(), -30) } };
     const countBy = async (M, field) => Object.fromEntries((await M.aggregate([{ $group: { _id: `$${field}`, n: { $sum: 1 } } }])).map((x) => [x._id, x.n]));
-    const [users, jobs, companies, talent, applications, openJobs, newUsers, newApplications, paid, pending] = await Promise.all([
+    const [users, jobs, companies, talent, applications, openJobs, newUsers, newApplications, paid, pending, jobChanges] = await Promise.all([
       countBy(User, 'role'), countBy(Job, 'status'), countBy(Company, 'status'), countBy(TalentProfile, 'status'), countBy(Application, 'status'),
       Job.countDocuments(openJobFilter()), User.countDocuments(month), Application.countDocuments(month),
       Payment.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: null, total: { $sum: '$amount' }, n: { $sum: 1 } } }]),
-      Payment.countDocuments({ status: 'pending' })]);
-    res.json({ users, jobs, companies, talent, applications, openJobs,
+      Payment.countDocuments({ status: 'pending' }), Job.countDocuments({ status: 'approved', change: { $ne: null } })]);
+    res.json({ users, jobs, companies, talent, applications, openJobs, jobChanges,
       last30Days: { users: newUsers, applications: newApplications },
       payments: { paid: paid[0]?.n ?? 0, total: paid[0]?.total ?? 0, pending } });
   });
@@ -77,6 +77,29 @@ export function adminRoutes(limits) {
     });
     mailReview(doc.owner, t.name(doc), decision === 'approve', note);
     res.json({ item: t.view(doc) });
+  });
+
+  /* New text for jobs that are already live. Approving swaps the text only: not the plan, the dates it was bought for, or the address. */
+  r.get('/job-changes', async (req, res) => {
+    const result = await paginate(Job.find({ status: 'approved', change: { $ne: null } }).sort({ changeAt: 1 }), parse(schemas.listQuery, req.query));
+    res.json({ ...result, items: result.items.map(TYPES.job.view) });
+  });
+  r.post('/job-changes/:id', async (req, res) => {
+    const { decision, note = '', seen } = parse(schemas.review, req.body);
+    const job = await transaction(async (session) => {
+      const found = await Job.findOne({ _id: parse(objectId, req.params.id), status: 'approved', change: { $ne: null } }).session(session);
+      if (!found) throw notFound('Change');
+      if (seen && new Date(seen).getTime() !== found.changeAt.getTime()) throw conflict('The owner changed this again while you were reading it. Reload and check it again.', 'CHANGED');
+      const { plan, ...text } = found.change;
+      if (decision === 'approve') found.set(text);
+      found.set({ change: null, changeAt: undefined, changeNote: decision === 'approve' ? '' : note });
+      await found.save({ session });
+      await notify(found.owner, decision === 'approve' ? `Your changes to ${found.title} are live` : `Your changes to ${found.title} were not approved: ${note}`, '/employer', session);
+      await audit(req.user, `job.change-${decision}`, found, note ? { note } : undefined, session);
+      return found;
+    });
+    mailReview(job.owner, `The new text of "${job.title}"`, decision === 'approve', note);
+    res.json({ item: TYPES.job.view(job) });
   });
 
   /* Jobs that GamHub Jobs adds itself. They have no owner, go live at once and have no plan limit.

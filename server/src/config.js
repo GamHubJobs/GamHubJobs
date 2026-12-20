@@ -20,6 +20,7 @@ export function readConfig(env = process.env) {
     appUrl: (env.APP_URL || 'http://localhost:5180').replace(/\/+$/, ''),
     trustProxy: Number(env.TRUST_PROXY) || 0,
     smtpUrl: env.SMTP_URL || '',
+    contactEmail: 'gamhubjobs@gmail.com',
     mailFrom: env.MAIL_FROM || 'GamHub Jobs <no-reply@example.com>',
     // Set to serve the built web app from this server, so one address has both. Relative to server/.
     clientDir: env.CLIENT_DIR ? resolve(serverRoot, env.CLIENT_DIR) : '',
@@ -27,6 +28,9 @@ export function readConfig(env = process.env) {
     acceptUnscannedCvs: env.ACCEPT_UNSCANNED_CVS === 'true',
     // Encrypts administrators' authenticator secrets. Losing it means setting them all up again.
     twoFactorKey: env.TWO_FACTOR_KEY || '',
+    // "Continue with Google" appears only when both are set. docs/STAGING.md explains how to get them.
+    googleId: env.GOOGLE_CLIENT_ID || '',
+    googleSecret: env.GOOGLE_CLIENT_SECRET || '',
     /* Owner policies. The defaults change nothing. See docs/PRIVACY.md before turning them on. */
     cvAccessMonths: env.CV_ACCESS_MONTHS ? Number(env.CV_ACCESS_MONTHS) : 0, // 0: no time limit
     contactPolicy: env.TALENT_CONTACT_POLICY || 'confirmed-email',
@@ -66,6 +70,7 @@ export function configProblems(c) {
   if (/example\.(com|test)/.test(c.mailFrom)) problems.push('MAIL_FROM must be your own address');
   if (!Number.isInteger(c.trustProxy) || c.trustProxy < 1) problems.push('TRUST_PROXY must be the number of proxies in front of the server (usually 1)');
   if (Buffer.from(c.twoFactorKey, 'base64').length !== 32) problems.push('TWO_FACTOR_KEY must be 32 random bytes in base64');
+  if (!c.googleId !== !c.googleSecret) problems.push('Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither');
   if (!c.scanner && !c.acceptUnscannedCvs) problems.push('Set CLAMAV_HOST to scan CVs for viruses, or ACCEPT_UNSCANNED_CVS=true to accept the risk');
   return problems;
 }

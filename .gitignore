@@ -11,3 +11,6 @@ tests/.artifacts/
 *.key
 *.dump
 *.archive
+*.ghjb
+*members*.csv
+*members*.json

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router';
-import { date, post, put } from '../api.js';
+import { api, date, post, put } from '../api.js';
 import { Action, Badge, Empty, Form, Load, Page, label } from '../ui.jsx';
 import { PlanPicker } from './plans.jsx';
 
@@ -14,9 +14,11 @@ export const Employer = () => (
           <div className="row between"><h3><Link to={`/job/${j.slug}`}>{j.title}</Link></h3><Badge value={j.status === 'approved' && !j.open ? 'ended' : j.status} /></div>
           <p className="muted">{PLAN[j.plan]} · Apply by {date(j.deadline)}{j.expiresAt && ` · Listed until ${date(j.expiresAt)}`}</p>
           {j.reviewNote && <p className="notice">{j.reviewNote}</p>}
+          {j.changeNote && <p className="notice">Your changes were not approved: {j.changeNote}</p>}
+          {j.change && <p className="notice">Your changes are being reviewed. Until then the old text stays up. <Action className="link" run={async () => { await api(`/jobs/${j.id}/change`, { method: 'DELETE' }); await reload(); }}>Take them back</Action></p>}
           <div className="row">
             <Link className="btn ghost" to={`/employer/jobs/${j.id}`}>Applicants ({j.applications})</Link>
-            {['pending', 'rejected'].includes(j.status) && <Link className="btn ghost" to={`/employer/jobs/${j.id}/edit`}>Edit</Link>}
+            {j.status !== 'closed' && <Link className="btn ghost" to={`/employer/jobs/${j.id}/edit`}>Edit</Link>}
             {j.status !== 'closed' && <Action confirm="Close this job? This cannot be undone." run={async () => { await post(`/jobs/${j.id}/close`); await reload(); }}>Close job</Action>}
           </div>
         </article>
@@ -73,8 +75,10 @@ function JobFields({ job, companies, credits }) {
   const left = (plan) => credits.filter((c) => c.plan === plan && (!c.expiresAt || new Date(c.expiresAt) > now)).reduce((n, c) => n + c.left, 0);
   const plans = job ? [[job.plan, PLAN[job.plan]]]
     : [['free', 'Free: one post, 7 days'], ...['premium30', 'premium60'].filter(left).map((p) => [p, `${PLAN[p]}: 30 days (${left(p)} left)`])];
-  const initial = job ? { ...job, deadline: job.deadline?.slice(0, 10) } : { companyName: companies[0]?.name, companyId: companies[0]?.id };
+  const text = job && { ...job, ...job.change }; // continue with changes that are still waiting
+  const initial = job ? { ...text, deadline: text.deadline?.slice(0, 10) } : { companyName: companies[0]?.name, companyId: companies[0]?.id };
   return <>
+    {job?.status === 'approved' && <p className="notice">This job is live. It stays as it is until we have reviewed your changes.</p>}
     <Form button={job ? 'Save and send for review' : 'Send for review'} initial={initial}
       submit={async (data) => { await (job ? put(`/jobs/${job.id}`, data) : post('/jobs', data)); navigate('/employer'); }}
       fields={[

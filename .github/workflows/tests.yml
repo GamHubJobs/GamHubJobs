@@ -1,0 +1,47 @@
+# Runs every test on each push and pull request. Made-up data and temporary databases only: it needs no secrets.
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci
+      - run: npm ci
+        working-directory: server
+      - run: npm ci
+        working-directory: client
+      - run: npm ci
+        working-directory: tests
+      - name: No secrets in the repository
+        run: npm run test:repo
+        working-directory: tests
+      - name: Known security problems in packages
+        run: for d in . server client tests; do npm audit --audit-level=high --prefix "$d"; done
+      - name: Build the website and the app
+        run: npm run build && npm run build --prefix client
+      - name: Server
+        run: npm test
+        working-directory: server
+      - name: Supabase permissions
+        run: npm run test:db
+        working-directory: tests
+      - name: Website in Chrome
+        run: npm run test:e2e
+        working-directory: tests
+      - name: App in Chrome
+        run: npm run test:app
+        working-directory: tests

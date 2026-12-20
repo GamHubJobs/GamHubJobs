@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { config } from '../config.js';
 import { hashPassword, verifyPassword } from '../lib/crypto.js';
 import { ApiError, conflict } from '../lib/errors.js';
 import { deleteCv, listCvs } from '../lib/files.js';
@@ -6,8 +7,8 @@ import { audit, paginate, transaction, view } from '../lib/helpers.js';
 import { sendMailSafely } from '../lib/mail.js';
 import { parse, schemas } from '../lib/validate.js';
 import { endSession, requireRecentCode, requireUser } from '../middleware.js';
-import { passwordChangedMail } from './auth.js';
-import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, SavedDocument, Session, TalentProfile, User } from '../models/index.js';
+import { emailLink, passwordChangedMail } from './auth.js';
+import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, SavedDocument, SavedJob, Session, TalentProfile, User } from '../models/index.js';
 
 async function checkPassword(user, password) {
   const { passwordHash } = await User.findById(user._id).select('+passwordHash');
@@ -35,6 +36,31 @@ export function accountRoutes(limits) {
     res.json({ message: 'Your password is changed. Other devices are signed out.' });
   });
 
+  // The address changes only when the link sent to the new one is used, so a typing mistake locks nobody out.
+  r.post('/email', requireRecentCode, limits.password, limits.mail, async (req, res) => {
+    const { email, password } = parse(schemas.changeEmail, req.body);
+    await checkPassword(req.user, password);
+    if (email === req.user.email) throw conflict('That is already your email.', 'SAME_EMAIL');
+    // The answer is the same if someone else uses it, so nobody can find out who has an account.
+    const taken = await User.exists({ email });
+    const text = taken ? `Someone tried to use this email for another GamHub Jobs account, but it already has one.\n\nSign in here: ${config.appUrl}/sign-in\n\nIf this was not you, no action is needed.`
+      : `Use this link to make this the email of your GamHub Jobs account:\n${await emailLink(req.user, 'email', email)}\n\nOpen it on a device where you are signed in. The link works for 24 hours.\n\nIf you did not ask for this, ignore this email and do not use the link.`;
+    sendMailSafely({ to: email, subject: taken ? 'You already have a GamHub Jobs account' : 'Confirm your new email for GamHub Jobs', text });
+    res.json({ message: `We sent a link to ${email}. Your email changes when you use it.` });
+  });
+  /* For people who have the wrong kind of account, or never chose one. Not once they have used it. */
+  r.post('/role', async (req, res) => {
+    const { role } = parse(schemas.switchRole, req.body);
+    if (req.user.role === 'admin') throw conflict('An administrator account cannot be changed here.', 'ADMIN');
+    const own = { owner: req.user._id }; const me = { user: req.user._id };
+    const used = (await listCvs(req.user._id)).length || await Job.exists(own) || await Company.exists(own) || await TalentProfile.exists(own)
+      || await Application.exists({ candidate: req.user._id }) || await Payment.exists(me) || await FreeUsage.exists(me);
+    if (used) throw conflict('You have already used this account, so its type cannot change. Create another account with a different email.', 'ACCOUNT_USED');
+    const user = await User.findOneAndUpdate({ _id: req.user._id, role: { $ne: 'admin' } }, { $set: { role }, $unset: { employerApprovedAt: 1 } }, { returnDocument: 'after' });
+    await audit(user, 'account.role', user, { role });
+    res.json({ user: view.me(user) });
+  });
+
   /* Deletes the signed-in person's own account. The id never comes from the request.
      Payment records stay for accounting, without a link to the person. */
   r.post('/delete', requireRecentCode, limits.password, async (req, res) => {
@@ -53,10 +79,11 @@ export function accountRoutes(limits) {
       // Other people's applications stay in their own history, marked as ended.
       await Application.updateMany({ job: { $in: jobs }, status: { $nin: ['hired', 'rejected', 'withdrawn'] } },
         { $set: { status: 'rejected' }, $push: { history: { status: 'rejected', at: new Date(), note: 'Employer account deleted' } } }, o);
+      await SavedJob.deleteMany({ job: { $in: jobs } }, o);
       await Job.deleteMany({ owner: user }, o);
       await Company.deleteMany({ owner: user }, o);
       await TalentProfile.deleteMany({ owner: user }, o);
-      for (const M of [FreeUsage, JobCredit, Notification, SavedDocument, PracticeSession, EmailToken, Session]) await M.deleteMany({ user }, o);
+      for (const M of [SavedJob, FreeUsage, JobCredit, Notification, SavedDocument, PracticeSession, EmailToken, Session]) await M.deleteMany({ user }, o);
       await Payment.updateMany({ user, status: 'pending' }, { status: 'cancelled' }, o);
       await Payment.updateMany({ user }, { $set: { user: null } }, o);
       await User.deleteOne({ _id: user }, o);

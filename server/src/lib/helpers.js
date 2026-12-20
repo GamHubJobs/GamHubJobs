@@ -28,6 +28,9 @@ export const openJobFilter = (now = new Date()) => ({
 export const isOpen = (job, now = new Date()) => job.status === 'approved' && !job.hidden &&
   (!job.expiresAt || job.expiresAt > now) && (!job.deadline || job.deadline >= startOfToday(now));
 
+/** Has a page anyone can open. Closed jobs keep theirs. */
+export const publicJob = { approvedAt: { $ne: null }, hidden: { $ne: true }, status: { $in: ['approved', 'closed'] } };
+
 export async function paginate(query, { page, limit }) {
   const total = await query.model.countDocuments(query.getFilter());
   const items = await query.skip((page - 1) * limit).limit(limit);
@@ -49,7 +52,9 @@ const id = (d) => ({ id: String(d._id) });
 export const view = {
   me: (u) => ({ ...id(u), ...pick(u, ['email', 'name', 'phone', 'role', 'createdAt', 'emailNotices']), emailVerified: !!u.emailVerifiedAt }),
   job: (j) => ({ ...id(j), ...pick(j, [...LISTING, ...JOB]), open: isOpen(j), canApplyHere: !!j.owner && isOpen(j) }),
-  myJob: (j) => ({ ...view.job(j), ...pick(j, [...MANAGE, 'contactEmail']), companyId: j.company ? String(j.company._id ?? j.company) : null }),
+  myJob: (j) => ({ ...view.job(j), ...pick(j, [...MANAGE, 'contactEmail', 'changeAt', 'changeNote']),
+    change: j.change ? { ...pick(j.change, [...JOB, 'contactEmail']), companyId: j.change.company ? String(j.change.company) : null } : null,
+    companyId: j.company ? String(j.company._id ?? j.company) : null }),
   company: (c) => ({ ...id(c), ...pick(c, [...LISTING, ...COMPANY]) }),
   myCompany: (c) => ({ ...view.company(c), ...pick(c, MANAGE) }),
   talent: (t, { contact = false } = {}) => ({ ...id(t), ...pick(t, [...LISTING, ...TALENT, ...(contact ? ['contactEmail', 'contactPhone'] : [])]),

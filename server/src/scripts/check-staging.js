@@ -33,6 +33,12 @@ await check('hidden from search engines', async () => /noindex/.test((await call
 if (!local) await check('browsers are told to use https only', async () => !!(await call('/jobs')).headers.get('strict-transport-security'));
 await check('strict page rules are on', async () => !!(await call('/jobs')).headers.get('content-security-policy'));
 await check('jobs come from the database', async () => (await (await call('/api/jobs')).json()).items.length > 0);
+await check('a shared job link shows the job, and unknown pages say so', async () => {
+  const { slug } = (await (await call('/api/jobs')).json()).items[0];
+  const r = await call(`/job/${slug}`); const html = await r.text();
+  return r.status === 200 && /property="og:title"/.test(html) && html.includes('"JobPosting"') && (await call('/job/no-such-job')).status === 404;
+});
+await check('old addresses and the sitemap work', async () => (await call('/job-search')).headers.get('location') === '/jobs' && /<urlset/.test(await (await call('/sitemap.xml')).text()));
 await check('visitors get no talent contact details', async () => { const r = await call('/api/talent'); return r.status === 200 && !/contactEmail|contactPhone/.test(await r.text()); });
 await check('visitors cannot open administration', async () => (await call('/api/admin/report')).status === 401);
 await check('another website cannot send requests', async () => (await call('/api/auth/sign-in', { method: 'POST', origin: 'https://other.example.org', body: { email: 'nobody@example.test', password: 'x' } })).status === 403);

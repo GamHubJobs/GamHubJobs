@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { setTimeout } from 'node:timers/promises';
 import { config } from '../config.js';
 import { hashPassword, hashToken, newToken, verifyAgainstDummy, verifyPassword } from '../lib/crypto.js';
-import { ApiError, badRequest, isDuplicate } from '../lib/errors.js';
+import { ApiError, badRequest, conflict, isDuplicate } from '../lib/errors.js';
+import { googleOn } from '../lib/google.js';
 import { audit, view } from '../lib/helpers.js';
 import { sendMail, sendMailSafely } from '../lib/mail.js';
 import { loadTwoFactor } from '../lib/two-factor.js';
@@ -12,12 +13,12 @@ import { EmailToken, Session, User } from '../models/index.js';
 
 const HOUR = 60 * 60 * 1000;
 
-async function emailLink(user, kind) {
+export async function emailLink(user, kind, newEmail) {
   const token = newToken();
   await EmailToken.deleteMany({ user: user._id, kind });
-  await EmailToken.create({ user: user._id, kind, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + (kind === 'verify' ? 48 : 1) * HOUR) });
+  await EmailToken.create({ user: user._id, kind, newEmail, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + { verify: 48, email: 24, reset: 1 }[kind] * HOUR) });
   // The token goes after "#", which browsers never send to servers or in Referer headers.
-  return `${config.appUrl}/${kind === 'verify' ? 'verify-email' : 'reset-password'}#${token}`;
+  return `${config.appUrl}/${kind === 'reset' ? 'reset-password' : 'verify-email'}#${token}`;
 }
 const verificationMail = async (user) => ({
   to: user.email, subject: 'Confirm your email for GamHub Jobs',
@@ -36,7 +37,7 @@ async function useToken(token, kind) {
   const found = await EmailToken.findOneAndDelete({ tokenHash: hashToken(token), kind, expiresAt: { $gt: new Date() } });
   const user = found && await User.findById(found.user);
   if (!user) throw badRequest('This link has expired or was already used. Please request a new one.', 'BAD_TOKEN');
-  return user;
+  return { user, newEmail: found.newEmail };
 }
 
 export function authRoutes(limits) {
@@ -69,6 +70,7 @@ export function authRoutes(limits) {
     res.json({ user: view.me(user) });
   });
 
+  r.get('/options', (req, res) => res.json({ google: googleOn() }));
   r.post('/sign-out', async (req, res) => {
     await endSession(req, res);
     res.status(204).end();
@@ -76,10 +78,28 @@ export function authRoutes(limits) {
   r.get('/me', async (req, res) => res.json({ user: req.user ? view.me(req.user) : null, ...(req.pending && { twoFactor: await twoFactorStep(req.pending) }) }));
 
   r.post('/verify-email', limits.form, async (req, res) => {
-    const user = await useToken(parse(schemas.token, req.body).token, 'verify');
-    user.emailVerifiedAt ??= new Date();
-    await user.save();
-    res.json({ message: 'Your email is confirmed.' });
+    const { token } = parse(schemas.token, req.body);
+    // Only the person who asked may confirm a new address. Otherwise someone could send a stranger this link,
+    // and one tap would put the stranger's address on an account they do not control.
+    const change = await EmailToken.findOne({ tokenHash: hashToken(token), kind: 'email', expiresAt: { $gt: new Date() } });
+    if (change && !req.user?._id.equals(change.user)) throw new ApiError(403, 'SIGN_IN_FIRST', 'Sign in to your account with your current email first. Then open the link again.');
+    const { user, newEmail } = await useToken(token, { $in: ['verify', 'email'] });
+    if (!newEmail) {
+      user.emailVerifiedAt ??= new Date();
+      await user.save();
+      return res.json({ message: 'Your email is confirmed.' });
+    }
+    const old = { email: user.email, confirmed: !!user.emailVerifiedAt };
+    // The Google account of the old address must not open this account any more.
+    Object.assign(user, { email: newEmail, emailVerifiedAt: new Date(), googleId: undefined });
+    try { await user.save(); } catch (err) { if (isDuplicate(err)) throw conflict('Another account already uses this email.', 'EMAIL_USED'); throw err; }
+    // Links sent to the old address stop working, and other devices have to sign in again.
+    await EmailToken.deleteMany({ user: user._id, kind: { $ne: 'two-factor' } });
+    await Session.deleteMany({ user: user._id, ...(req.session && { _id: { $ne: req.session._id } }) });
+    if (old.confirmed) sendMailSafely({ to: old.email, subject: 'Your GamHub Jobs email was changed',
+      text: `Your GamHub Jobs account now uses another email address, and this one no longer opens it.\n\nIf this was not you, write to us at once: ${config.contactEmail}` });
+    await audit(user, 'email.change', user);
+    return res.json({ message: 'Your new email is confirmed. Use it to sign in from now on.' });
   });
   r.post('/resend-verification', requireUser, limits.form, limits.mail, async (req, res) => {
     if (!req.user.emailVerifiedAt) await sendMail(await verificationMail(req.user));
@@ -100,7 +120,7 @@ export function authRoutes(limits) {
   });
   r.post('/reset-password', limits.form, async (req, res) => {
     const { token, password } = parse(schemas.resetPassword, req.body);
-    const user = await useToken(token, 'reset');
+    const { user } = await useToken(token, 'reset');
     user.passwordHash = await hashPassword(password);
     user.emailVerifiedAt ??= new Date(); // the link proves they own the address
     await user.save();

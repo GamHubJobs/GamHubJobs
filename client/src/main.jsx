@@ -1,9 +1,10 @@
-import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { api, post } from './api.js';
 import { AuthContext, Empty, Loading, Require, VerifyNotice, useAuth } from './ui.jsx';
 import { Companies, Company, Home, Job, Jobs, Profile, Talent } from './pages/public.jsx';
+import { SavedJobs } from './saved-jobs.jsx';
 import './styles.css';
 
 // Most visitors never open these, so they load only when needed.
@@ -17,6 +18,8 @@ const CvBuilder = page(() => import('./pages/cv.jsx'), 'CvBuilder');
 const letters = () => import('./pages/letters.jsx');
 const [CoverLetters, SavedLetter] = ['CoverLetters', 'SavedLetter'].map((n) => page(letters, n));
 const CareerGuide = page(() => import('./pages/career.jsx'), 'CareerGuide');
+const match = () => import('./pages/match.jsx');
+const [JobMatch, SavedJobsPage] = ['JobMatch', 'SavedJobsPage'].map((n) => page(match, n));
 const legal = () => import('./pages/legal.jsx');
 const [Privacy, Terms] = ['Privacy', 'Terms'].map((n) => page(legal, n));
 const CodePrompt = page(() => import('./pages/two-factor.jsx'), 'CodePrompt');
@@ -43,7 +46,12 @@ function Header() {
   const { user, refresh } = useAuth();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  const first = useRef(pathname);
+  useEffect(() => {
+    setOpen(false); window.scrollTo(0, 0);
+    // What the server wrote for search engines describes only the page that was opened first.
+    if (pathname !== first.current) document.querySelectorAll('[data-page]').forEach((e) => e.remove());
+  }, [pathname]);
   return (
     <header className="nav">
       <Link className="logo" to="/"><span aria-hidden="true">✦</span>GamHub Jobs</Link>
@@ -73,6 +81,7 @@ function App() {
   const only = (role, el) => <Require role={role}>{el}</Require>;
   return (
     <AuthContext value={{ user, setUser, signIn, twoFactor, refresh }}>
+      <SavedJobs>
       <BrowserRouter>
         <a className="skip" href="#main">Skip to content</a>
         <Header />
@@ -83,6 +92,8 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/job/:slug" element={<Job />} />
+              <Route path="/job-match" element={<JobMatch />} />
+              <Route path="/saved-jobs" element={<SavedJobsPage />} />
               <Route path="/companies" element={<Companies />} />
               <Route path="/company/:slug" element={<Company />} />
               <Route path="/talent" element={<Talent />} />
@@ -119,6 +130,7 @@ function App() {
           <nav className="row" aria-label="About"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></nav>
         </footer>
       </BrowserRouter>
+      </SavedJobs>
     </AuthContext>
   );
 }

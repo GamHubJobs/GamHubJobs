@@ -38,6 +38,7 @@ export const Privacy = () => (
       <Part title="Why we use it"><p>To run your account, send your applications, publish the listings you ask us to publish, keep the website safe, and send you news about your jobs and applications. You can turn that news off under <Link to="/account">Account</Link>. Security emails are always sent.</p></Part>
       <Part title="Services that help us">
         <List items={[
+          'If you choose “Continue with Google”, Google tells us your name, your email address and an account number. Google then knows that you signed in here.',
           'A hosting company runs the website, a database company stores the information, and an email company delivers our messages. They handle information for us.',
           'Google Fonts supplies the letters you see, and Cloudflare supplies the tool that makes PDFs. They can see your internet address. Your CV is made into a PDF on your own device.',
         ]} />
