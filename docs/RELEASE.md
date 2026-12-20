@@ -26,7 +26,7 @@ Then `git revert` the merge, so the next push does not bring it back. The old ve
 - [ ] Two administrators, each with recovery codes kept safely
 
 ### Production, additionally
-- [ ] Owner decisions in `docs/PRIVACY.md`, and the legal text reviewed
+- [ ] Owner decisions in `docs/PRIVACY.md`, and the legal text reviewed. Then remove the draft notice in `client/src/pages/legal.jsx`
 - [ ] A real virus scanner; `ACCEPT_UNSCANNED_CVS` is not set
 - [ ] Daily backups, and one restore that was really tried
 - [ ] New database, keys and passwords, not copied from staging

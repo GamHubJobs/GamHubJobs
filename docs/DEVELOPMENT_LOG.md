@@ -104,6 +104,9 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 - **Staging:** database and email work. `npm run check-staging` checks the running site from outside.
 - **New app:** administrators add, correct, close and reopen GamHub Jobs' own jobs at `/admin/jobs/new`. They go live at once.
   An employer's own job still changes only through the employer and a review.
+- **New app:** emails about new applications, application steps and reviews, with a switch under Account.
+- **New app:** draft privacy and terms pages. **Not in force:** they say so, until a lawyer has reviewed them and the owner approves.
+- Fixed: a script error when leaving the CV or letter page at the wrong moment.
 
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
