@@ -89,7 +89,7 @@ If the app says "Google could not sign you in", search the host's log for `[goog
 4. Put them in the host's settings as `MODEMPAY_SECRET_KEY` and `MODEMPAY_WEBHOOK_SECRET`. The button appears after a restart.
 
 The server does not start with a live key outside production, or with a test key in production. Never put a key in a chat or a file in this project.
-The automated tests use a pretend ModemPay built from its documentation. **No payment has been made with the real ModemPay yet, not even in its test mode.**
+The automated tests use a pretend ModemPay built from its documentation. The owner made a test-mode payment on staging on 20 December 2026, and it worked. No real money has been taken yet.
 Before production: one test payment here, a cancelled one, and ModemPay's business check. Then one small real payment.
 If something fails, search the host's log for `[modempay]`. Fees (from modempay.com, December 2026): 1.25% for mobile money, 7.5% for cards.
 Refunds are made in the ModemPay dashboard within 48 hours. Payments that do not fit an order are under **Admin > Payments > Needs attention**.
