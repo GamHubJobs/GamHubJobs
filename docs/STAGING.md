@@ -81,6 +81,19 @@ Make separate clients for staging and production. Administrators still need the 
 The automated tests use a pretend Google; a real sign-in worked on staging on 20 December 2026. Try it once by hand after each setup.
 If the app says "Google could not sign you in", search the host's log for `[google]`. `Google answered 401` means the secret was copied wrongly.
 
+### Online payment with ModemPay (optional)
+1. In the ModemPay dashboard, switch on **Test mode**.
+2. **Developers > API Keys**: make a restricted key with the preset **Accept payments**. It starts with `sk_test_`.
+3. **Developers > Webhooks**: enter `<APP_URL>/api/payments/webhook` and copy the signing secret. It starts with `wh`.
+   Saving the address again makes a new secret.
+4. Put them in the host's settings as `MODEMPAY_SECRET_KEY` and `MODEMPAY_WEBHOOK_SECRET`. The button appears after a restart.
+
+The server does not start with a live key outside production, or with a test key in production. Never put a key in a chat or a file in this project.
+The automated tests use a pretend ModemPay built from its documentation. **No payment has been made with the real ModemPay yet, not even in its test mode.**
+Before production: one test payment here, a cancelled one, and ModemPay's business check. Then one small real payment.
+If something fails, search the host's log for `[modempay]`. Fees (from modempay.com, December 2026): 1.25% for mobile money, 7.5% for cards.
+Refunds are made in the ModemPay dashboard within 48 hours. Payments that do not fit an order are under **Admin > Payments > Needs attention**.
+
 ## 4. First start
 1. `npm run seed-made-up` adds made-up people, jobs and profiles, and prints their password. It refuses to run in production.
    (`npm run seed` copies the website's real public listings instead. Keep that for production.)

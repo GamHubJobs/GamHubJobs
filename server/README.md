@@ -83,7 +83,9 @@ Only the owner can read them; employers and admins get "not found". Each save se
 
 Prices live in `src/lib/plans.js`. A user creates an order, the team collects the money as it does today,
 and an admin confirms it with the payment reference. Confirming unlocks the plan exactly once.
-Online payment is switched off until ModemPay's official documentation and test keys are available.
+With ModemPay's keys set (docs/STAGING.md), people can also pay online. The return page and the signed webhook only make the
+server ask ModemPay; its answer, with the right amount and currency, is the only proof. Money that does not fit an order is
+flagged to the administrators.
 
 ## CV files
 

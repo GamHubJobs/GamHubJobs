@@ -15,7 +15,7 @@ import { authRoutes } from './routes/auth.js';
 import { documentRoutes, practiceRoutes } from './routes/documents.js';
 import { googleRoutes } from './routes/google.js';
 import { companyRoutes, jobRoutes, talentRoutes } from './routes/listings.js';
-import { paymentRoutes } from './routes/payments.js';
+import { modemPayWebhook, paymentRoutes } from './routes/payments.js';
 import { savedJobRoutes } from './routes/saved-jobs.js';
 import { twoFactorRoutes } from './routes/two-factor.js';
 
@@ -62,6 +62,8 @@ export function createApp({ rateLimits = true, clientDir = config.clientDir } = 
   app.use(requestLog);
   if (clientDir) app.use(serveClient(clientDir, limits));
   app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  // ModemPay calls this from its own servers, so it proves itself with a signature over the exact bytes.
+  app.post('/api/payments/webhook', limits.general, express.raw({ type: () => true, limit: '100kb' }), modemPayWebhook);
   app.use(limits.general, csrf, cookieParser(), loadUser);
   // A saved CV can hold a photo. Only signed-in people may send bodies this large.
   const [small, large, medium] = ['100kb', '1mb', '400kb'].map((limit) => express.json({ limit }));

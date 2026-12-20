@@ -140,12 +140,14 @@ function OurJobForm({ job, companies }) {
 function Payments() {
   const [status, setStatus] = useState('pending');
   return <>
-    <Choice name="Status" value={status} set={setStatus} options={[['pending', 'Waiting for payment'], ['paid', 'Paid'], ['cancelled', 'Cancelled']]} />
+    <Choice name="Status" value={status} set={setStatus} options={[['pending', 'Waiting for payment'], ['paid', 'Paid'], ['cancelled', 'Cancelled'], ['attention', 'Needs attention']]} />
     <Paged key={status} path="/admin/payments" params={{ status }} none="No payments here">{(p, reload) => (
       <article key={p.id} className="card">
         <div className="row between"><h3>{money(p.amount, p.currency)}</h3><span className="muted">{date(p.createdAt)}</span></div>
         <p>{p.user ? `${p.user.name}, ${p.user.email} ${p.user.phone}` : 'Deleted account'} · {p.listingType} plan ({p.plan})</p>
         <p className="muted small">Order {p.id}{p.reference && ` · Reference ${p.reference}`}</p>
+        {p.problem && <div className="notice error"><p>{p.problem}</p><Action confirm="Is this solved?" run={async () => { await post(`/admin/payments/${p.id}/solved`); await reload(); }}>Mark as solved</Action></div>}
+        {p.status === 'pending' && p.onlineAt && <p>Started on ModemPay {date(p.onlineAt)}. <Action run={async () => { await post(`/admin/payments/${p.id}/check`); await reload(); }}>Ask ModemPay now</Action></p>}
         {p.status === 'pending' && <>
           <Form button="Confirm payment" submit={async (data) => { await post(`/admin/payments/${p.id}/confirm`, data); await reload(); }}
             fields={[{ name: 'reference', label: 'Payment reference', required: true, min: 3, max: 100, hint: 'Confirm only after the money has arrived' }]} />

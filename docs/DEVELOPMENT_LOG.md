@@ -112,12 +112,14 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 - **New app:** Google sign-in. On at the test site; the owner signed in with a real Google account. Off anywhere without the two keys.
 - **Tools:** encrypted backup with a tested restore, and `import-members` for the move. Neither was run on real data.
 - **GitHub:** every push runs all tests (`.github/workflows/tests.yml`).
-- Left out on purpose: visitor statistics (a privacy decision), job alerts, the guided tour, online payment.
+- Left out on purpose: visitor statistics (a privacy decision), job alerts, the guided tour.
 - Fixed: a script error when leaving the CV or letter page at the wrong moment.
 
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
-- Blocked: ModemPay (needs official documentation and test keys) and social media packages
+- Built: online payment with ModemPay, from its official documentation. Off without keys. Tested only with a pretend ModemPay:
+  a payment in ModemPay's own test mode is still to do.
+- Blocked: social media packages
   (no prices or contents exist in the project).
 
 ## Fixed after P0
