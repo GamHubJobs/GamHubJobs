@@ -14,7 +14,8 @@ test('job search shows only open jobs, each with an employer name', async () => 
   const { ctx, page, errors } = await open(browser, { url: '/job-search' });
   await page.waitForSelector('#js-job-grid .js-card');
   const companies = await page.$$eval('#js-job-grid .js-card-company', (els) => els.map((e) => e.textContent.trim()));
-  assert.equal(companies.length, 4);
+  assert.equal(companies.length, await page.evaluate(() => ghjOpenJobs().length));
+  assert.ok(companies.length >= 4);
   assert.ok(companies.every(Boolean));
   assert.equal(await page.evaluate(() => JOB_LISTINGS.filter((j) => !j.company).length), 0);
   assert.deepEqual(errors, []);
@@ -48,6 +49,36 @@ test('open job page can be applied to and is described to search engines', async
   await page.waitForSelector('#jd-page-actions .jd-apply-btn-primary');
   assert.ok(await page.isEnabled('#jd-page-actions .jd-apply-btn-primary'));
   assert.match(await page.textContent('#seo-jsonld-dynamic'), /JobPosting/);
+  await ctx.close();
+});
+
+test('Apply Now opens the online form of employers that take no emails', async () => {
+  const { ctx, page } = await open(browser, { url: '/job/support-recruiter-wave' });
+  await page.evaluate(() => { window.open = (...a) => { window.asked = a; return null; }; });
+  await page.click('#jd-page-actions .jd-apply-btn-primary');
+  const [url, target, options] = await page.evaluate(() => window.asked);
+  assert.match(url, /^https:\/\/www\.wave\.com\/en\/careers\/job\/6275239004/);
+  assert.equal(target, '_blank'); assert.match(options, /noopener/);
+  await ctx.close();
+});
+
+test('Apply Now starts an email with the subject and copy the employer asks for', async () => {
+  const { ctx, page } = await open(browser, { url: '/job/accountant-national-population-secretariat' });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Page.enable');
+  const mail = new Promise((done) => cdp.on('Page.frameRequestedNavigation', (e) => { if (e.url.startsWith('mailto:')) done(e.url); }));
+  await page.click('#jd-page-actions .jd-apply-btn-primary');
+  const url = new URL(await Promise.race([mail, new Promise((_, no) => setTimeout(() => no(new Error('no email')), 8000))]));
+  assert.equal(url.pathname, 'info@nps.gov.gm');
+  assert.equal(url.searchParams.get('subject'), 'Application for Accountant');
+  assert.equal(url.searchParams.get('cc'), 'fmendy@nps.gov.gm');
+  assert.match(url.searchParams.get('body'), /Accountant on GamHubJobs\.com/);
+  await ctx.close();
+});
+
+test('every open job can be applied to: an online form or an email address', async () => {
+  const { ctx, page } = await open(browser);
+  const bad = await page.evaluate(() => ghjOpenJobs().filter((j) => !/^https:\/\/\S+$/.test(j.applyLink) && !/^mailto:[^?@\s]+@[^?@\s]+\.\w+(\?|$)/.test(j.applyLink)).map((j) => j.id));
+  assert.deepEqual(bad, []);
   await ctx.close();
 });
 
