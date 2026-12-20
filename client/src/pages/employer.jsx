@@ -3,6 +3,7 @@ import { date, post, put } from '../api.js';
 import { Action, Badge, Empty, Form, Load, Page, label } from '../ui.jsx';
 import { PlanPicker } from './plans.jsx';
 
+export const JOB_TYPES = ['Full-Time', 'Part-Time', 'Contract', 'Freelance', 'Internship', 'Remote'];
 const PLAN = { free: 'Free', premium30: 'Standard', premium60: 'Premium' };
 
 export const Employer = () => (
@@ -82,7 +83,7 @@ function JobFields({ job, companies, credits }) {
         { name: 'companyId', label: 'Link to your company page', options: [['', 'No'], ...companies.map((c) => [c.id, c.name])], omitEmpty: true },
         { name: 'contactEmail', label: 'Contact email', type: 'email', required: true, hint: 'For GamHub Jobs only, not shown publicly' },
         { name: 'location', label: 'Location', required: true, max: 100 }, { name: 'category', label: 'Field of work', required: true, max: 60 },
-        { name: 'type', label: 'Job type', options: ['Full-Time', 'Part-Time', 'Contract', 'Freelance', 'Internship', 'Remote'] },
+        { name: 'type', label: 'Job type', options: JOB_TYPES },
         { name: 'salary', label: 'Salary', max: 80 }, { name: 'experience', label: 'Experience needed', max: 120 },
         { name: 'description', label: 'About the job', rows: 8, required: true, min: 100, max: 5000, hint: 'At least 100 characters' },
         { name: 'requirements', label: 'Requirements', rows: 5, max: 3000 }, { name: 'perks', label: 'Benefits', rows: 3, max: 1000 },

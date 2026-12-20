@@ -102,6 +102,8 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 ## 20 December 2026
 - **Website:** the large PDF library loads on the first download instead of on every page. Not released yet.
 - **Staging:** database and email work. `npm run check-staging` checks the running site from outside.
+- **New app:** administrators add, correct, close and reopen GamHub Jobs' own jobs at `/admin/jobs/new`. They go live at once.
+  An employer's own job still changes only through the employer and a review.
 
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.

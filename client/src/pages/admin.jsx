@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
-import { date, money, post, query } from '../api.js';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { date, money, post, put, query } from '../api.js';
 import { Action, Badge, Empty, Form, Load, Page, Pager, label } from '../ui.jsx';
+import { JOB_TYPES } from './employer.jsx';
 
 const TABS = { report: 'Report', listings: 'Listings', payments: 'Payments', users: 'Users', policies: 'Policies', audit: 'Activity log' };
 
@@ -10,7 +11,7 @@ export function Admin() {
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'report';
   const View = { report: Report, listings: Listings, payments: Payments, users: Users, policies: Policies, audit: Audit }[tab];
   return (
-    <Page title="Administration">
+    <Page title="Administration" actions={<Link className="btn gold" to="/admin/jobs/new">Add a job</Link>}>
       <nav className="tabs" aria-label="Administration">{Object.entries(TABS).map(([key, name]) => (
         <button key={key} className={key === tab ? 'btn gold' : 'btn ghost'} aria-current={key === tab ? 'page' : undefined} onClick={() => setParams({ tab: key })}>{name}</button>
       ))}</nav>
@@ -48,30 +49,74 @@ const Report = () => <Load path="/admin/report">{(r) => <>
   </div>
 </>}</Load>;
 
+const TYPES = [['job', 'Jobs'], ['company', 'Companies'], ['talent', 'Talent profiles']];
+const STATUSES = [['pending', 'In review'], ['approved', 'Live'], ['rejected', 'Rejected'], ['closed', 'Closed']];
 function Listings() {
-  const [type, setType] = useState('job');
-  const [status, setStatus] = useState('pending');
+  // Kept in the address, so going back from a job returns to the same list.
+  const [params, setParams] = useSearchParams();
+  const type = TYPES.some(([t]) => t === params.get('type')) ? params.get('type') : 'job';
+  const status = STATUSES.some(([s]) => s === params.get('status')) ? params.get('status') : 'pending';
+  const go = (change) => setParams({ tab: 'listings', type, status, ...change });
   return <>
     <div className="row">
-      <Choice name="Show" value={type} set={setType} options={[['job', 'Jobs'], ['company', 'Companies'], ['talent', 'Talent profiles']]} />
-      <Choice name="Status" value={status} set={setStatus} options={[['pending', 'In review'], ['approved', 'Live'], ['rejected', 'Rejected'], ['closed', 'Closed']]} />
+      <Choice name="Show" value={type} set={(v) => go({ type: v })} options={TYPES} />
+      <Choice name="Status" value={status} set={(v) => go({ status: v })} options={STATUSES} />
     </div>
     <Paged key={type + status} path={`/admin/listings/${type}`} params={{ status }} none="Nothing here">{(d, reload) => {
       const review = async (body) => { await post(`/admin/listings/${type}/${d.id}/review`, { ...body, seen: d.updatedAt }); await reload(); };
       return (
         <article key={d.id} className="card">
-          <div className="row between"><h3>{d.title ?? d.name}</h3><Badge value={d.status} /></div>
-          <p className="muted">{[d.companyName ?? (d.title && d.name), d.location, d.category ?? d.industry, `Plan: ${d.plan}`, d.deadline && `Apply by ${date(d.deadline)}`, `Sent ${date(d.createdAt)}`].filter(Boolean).join(' · ')}</p>
+          <div className="row between"><h3>{d.title ?? d.name}</h3><Badge value={type === 'job' && d.status === 'approved' && !d.open ? 'ended' : d.status} /></div>
+          <p className="muted">{[d.companyName ?? (d.title && d.name), d.location, d.category ?? d.industry, d.ours ? 'Added by GamHub Jobs' : `Plan: ${d.plan}`, d.deadline && `Apply by ${date(d.deadline)}`, `${d.ours ? 'Added' : 'Sent'} ${date(d.createdAt)}`].filter(Boolean).join(' · ')}</p>
           <details><summary>Read everything</summary>
             {['description', 'summary', 'requirements', 'perks', 'salary', 'applyInfo', 'applyUrl', 'website', 'link', 'contactEmail', 'contactPhone', 'email', 'phone'].filter((k) => d[k]).map((k) => <p key={k} className="prose"><strong>{k}:</strong> {d[k]}</p>)}
           </details>
           {['pending', 'rejected'].includes(d.status) && <Action className="btn gold" run={() => review({ decision: 'approve' })}>Approve</Action>}
-          {['pending', 'approved'].includes(d.status) && <details><summary>Reject</summary>
+          {d.ours && <div className="row">
+            <Link className="btn ghost" to={`/admin/jobs/${d.id}`}>Edit</Link><Link className="btn ghost" to={`/job/${d.slug}`}>View</Link>
+            {['approved', 'closed'].includes(d.status) && <Action confirm={d.status === 'approved' ? 'Close this job? Its page stays, but nobody can apply.' : undefined}
+              run={async () => { await post(`/admin/jobs/${d.id}/open`, { open: d.status === 'closed' }); await reload(); }}>{d.status === 'closed' ? 'Open again' : 'Close job'}</Action>}
+          </div>}
+          {!d.ours && ['pending', 'approved'].includes(d.status) && <details><summary>Reject</summary>
             <Form button="Reject" submit={(data) => review({ decision: 'reject', ...data })} fields={[{ name: 'note', label: 'Reason (the owner sees this)', required: true, max: 500, wide: true }]} /></details>}
         </article>
       );
     }}</Paged>
   </>;
+}
+
+/** Adds or changes a job that GamHub Jobs lists itself. */
+export function OurJob() {
+  const { id } = useParams();
+  return (
+    <Page title={id ? 'Edit job' : 'Add a job'} intro={id ? 'Changes show on the website at once.' : 'It goes live as soon as you publish it. Add only jobs you have checked.'}
+      actions={<Link className="btn ghost" to={LIVE_JOBS}>Back to live jobs</Link>}>
+      <Load path="/admin/company-names">{({ items }) => id ? <Load path={`/admin/jobs/${id}`}>{({ job }) => <OurJobForm job={job} companies={items} />}</Load> : <OurJobForm companies={items} />}</Load>
+    </Page>
+  );
+}
+const LIVE_JOBS = '/admin?tab=listings&type=job&status=approved';
+
+function OurJobForm({ job, companies }) {
+  const navigate = useNavigate();
+  return <Form button={job ? 'Save changes' : 'Publish job'} initial={job && { ...job, deadline: job.deadline?.slice(0, 10) }}
+    submit={async (data) => {
+      const saved = await (job ? put(`/admin/jobs/${job.id}`, { ...data, seen: job.updatedAt }) : post('/admin/jobs', data));
+      navigate(`/job/${saved.job.slug}`);
+    }}
+    fields={[
+      { name: 'title', label: 'Job title', required: true, min: 3, max: 120, wide: true },
+      { name: 'companyName', label: 'Employer name', required: true, max: 100 },
+      { name: 'companyId', label: 'Link to a company page', options: [['', 'No'], ...companies.map((c) => [c.id, c.name])], omitEmpty: true },
+      { name: 'location', label: 'Location', required: true, max: 100 }, { name: 'category', label: 'Field of work', required: true, max: 60 },
+      { name: 'type', label: 'Job type', options: JOB_TYPES }, { name: 'deadline', label: 'Apply by', type: 'date', hint: 'Without a date it stays open until you close it' },
+      { name: 'salary', label: 'Salary', max: 80 }, { name: 'experience', label: 'Experience needed', max: 120 },
+      { name: 'description', label: 'About the job', rows: 10, required: true, min: 30, max: 5000 },
+      { name: 'requirements', label: 'Requirements', rows: 6, max: 3000 }, { name: 'perks', label: 'Benefits', rows: 3, max: 1000 },
+      { name: 'applyInfo', label: 'How to apply', rows: 4, max: 1500, hint: 'Everyone can read this. Fill in this or the link below' },
+      { name: 'applyUrl', label: 'Application link', type: 'url', placeholder: 'https://', max: 500, wide: true },
+      { name: 'featured', label: 'Show at the top of the list', type: 'checkbox', wide: true },
+    ]} />;
 }
 
 function Payments() {
