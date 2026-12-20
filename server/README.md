@@ -42,7 +42,7 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 | Visitor | Read live jobs, companies and talent profiles (without contact details) |
 | Candidate | Upload CVs, apply, follow and withdraw applications, keep one talent profile |
 | Employer | Post and manage own jobs and companies, see applicants and their CVs for own jobs |
-| Admin | Approve listings, suspend users, confirm payments, read reports and the audit log |
+| Admin | Add and correct GamHub Jobs' own jobs, approve listings, suspend users, confirm payments, read reports and the audit log |
 
 Candidates and employers must confirm their email before posting or applying. Admins do not get access to CVs.
 

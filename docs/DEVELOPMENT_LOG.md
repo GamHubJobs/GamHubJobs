@@ -95,8 +95,18 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 - **ClamAV:** tested with the real program. Finding: uploads are refused for about 45 seconds while definitions reload.
 - Candidates can now delete a CV after being hired. Before, only after a rejection or withdrawal.
 - Staging: `check-setup`, made-up data, private request log, backups, costs. `docs/RELEASE.md` has the checklist and the way back.
-- Supabase: the review query now has 14 checks, and the guide covers Edge Functions. **Not run. The live flaws remain.**
-- Nothing was pushed, deployed or changed in production.
+- Supabase: the review query now has 14 checks, and the guide covers Edge Functions.
+- **Later the same day:** the branch was merged and the corrected website went live. The owner ran the first Supabase file, and all checks
+  passed. The admin and payment flaws are closed. The new app is still not deployed.
+
+## 20 December 2026
+- **Website:** the large PDF library loads on the first download instead of on every page. Not released yet.
+- **Staging:** database and email work. `npm run check-staging` checks the running site from outside.
+- **New app:** administrators add, correct, close and reopen GamHub Jobs' own jobs at `/admin/jobs/new`. They go live at once.
+  An employer's own job still changes only through the employer and a review.
+- **New app:** emails about new applications, application steps and reviews, with a switch under Account.
+- **New app:** draft privacy and terms pages. **Not in force:** they say so, until a lawyer has reviewed them and the owner approves.
+- Fixed: a script error when leaving the CV or letter page at the wrong moment.
 
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.

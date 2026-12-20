@@ -1,15 +1,27 @@
 # Supabase security fix: owner's guide
 
-**The flaws below are live until you run these files.** Nothing here runs by itself. The files are kept
-outside `supabase/migrations/` so that no tool applies them automatically.
+**Status, 19 December 2026:** the owner ran `01_containment.sql`, and every check in `03_verify.sql` then passed on the real project.
+The review found 59 accounts, no administrators, no download credits, no payments and no jobs, so nothing to clean up.
 
-Today, anyone with an account can make themselves an administrator, and anyone at all can add paid
-downloads to an account. On 19 December 2026 the Supabase advisor still listed both payment functions as
-open to everyone.
+`02_hardening.sql` was run and checked the same day, and there is now one administrator.
+
+**`modempay-webhook`, reviewed the same day: retire it.** It refuses callers without the secret key, so strangers cannot fake payments. But:
+- It writes the whole message to the logs before checking it, including customers' details and possibly the secret key.
+- It expects ModemPay to send the secret key itself. Check ModemPay's documents: payment services normally sign messages instead.
+- A repeated message adds credits again, and the amount is never compared with a price.
+- Job payments can never be saved: it writes a column `paid` that does not exist, then still answers that all is well.
+
+No payment was ever recorded. **Done:** the function is deleted (its address answers 404) and `05_retire_payments.sql` was run and checked.
+For the owner to confirm in ModemPay: no customer paid and received nothing, the webhook address is removed, and the secret key is replaced.
+Do not reuse this code for new payments.
+
+Nothing here runs by itself. The files are kept outside `supabase/migrations/` so that no tool applies them automatically.
+Before the fix, anyone with an account could make themselves an administrator, and anyone at all could add paid downloads.
 
 ## Before you start (5 minutes)
 
-1. Do **Check the Edge Functions**, below. This is the only part that could break a payment.
+1. One function was found on 19 December 2026: `modempay-webhook`. The website stopped using ModemPay in July 2026, so it is probably
+   a leftover. The fix does not stop it. Check it afterwards, see **Check the Edge Functions**.
 2. Find your own user ID under **Authentication > Users** and keep it somewhere private. You need it in step 4,
    and to get back in if you ever lose admin access.
 
@@ -24,7 +36,7 @@ They cannot be read with the access used for this review, so only you can check 
 
 | Search for | If you find it |
 |---|---|
-| `add_paid_downloads`, `increment_downloads` | The fix stops this function from working. If it was called recently and takes real payments, stop and have it changed first |
+| `add_paid_downloads`, `increment_downloads` | It keeps working after the fix, because it uses the server key. If nobody calls it any more, delete it and run `05_retire_payments.sql` |
 | `SUPABASE_SERVICE_ROLE_KEY` | It can change every record. It must check who is calling and what they may do |
 | `modempay`, `webhook` | It must check the payment provider's signature before it trusts a message. If it does not, anyone can fake a payment |
 | `sk_`, `key = "` or a long random text | A secret written in code. Move it to **Edge Functions > Secrets**, then make a new key at the provider |
@@ -115,7 +127,8 @@ Checked against the code now live (`main`) and tested on a local copy of the dat
 
 | Step | Could break | How likely |
 |---|---|---|
-| `01`: payment functions blocked for everyone | An Edge Function or outside service that adds download credits | Unknown until you check the Edge Functions |
+| `01`: payment functions blocked for browsers | Something that calls them with the public key. The website does not | Very low |
+| `05`: the same functions blocked for servers | `modempay-webhook`, if it still takes payments | Run it only when that is certain |
 | `01`: browser can no longer write profiles | A feature that edits profiles from the browser. None works today | Low |
 | `01`: browser can no longer add jobs | Job posts saved directly. Already refused today | Low |
 | `02`: payments and error logs closed to the browser | A page that writes them. None exists in the live code | Low |

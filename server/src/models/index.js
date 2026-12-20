@@ -13,6 +13,7 @@ const userSchema = new Schema({
   name: str({ required: true }), phone: str(),
   role: { type: String, enum: ['candidate', 'employer', 'admin'], required: true, index: true },
   emailVerifiedAt: Date, disabledAt: Date,
+  emailNotices: { type: Boolean, default: true }, // news about jobs and applications. Security emails are always sent
   employerApprovedAt: Date, // set by an administrator; only used if TALENT_CONTACT_POLICY asks for it
   // Administrators only. Encrypted secret, hashed recovery codes, and the last code used.
   twoFactor: { type: new Schema({ secret: String, pending: String, lastStep: Number, enabledAt: Date, recovery: [String] }, { _id: false }), select: false },

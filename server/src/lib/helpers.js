@@ -47,7 +47,7 @@ const TALENT = ['name', 'title', 'category', 'summary', 'skills', 'experience', 
 const id = (d) => ({ id: String(d._id) });
 
 export const view = {
-  me: (u) => ({ ...id(u), ...pick(u, ['email', 'name', 'phone', 'role', 'createdAt']), emailVerified: !!u.emailVerifiedAt }),
+  me: (u) => ({ ...id(u), ...pick(u, ['email', 'name', 'phone', 'role', 'createdAt', 'emailNotices']), emailVerified: !!u.emailVerifiedAt }),
   job: (j) => ({ ...id(j), ...pick(j, [...LISTING, ...JOB]), open: isOpen(j), canApplyHere: !!j.owner && isOpen(j) }),
   myJob: (j) => ({ ...view.job(j), ...pick(j, [...MANAGE, 'contactEmail']), companyId: j.company ? String(j.company._id ?? j.company) : null }),
   company: (c) => ({ ...id(c), ...pick(c, [...LISTING, ...COMPANY]) }),

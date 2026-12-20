@@ -23,6 +23,10 @@ people sent to a deleted employer, in those people's own history. Database backu
 a candidate's contact details. It holds internal
 numbers, rejection notes and payment references, never passwords, CV contents or cover letters.
 
+**Emails:** employers get at most one a day for each job with new applications, and candidates get one for each new step (not for "being
+reviewed"). They go through the email provider and hold the job title and the news, never the applicant's name, letter, CV or the employer's
+notes. Both can turn them off under Account. Confirmation, password and security emails are always sent.
+
 **Rate limits** store scrambled keys, not emails or addresses, and remove themselves within about an hour.
 
 ## Decisions for the owner

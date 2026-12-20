@@ -65,7 +65,7 @@ for (const [label, files] of [
     await denied(as(db, 'authenticated', USER, `update public.profiles set paid_downloads_remaining = 99 where id = '${USER}'`));
     await denied(as(db, 'authenticated', USER, `delete from public.profiles where id = '${USER}'`));
     await denied(as(db, 'authenticated', USER, 'truncate public.profiles cascade'));
-    for (const role of ['anon', 'authenticated', 'service_role']) {
+    for (const role of ['anon', 'authenticated']) {
       await denied(as(db, role, USER, forge));
       await denied(as(db, role, USER, bump));
     }
@@ -105,6 +105,16 @@ test('policy alone blocks self-approval if INSERT is granted again later', async
   await denied(as(db, 'authenticated', USER, selfApprove));
   await denied(as(db, 'authenticated', USER, `insert into public.jobs (title, company, email, plan) values ('x','x','x', null)`));
   await as(db, 'authenticated', USER, `insert into public.jobs (title, company, email) values ('Honest','x','x')`);
+});
+
+test('a payment webhook keeps working until payments are retired', async () => {
+  const db = await makeDb('01_containment.sql', '02_hardening.sql');
+  assert.equal((await as(db, 'service_role', null, forge)).rows[0].ok, true);
+  assert.equal(await value(db, `select paid_downloads_remaining from public.profiles where id = '${USER}'`), 2);
+  assert.equal(await value(db, 'select count(*)::int from public.payments where verified'), 1);
+  await db.exec(sql('05_retire_payments.sql'));
+  await denied(as(db, 'service_role', null, forge));
+  await denied(as(db, 'service_role', null, bump));
 });
 
 test('a surviving column grant is removed too', async () => {

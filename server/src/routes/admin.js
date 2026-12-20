@@ -2,8 +2,9 @@ import { Router } from 'express';
 import { config } from '../config.js';
 import { scannerVersion } from '../lib/cv-check.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
-import { audit, notify, openJobFilter, paginate, transaction, view } from '../lib/helpers.js';
-import { PLANS, addDays } from '../lib/plans.js';
+import { audit, notify, openJobFilter, paginate, slugify, transaction, view } from '../lib/helpers.js';
+import { mailReview } from '../lib/notices.js';
+import { PLANS, addDays, startOfToday } from '../lib/plans.js';
 import { policyPreview } from '../lib/policies.js';
 import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
 import { requireRecentCode, requireRole } from '../middleware.js';
@@ -11,7 +12,7 @@ import { Application, AuditLog, Company, Job, Payment, Session, TalentProfile, U
 import { confirmPayment } from './payments.js';
 
 const TYPES = {
-  job: { Model: Job, view: view.myJob, name: (d) => d.title },
+  job: { Model: Job, view: (j) => ({ ...view.myJob(j), ours: !j.owner }), name: (d) => d.title },
   company: { Model: Company, view: view.myCompany, name: (d) => d.name },
   talent: { Model: TalentProfile, view: view.myTalent, name: (d) => `Your profile "${d.title}"` },
 };
@@ -40,7 +41,8 @@ export function adminRoutes(limits) {
   r.get('/listings/:type', async (req, res) => {
     const t = typeOf(req);
     const q = parse(schemas.listQuery, req.query);
-    const result = await paginate(t.Model.find(q.status ? { status: q.status } : {}).sort({ createdAt: 1 }), q);
+    // What waits longest comes first. Otherwise the newest does.
+    const result = await paginate(t.Model.find(q.status ? { status: q.status } : {}).sort({ createdAt: q.status === 'pending' ? 1 : -1, _id: 1 }), q);
     res.json({ ...result, items: result.items.map(t.view) });
   });
 
@@ -73,7 +75,62 @@ export function adminRoutes(limits) {
       await audit(req.user, `${type}.${decision}`, d, note ? { note } : undefined, session);
       return d;
     });
+    mailReview(doc.owner, t.name(doc), decision === 'approve', note);
     res.json({ item: t.view(doc) });
+  });
+
+  /* Jobs that GamHub Jobs adds itself. They have no owner, go live at once and have no plan limit.
+     An employer's own job is never found here: its text changes only through the employer, and then a review. */
+  const ours = (req) => ({ _id: parse(objectId, req.params.id), owner: null });
+  async function readJob(req, before) {
+    const { seen, companyId, ...data } = parse(schemas.ourJob, req.body);
+    // An old job can still be corrected without giving it a new date.
+    if (data.deadline && data.deadline < startOfToday() && data.deadline.getTime() !== before?.deadline?.getTime()) {
+      const message = 'Choose today or a later date';
+      throw badRequest(`deadline: ${message}`, 'INVALID_INPUT', [{ field: 'deadline', message }]);
+    }
+    if (companyId && !await Company.exists({ _id: companyId })) throw notFound('Company');
+    return { seen, data: { ...data, company: companyId ?? null } };
+  }
+  r.get('/company-names', async (req, res) => {
+    res.json({ items: (await Company.find({}, 'name').sort({ name: 1 }).limit(2000)).map((c) => ({ id: String(c._id), name: c.name })) });
+  });
+  r.get('/jobs/:id', async (req, res) => {
+    const job = await Job.findOne(ours(req));
+    if (!job) throw notFound('Job');
+    res.json({ job: TYPES.job.view(job) });
+  });
+  r.post('/jobs', async (req, res) => {
+    const { data } = await readJob(req);
+    const job = await transaction(async (session) => {
+      const [created] = await Job.create([{ ...data, owner: null, status: 'approved', approvedAt: new Date(), slug: slugify(data.title, data.companyName) }], { session });
+      await audit(req.user, 'job.add', created, undefined, session);
+      return created;
+    });
+    res.status(201).json({ job: TYPES.job.view(job) });
+  });
+  r.put('/jobs/:id', async (req, res) => {
+    const before = await Job.findOne(ours(req));
+    if (!before) throw notFound('Job');
+    const { seen, data } = await readJob(req, before);
+    const job = await transaction(async (session) => {
+      const saved = await Job.findOneAndUpdate({ ...ours(req), ...(seen && { updatedAt: new Date(seen) }) }, { $set: data }, { session, returnDocument: 'after' });
+      if (!saved) throw conflict('Someone else changed this job while you were editing. Reload the page to see the new version.', 'CHANGED');
+      await audit(req.user, 'job.edit', saved, undefined, session);
+      return saved;
+    });
+    res.json({ job: TYPES.job.view(job) });
+  });
+  r.post('/jobs/:id/open', async (req, res) => {
+    const { open } = parse(schemas.jobOpen, req.body);
+    const job = await transaction(async (session) => {
+      const saved = await Job.findOneAndUpdate({ ...ours(req), status: open ? 'closed' : 'approved' },
+        open ? { $set: { status: 'approved' }, $unset: { closedAt: 1 } } : { $set: { status: 'closed', closedAt: new Date() } }, { session, returnDocument: 'after' });
+      if (!saved) throw conflict(open ? 'Only a closed job can be opened again.' : 'Only a live job can be closed.', 'NOT_POSSIBLE');
+      await audit(req.user, open ? 'job.reopen' : 'job.close', saved, undefined, session);
+      return saved;
+    });
+    res.json({ job: TYPES.job.view(job) });
   });
 
   r.get('/users', async (req, res) => {

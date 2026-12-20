@@ -47,9 +47,10 @@ export function PaperPreview({ children }) {
   const box = useRef(null);
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
-    const fit = () => setZoom(window.innerWidth <= 600 ? 0 : Math.min(1, box.current.clientWidth / 794));
+    const el = box.current; // the observer can fire once more after the page is left, when the ref is already empty
+    const fit = () => setZoom(window.innerWidth <= 600 ? 0 : Math.min(1, el.clientWidth / 794));
     const watch = new ResizeObserver(fit);
-    watch.observe(box.current);
+    watch.observe(el);
     return () => watch.disconnect();
   }, []);
   return <div ref={box} className="cv-wrapper paper-box"><div style={zoom ? { width: 794, zoom } : undefined}>{children}</div></div>;

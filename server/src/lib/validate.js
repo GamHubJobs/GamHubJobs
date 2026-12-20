@@ -20,6 +20,12 @@ const password = z.string().min(8, 'Use at least 8 characters').max(200);
 const day = z.iso.date().transform((s) => new Date(`${s}T00:00:00Z`));
 const plan = z.enum(PLAN_KEYS);
 
+const jobText = {
+  title: text(120, 3), companyId: objectId.optional(), companyName: text(100, 1), location: text(100, 1), category: text(60, 1),
+  type: z.enum(['Full-Time', 'Part-Time', 'Contract', 'Freelance', 'Internship', 'Remote']),
+  salary: optional(80), experience: optional(120), requirements: optional(3000), perks: optional(1000), applyInfo: optional(1500), applyUrl: webUrl,
+};
+
 // strictObject refuses unknown fields, so nobody can send role, status, price or owner.
 export const schemas = {
   signUp: z.strictObject({
@@ -35,19 +41,20 @@ export const schemas = {
   resetPassword: z.strictObject({ token: z.string().min(20).max(100), password }),
   changePassword: z.strictObject({ currentPassword: z.string().min(1).max(200), newPassword: password }),
   updateAccount: z.strictObject({
+    emailNotices: z.boolean().optional(),
     name: text(100, 1).optional(),
     phone: z.union([z.literal(''), z.string().trim().regex(/^\+[1-9]\d{6,14}$/)]).optional(),
   }),
   deleteAccount: z.strictObject({ password: z.string().min(1).max(200), confirm: z.literal('DELETE') }),
 
   job: z.strictObject({
-    title: text(120, 3), companyId: objectId.optional(), companyName: text(100, 1),
-    contactEmail: email, location: text(100, 1), category: text(60, 1),
-    type: z.enum(['Full-Time', 'Part-Time', 'Contract', 'Freelance', 'Internship', 'Remote']),
-    salary: optional(80), experience: optional(120),
-    description: text(5000, 100), requirements: optional(3000), perks: optional(1000),
-    applyInfo: optional(1500), applyUrl: webUrl, deadline: day, plan,
+    ...jobText, contactEmail: email, description: text(5000, 100), deadline: day, plan,
   }),
+  // Added by GamHub Jobs. People apply to the employer directly, so it must say how.
+  ourJob: z.strictObject({
+    ...jobText, description: text(5000, 30), deadline: z.union([z.literal('').transform(() => null), day]), featured: z.boolean().default(false), seen: z.iso.datetime().optional(),
+  }).refine((v) => v.applyInfo || v.applyUrl, { path: ['applyInfo'], message: 'Say how to apply, or add a link' }),
+  jobOpen: z.strictObject({ open: z.boolean() }),
   company: z.strictObject({
     name: text(100, 2), description: text(4000, 50), industry: text(80, 1), location: text(100, 1),
     website: webUrl, email, phone: optional(30), logoUrl: webUrl, size: optional(40),

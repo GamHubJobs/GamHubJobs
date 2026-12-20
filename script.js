@@ -2232,7 +2232,38 @@ function buildCVHTML(raw) {
 /* ============================================================
    PDF DOWNLOAD GATEWAY
    ============================================================ */
-function executePDFDownload(type) {
+let _pdfLibrary = null;
+// Large, and only needed here, so pages do not wait for it. Same pinned file as before.
+function loadPdfLibrary() {
+  if (typeof html2pdf !== 'undefined') return Promise.resolve();
+  if (!_pdfLibrary) {
+    _pdfLibrary = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+      s.integrity = 'sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc';
+      s.crossOrigin = 'anonymous';
+      s.onload = resolve;
+      s.onerror = () => { _pdfLibrary = null; s.remove(); reject(new Error('PDF library not loaded')); };
+      document.head.appendChild(s);
+    });
+  }
+  return _pdfLibrary;
+}
+
+let _pdfWaiting = false; // a second click while the library loads must not make a second file
+function executePDFDownload(type, libraryFailed) {
+  if (typeof html2pdf === 'undefined' && !libraryFailed) {
+    if (_pdfWaiting) return;
+    _pdfWaiting = true;
+    toast('Getting the PDF tool ready…', 'default', 6000);
+    loadPdfLibrary().then(() => false, () => true).then((failed) => {
+      _pdfWaiting = false;
+      // Without the library the next step prints one document, so a bundle prints the CV.
+      executePDFDownload(failed && type === 'bundle' ? 'cv' : type, failed);
+    });
+    return;
+  }
+
   if (type === 'bundle') {
     executePDFDownload('cv');
     setTimeout(() => executePDFDownload('coverletter'), 3500);
@@ -2243,12 +2274,12 @@ function executePDFDownload(type) {
 
   if (isCL && currentView !== 'coverletter') {
     showView('coverletter');
-    setTimeout(() => executePDFDownload(type), 900);
+    setTimeout(() => executePDFDownload(type, libraryFailed), 900);
     return;
   }
   if (!isCL && currentView !== 'preview') {
     showView('preview');
-    setTimeout(() => executePDFDownload(type), 900);
+    setTimeout(() => executePDFDownload(type, libraryFailed), 900);
     return;
   }
 

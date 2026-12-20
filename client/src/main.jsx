@@ -17,8 +17,11 @@ const CvBuilder = page(() => import('./pages/cv.jsx'), 'CvBuilder');
 const letters = () => import('./pages/letters.jsx');
 const [CoverLetters, SavedLetter] = ['CoverLetters', 'SavedLetter'].map((n) => page(letters, n));
 const CareerGuide = page(() => import('./pages/career.jsx'), 'CareerGuide');
+const legal = () => import('./pages/legal.jsx');
+const [Privacy, Terms] = ['Privacy', 'Terms'].map((n) => page(legal, n));
 const CodePrompt = page(() => import('./pages/two-factor.jsx'), 'CodePrompt');
-const Admin = page(() => import('./pages/admin.jsx'), 'Admin');
+const admin = () => import('./pages/admin.jsx');
+const [Admin, OurJob] = ['Admin', 'OurJob'].map((n) => page(admin, n));
 
 // Same setting as the main website, so the choice carries over.
 const savedTheme = () => { try { return localStorage.getItem('ghj_theme'); } catch { return null; } };
@@ -101,6 +104,10 @@ function App() {
               <Route path="/employer/jobs/:id" element={only('employer', <Applicants />)} />
               <Route path="/employer/jobs/:id/edit" element={only('employer', <JobForm />)} />
               <Route path="/admin" element={only('admin', <Admin />)} />
+              <Route path="/admin/jobs/new" element={only('admin', <OurJob key="new" />)} />
+              <Route path="/admin/jobs/:id" element={only('admin', <OurJob />)} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="*" element={<Empty title="Page not found"><Link to="/jobs">See open jobs</Link></Empty>} />
             </Routes>
           </Suspense>
@@ -109,6 +116,7 @@ function App() {
         <footer>
           <span>GamHub Jobs</span>
           <nav className="row" aria-label="Career tools"><Link to="/cv-builder">CV Builder</Link><Link to="/cover-letter">Cover letters</Link><Link to="/career-guide">Career guide</Link></nav>
+          <nav className="row" aria-label="About"><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></nav>
         </footer>
       </BrowserRouter>
     </AuthContext>
