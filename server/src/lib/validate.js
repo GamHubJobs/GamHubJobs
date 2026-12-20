@@ -45,6 +45,9 @@ export const schemas = {
     name: text(100, 1).optional(),
     phone: z.union([z.literal(''), z.string().trim().regex(/^\+[1-9]\d{6,14}$/)]).optional(),
   }),
+  changeEmail: z.strictObject({ email, password: z.string().min(1).max(200) }),
+  switchRole: z.strictObject({ role: z.enum(['candidate', 'employer']) }),
+  saveJobs: z.strictObject({ slugs: z.array(text(120, 1)).min(1).max(100) }),
   deleteAccount: z.strictObject({ password: z.string().min(1).max(200), confirm: z.literal('DELETE') }),
 
   job: z.strictObject({

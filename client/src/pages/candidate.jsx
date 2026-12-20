@@ -7,7 +7,7 @@ import { CvUpload } from './public.jsx';
 const FINISHED = ['withdrawn', 'hired', 'rejected'];
 
 export const Candidate = () => (
-  <Page title="Your job search" actions={<Link className="btn gold" to="/jobs">Find jobs</Link>}>
+  <Page title="Your job search" actions={<div className="row"><Link className="btn ghost" to="/saved-jobs">Saved jobs</Link><Link className="btn ghost" to="/job-match">Find jobs that fit you</Link><Link className="btn gold" to="/jobs">Find jobs</Link></div>}>
     <section><h2>Applications</h2>
       <Load path="/applications/mine">{({ items }, reload) => items.length ? <div className="stack">{items.map((a) => (
         <article key={a.id} className="card">

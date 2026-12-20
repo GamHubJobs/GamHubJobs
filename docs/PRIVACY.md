@@ -8,7 +8,7 @@
 | Talent contact details | No | Own | Confirmed email, 60 profiles an hour. Can be made stricter, below | Yes |
 | CV files | No | Own | Sent to their own job, until withdrawn | **No** |
 | Applications and cover letters | No | Own | Own jobs | Only totals |
-| Saved CV drafts, letters, career plan, practice | No | Own | Own | Own |
+| Saved jobs, CV drafts, letters, career plan, practice | No | Own | Own | Own |
 | Names, emails and phones of users | No | Own | Their applicants | Yes |
 | Payments | No | Own | Own | Yes |
 | Audit log | No | No | No | Yes |
@@ -19,7 +19,12 @@ Some jobs copied from the website have an email inside their "how to apply" text
 notifications. Kept: payment records without the person, audit entries that hold only an internal number, and applications other
 people sent to a deleted employer, in those people's own history. Database backups may hold deleted data until they expire.
 
-**Audit log:** admin decisions, payments, password changes, and each time an employer opens a CV or sees
+**Job match:** skills and wishes are compared on the person's own device and never sent to us.
+
+**Google sign-in** (off until it is set up): Google tells us the name, the confirmed email and an account number. We keep those three and no
+Google password or key. Google learns that the person signed in here.
+
+**Audit log:** admin decisions, payments, password, email and account type changes, and each time an employer opens a CV or sees
 a candidate's contact details. It holds internal
 numbers, rejection notes and payment references, never passwords, CV contents or cover letters.
 

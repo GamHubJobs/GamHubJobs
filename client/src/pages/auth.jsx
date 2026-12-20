@@ -1,13 +1,21 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api, date, money, post } from '../api.js';
-import { Action, Badge, Form, Load, Page, useAuth } from '../ui.jsx';
+import { Action, Badge, Form, Load, Page, useAuth, useLoad } from '../ui.jsx';
 import { TwoFactorCard, TwoFactorStep } from './two-factor.jsx';
 
 const email = { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email', wide: true };
 const newPassword = (name = 'password', label = 'Password') => ({ name, label, type: 'password', required: true, min: 8, max: 200, autoComplete: 'new-password', hint: 'At least 8 characters', wide: true });
 
+const PROBLEM = { google: 'Google could not sign you in. Try again, or use your email and password.', suspended: 'This account has been suspended. Please contact GamHub Jobs.' };
+/** Shown only when the server has Google sign-in set up. A normal link, because Google needs the whole page. */
+function Google({ role }) {
+  const { data } = useLoad('/auth/options');
+  return data?.google ? <><p><a className="btn ghost" href={`/api/auth/google${role ? `?role=${role}` : ''}`}>Continue with Google</a></p><p className="muted small">or use your email</p></> : null;
+}
+
 export function SignIn() {
+  const [params] = useSearchParams();
   const { user, signIn, twoFactor, refresh } = useAuth();
   const from = useLocation().state?.from;
   if (user) {
@@ -23,6 +31,8 @@ export function SignIn() {
   );
   return (
     <Page title="Sign in" narrow>
+      {PROBLEM[params.get('problem')] && <p className="notice error" role="alert">{PROBLEM[params.get('problem')]}</p>}
+      <Google />
       <Form button="Sign in" submit={async (data) => { signIn(await post('/auth/sign-in', data)); }}
         fields={[email, { name: 'password', label: 'Password', type: 'password', required: true, autoComplete: 'current-password', wide: true },
           { name: 'remember', label: 'Keep me signed in on this device', type: 'checkbox', value: true }]} />
@@ -38,6 +48,7 @@ export function SignUp() {
   if (done) return <Page title="Check your email" narrow><p className="notice ok" role="status">{done}</p><p><Link to="/sign-in">Go to sign in</Link></p></Page>;
   return (
     <Page title="Create an account" narrow>
+      <Google role={params.get('role') === 'employer' ? 'employer' : undefined} />
       <Form button="Create account" initial={{ role: params.get('role') === 'employer' ? 'employer' : 'candidate' }}
         submit={async (data) => setDone((await post('/auth/sign-up', data)).message)}
         fields={[{ name: 'role', label: 'I want to', options: [['candidate', 'Find work'], ['employer', 'Hire people']], wide: true },
@@ -70,12 +81,12 @@ export function Reset() {
 }
 export function Verify() {
   const { user, refresh } = useAuth();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState('');
   // A button, because some email scanners open links and would use it up.
   return (
     <Page title="Confirm your email" narrow>
-      {done ? <><p className="notice ok" role="status">Your email is confirmed.</p><Link className="btn gold" to={user ? '/account' : '/sign-in'}>Continue</Link></>
-        : <Action className="btn gold" run={async () => { await post('/auth/verify-email', { token: linkToken() }); await refresh(); setDone(true); }}>Confirm my email</Action>}
+      {done ? <><p className="notice ok" role="status">{done}</p><Link className="btn gold" to={user ? '/account' : '/sign-in'}>Continue</Link></>
+        : <Action className="btn gold" run={async () => { const { message } = await post('/auth/verify-email', { token: linkToken() }); await refresh(); setDone(message); }}>Confirm my email</Action>}
     </Page>
   );
 }
@@ -97,10 +108,20 @@ export function Account() {
           fields={[{ name: 'name', label: 'Full name', required: true, max: 100, autoComplete: 'name' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+2203123456', autoComplete: 'tel', read: (v) => v.replace(/[\s()-]/g, '') },
             ...(user.role === 'admin' ? [] : [{ name: 'emailNotices', label: 'Email me news about my jobs and applications', type: 'checkbox', wide: true }])]} />
       </section>
+      <section className="card"><h2>Change email</h2>
+        <p className="muted">We send a link to the new address. Nothing changes until you use it.</p>
+        <Form button="Send the link" submit={async (data, form) => { const r = await post('/account/email', data); form.reset(); return r.message; }}
+          fields={[{ name: 'email', label: 'New email', type: 'email', required: true, autoComplete: 'off' }, { name: 'password', label: 'Your password', type: 'password', required: true, autoComplete: 'current-password' }]} />
+      </section>
       <section className="card"><h2>Change password</h2>
+        <p className="muted small">Do you always use Google? <Link to="/forgot-password">Set a password</Link> first. You also need one to change your email or delete your account.</p>
         <Form button="Change password" submit={async (data, form) => { const r = await post('/account/password', data); form.reset(); return r.message; }}
           fields={[{ name: 'currentPassword', label: 'Current password', type: 'password', required: true, autoComplete: 'current-password' }, newPassword('newPassword', 'New password')]} />
       </section>
+      {user.role !== 'admin' && <section className="card"><h2>Type of account</h2>
+        <p>{user.role === 'employer' ? 'This account is for hiring people.' : 'This account is for finding work.'} You can change that as long as you have not used it yet.</p>
+        <Action run={async () => { setUser((await post('/account/role', { role: user.role === 'employer' ? 'candidate' : 'employer' })).user); }}>{user.role === 'employer' ? 'I want to find work' : 'I want to hire people'}</Action>
+      </section>}
       <section className="card danger"><h2>Delete account</h2>
         <p>This removes your account, listings, applications and CVs for good. It cannot be undone. Payment records are kept without your name.</p>
         <Form button="Delete my account" submit={async (data) => { await post('/account/delete', data); await refresh(); navigate('/', { replace: true }); }}

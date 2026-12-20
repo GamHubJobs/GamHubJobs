@@ -13,6 +13,7 @@ const userSchema = new Schema({
   name: str({ required: true }), phone: str(),
   role: { type: String, enum: ['candidate', 'employer', 'admin'], required: true, index: true },
   emailVerifiedAt: Date, disabledAt: Date,
+  googleId: { type: String, index: { unique: true, sparse: true } }, // set once they used "Continue with Google"
   emailNotices: { type: Boolean, default: true }, // news about jobs and applications. Security emails are always sent
   employerApprovedAt: Date, // set by an administrator; only used if TALENT_CONTACT_POLICY asks for it
   // Administrators only. Encrypted secret, hashed recovery codes, and the last code used.
@@ -30,7 +31,7 @@ export const Session = model('Session', sessionSchema);
 
 const emailTokenSchema = new Schema({
   user: ref('User', { required: true, index: true }),
-  kind: { type: String, enum: ['verify', 'reset', 'two-factor'], required: true },
+  kind: { type: String, enum: ['verify', 'reset', 'two-factor', 'email'], required: true }, newEmail: String,
   tokenHash: { type: String, required: true, unique: true },
   expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
 }, opts);
@@ -58,6 +59,8 @@ const jobSchema = new Schema({
   deadline: { type: Date, default: null }, // the job is open until the end of this day
   closedAt: Date, // closed by its owner, or taken down
   credit: ref('JobCredit', { default: null }),
+  // New text for a live job, waiting for review. The live text stays until then.
+  change: { type: Schema.Types.Mixed, default: null }, changeAt: Date, changeNote: str(),
 }, opts);
 jobSchema.index({ status: 1, featured: -1, approvedAt: -1 });
 export const Job = model('Job', jobSchema);
@@ -90,6 +93,10 @@ const freeUsageSchema = new Schema({
 }, opts);
 freeUsageSchema.index({ user: 1, listingType: 1 }, { unique: true });
 export const FreeUsage = model('FreeUsage', freeUsageSchema);
+
+const savedJobSchema = new Schema({ user: ref('User', { required: true }), job: ref('Job', { required: true, index: true }) }, opts);
+savedJobSchema.index({ user: 1, job: 1 }, { unique: true });
+export const SavedJob = model('SavedJob', savedJobSchema);
 
 /* ── Applications ── */
 export const APPLICATION_STATUSES = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'];

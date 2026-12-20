@@ -2,6 +2,7 @@ import { lazy, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { api, date, post, query } from '../api.js';
 import { deviceStats } from '../practice-store.js';
+import { SaveJob } from '../saved-jobs.jsx';
 import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useNoIndex, useLoad, useTitle } from '../ui.jsx';
 
 /* ── Shared pieces ── */
@@ -9,20 +10,21 @@ const Text = ({ title, children }) => children ? <section><h2>{title}</h2><p cla
 const Chips = ({ items }) => <div className="chips">{items.filter(Boolean).map((t, i) => <span key={i} className="chip">{t}</span>)}</div>;
 const Out = ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>;
 
-function JobCard({ job }) {
+export function JobCard({ job, children }) {
   return (
     <article className="card">
       <h3><Link to={`/job/${job.slug}`}>{job.title}</Link></h3>
       <p className="muted">{job.companyName}</p>
-      <Chips items={[job.featured && 'Featured', job.type, job.category, job.location]} />
+      <Chips items={[!job.open && 'Closed', job.featured && 'Featured', job.type, job.category, job.location]} />
+      {children}
       <p className="clamp">{job.description}</p>
-      <p className="muted small">{job.deadline ? `Apply by ${date(job.deadline)}` : 'No closing date given'}{job.salary && ` · ${job.salary}`}</p>
+      <div className="row between"><span className="muted small">{job.deadline ? `Apply by ${date(job.deadline)}` : 'No closing date given'}{job.salary && ` · ${job.salary}`}</span><SaveJob job={job} /></div>
     </article>
   );
 }
 
 /** A list with search, filters and pages, all kept in the address so it can be shared. */
-function Listing({ title, intro, path, filters = [], none, children }) {
+function Listing({ title, intro, actions, path, filters = [], none, children }) {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(['q', 'page', ...filters.map((f) => f.name)].map((k) => [k, params.get(k)]));
   const { data, stale, error, reload } = useLoad(path + query(values));
@@ -33,7 +35,7 @@ function Listing({ title, intro, path, filters = [], none, children }) {
     setParams(next);
   };
   return (
-    <Page title={title} intro={intro}>
+    <Page title={title} intro={intro} actions={actions}>
       <form className="search" role="search" onSubmit={search} key={params.toString()}>
         <input name="q" defaultValue={values.q ?? ''} maxLength={100} placeholder="Search by keyword" aria-label="Search by keyword" />
         {filters.map((f) => (
@@ -63,7 +65,7 @@ export function Home() {
       <section className="hero">
         <h1>Find work in The Gambia</h1>
         <p>Browse open jobs, apply with your CV and follow every application in one place.</p>
-        <div className="row"><Link className="btn gold" to="/jobs">See open jobs</Link><Link className="btn ghost" to="/sign-up?role=employer">Hire someone</Link></div>
+        <div className="row"><Link className="btn gold" to="/jobs">See open jobs</Link><Link className="btn ghost" to="/job-match">Find jobs that fit you</Link><Link className="btn ghost" to="/sign-up?role=employer">Hire someone</Link></div>
       </section>
       <div className="page">
         <h2>Latest jobs</h2>
@@ -78,7 +80,7 @@ export function Home() {
 export function Jobs() {
   const { data } = useLoad('/jobs/filters');
   return (
-    <Listing title="Jobs" intro="Every job here is still open." path="/jobs" none="No open jobs match"
+    <Listing title="Jobs" intro="Every job here is still open." actions={<div className="row"><Link className="btn ghost" to="/job-match">Find jobs that fit you</Link><Link className="btn ghost" to="/saved-jobs">Saved jobs</Link></div>} path="/jobs" none="No open jobs match"
       filters={[{ name: 'category', label: 'All categories', options: data?.categories ?? [] }, { name: 'type', label: 'All types', options: data?.types ?? [] }]}>
       {(j) => <JobCard key={j.id} job={j} />}
     </Listing>
@@ -102,7 +104,7 @@ export function Job() {
   const { slug } = useParams();
   const [params] = useSearchParams();
   return <Load path={`/jobs/${encodeURIComponent(slug)}`}>{({ job, applied }, reload) => params.get('practice') === 'interview' ? <Practice job={job} /> : (
-    <Page title={job.title} intro={job.companySlug ? <Link to={`/company/${job.companySlug}`}>{job.companyName}</Link> : job.companyName}>
+    <Page title={job.title} intro={job.companySlug ? <Link to={`/company/${job.companySlug}`}>{job.companyName}</Link> : job.companyName} actions={<SaveJob job={job} />}>
       <Chips items={[!job.open && 'Closed', job.type, job.category, job.location, job.salary, job.deadline && `Apply by ${date(job.deadline)}`]} />
       <div className="detail">
         <div>

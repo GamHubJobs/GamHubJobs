@@ -31,8 +31,22 @@ Then `git revert` the merge, so the next push does not bring it back. The old ve
 - [ ] Daily backups, and one restore that was really tried
 - [ ] New database, keys and passwords, not copied from staging
 - [ ] A person who reads reports and knows how to suspend an account
-- [ ] A plan for the 59 or so existing accounts. Supabase passwords cannot simply be copied, so people would choose a new one by email
+- [ ] Existing members brought over, see below
 - [ ] Online payment stays off until Modem Pay's documents and test keys are here
+
+### Bringing existing members over
+Passwords stay behind: they belong to Supabase. More than half of the members used Google, so set up "Continue with Google" first
+(`docs/STAGING.md`). Those people only press the button. The others use "Forgot your password?" once.
+
+1. Tell members by email beforehand: what changes, when, and that the new privacy policy applies. The owner approves the text.
+2. Run `database/supabase/06_export_members.sql` in Supabase and download the CSV. It only reads. Keep the file off this repository.
+3. `npm run import-members -- FILE` shows the numbers and changes nothing. Then add `--write`.
+   It skips accounts that never confirmed their email, administrators (use `make-admin`), and people who are already there. It can be repeated.
+4. Delete the file, also from Downloads and the recycle bin.
+
+Everyone starts as a person looking for work, because the website never asked. Employers change that once under Account.
+CV drafts and saved jobs live in people's own browsers. They come along only if the new app has the same address.
+**Way back:** Supabase is not changed, so the earlier website and its sign-in keep working.
 
 ### Way back
 1. Deploy the previous commit. Keep its name (`git tag`) before each release.
@@ -45,5 +59,6 @@ Then `git revert` the merge, so the next push does not bring it back. The old ve
 ## Every release
 - [ ] `git status` is clean, and the branch is the one you mean
 - [ ] `npm run test:repo` in `tests/` finds no secrets
+- [ ] The **Tests** check on GitHub is green for this commit
 - [ ] Root `npm run build` works, as Vercel runs it
 - [ ] Tell people if something they use changes

@@ -29,6 +29,8 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 
 ## How access works
 
+- "Continue with Google" is off until its two keys are set. It checks state, PKCE and the confirmed email, and never skips an administrator's phone code.
+- A new email address counts only after its owner opens the link while signed in. The old address is told, and other devices are signed out.
 - Sign-in sets an httpOnly cookie. Only a hash of the session is stored, and sessions can be ended at any time.
 - Requests that change something need the header `X-GHJ-Client: web`, and the `Origin` must match `APP_URL`.
   Serve the API under the same domain as the web app (`/api`).
@@ -44,6 +46,8 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 | Employer | Post and manage own jobs and companies, see applicants and their CVs for own jobs |
 | Admin | Add and correct GamHub Jobs' own jobs, approve listings, suspend users, confirm payments, read reports and the audit log |
 
+A live job keeps its text while an administrator reads the employer's changes (`/admin/job-changes`). Approving changes only the text.
+
 Candidates and employers must confirm their email before posting or applying. Admins do not get access to CVs.
 
 ## Two-step verification
@@ -57,6 +61,12 @@ works and nothing is paid for.
 - **Again for sensitive actions**, if the last code is older than 15 minutes: confirming a payment, suspending or approving someone, changing the
   password, deleting the account, new recovery codes, a new phone.
 - The app's secret is encrypted with `TWO_FACTOR_KEY`. A code cannot be used twice. After 10 wrong codes in 15 minutes, or 50 in a day, the account must wait.
+
+## Search engines and link previews
+
+`src/lib/pages.js` writes the title, description, preview tags and job data (schema.org `JobPosting`) into the page before it is sent, makes
+`/sitemap.xml` and `/robots.txt`, answers 404 for pages that do not exist, and forwards addresses of the earlier website.
+Only open jobs are offered as job data. Staging stays hidden from search engines.
 
 ## Private documents and practice
 
@@ -105,5 +115,4 @@ All but the last are counted in MongoDB, so they hold across servers and restart
 
 ## Known limits
 
-- There is no second sign-in step for administrators yet.
 - Editing a live company or talent profile hides it until it is approved again.

@@ -4,12 +4,12 @@ import { date, money, post, put, query } from '../api.js';
 import { Action, Badge, Empty, Form, Load, Page, Pager, label } from '../ui.jsx';
 import { JOB_TYPES } from './employer.jsx';
 
-const TABS = { report: 'Report', listings: 'Listings', payments: 'Payments', users: 'Users', policies: 'Policies', audit: 'Activity log' };
+const TABS = { report: 'Report', listings: 'Listings', changes: 'Job changes', payments: 'Payments', users: 'Users', policies: 'Policies', audit: 'Activity log' };
 
 export function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'report';
-  const View = { report: Report, listings: Listings, payments: Payments, users: Users, policies: Policies, audit: Audit }[tab];
+  const View = { report: Report, listings: Listings, changes: JobChanges, payments: Payments, users: Users, policies: Policies, audit: Audit }[tab];
   return (
     <Page title="Administration" actions={<Link className="btn gold" to="/admin/jobs/new">Add a job</Link>}>
       <nav className="tabs" aria-label="Administration">{Object.entries(TABS).map(([key, name]) => (
@@ -38,7 +38,7 @@ const Counts = ({ title, data }) => (
 );
 const Report = () => <Load path="/admin/report">{(r) => <>
   <div className="grid stats">
-    <Stat name="Open jobs" value={r.openJobs} note={`${r.jobs.pending ?? 0} waiting for review`} />
+    <Stat name="Open jobs" value={r.openJobs} note={`${r.jobs.pending ?? 0} waiting for review, ${r.jobChanges} changed`} />
     <Stat name="New users, 30 days" value={r.last30Days.users} />
     <Stat name="Applications, 30 days" value={r.last30Days.applications} />
     <Stat name="Payments received" value={r.payments.paid ? money(r.payments.total) : 'None'} note={`${r.payments.pending} waiting for payment`} />
@@ -84,6 +84,24 @@ function Listings() {
     }}</Paged>
   </>;
 }
+
+const TEXT = { title: 'Title', companyName: 'Employer', location: 'Location', category: 'Field', type: 'Type', salary: 'Salary', experience: 'Experience', description: 'About the job', requirements: 'Requirements',
+  perks: 'Benefits', applyInfo: 'How to apply', applyUrl: 'Link', deadline: 'Apply by', contactEmail: 'Contact email' };
+/** New text for live jobs: the old and the new of everything that differs. */
+const JobChanges = () => <Paged path="/admin/job-changes" none="No changes to review">{(d, reload) => {
+  const review = async (body) => { await post(`/admin/job-changes/${d.id}`, { ...body, seen: d.changeAt }); await reload(); };
+  const shown = (o, k) => (k === 'deadline' ? date(o[k]) : o[k]) || 'Empty';
+  const different = Object.keys(TEXT).filter((k) => shown(d, k) !== shown(d.change, k));
+  return (
+    <article key={d.id} className="card">
+      <div className="row between"><h3><Link to={`/job/${d.slug}`}>{d.title}</Link></h3><span className="muted">Changed {date(d.changeAt)}</span></div>
+      {d.companyId !== d.change.companyId && <p>The link to a company page changes.</p>}
+      {different.length ? different.map((k) => <div key={k}><strong>{TEXT[k]}</strong><p className="prose muted">Now: {shown(d, k)}</p><p className="prose">New: {shown(d.change, k)}</p></div>) : <p className="muted">The text is the same.</p>}
+      <Action className="btn gold" run={() => review({ decision: 'approve' })}>Approve changes</Action>
+      <details><summary>Reject</summary><Form button="Reject" submit={(data) => review({ decision: 'reject', ...data })} fields={[{ name: 'note', label: 'Reason (the owner sees this)', required: true, max: 500, wide: true }]} /></details>
+    </article>
+  );
+}}</Paged>;
 
 /** Adds or changes a job that GamHub Jobs lists itself. */
 export function OurJob() {

@@ -107,6 +107,12 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
   An employer's own job still changes only through the employer and a review.
 - **New app:** emails about new applications, application steps and reviews, with a switch under Account.
 - **New app:** draft privacy and terms pages. **Not in force:** they say so, until a lawyer has reviewed them and the owner approves.
+- **New app:** change email, switch account type before first use, saved jobs, job match, and reviewed changes to live jobs.
+- **New app:** titles, previews and job data for search engines and WhatsApp, a sitemap, real "not found" answers, and old addresses.
+- **New app:** Google sign-in, ready but off until the owner makes the keys. Tested with a pretend Google only.
+- **Tools:** encrypted backup with a tested restore, and `import-members` for the move. Neither was run on real data.
+- **GitHub:** every push runs all tests (`.github/workflows/tests.yml`).
+- Left out on purpose: visitor statistics (a privacy decision), job alerts, the guided tour, online payment.
 - Fixed: a script error when leaving the CV or letter page at the wrong moment.
 
 ## P3: payments (partly done)

@@ -88,19 +88,25 @@ export function jobRoutes() {
     res.status(201).json({ job: view.myJob(job) });
   });
 
-  // Editing is possible until approval. A rejected job goes back into review.
+  // A rejected job goes back into review. New text for a live job is reviewed while the old text stays up.
   r.put('/:id', ...employer, own(Job, 'Job'), async (req, res) => {
     const data = await checkJob(parse(schemas.job, req.body), req.user);
     if (data.plan !== req.doc.plan) throw badRequest('The plan cannot be changed after posting.');
     const job = await Job.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id, status: { $in: ['pending', 'rejected'] } },
-      { ...data, status: 'pending', reviewNote: '' }, { returnDocument: 'after' });
-    if (!job) throw conflict('A live job cannot be edited. Close it, or contact GamHub Jobs.', 'NOT_EDITABLE');
+      { ...data, status: 'pending', reviewNote: '' }, { returnDocument: 'after' })
+      // A live job keeps its text until an administrator has read the new one.
+      ?? await Job.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id, status: 'approved' }, { $set: { change: data, changeAt: new Date(), changeNote: '' } }, { returnDocument: 'after' });
+    if (!job) throw conflict('A closed job cannot be edited.', 'NOT_EDITABLE');
+    res.json({ job: view.myJob(job) });
+  });
+  r.delete('/:id/change', ...employer, own(Job, 'Job'), async (req, res) => {
+    const job = await Job.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id }, { $set: { change: null, changeNote: '' }, $unset: { changeAt: 1 } }, { returnDocument: 'after' });
     res.json({ job: view.myJob(job) });
   });
   r.post('/:id/close', ...employer, own(Job, 'Job'), async (req, res) => {
     // Only a job that was live keeps its public page. One that was rejected or never approved stays private.
     const close = (status, change) => Job.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id, status }, change, { returnDocument: 'after' });
-    const job = await close('approved', { $set: { status: 'closed', closedAt: new Date() } })
+    const job = await close('approved', { $set: { status: 'closed', closedAt: new Date(), change: null } })
       ?? await close({ $in: ['pending', 'rejected'] }, { $set: { status: 'closed' }, $min: { closedAt: new Date() }, $unset: { approvedAt: 1 } }) ?? req.doc;
     await audit(req.user, 'job.close', job);
     res.json({ job: view.myJob(job) });

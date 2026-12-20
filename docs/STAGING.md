@@ -70,6 +70,16 @@ sends you one message.
   proxies, so all visitors shared one count. Render does not document the number: run `check-staging` after changes there.
 - A free service sleeps after 15 minutes without visitors.
 
+### "Continue with Google" (optional, free)
+1. Open console.cloud.google.com with the GamHub Jobs Google account and make a project.
+2. **Google Auth Platform**: app name GamHub Jobs, audience **External**, and only the scopes `openid`, `email` and `profile`. Then **Publish app**,
+   or only listed test users can sign in.
+3. **Clients > Create client > Web application**. Authorised redirect URI: `<APP_URL>/api/auth/google/callback`, exactly.
+4. Put the two values in the host's settings as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The button appears after a restart.
+
+Make separate clients for staging and production. Administrators still need the code from their phone.
+Tested here with a pretend Google only. Try it once by hand after setting it up.
+
 ## 4. First start
 1. `npm run seed-made-up` adds made-up people, jobs and profiles, and prints their password. It refuses to run in production.
    (`npm run seed` copies the website's real public listings instead. Keep that for production.)
@@ -114,20 +124,26 @@ To repeat the test: start ClamAV, then `CLAMAV_HOST=127.0.0.1:3310 npm run test:
 
 ## 7. Backups and recovery
 Production needs a backup every day, kept at least 7 days, in a different account from the server. Atlas Flex and larger do this.
-Without it, use `mongodump` (free, from MongoDB):
+Without it, use the app's own tool, in `server/` on a computer that is not the server:
 
 ```
-mongodump --config=<private file holding uri> --gzip --archive=gamhub.archive
-mongorestore --config=<private file> --gzip --archive=gamhub.archive --nsFrom="gamhub_staging.*" --nsTo="gamhub_staging_restore.*"
+npm run backup -- new-key                     once: set it as BACKUP_KEY, and keep a copy somewhere else
+npm run backup -- save gamhub-2026-12-20.ghjb
+npm run backup -- check gamhub-2026-12-20.ghjb
+npm run backup -- restore gamhub-2026-12-20.ghjb     with MONGODB_URI ending in a new name, such as /gamhub_staging_restore
 ```
 
-- The file holds everyone's data and CVs. Encrypt it, and never put it in this repository.
+It copies one moment in time, CV files included, and encrypts it (AES-256-GCM). Sign-ins are left out, so after a restore everyone
+signs in again. It restores only into an empty database with "restore" in its name, so it cannot overwrite the real one.
+It reads the whole file into memory: move to Atlas backups when it passes a few hundred MB.
+
+- The file holds everyone's data and CVs. Never put it in this repository.
 - Practise a restore into a **new** database before launch, and every three months. A backup that was never restored may not work.
 - Keep `TWO_FACTOR_KEY` with your other secrets, not in the backup. If it is lost, run `make-admin -- EMAIL --reset-code` for each administrator.
 - A restore brings back accounts deleted since that backup. Keep a private list of deletion dates and user numbers (the activity log has both)
   and delete those accounts again.
 
-Not tested here: a restore on Atlas, because there is no staging account yet.
+The automated tests save, check and restore a database with a CV and compare every record. Not tested: a restore on Atlas itself.
 
 ## 8. Cost
 | | Staging | Production, small |

@@ -70,7 +70,7 @@ test('employers can change only their own listings', async () => {
   await ok(a.put(`/jobs/${job.id}`, jobData({ title: 'Better title', companyId: company.id })));
   await fails(a.put(`/jobs/${job.id}`, jobData({ plan: 'premium60' })), 400);
   await ok(approve(admin, 'job', job.id));
-  await fails(a.put(`/jobs/${job.id}`, jobData({ title: 'Changed after approval' })), 409, 'NOT_EDITABLE');
+  await ok(a.put(`/jobs/${job.id}`, jobData({ title: 'Changed after approval' })));
 });
 
 test('rejecting needs a reason, and the employer can fix and resend', async () => {

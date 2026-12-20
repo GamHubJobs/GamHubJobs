@@ -2,6 +2,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { connect, disconnect } from '../src/db.js';
@@ -64,6 +67,31 @@ const run = (script, ...args) => new Promise((resolve) => {
   let out = '';
   for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { out += d; });
   child.once('exit', (code) => resolve({ code, out }));
+});
+
+test('the backup and member scripts run from the command line, and print counts only', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ghj-')); const file = join(dir, 'one.ghjb'); const list = join(dir, 'list.csv');
+  const normal = env;
+  try {
+    assert.match((await run('backup', 'save', file)).out, /Set BACKUP_KEY first/);
+    env = { ...normal, BACKUP_KEY: (await run('backup', 'new-key')).out.trim() };
+    const saved = await run('backup', 'save', file);
+    assert.equal(saved.code, 0, saved.out);
+    assert.match((await run('backup', 'check', file)).out, /complete/);
+    assert.match((await run('backup', 'restore', file)).out, /"restore" in its name/);
+    env = { ...env, MONGODB_URI: mongo.getUri('gamhub_staging_restore') };
+    const restored = await run('backup', 'restore', file);
+    assert.equal(restored.code, 0, restored.out);
+    env = normal;
+    writeFileSync(list, 'email,confirmed,created_at,name,phone,role\nmember@example.test,true,2026-05-01T00:00:00Z,,,user\n');
+    const trial = await run('import-members', list);
+    assert.match(trial.out, /added: 1[\s\S]*Nothing was changed/);
+    assert.equal(await User.countDocuments({ email: 'member@example.test' }), 0);
+    const real = await run('import-members', list, '--write');
+    assert.equal(real.code, 0, real.out);
+    assert.equal(await User.countDocuments({ email: 'member@example.test' }), 1);
+    assert.ok(![saved, restored, trial, real].some((r) => /@|mongodb:/.test(r.out)));
+  } finally { env = normal; rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('the scripts make, reset and remove an administrator', async () => {
