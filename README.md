@@ -7,7 +7,7 @@ GamHub Jobs connects job seekers and employers in The Gambia:
 
 | | Address |
 | --- | --- |
-| **Live app** (React, on Netlify) | _added once the Netlify site is created: see [docs/NETLIFY.md](docs/NETLIFY.md)_ |
+| **Live app** (React, on Netlify) | https://gamhub-jobs.netlify.app |
 | **Live API** (Express, on Render) | https://gamhub-jobs-staging.onrender.com/api (try [/api/jobs](https://gamhub-jobs-staging.onrender.com/api/jobs)) |
 | **Test site** (the same app, served by the API server) | https://gamhub-jobs-staging.onrender.com |
 | Database | MongoDB Atlas |

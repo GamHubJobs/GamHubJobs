@@ -3,7 +3,7 @@
 The API is an Express 5 server in `backend/`. Every address starts with `/api`.
 
 - **Live API (Render):** https://gamhub-jobs-staging.onrender.com/api (for example [/api/jobs](https://gamhub-jobs-staging.onrender.com/api/jobs) or [/api/health](https://gamhub-jobs-staging.onrender.com/api/health))
-- **Live app (Netlify):** the Netlify site passes `/api` on to the same server. See [NETLIFY.md](NETLIFY.md).
+- **Live app (Netlify):** https://gamhub-jobs.netlify.app. The Netlify site passes `/api` on to the same server. See [NETLIFY.md](NETLIFY.md).
 
 ## How the code is arranged
 

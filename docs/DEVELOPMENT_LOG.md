@@ -125,8 +125,8 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
   recruitment statistics with print, PDF and CSV.
 - Responsive layouts with Tailwind CSS (prefix `tw:`, no reset), so the site keeps its look.
 - Mongoose schemas check lengths, formats and counts too. Every imported listing still passes.
-- Netlify: `netlify.toml` and `docs/NETLIFY.md`. Netlify signs the requests it passes to the API. Not created yet: it needs
-  the owner's Netlify account.
+- Netlify: live at https://gamhub-jobs.netlify.app. Netlify signs the requests it passes to the API; `check-staging` signs in
+  through it. Its own page differences are in `docs/NETLIFY.md`.
 - Docs for the report: `README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/MODELS.md`, `docs/REPORT_NOTES.md`.
 
 ## P3: payments (partly done)

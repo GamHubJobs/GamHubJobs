@@ -1,5 +1,7 @@
 # The web app on Netlify
 
+Live at **https://gamhub-jobs.netlify.app** since 20 December 2026. Sign-in through Netlify was checked with `npm run check-staging -- https://gamhub-jobs.netlify.app`.
+
 The React app (`frontend/`) is hosted on Netlify. Netlify passes every `/api` request on to the API on Render, so the browser only ever sees the Netlify address. `netlify.toml`, in the repository's top folder, holds all the settings, so Netlify needs almost nothing typed in.
 
 The live website, gamhubjobs.com, stays on Vercel and is not affected. Netlify reads only `netlify.toml` and `frontend/`.
@@ -29,6 +31,17 @@ In the Google Cloud console, open **APIs & Services**, then **Credentials**, the
 `https://<your-netlify-name>.netlify.app/api/auth/google/callback`
 
 The Render address stays in the list too.
+
+## Differences from the Render address
+
+Netlify serves the same `index.html` for every page, so three things only the Render address does are missing on Netlify:
+- a shared job link doesn't carry the job's own title for WhatsApp and similar previews;
+- an unknown address shows "Page not found" but answers with status 200;
+- there is no sitemap.
+
+The pages themselves work the same. The Netlify copy is hidden from search engines anyway.
+
+If Netlify asks visitors to log in to Netlify, switch off **Site protection** under **Access & security**.
 
 ## Checking it works
 
