@@ -3,6 +3,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 import { ApiError } from './errors.js';
+import { siteUrl } from './site.js';
 
 const API = 'https://api.modempay.com/v1';
 export const modemPayOn = () => !!(config.modemPayKey && config.modemPayWebhook);
@@ -22,7 +23,7 @@ async function call(path, options = {}) {
 
 /** Starts a payment for one order. Nothing about the person is sent; ModemPay asks them itself. */
 export async function createIntent(payment, title) {
-  const back = `${config.appUrl}/account?payment=${payment._id}`;
+  const back = `${siteUrl()}/account?payment=${payment._id}`;
   const made = await call('/payments', { method: 'POST', body: JSON.stringify({ data: { amount: payment.amount, currency: payment.currency, title: `GamHub Jobs: ${title}`,
     metadata: { order_id: String(payment._id) }, return_url: back, cancel_url: back, from_sdk: false } }) });
   const link = URL.canParse(made.payment_link) ? new URL(made.payment_link) : null;

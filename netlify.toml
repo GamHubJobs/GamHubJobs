@@ -1,0 +1,44 @@
+# The React web app (frontend/) on Netlify. The live website (gamhubjobs.com) is on Vercel and does not
+# use this file. Netlify passes every /api request on to the API on Render, so the pages and the API share
+# one address and sign-in cookies stay first-party. docs/NETLIFY.md explains the setup.
+
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The API. Netlify signs each request with the secret in NETLIFY_PROXY_SECRET (set the same value on
+# Netlify and on Render), so the API can tell it really came from this site.
+[[redirects]]
+  from = "/api/*"
+  to = "https://gamhub-jobs-staging.onrender.com/api/:splat"
+  status = 200
+  force = true
+  signed = "NETLIFY_PROXY_SECRET"
+
+# The pages: React Router shows the right one for every other address.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# The same page rules as the API server sets (backend/src/app.js, pagePolicy).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:"
+    Strict-Transport-Security = "max-age=31536000"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Cross-Origin-Opener-Policy = "same-origin"
+    # A copy for testing and for the course: gamhubjobs.com is the site for search engines.
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

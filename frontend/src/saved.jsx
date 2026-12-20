@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { api, put } from './api.js';
 import { useAuth } from './ui.jsx';
 
 export const device = {
@@ -10,17 +9,19 @@ export const device = {
 };
 
 /**
- * A document that saves itself. Signed in: on the person's account (`path`). Signed out:
+ * A document that saves itself. Signed in: on the person's account (`source`, from services/documents.service.js). Signed out:
  * on this device only (`store` reads and writes it). `clean` turns anything read into a
  * complete, known shape.
  */
-export function useSaved({ path, store, clean }) {
+export function useSaved({ source, store, clean }) {
+  const path = source?.key;
   const { user } = useAuth();
   const owner = user === undefined ? undefined : user?.id ?? null;
   const [state, setState] = useState({});
   const [round, setRound] = useState(0);
   const now = useRef(null);
-  const options = useRef({ store, clean });
+  const options = useRef({ store, clean, source });
+  options.current.source = source;
 
   const save = useCallback(async (box) => {
     clearTimeout(box.timer);
@@ -28,7 +29,7 @@ export function useSaved({ path, store, clean }) {
     box.busy = true;
     while (box.dirty) {
       box.dirty = false; box.show({ status: 'saving' });
-      try { box.rev = (await put(box.path, { data: box.data, rev: box.rev })).item.rev; } catch (error) {
+      try { box.rev = (await box.source.save({ data: box.data, rev: box.rev })).item.rev; } catch (error) {
         box.dirty = true; box.conflict = error.code === 'CHANGED_ELSEWHERE';
         box.error = error; box.show({ status: box.conflict ? 'conflict' : 'error', error });
         break;
@@ -41,12 +42,12 @@ export function useSaved({ path, store, clean }) {
   useEffect(() => {
     if (owner === undefined) return undefined;
     const { store: local, clean: tidy } = options.current;
-    const box = { path, rev: 0, show: (s) => setState((old) => ({ ...old, ...s })) };
+    const box = { path, source: options.current.source, rev: 0, show: (s) => setState((old) => ({ ...old, ...s })) };
     now.current = box;
     setState({});
     const open = (data, extra) => { box.data = tidy(data ?? {}); setState({ data: box.data, ...extra }); };
     if (!owner) { box.local = true; open(local.read(), { status: 'device' }); } else {
-      api(path).then(({ item }) => {
+      box.source.load().then(({ item }) => {
         if (now.current !== box) return;
         box.rev = item?.rev ?? 0;
         // Work done before signing in is offered, not added: someone else may own this account.
@@ -88,7 +89,7 @@ export function useSaved({ path, store, clean }) {
     /** Ignores later changes, once the document is finished or has been handed on. */
     close() { if (now.current) now.current.closed = true; },
     retry: () => save(now.current), reload: () => { now.current.dirty = false; setRound((n) => n + 1); },
-    async keepMine() { const box = now.current; box.rev = (await api(path)).item?.rev ?? 0; box.conflict = false; box.dirty = true; save(box); },
+    async keepMine() { const box = now.current; box.rev = (await box.source.load()).item?.rev ?? 0; box.conflict = false; box.dirty = true; save(box); },
     useDevice() { set(options.current.clean(options.current.store.read())); options.current.store.remove(); setState((s) => ({ ...s, onDevice: false })); },
     dropDevice() { options.current.store.remove(); setState((s) => ({ ...s, onDevice: false })); },
   };

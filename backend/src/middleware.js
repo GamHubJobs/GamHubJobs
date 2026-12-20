@@ -72,11 +72,12 @@ export const requireRecentCode = (req, res, next) => {
 };
 
 /** Blocks requests forged by other websites: they cannot set this header, and their
-    Origin does not match. SameSite cookies are a second barrier. */
+    Origin does not match. SameSite cookies are a second barrier. Our Netlify site's
+    address counts only on requests Netlify has signed (lib/site.js). */
 export function csrf(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
-  if (req.get('x-ghj-client') !== 'web' || (origin && origin !== config.appUrl)) {
+  if (req.get('x-ghj-client') !== 'web' || (origin && origin !== config.appUrl && origin !== req.site)) {
     return next(forbidden('This request was blocked. Please refresh the page and try again.', 'CSRF'));
   }
   next();
@@ -92,7 +93,8 @@ export function requestLog(req, res, next) {
   res.on('finish', () => {
     const route = req.route ? `${req.baseUrl}${req.route.path instanceof RegExp ? '(page)' : req.route.path}` : '(none)';
     if (res.statusCode < 400 && /\(page\)|\(none\)/.test(route)) return; // pages and files
-    console.log(JSON.stringify({ at: new Date().toISOString(), id: req.id, method: req.method, route, status: res.statusCode, ms: Math.round(performance.now() - start) }));
+    console.log(JSON.stringify({ at: new Date().toISOString(), id: req.id, method: req.method, route, status: res.statusCode, ms: Math.round(performance.now() - start),
+      ...(req.site && { via: 'netlify', visitorAddress: !!req.visitorFromNetlify }) })); // whether Netlify sent it, never the address
   });
   return next();
 }

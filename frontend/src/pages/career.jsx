@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { query } from '../api.js';
 import { SaveStatus, device, useSaved } from '../saved.jsx';
+import { draft } from '../services/documents.service.js';
+import * as jobs from '../services/jobs.service.js';
 import { CAREERS, GROUPS, GUIDES, LOCAL, NEW_QUIZ, QUESTIONS, QUIZ_CAREERS, QUIZ_MAP, STAGES, analyse, cleanProgress, hasProgress, jobsFor, quizResults, roadmapPercent, stagePercent } from '../site/career.js';
 import { cvHasContent } from '../site/cv.js';
 import { Action, Empty, Loading, Page, Problem, useAuth, useLoad } from '../ui.jsx';
 import { useCv } from './cv.jsx';
+import { GRID, STATS, WIDE_GRID } from '../layout.js';
 
 // The same two places the website uses, so progress carries over on the same device.
 const PROGRESS = 'ghj_progress_v1:guest';
@@ -24,17 +27,17 @@ const Links = ({ items }) => <ul>{items.map((r) => <li key={r.url}><a href={r.ur
 const More = ({ title, open, children }) => <details open={open} className="card"><summary>{title}</summary>{children}</details>;
 const Bar = ({ value, label }) => <progress className="bar" max={100} value={value} aria-label={label}>{value}%</progress>;
 const Check = ({ on, set, children }) => <label className="check"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /><span>{children}</span></label>;
-const Stats = ({ items }) => <div className="grid stats">{items.map(([n, t]) => <div key={t} className="card stat"><strong>{n}</strong><span className="muted">{t}</span></div>)}</div>;
+const Stats = ({ items }) => <div className={STATS}>{items.map(([n, t]) => <div key={t} className="card stat"><strong>{n}</strong><span className="muted">{t}</span></div>)}</div>;
 const Pick = ({ label, options, value, set }) => <div className="choices" role="group" aria-label={label}>
   {options.map(([v, text]) => <button key={v} type="button" className={`choice${value === v ? ' on' : ''}`} aria-pressed={value === v} onClick={() => set(v)}>{text}</button>)}
 </div>;
 
 /** /career-guide, and /career-guidance which opens the quiz (the address people share). */
 export function CareerGuide() {
-  const doc = useSaved({ path: '/documents/career', store, clean: cleanProgress });
+  const doc = useSaved({ source: draft('career'), store, clean: cleanProgress });
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
-  const index = useLoad('/jobs/index');
+  const index = useLoad(jobs.index);
   const asked = params.get('tab') ?? (pathname.startsWith('/career-guidance') ? 'quiz' : 'explore');
   const tab = TABS.some(([k]) => k === asked) ? asked : 'explore';
   const career = Object.hasOwn(CAREERS, params.get('career')) ? params.get('career') : null;
@@ -96,7 +99,7 @@ function Explore({ p, jobs }) {
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, such as Excel, nursing, design" aria-label="Search careers" />
       <Pick label="Filter by area" value={group} set={setGroup} options={[['', 'All'], ...Object.entries(GROUPS).map(([k, g]) => [k, g.name])]} />
     </section>
-    {shown.length ? <div className="grid">{shown.map(([id, c]) => {
+    {shown.length ? <div className={GRID}>{shown.map(([id, c]) => {
       const n = jobs ? jobsFor(id, jobs).length : 0;
       return (
         <article key={id} className="card">
@@ -137,7 +140,7 @@ function Profile({ id, p, set, jobs, setGoal }) {
     </section>}
     <More title="Main responsibilities" open><List items={c.responsibilities} /></More>
     <More title="Education and qualifications" open><List items={c.qualifications} /></More>
-    <div className="grid wide-grid">
+    <div className={WIDE_GRID}>
       <section className="card"><h3>Essential technical skills</h3><List items={c.technical.map((t) => t.name)} /></section>
       <section className="card"><h3>Relevant soft skills</h3><List items={c.soft.map((t) => t.name)} /></section>
     </div>
@@ -186,7 +189,7 @@ function Roadmap({ id, p, set, choose, setGoal, stage }) {
       return (
         <details key={s.key} className="card" open={i === first}>
           <summary><strong>{i + 1}. {s.name}</strong>, {c.progression[i]} <span className="muted small">{s.short} · {done[i]}%</span></summary>
-          <div className="grid">{[['Skills to develop', r.skills], ['Knowledge to acquire', s.knowledge], ['Practical experience', s.experience], ['Certifications and training', r.certs]]
+          <div className={GRID}>{[['Skills to develop', r.skills], ['Knowledge to acquire', s.knowledge], ['Practical experience', s.experience], ['Certifications and training', r.certs]]
             .map(([t, items]) => <div key={t}><h3>{t}</h3><List items={items} /></div>)}</div>
           <h3>Suggested projects</h3>{r.projects.map((x, j) => box(`s${i}p${j}`, x))}
           <h3>You are ready to move on when</h3>{[...s.readiness, r.ready].map((x, j) => box(`s${i}r${j}`, x))}
@@ -236,7 +239,7 @@ function Gap({ id, p, set, choose, setGoal }) {
     </section>
     <Stats items={[[`${a.techPct}%`, 'Technical skills matched'], [`${a.softPct}%`, 'Soft skills matched'], [missing.length, 'Technical skills to develop'], [STAGES[a.stage].name, 'Estimated stage']]} />
     <p className="muted small">The estimated stage is a simple rule: the share of technical skills matched ({a.techPct}%) and the number of roles in your CV ({a.expCount}). Intermediate needs 2 roles and 55% of skills. Senior needs 4 roles and 80%. It is a rough guide, not an assessment.</p>
-    <div className="grid wide-grid">
+    <div className={WIDE_GRID}>
       <section className="card"><h3>Technical skills</h3><ul className="list">{a.tech.map((s) => skill(s, true))}</ul></section>
       <section className="card"><h3>Soft skills</h3><ul className="list">{a.soft.map((s) => skill(s))}</ul></section>
     </div>
@@ -306,7 +309,7 @@ function Local({ jobs, failed }) {
     <section className="stack">
       <h3>General guidance</h3>
       <p className="muted">Practical career advice, not official statistics.</p>
-      <div className="grid wide-grid">{LOCAL.map((s) => <div key={s.title} className="card"><h3><span aria-hidden="true">{s.icon} </span>{s.title}</h3><List items={s.points} /></div>)}</div>
+      <div className={WIDE_GRID}>{LOCAL.map((s) => <div key={s.title} className="card"><h3><span aria-hidden="true">{s.icon} </span>{s.title}</h3><List items={s.points} /></div>)}</div>
       <p className="muted small">This guidance may not reflect current conditions. For official labour-market information, salaries or programme requirements, ask government sources, professional bodies, employers or your institution’s careers office. Never pay a fee to be offered a job.</p>
     </section>
   </>;
@@ -321,7 +324,7 @@ function LiveJobs({ jobs }) {
   const remote = jobs.filter((j) => /remote/i.test(`${j.type} ${j.location}`));
   return <>
     <Stats items={[[jobs.length, 'Open roles listed'], [categories.length, 'Job categories'], [interns.length, 'Internship and graduate roles'], [remote.length, 'Remote roles']]} />
-    <div className="grid wide-grid">
+    <div className={WIDE_GRID}>
       <section className="card"><h3>Open roles by category</h3>
         <ul className="list">{categories.map(([k, n]) => <li key={k} className="row between"><Link to={`/jobs${query({ category: k })}`}>{k}</Link><span>{n}</span></li>)}</ul></section>
       <section className="card"><h3>Career paths with open roles</h3>
@@ -417,7 +420,7 @@ function Results({ quiz, jobs, retake }) {
       </div>
       <p className="muted small" role="status">{note}</p>
     </section>
-    <div className="grid">{[['Strengths it uses', c.strengths], ['Skills to learn', c.skillsToLearn], ['Industries', c.industries], ['Certifications', c.certifications]]
+    <div className={GRID}>{[['Strengths it uses', c.strengths], ['Skills to learn', c.skillsToLearn], ['Industries', c.industries], ['Certifications', c.certifications]]
       .map(([t, items]) => <section key={t} className="card"><h3>{t}</h3><List items={items} /></section>)}</div>
     <section><h3>Other good matches</h3>
       <ul className="list">{rest.slice(0, 3).map((r) => <li key={r.careerId} className="row between"><Link to={at('explore', QUIZ_MAP[r.careerId])}>{QUIZ_CAREERS[r.careerId].name}</Link><span>{r.matchPct}%</span></li>)}</ul>

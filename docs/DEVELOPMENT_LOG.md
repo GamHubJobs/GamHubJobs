@@ -115,6 +115,20 @@ Supabase: the guide is rewritten and the second file now covers two advisor warn
 - Left out on purpose: visitor statistics (a privacy decision), job alerts, the guided tour.
 - Fixed: a script error when leaving the CV or letter page at the wrong moment.
 
+## 20 December 2026: the course requirements (MERN brief)
+- Folders renamed to `frontend/` and `backend/`.
+- Sign-in now uses a JWT (HS256) in the same httpOnly cookie, backed by the stored session, so signing out still works at once.
+  Passwords use bcrypt; old scrypt hashes are replaced at the next sign-in.
+- Backend split into routes (addresses and checks only), controllers and services. React calls the API only through
+  `frontend/src/services/`.
+- New: reporting listings, with an admin page to take them down or dismiss reports; deleting jobs and companies;
+  recruitment statistics with print, PDF and CSV.
+- Responsive layouts with Tailwind CSS (prefix `tw:`, no reset), so the site keeps its look.
+- Mongoose schemas check lengths, formats and counts too. Every imported listing still passes.
+- Netlify: `netlify.toml` and `docs/NETLIFY.md`. Netlify signs the requests it passes to the API. Not created yet: it needs
+  the owner's Netlify account.
+- Docs for the report: `README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/MODELS.md`, `docs/REPORT_NOTES.md`.
+
 ## P3: payments (partly done)
 - Done: server-side prices, orders, confirmation by an admin, job post bundles.
 - Built: online payment with ModemPay, from its official documentation. Off without keys. Tested with a pretend ModemPay,

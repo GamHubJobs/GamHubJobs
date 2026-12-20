@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, post } from './api.js';
+import * as savedJobs from './services/savedJobs.service.js';
 import { useAuth } from './ui.jsx';
 
 /* Jobs to come back to: in the account when signed in, otherwise on this device.
@@ -22,7 +22,7 @@ export function SavedJobs({ children }) {
     let current = true;
     setSlugs(null);
     // Jobs saved before signing in move to the account.
-    (device.length ? post('/saved-jobs', { slugs: device }).then((r) => { keep([]); return r; }) : api('/saved-jobs'))
+    (device.length ? savedJobs.add(device).then((r) => { keep([]); return r; }) : savedJobs.list())
       .then((r) => { if (current) setSlugs(r.items.map((j) => j.slug)); }, () => { if (current) setSlugs([]); });
     return () => { current = false; };
   }, [id, user === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -30,8 +30,8 @@ export function SavedJobs({ children }) {
     const on = !slugs.includes(slug);
     const next = on ? [slug, ...slugs] : slugs.filter((s) => s !== slug);
     if (!id) keep(next);
-    else if (on) await post('/saved-jobs', { slugs: [slug] });
-    else await api(`/saved-jobs/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+    else if (on) await savedJobs.add([slug]);
+    else await savedJobs.remove(slug);
     setSlugs((now) => (on ? [slug, ...now.filter((s) => s !== slug)] : now.filter((s) => s !== slug)));
   }, [id, slugs]);
   return <Saved value={useMemo(() => ({ slugs, toggle }), [slugs, toggle])}>{children}</Saved>;

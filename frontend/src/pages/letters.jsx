@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { api, date, post, query } from '../api.js';
+import { date } from '../api.js';
+import * as documents from '../services/documents.service.js';
+import * as jobs from '../services/jobs.service.js';
 import { Input, PaperPreview, PdfActions, Split } from '../editor.jsx';
 import { SaveStatus, device, useSaved } from '../saved.jsx';
 import { cvHasContent, isEmail } from '../site/cv.js';
 import { CLOSINGS, LETTER_LIMITS, PARTS, THEME_NAMES, TONES, cleanLetter, gaps, letterText, matchJob, today, writePart } from '../site/letter.js';
 import { Action, Load, Loading, Page, Problem, useAuth, useLoad } from '../ui.jsx';
 import { Choices, useCv } from './cv.jsx';
+import { FIELDS, GRID } from '../layout.js';
 
 const KEY = 'folio_cover_letter'; // the website's own key
 const store = { read: () => device.read(KEY), write: (v) => device.write(KEY, v), remove: () => device.remove(KEY) };
@@ -18,15 +21,15 @@ export function CoverLetters() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   if (user === undefined) return <Loading />;
-  if (!user) return <LetterEditor path={null} jobSlug={params.get('job')} />;
+  if (!user) return <LetterEditor source={null} jobSlug={params.get('job')} />;
   return <Page title="Cover letters" intro="Write one letter for each job. Letters that answer the job’s own requirements do best.">
     <NewLetter jobSlug={params.get('job')} />
-    <Load path="/documents/letters">{({ items }, reload) => items.length ? <div className="grid">{items.map((l) => (
+    <Load from={documents.letters}>{({ items }, reload) => items.length ? <div className={GRID}>{items.map((l) => (
       <article key={l.id} className="card">
         <h2><Link to={`/cover-letter/${l.id}`}>{l.data.jobTitle || 'Untitled letter'}</Link></h2>
         <p className="muted">{l.data.company || 'No employer yet'}</p>
         <p className="row between"><span className="muted small">Changed {date(l.updatedAt)}</span>
-          <Action className="link" confirm="Delete this cover letter?" run={async () => { await api(`/documents/letters/${l.id}`, { method: 'DELETE' }); await reload(); }}>Delete</Action></p>
+          <Action className="link" confirm="Delete this cover letter?" run={async () => { await documents.removeLetter(l.id); await reload(); }}>Delete</Action></p>
       </article>
     ))}</div> : <div className="empty"><h2>No cover letters yet</h2><p className="muted">Choose a job above to write one for it.</p></div>}</Load>
   </Page>;
@@ -36,10 +39,10 @@ function NewLetter({ jobSlug }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const cv = useCv();
-  const job = useLoad(jobSlug ? `/jobs/${encodeURIComponent(jobSlug)}` : '/jobs/filters');
+  const job = useLoad(jobSlug ? jobs.bySlug : jobs.filters, ...(jobSlug ? [jobSlug] : []));
   const onDevice = store.read();
   const create = async (data) => {
-    const { item } = await post('/documents/letters', { data: cleanLetter(data) });
+    const { item } = await documents.createLetter(cleanLetter(data));
     navigate(`/cover-letter/${item.id}`, { replace: !!jobSlug });
     return item;
   };
@@ -57,11 +60,11 @@ function NewLetter({ jobSlug }) {
 
 export function SavedLetter() {
   const { id } = useParams();
-  return <LetterEditor key={id} path={`/documents/letters/${id}`} />;
+  return <LetterEditor key={id} source={documents.letter(id)} />;
 }
 
-function LetterEditor({ path, jobSlug }) {
-  const doc = useSaved({ path, store: path ? null : store, clean: cleanLetter });
+function LetterEditor({ source, jobSlug }) {
+  const doc = useSaved({ source, store: source ? null : store, clean: cleanLetter });
   const cv = useCv();
   const letter = doc.data;
   const slug = letter?.jobSlug || jobSlug;
@@ -69,14 +72,14 @@ function LetterEditor({ path, jobSlug }) {
   if (doc.loadError) return <Page title={title}><Problem error={doc.loadError} retry={doc.reload} /><Link to="/cover-letter">All cover letters</Link></Page>;
   if (!letter || (!cv.data && !cv.loadError)) return <Page title={title}><Loading /></Page>;
   return <Page title={title} intro="Choose the job, let us draft each part, then make it yours."
-    actions={path ? <Link className="btn ghost" to="/cover-letter">All cover letters</Link> : <Link className="btn ghost" to="/cv-builder">CV Builder</Link>}>
+    actions={source ? <Link className="btn ghost" to="/cover-letter">All cover letters</Link> : <Link className="btn ghost" to="/cv-builder">CV Builder</Link>}>
     <SaveStatus doc={doc} what="a cover letter" />
     {slug ? <WithJob slug={slug}>{(job, problem) => <Editor letter={letter} set={doc.set} cv={cv.data} job={job} jobProblem={problem} offered={!letter.jobSlug} />}</WithJob>
       : <Editor letter={letter} set={doc.set} cv={cv.data} />}
   </Page>;
 }
 function WithJob({ slug, children }) {
-  const { data, error } = useLoad(`/jobs/${encodeURIComponent(slug)}`);
+  const { data, error } = useLoad(jobs.bySlug, slug);
   return data || error ? children(data?.job, error) : <Loading />;
 }
 
@@ -104,7 +107,7 @@ function Editor({ letter, set, cv, job, jobProblem, offered }) {
         {linked ? <p>For <Link to={`/job/${job.slug}`}>{job.title}</Link> at {job.companyName}.{!job.open && ' This job has closed.'} <button type="button" className="link" onClick={() => set({ jobSlug: '' })}>Choose another job</button></p>
           : !letter.jobSlug && <JobPicker choose={(j) => { set(jobDetails(j)); setNotice('Job added. You can now draft the letter for it.'); }} />}
         {notice && <p className="muted small" role="status">{notice}</p>}
-        <div className="fields">
+        <div className={FIELDS}>
           {text('jobTitle', 'Job title', { required: true })}{text('company', 'Employer')}
           {text('hiringMgr', 'Addressed to', { placeholder: 'Ms Ceesay', hint: 'Leave empty for “Hiring Manager”' })}{text('companyAddr', 'Employer’s address')}
           {text('jobSource', 'Where you saw the job', { placeholder: 'GamHub Jobs' })}
@@ -131,7 +134,7 @@ function Editor({ letter, set, cv, job, jobProblem, offered }) {
           {text(k, label, { rows: 5, hint: gaps({ ...cleanLetter(), [k]: letter[k] }).length ? 'Replace the part in [brackets] with your own words.' : undefined })}
           <button type="button" className="link" aria-label={`Draft: ${label}`} onClick={() => { if (!letter[k].trim() || window.confirm('Replace this paragraph?')) write([k]); }}>Draft this part</button>
         </div>)}
-        <div className="fields">
+        <div className={FIELDS}>
           {text('closingPhrase', 'Sign off', { options: CLOSINGS.includes(letter.closingPhrase) ? CLOSINGS : [letter.closingPhrase, ...CLOSINGS] })}
           {text('date', 'Date', { placeholder: today(), hint: 'Leave empty for today' })}
         </div>
@@ -139,7 +142,7 @@ function Editor({ letter, set, cv, job, jobProblem, offered }) {
 
       <section className="card stack"><h2>Your details</h2>
         {cv && cvHasContent(cv) && <div><button type="button" className="btn ghost" onClick={() => set(personal(cv, user))}>Copy from my CV</button></div>}
-        <div className="fields">
+        <div className={FIELDS}>
           {text('fullname', 'Full name', { required: true })}{text('myTitle', 'Professional title')}
           {text('email', 'Email', { type: 'email', required: true })}{text('phone', 'Phone', { type: 'tel' })}{text('location', 'Location')}
         </div>
@@ -188,7 +191,7 @@ function LetterPaper({ letter: l }) {
 function JobPicker({ choose }) {
   const [q, setQ] = useState('');
   const [asked, setAsked] = useState('');
-  const { data, error } = useLoad(`/jobs${query({ q: asked, limit: '8' })}`);
+  const { data, error } = useLoad(jobs.list, { q: asked, limit: '8' });
   return <div>
     <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); setAsked(q.trim()); }}>
       <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} placeholder="Find the job on GamHub Jobs" aria-label="Find the job on GamHub Jobs" />

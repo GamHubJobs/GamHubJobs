@@ -7,6 +7,7 @@ import { audit } from '../lib/helpers.js';
 import { sendMail, sendMailSafely } from '../lib/mail.js';
 import { loadTwoFactor } from '../lib/two-factor.js';
 import { EmailToken, Session, User } from '../models/index.js';
+import { siteUrl } from '../lib/site.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -15,7 +16,7 @@ export async function emailLink(user, kind, newEmail) {
   await EmailToken.deleteMany({ user: user._id, kind });
   await EmailToken.create({ user: user._id, kind, newEmail, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + { verify: 48, email: 24, reset: 1 }[kind] * HOUR) });
   // The token goes after "#", which browsers never send to servers or in Referer headers.
-  return `${config.appUrl}/${kind === 'reset' ? 'reset-password' : 'verify-email'}#${token}`;
+  return `${siteUrl()}/${kind === 'reset' ? 'reset-password' : 'verify-email'}#${token}`;
 }
 const verificationMail = async (user) => ({
   to: user.email, subject: 'Confirm your email for GamHub Jobs',
@@ -24,7 +25,7 @@ const verificationMail = async (user) => ({
 });
 
 export const passwordChangedMail = (user) => ({ to: user.email, subject: 'Your GamHub Jobs password was changed',
-  text: `The password for your GamHub Jobs account was just changed.\n\nIf this was not you, set a new one now: ${config.appUrl}/forgot-password` });
+  text: `The password for your GamHub Jobs account was just changed.\n\nIf this was not you, set a new one now: ${siteUrl()}/forgot-password` });
 
 /** What an administrator must do after the password: enter a "code", or "setup" the first time. */
 export const twoFactorStep = async (user) => ((await loadTwoFactor(user))?.enabledAt ? 'code' : 'setup');
@@ -46,7 +47,7 @@ export async function signUp({ password, ...data }) {
   } catch (err) {
     if (!isDuplicate(err)) throw err;
     mail = { to: data.email, subject: 'You already have a GamHub Jobs account',
-      text: `Someone tried to sign up with this email, but it already has an account.\n\nSign in or reset your password here: ${config.appUrl}/sign-in\n\nIf this was not you, no action is needed.` };
+      text: `Someone tried to sign up with this email, but it already has an account.\n\nSign in or reset your password here: ${siteUrl()}/sign-in\n\nIf this was not you, no action is needed.` };
   }
   sendMailSafely(mail);
   return 'Check your email for a link to confirm your account.';

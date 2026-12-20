@@ -1,10 +1,11 @@
 import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router';
-import { api, post } from './api.js';
+import * as authApi from './services/auth.service.js';
 import { AuthContext, Empty, Loading, Require, VerifyNotice, useAuth } from './ui.jsx';
 import { Companies, Company, Home, Job, Jobs, Profile, Talent } from './pages/public.jsx';
 import { SavedJobs } from './saved-jobs.jsx';
+import './tailwind.css';
 import './styles.css';
 
 // Most visitors never open these, so they load only when needed.
@@ -64,7 +65,7 @@ function Header() {
         <NavLink to="/cv-builder">CV Builder</NavLink>
         {user && <NavLink to={HOME[user.role]}>Dashboard</NavLink>}
         {user && <NavLink to="/account">Account</NavLink>}
-        {user && <button className="btn ghost" onClick={async () => { await post('/auth/sign-out').catch(() => {}); refresh(); }}>Sign out</button>}
+        {user && <button className="btn ghost" onClick={async () => { await authApi.signOut().catch(() => {}); refresh(); }}>Sign out</button>}
         {user === null && <><Link className="btn ghost" to="/sign-in">Sign in</Link><Link className="btn gold" to="/sign-up">Create account</Link></>}
         <ThemeButton />
       </nav>
@@ -76,7 +77,7 @@ function App() {
   const [user, setUser] = useState(undefined); // undefined: not known yet
   const [twoFactor, setTwoFactor] = useState(null); // an administrator who still has to enter a code
   const signIn = useCallback((r) => { setUser(r.user); setTwoFactor(r.twoFactor ?? null); return r.user; }, []);
-  const refresh = useCallback(() => api('/auth/me').then(signIn, () => signIn({ user: null })), [signIn]);
+  const refresh = useCallback(() => authApi.me().then(signIn, () => signIn({ user: null })), [signIn]);
   useEffect(() => { refresh(); }, [refresh]);
   const only = (role, el) => <Require role={role}>{el}</Require>;
   return (

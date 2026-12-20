@@ -3,9 +3,11 @@ import { Link } from 'react-router';
 import { date } from '../api.js';
 import { cleanSession, moveToAccount, onAccount, onDevice } from '../practice-store.js';
 import { SaveStatus, useSaved } from '../saved.jsx';
+import * as companies from '../services/companies.service.js';
 import { IAM_METHODS, IAM_METHOD_NAME, IP_CRITERIA, IP_CRITERION_GUIDE, IP_GUIDES, IP_LEVELS, IP_TYPE_LABEL, iamBuilderSteps, iamCtx, iamOptions, iamSamples,
   ipBand, ipCoverage, ipEvaluate, ipFinaliseSession, ipFmtTime, ipSelectQuestions, ipShort, ipSnapshot, ipTimerStage, ipWordCount, jobPlan } from '../site/interview.js';
 import { Action, Empty, Loading, Page, Problem, useAuth, useLoad } from '../ui.jsx';
+import { GRID, WIDE_GRID } from '../layout.js';
 
 const MAX = 5000; // characters in one answer
 const BRACKET = /\[[^\]\n]{2,160}\]/g;
@@ -33,7 +35,7 @@ const Coverage = ({ items, kind }) => (
 /** /job/:slug?practice=interview. Questions come from this job and its employer's page. */
 export function Practice({ job }) {
   const { user } = useAuth();
-  const company = useLoad(job.companySlug ? `/companies/${encodeURIComponent(job.companySlug)}` : null);
+  const company = useLoad(job.companySlug ? companies.bySlug : null, job.companySlug);
   if (user === undefined || (job.companySlug && !company.data && !company.error)) return <Loading />;
   return <ForJob key={`${job.slug} ${user?.id}`} job={job} employer={company.data?.company ?? null} user={user} />;
 }
@@ -96,7 +98,7 @@ function Overview({ job, plan, items, user, start, end, go, place, reload }) {
     {waiting > 0 && !active && <div className="notice">There {waiting === 1 ? 'is 1 practice interview' : `are ${waiting} practice interviews`} for this job on this device from before you signed in. <Action className="link" run={async () => { await moveToAccount(job); await reload(); }}>Add to my account</Action> or <Action className="link" confirm="Delete this practice from the device?" run={async () => { await onDevice(job).clear(); setWaiting(0); }}>delete</Action></div>}
     {active && <section className="card row between"><div><h2>Practice in progress</h2><p className="muted">Question {Math.min(active.data.idx + 1, active.data.questions.length)} of {active.data.questions.length}</p></div>
       <div className="row"><button type="button" className="btn gold" onClick={() => go('session', { item: active })}>Resume</button><Action confirm="End this session? Answers you submitted are kept in your history." run={async () => { await end(active); await reload(); }}>End session</Action></div></section>}
-    <div className="grid wide-grid">
+    <div className={WIDE_GRID}>
       <section className="card stack"><h2>Start a practice interview</h2>
         <p>Questions come from this listing{plan.companyProfile && ' and the employer’s page'}. They suit a <strong>{IP_LEVELS[plan.level].name.toLowerCase()}</strong> position because {plan.levelWhy}.</p>
         <Pick label="Length" value={length} set={setLength} options={[['quick', `Quick, ${quick.length} questions`], ...(plan.questions.length > quick.length ? [['full', `Full, ${plan.questions.length} questions`]] : [])]} />
@@ -130,7 +132,7 @@ function Overview({ job, plan, items, user, start, end, go, place, reload }) {
 /* ── Session ── */
 function Session({ item, plan, place, finishData, exit, done }) {
   const [store] = useState(() => place.store(item));
-  const doc = useSaved({ path: place.path(item), store, clean: cleanSession });
+  const doc = useSaved({ source: place.source(item), store, clean: cleanSession });
   const timer = useRef(null);
   const heading = useRef(null);
   const s = doc.data;
@@ -176,7 +178,7 @@ function Session({ item, plan, place, finishData, exit, done }) {
         <details><summary>What is the interviewer assessing?</summary><p>{q.assess}</p>{q.star && <p>Use a real example and the STAR structure: situation, task, action, result.</p>}</details>
         {!answered && <details key={q.id} open={!!s.hints[q.id]} onToggle={(e) => e.currentTarget.open && !s.hints[q.id] && doc.set((old) => ({ hints: { ...old.hints, [q.id]: true } }))}>
           <summary>Show hints and talking points</summary>
-          <div className="grid"><div><h3>Talking points</h3><List items={q.include} /></div><div><h3>The interviewer listens for</h3><List items={q.keys.map((k) => k.label)} /></div><div><h3>Avoid</h3><List items={q.avoid} /></div></div>
+          <div className={GRID}><div><h3>Talking points</h3><List items={q.include} /></div><div><h3>The interviewer listens for</h3><List items={q.keys.map((k) => k.label)} /></div><div><h3>Avoid</h3><List items={q.avoid} /></div></div>
           {q.kind !== 'closing' && <p className="muted small">Useful words for this job: {c.jobTerms}</p>}
           {c.senior && <p className="muted small">For a senior role, interviewers expect strategy, stakeholders and risk, not only tasks.</p>}
         </details>}
@@ -315,11 +317,11 @@ function Feedback({ q, act, answer, edit, next, last }) {
   return <>
     <section className="card stack">
       <div className="row"><Ring value={total} /><div><h2 ref={heading} tabIndex={-1}>{result.band.name}: {total} out of 100</h2><p className="muted small">Measured by the rules below. A guide for improvement, not a judgement of your employability.</p></div></div>
-      <div className="grid wide-grid"><div><h3>Strengths</h3><List items={result.strengths.length ? result.strengths : ['Your strengths will show as your answers develop.']} /></div>
+      <div className={WIDE_GRID}><div><h3>Strengths</h3><List items={result.strengths.length ? result.strengths : ['Your strengths will show as your answers develop.']} /></div>
         <div><h3>To improve</h3><List items={result.improvements.length ? result.improvements : ['No major gaps found. Practise saying it out loud.']} /></div></div>
       <div>{result.criteria.map((c) => <details key={c.key}><summary>{c.name} <span className="muted small">{Math.round(c.score)} of {c.max}</span> <Bar value={Math.round(c.pct * 100)} label={c.name} /></summary>
         <p className="muted small">{IP_CRITERIA.find((x) => x.key === c.key).how}</p>{c.good.map((x) => <p key={x}>✓ {x}</p>)}{c.bad.map((x) => <p key={x}>→ {x}</p>)}</details>)}</div>
-      <div className="grid wide-grid"><div><h3>For this job, a strong answer includes</h3><List items={[...q.include, ...(result.missing.length ? [`Not covered yet: ${result.missing.join('; ')}`] : [])]} /></div><div><h3>Avoid</h3><List items={q.avoid} /></div></div>
+      <div className={WIDE_GRID}><div><h3>For this job, a strong answer includes</h3><List items={[...q.include, ...(result.missing.length ? [`Not covered yet: ${result.missing.join('; ')}`] : [])]} /></div><div><h3>Avoid</h3><List items={q.avoid} /></div></div>
       <details><summary>Show an answer outline</summary><ol>{q.outline.map((x) => <li key={x}>{x}</li>)}</ol><p className="muted small">An outline, not a script. Fill it with your own experience.</p></details>
       {sample && <details><summary>Compare with a strong sample answer</summary><Marked text={sample.text} /><List items={sample.why} /></details>}
       {guide && <Guide guide={guide} prefix="Technique: " />}
@@ -354,7 +356,7 @@ function Summary({ item, plan, items, start, review, back }) {
   const guide = guideFor(IP_CRITERIA[weakest].key);
   return <>
     <section className="card row"><Ring value={s.avg} /><div><h2>Session complete: {ipBand(s.avg).name}</h2><p className="muted">{s.count} of {questions.length} questions answered{timed && ', timed'}{earlier && ` · ${change > 0 ? '+' : ''}${change} compared with your last session for this job`}</p></div></section>
-    <div className="grid wide-grid">
+    <div className={WIDE_GRID}>
       <section className="card"><h2>This job’s requirements</h2>{coverage.length ? <><p>You showed {coverage.filter((c) => c.covered).length} of {coverage.length} in this session.</p><Coverage items={coverage} />
         <p>{missing.length ? `Next time, give evidence for: ${missing.slice(0, 3).map((c) => ipShort(c.text, 60)).join('; ')}.` : '✓ You gave evidence for every essential requirement.'}</p></> : <p className="muted">The listing does not name requirements to check against.</p>}</section>
       <section className="card"><h2>Your performance</h2><ul className="list">{IP_CRITERIA.map((c, i) => <li key={c.key} className="row between"><span>{c.name}</span><span><Bar value={s.criteria[i]} label={c.name} /> {s.criteria[i]}%</span></li>)}</ul>

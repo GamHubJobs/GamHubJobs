@@ -17,6 +17,7 @@
     "backup": "node --env-file-if-exists=.env src/scripts/backup.js",
     "import-members": "node --env-file-if-exists=.env src/scripts/import-members.js",
     "scan-cvs": "node --env-file-if-exists=.env src/scripts/scan-cvs.js",
+    "endpoints": "node src/scripts/list-endpoints.js",
     "test:scanner": "node --import ./test/env.js --test --test-force-exit test/real/scanner.test.js",
     "test": "node --import ./test/env.js --test --test-force-exit --test-concurrency=2 test/*.test.js"
   },

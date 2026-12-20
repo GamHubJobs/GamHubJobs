@@ -6,11 +6,21 @@ const ref = (name, extra) => ({ type: Schema.Types.ObjectId, ref: name, ...extra
 const str = (extra) => ({ type: String, trim: true, default: '', ...extra });
 const opts = { timestamps: true };
 
+/* Validation. The API checks every field first, with tighter limits (lib/validate.js). These are the
+   database's own last line: generous, so listings imported from the old website still save. */
+const SHORT = 300; const LONG = 20_000; const LINK = 1000;
+const short = (extra) => str({ maxlength: SHORT, ...extra });
+const long = (extra) => str({ maxlength: LONG, ...extra });
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailField = (extra) => str({ maxlength: 254, lowercase: true, validate: { validator: (v) => !v || EMAIL.test(v), message: 'Not an email address' }, ...extra });
+const link = () => str({ maxlength: LINK, validate: { validator: (v) => !/^\s*(javascript|data|vbscript):/i.test(v), message: 'Not a web link' } });
+const upTo = (n) => ({ validator: (v) => v.length <= n, message: `At most ${n}` });
+
 /* ── People and sessions ── */
 const userSchema = new Schema({
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  email: { ...emailField({ required: true }), default: undefined, unique: true },
   passwordHash: { type: String, required: true, select: false },
-  name: str({ required: true }), phone: str(),
+  name: short({ required: true }), phone: str({ maxlength: 30 }),
   role: { type: String, enum: ['candidate', 'employer', 'admin'], required: true, index: true },
   emailVerifiedAt: Date, disabledAt: Date,
   googleId: { type: String, index: { unique: true, sparse: true } }, // set once they used "Continue with Google"
@@ -52,10 +62,10 @@ const listing = {
 const jobSchema = new Schema({
   ...listing,
   company: ref('Company', { default: null, index: true }),
-  companyName: str({ required: true }), title: str({ required: true }),
-  location: str(), category: str({ index: true }), type: str(), salary: str(), experience: str(),
-  description: str(), requirements: str(), perks: str(), logoUrl: str(),
-  contactEmail: str(), applyInfo: str(), applyUrl: str(),
+  companyName: short({ required: true }), title: short({ required: true }),
+  location: short(), category: short({ index: true }), type: short(), salary: short(), experience: short(),
+  description: long(), requirements: long(), perks: long(), logoUrl: link(),
+  contactEmail: emailField(), applyInfo: long(), applyUrl: link(),
   deadline: { type: Date, default: null }, // the job is open until the end of this day
   closedAt: Date, // closed by its owner, or taken down
   credit: ref('JobCredit', { default: null }),
@@ -67,8 +77,8 @@ export const Job = model('Job', jobSchema);
 
 const companySchema = new Schema({
   ...listing,
-  name: str({ required: true }), description: str(), industry: str(), location: str(), website: str(),
-  email: str(), phone: str(), logoUrl: str(), size: str(), founded: str(),
+  name: short({ required: true }), description: long(), industry: short(), location: short(), website: link(),
+  email: emailField(), phone: str({ maxlength: 30 }), logoUrl: link(), size: short(), founded: short(),
 }, opts);
 export const Company = model('Company', companySchema);
 
@@ -76,14 +86,14 @@ export const VISIBILITY = ['public', 'employers', 'hidden'];
 const talentSchema = new Schema({
   ...listing,
   owner: ref('User', { required: true, unique: true }),
-  name: str({ required: true }), title: str({ required: true }), category: str({ index: true }), summary: str(),
-  skills: [String], experience: str(), location: str(), availability: str(), jobType: str(), salary: str(), link: str(),
-  contactEmail: str(), contactPhone: str(),
+  name: short({ required: true }), title: short({ required: true }), category: short({ index: true }), summary: long(),
+  skills: { type: [{ type: String, maxlength: 100 }], validate: upTo(50) }, experience: long(), location: short(), availability: short(), jobType: short(), salary: short(), link: link(),
+  contactEmail: emailField(), contactPhone: str({ maxlength: 30 }),
   // The candidate's own choices. "employers": only people who may see contact details. "hidden": nobody.
   visibility: { type: String, enum: VISIBILITY, default: 'public' }, showName: { type: String, enum: ['full', 'short'], default: 'full' },
   consentAt: Date, // when they last agreed to publish it
-  workHistory: [{ _id: false, role: String, company: String, period: String, description: String }],
-  education: [{ _id: false, degree: String, institution: String, year: String }],
+  workHistory: { type: [{ _id: false, role: short(), company: short(), period: short(), description: long() }], validate: upTo(30) },
+  education: { type: [{ _id: false, degree: short(), institution: short(), year: short() }], validate: upTo(30) },
 }, opts);
 export const TalentProfile = model('TalentProfile', talentSchema);
 
@@ -103,9 +113,9 @@ export const APPLICATION_STATUSES = ['submitted', 'reviewing', 'shortlisted', 'i
 const applicationSchema = new Schema({
   job: ref('Job', { required: true, index: true }), candidate: ref('User', { required: true, index: true }),
   jobTitle: String, companyName: String, // kept so a candidate's history survives a removed job
-  cvId: { type: Schema.Types.ObjectId, required: true }, coverLetter: str(),
+  cvId: { type: Schema.Types.ObjectId, required: true }, coverLetter: long(),
   status: { type: String, enum: APPLICATION_STATUSES, default: 'submitted', index: true },
-  history: [{ _id: false, status: String, at: { type: Date, default: Date.now }, note: String }],
+  history: [{ _id: false, status: { type: String, enum: APPLICATION_STATUSES }, at: { type: Date, default: Date.now }, note: str({ maxlength: 2000 }) }],
 }, opts);
 applicationSchema.index({ job: 1, candidate: 1 }, { unique: true });
 export const Application = model('Application', applicationSchema);
@@ -154,7 +164,7 @@ const jobCreditSchema = new Schema({
   user: ref('User', { required: true, index: true }),
   payment: ref('Payment', { required: true, unique: true }),
   plan: { type: String, enum: PLAN_KEYS, required: true },
-  total: { type: Number, required: true }, used: { type: Number, default: 0 },
+  total: { type: Number, required: true, min: 1 }, used: { type: Number, default: 0, min: 0 },
   expiresAt: { type: Date, default: null },
 }, opts);
 export const JobCredit = model('JobCredit', jobCreditSchema);
@@ -165,7 +175,7 @@ export const RateLimit = model('RateLimit', rateLimitSchema);
 
 /* ── Records ── */
 const notificationSchema = new Schema({
-  user: ref('User', { required: true, index: true }), message: { type: String, required: true }, link: str(), readAt: Date,
+  user: ref('User', { required: true, index: true }), message: { type: String, required: true, maxlength: 1000 }, link: str({ maxlength: LINK }), readAt: Date,
 }, opts);
 export const Notification = model('Notification', notificationSchema);
 

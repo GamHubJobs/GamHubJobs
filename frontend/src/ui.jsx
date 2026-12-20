@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { api } from './api.js';
+import { resendVerification } from './services/auth.service.js';
+import { FIELDS } from './layout.js';
 
 /* ── Signed-in user ── */
 export const AuthContext = createContext(null);
@@ -16,25 +17,35 @@ export function Require({ role, children }) {
 }
 
 /* ── Loading data ── */
-/** Loads a path (nothing if it is empty) and keeps the newest answer, even if an older one arrives later. */
-export function useLoad(path) {
+// Names change when the code is minified, so each function gets its own number.
+const ids = new WeakMap();
+let lastId = 0;
+const idOf = (f) => { if (!ids.has(f)) ids.set(f, ++lastId); return ids.get(f); };
+
+/** Calls a service function (nothing if it is null) with its arguments, and keeps the newest answer,
+    even if an older one arrives later. useLoad(jobs.bySlug, slug) */
+export function useLoad(load, ...args) {
+  const key = load ? `${idOf(load)} ${JSON.stringify(args)}` : null;
   const [state, setState] = useState({});
   const latest = useRef(0);
+  const call = useRef();
+  call.current = () => load(...args);
   const reload = useCallback(async () => {
-    if (!path) return;
+    if (!key) return;
     const mine = ++latest.current;
     try {
-      const data = await api(path);
-      if (mine === latest.current) setState({ data, path });
+      const data = await call.current();
+      if (mine === latest.current) setState({ data, key });
     } catch (error) {
-      if (mine === latest.current) setState({ error, path });
+      if (mine === latest.current) setState({ error, key });
     }
-  }, [path]);
+  }, [key]);
   useEffect(() => { reload(); return () => { latest.current++; }; }, [reload]);
-  return { ...(state.path === path ? state : { stale: state.data }), reload };
+  return { ...(state.key === key ? state : { stale: state.data }), reload };
 }
-export function Load({ path, children }) {
-  const { data, error, reload } = useLoad(path);
+/** Shows a loading message, then the data, or the problem with a way to try again. <Load from={jobs.mine}> */
+export function Load({ from, args = [], children }) {
+  const { data, error, reload } = useLoad(from, ...args);
   if (error) return <Problem error={error} retry={reload} />;
   return data ? children(data, reload) : <Loading />;
 }
@@ -143,7 +154,7 @@ export function Form({ fields, initial = {}, submit, button, children }) {
   }
   return (
     <form ref={ref} onSubmit={onSubmit}>
-      <div className="fields">{fields.map((f) => <Field key={f.name} f={f} value={initial[f.name]} error={state.errors[f.name]} />)}</div>
+      <div className={FIELDS}>{fields.map((f) => <Field key={f.name} f={f} value={initial[f.name]} error={state.errors[f.name]} />)}</div>
       {children}
       {state.error && <div className="notice error" role="alert">{state.error}</div>}
       {state.message && <div className="notice ok" role="status">{state.message}</div>}
@@ -159,7 +170,7 @@ export const VerifyNotice = () => {
   return (
     <div className="notice" role="status">
       Please confirm your email address to post or apply. We sent a link to {user.email}.{' '}
-      {sent || <Action className="link" run={async () => setSent((await api('/auth/resend-verification', { method: 'POST', body: {} })).message)}>Send it again</Action>}
+      {sent || <Action className="link" run={async () => setSent((await resendVerification()).message)}>Send it again</Action>}
     </div>
   );
 };

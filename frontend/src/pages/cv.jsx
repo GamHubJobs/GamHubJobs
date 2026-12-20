@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Input, PaperPreview, PdfActions, Rows, Split } from '../editor.jsx';
 import { SaveStatus, device, useSaved } from '../saved.jsx';
+import { draft } from '../services/documents.service.js';
 import { BUILDER_TIPS, FONTS, LANGUAGE_LEVELS, LIMITS, PALETTES, PROFESSIONS, THEMES, cleanCv, cvHasContent, cvHtml, cvProblems, cvStyle, isEmail, loadFont, readPhoto, readable, writeText } from '../site/cv.js';
 import { Action, Loading, Page, Problem } from '../ui.jsx';
+import { FIELDS } from '../layout.js';
 
 /* Signed-out drafts use the website's own keys, so a draft started there is picked up. */
 const KEYS = { data: 'gamhubjobs_cv_data', theme: 'gamhubjobs_cv_theme', wizard: 'gamhubjobs_cv_wizard' };
@@ -18,7 +20,7 @@ export const cvStore = {
     && device.write(KEYS.wizard, { ...device.read(KEYS.wizard), profession: data.design.profession, palette: data.design.palette, font: data.design.font }),
   remove: () => Object.values(KEYS).forEach(device.remove),
 };
-export const useCv = () => useSaved({ path: '/documents/cv', store: cvStore, clean: cleanCv });
+export const useCv = () => useSaved({ source: draft('cv'), store: cvStore, clean: cleanCv });
 
 const STEPS = [['personal', 'Personal'], ['skills', 'Skills'], ['experience', 'Experience'], ['education', 'Education'], ['projects', 'Projects'], ['more', 'Languages & references'], ['design', 'Design']];
 
@@ -83,7 +85,7 @@ function Personal({ cv, set }) {
     <Input label="Your profession" value={cv.design.profession} set={(v) => set({ design: { ...cv.design, profession: v } })} options={[['', 'Choose one for tips'], ...PROFESSIONS.map((p) => [p.id, p.label])]} />
     {profession && <Tip>{profession.tips.join('. ')}.</Tip>}
     <Photo cv={cv} set={set} />
-    <div className="fields">
+    <div className={FIELDS}>
       {text('fullname', 'Full name', { required: true, autoComplete: 'name' })}
       {text('title', 'Professional title', { required: true, placeholder: 'Accounts Assistant' })}
       {text('email', 'Email', { type: 'email', required: true, autoComplete: 'email', 'aria-invalid': !!cv.email && !isEmail(cv.email) })}
@@ -123,7 +125,7 @@ const Experience = ({ cv, set }) => <>
   <h2>Work experience</h2><p className="muted small">Newest first. Internships and volunteering count too.</p>
   <Rows items={cv.experience} set={(v) => set({ experience: v })} blank={{ title: '', org: '', duration: '', desc: '' }} name="Job" max={30}>
     {(x, change) => <>
-      <div className="fields">
+      <div className={FIELDS}>
         <Input label="Job title" value={x.title} set={(v) => change({ title: v })} maxLength={100} />
         <Input label="Organisation" value={x.org} set={(v) => change({ org: v })} maxLength={100} />
         <Input label="Dates" value={x.duration} set={(v) => change({ duration: v })} maxLength={60} placeholder="Jan 2022 – Present" />
@@ -136,7 +138,7 @@ const Experience = ({ cv, set }) => <>
 const Education = ({ cv, set }) => <>
   <h2>Education</h2><Tip>{tip(cv, 'edu')}</Tip>
   <Rows items={cv.education} set={(v) => set({ education: v })} blank={{ qualification: '', institution: '', year: '' }} name="Qualification" max={30}>
-    {(x, change) => <div className="fields">
+    {(x, change) => <div className={FIELDS}>
       <Input label="Qualification" value={x.qualification} set={(v) => change({ qualification: v })} maxLength={100} />
       <Input label="School or university" value={x.institution} set={(v) => change({ institution: v })} maxLength={100} />
       <Input label="Year" value={x.year} set={(v) => change({ year: v })} maxLength={20} />
@@ -144,7 +146,7 @@ const Education = ({ cv, set }) => <>
   </Rows>
   <h2>Certifications and training</h2>
   <Rows items={cv.certifications} set={(v) => set({ certifications: v })} blank={{ name: '', org: '', year: '' }} name="Certificate" max={30}>
-    {(x, change) => <div className="fields">
+    {(x, change) => <div className={FIELDS}>
       <Input label="Certificate" value={x.name} set={(v) => change({ name: v })} maxLength={120} />
       <Input label="Awarded by" value={x.org} set={(v) => change({ org: v })} maxLength={100} />
       <Input label="Year" value={x.year} set={(v) => change({ year: v })} maxLength={20} />
@@ -155,7 +157,7 @@ const Projects = ({ cv, set }) => <>
   <h2>Projects and achievements</h2>
   <Rows items={cv.achievements} set={(v) => set({ achievements: v })} blank={{ title: '', tools: '', desc: '', link: '', link2: '' }} name="Project" max={30}>
     {(x, change) => <>
-      <div className="fields">
+      <div className={FIELDS}>
         <Input label="Title" value={x.title} set={(v) => change({ title: v })} maxLength={100} />
         <Input label="Tools and methods" value={x.tools} set={(v) => change({ tools: v })} maxLength={200} />
         <Input label="What you did and the result" value={x.desc} set={(v) => change({ desc: v })} maxLength={1000} rows={4} hint={`One point per line. ${x.desc.length}/1000`} />
@@ -169,7 +171,7 @@ const Projects = ({ cv, set }) => <>
 const More = ({ cv, set }) => <>
   <h2>Languages</h2>
   <Rows items={cv.languages} set={(v) => set({ languages: v })} blank={{ lang: '', level: 'Fluent' }} name="Language" max={20}>
-    {(x, change) => <div className="fields">
+    {(x, change) => <div className={FIELDS}>
       <Input label="Language" value={x.lang} set={(v) => change({ lang: v })} maxLength={80} placeholder="Mandinka" />
       <Input label="Level" value={x.level} set={(v) => change({ level: v })} options={['', ...LANGUAGE_LEVELS]} />
     </div>}
@@ -177,7 +179,7 @@ const More = ({ cv, set }) => <>
   <h2>References</h2>
   <label className="check"><input type="checkbox" checked={cv.refsOnRequest} onChange={(e) => set({ refsOnRequest: e.target.checked })} /> Write “Available upon request” if I list nobody</label>
   <Rows items={cv.references} set={(v) => set({ references: v })} blank={{ name: '', pos: '', company: '', contact: '' }} name="Reference" max={10}>
-    {(x, change) => <div className="fields">
+    {(x, change) => <div className={FIELDS}>
       <Input label="Name" value={x.name} set={(v) => change({ name: v })} maxLength={100} />
       <Input label="Position" value={x.pos} set={(v) => change({ pos: v })} maxLength={100} />
       <Input label="Organisation" value={x.company} set={(v) => change({ company: v })} maxLength={100} />
@@ -237,7 +239,7 @@ function Helper({ kind, initial = {}, use, has }) {
       <summary>Help me write this</summary>
       {open && <>
         <p className="muted small">Answer in a few words. We place your answers in a ready-made paragraph, so check that every word is true for you.</p>
-        <div className="fields">{ASK[kind].map(({ id, optional, value, ...f }) => <Input key={id} {...f} value={answers[id]} set={(v) => setAnswers({ ...answers, [id]: v })} maxLength={300} />)}</div>
+        <div className={FIELDS}>{ASK[kind].map(({ id, optional, value, ...f }) => <Input key={id} {...f} value={answers[id]} set={(v) => setAnswers({ ...answers, [id]: v })} maxLength={300} />)}</div>
         <button type="button" className="btn ghost" disabled={left.length > 0} onClick={() => setText(writeText(kind, answers))}>Write it</button>
         {left.length > 0 && <p className="hint">Still needed: {left.map((f) => f.label.split(',')[0].toLowerCase()).join(', ')}.</p>}
         {text && <>

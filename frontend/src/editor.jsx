@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { api } from './api.js';
+import { uploadCv } from './services/applications.service.js';
 import { fileName, download, makePdf } from './site/pdf.js';
 import { Action, useAuth } from './ui.jsx';
 import './site/paper.css';
@@ -88,7 +88,7 @@ export function PdfActions({ build, check, name, kind, title }) {
         <Action className="btn gold" run={async () => { const { blob, pages } = await make(); download(blob, file); setNote(`${file} downloaded, ${pages} ${pages === 1 ? 'page' : 'pages'}.`); }}>Download PDF</Action>
         {kind === 'cv' && user?.role === 'candidate' && <Action run={async () => {
           const { blob } = await make();
-          try { await api('/cvs', { method: 'POST', file: new File([blob], file, { type: 'application/pdf' }) }); } catch (e) { setNote(''); throw e; }
+          try { await uploadCv(new File([blob], file, { type: 'application/pdf' })); } catch (e) { setNote(''); throw e; }
           setNote('Added to your CVs. You can now choose it when you apply for a job.');
         }}>Use for applications</Action>}
       </div>

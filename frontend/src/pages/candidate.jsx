@@ -1,47 +1,51 @@
 import { Link } from 'react-router';
-import { api, date, post, put } from '../api.js';
+import { date } from '../api.js';
+import * as applications from '../services/applications.service.js';
+import * as documents from '../services/documents.service.js';
+import * as talent from '../services/talent.service.js';
 import { Action, Badge, Empty, Form, Load, Page, label } from '../ui.jsx';
 import { PlanPicker } from './plans.jsx';
 import { CvUpload } from './public.jsx';
+import { GRID } from '../layout.js';
 
 const FINISHED = ['withdrawn', 'hired', 'rejected'];
 
 export const Candidate = () => (
   <Page title="Your job search" actions={<div className="row"><Link className="btn ghost" to="/saved-jobs">Saved jobs</Link><Link className="btn ghost" to="/job-match">Find jobs that fit you</Link><Link className="btn gold" to="/jobs">Find jobs</Link></div>}>
     <section><h2>Applications</h2>
-      <Load path="/applications/mine">{({ items }, reload) => items.length ? <div className="stack">{items.map((a) => (
+      <Load from={applications.mine}>{({ items }, reload) => items.length ? <div className="stack">{items.map((a) => (
         <article key={a.id} className="card">
           <div className="row between"><h3>{a.jobSlug ? <Link to={`/job/${a.jobSlug}`}>{a.jobTitle}</Link> : a.jobTitle}</h3><Badge value={a.status} /></div>
           <p className="muted">{a.companyName}{a.cvUntil && a.status !== 'withdrawn' && ` · ${new Date(a.cvUntil) > new Date() ? 'Can' : 'Could'} open your CV until ${date(a.cvUntil)}`}</p>
           <ol className="steps">{a.history.map((h, i) => <li key={i}>{label(h.status)} <span className="muted small">{date(h.at)}</span></li>)}</ol>
-          {!FINISHED.includes(a.status) && <Action confirm="Withdraw this application? The employer will no longer see it." run={async () => { await post(`/applications/${a.id}/withdraw`); await reload(); }}>Withdraw</Action>}
+          {!FINISHED.includes(a.status) && <Action confirm="Withdraw this application? The employer will no longer see it." run={async () => { await applications.withdraw(a.id); await reload(); }}>Withdraw</Action>}
         </article>
       ))}</div> : <Empty title="No applications yet">When you apply for a job, you can follow it here.</Empty>}</Load>
     </section>
     <section><h2>Career tools</h2>
-      <div className="grid">
+      <div className={GRID}>
         <div className="card"><h3><Link to="/cv-builder">CV Builder</Link></h3><p className="muted">Build your CV and download it as a PDF.</p></div>
         <div className="card"><h3><Link to="/cover-letter">Cover letters</Link></h3><p className="muted">Write a letter for each job you apply to.</p></div>
         <div className="card"><h3><Link to="/career-guide">Career guide</Link></h3><p className="muted">Compare careers, follow a roadmap and find your skills gaps.</p></div>
       </div>
     </section>
     <section><h2>Interview practice</h2>
-      <Load path="/practice">{({ items }) => items.length ? <ul className="list">{items.map((i) => <li key={i.jobSlug} className="row between">
+      <Load from={documents.practice}>{({ items }) => items.length ? <ul className="list">{items.map((i) => <li key={i.jobSlug} className="row between">
         <span>{i.jobTitle} <span className="muted small">{i.companyName}{i.sessions > 0 && ` · ${i.sessions} ${i.sessions === 1 ? 'session' : 'sessions'}, best ${i.best}%`}</span></span>
         <Link to={`/job/${i.jobSlug}?practice=interview`} aria-label={`${i.active ? 'Continue' : 'Practise again'}: ${i.jobTitle}`}>{i.active ? 'Continue' : 'Practise again'}</Link></li>)}</ul>
         : <p className="muted">Open any job and choose “Practise the interview” to start.</p>}</Load>
     </section>
     <section className="card"><h2>Your CVs</h2>
-      <Load path="/cvs">{({ items }, reload) => <>
-        <ul className="list">{items.map((c) => <li key={c.id} className="row between"><a href={`/api/cvs/${c.id}`}>{c.name}</a>
-          <Action confirm={`Delete ${c.name}?`} run={async () => { await api(`/cvs/${c.id}`, { method: 'DELETE' }); await reload(); }}>Delete</Action></li>)}</ul>
+      <Load from={applications.cvs}>{({ items }, reload) => <>
+        <ul className="list">{items.map((c) => <li key={c.id} className="row between"><a href={applications.cvUrl(c.id)}>{c.name}</a>
+          <Action confirm={`Delete ${c.name}?`} run={async () => { await applications.removeCv(c.id); await reload(); }}>Delete</Action></li>)}</ul>
         <CvUpload done={reload} first={!items.length} />
         <p className="muted small">Only you and employers you apply to can open your CV.</p>
       </>}</Load>
     </section>
     <section className="card"><h2>Talent profile</h2>
       <p className="muted">Let employers find you. We review every profile before it goes live, and again after changes.</p>
-      <Load path="/talent/mine">{({ profile }, reload) => <TalentForm profile={profile} reload={reload} />}</Load>
+      <Load from={talent.mine}>{({ profile }, reload) => <TalentForm profile={profile} reload={reload} />}</Load>
     </section>
   </Page>
 );
@@ -61,7 +65,7 @@ function TalentForm({ profile, reload }) {
     {profile && <p className="row"><Badge value={profile.status} />{profile.status === 'approved' && <Link to={`/talent/${profile.slug}`}>View it</Link>}{profile.expiresAt && <span className="muted">Until {date(profile.expiresAt)}</span>}</p>}
     {profile?.reviewNote && <p className="notice">{profile.reviewNote}</p>}
     <Form button={profile ? 'Save and send for review' : 'Create profile'} initial={initial ?? undefined}
-      submit={async (data) => { await put('/talent/mine', data); await reload(); return 'Sent for review.'; }}
+      submit={async (data) => { await talent.save(data); await reload(); return 'Sent for review.'; }}
       fields={[
         { name: 'title', label: 'What you do', required: true, min: 2, max: 120, placeholder: 'Accountant' },
         { name: 'category', label: 'Field of work', required: true, max: 80 },
@@ -78,10 +82,10 @@ function TalentForm({ profile, reload }) {
         { name: 'consent', label: 'I agree that GamHub Jobs publishes this profile. I can hide or delete it at any time.', type: 'checkbox', required: true, wide: true },
       ]} />
     {profile && <section className="gap"><h3>Who can find you</h3>
-      <Form button="Save choices" initial={profile} submit={async (data) => { await api('/talent/mine/visibility', { method: 'PATCH', body: data }); await reload(); return 'Saved. No new review is needed.'; }}
+      <Form button="Save choices" initial={profile} submit={async (data) => { await talent.setVisibility(data); await reload(); return 'Saved. No new review is needed.'; }}
         fields={[{ name: 'visibility', label: 'Show my profile to', options: [['public', 'Everyone'], ['employers', 'Employers only'], ['hidden', 'Nobody for now']] },
           { name: 'showName', label: 'My name on it', options: [['full', 'Full name'], ['short', 'First name and initial']], hint: 'Employers who may contact you see the full name' }]} /></section>}
     {profile && <PlanPicker type="talent" listing={profile} />}
-    {profile && <Action className="link" confirm="Delete your talent profile?" run={async () => { await api('/talent/mine', { method: 'DELETE' }); await reload(); }}>Delete profile</Action>}
+    {profile && <Action className="link" confirm="Delete your talent profile?" run={async () => { await talent.remove(); await reload(); }}>Delete profile</Action>}
   </>;
 }

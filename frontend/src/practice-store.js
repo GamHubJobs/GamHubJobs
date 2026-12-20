@@ -1,4 +1,4 @@
-import { api, post, put } from './api.js';
+import * as documents from './services/documents.service.js';
 import { device } from './saved.jsx';
 
 /* Where practice interviews are kept: on the account when signed in, otherwise on this
@@ -26,7 +26,7 @@ const record = (s) => ({ id: s.id, jobSlug: s.jobId, status: s.status, startedAt
   data: { ...cleanSession(s), ...(s.status === 'completed' && { summary: { avg: s.avg ?? 0, criteria: s.criteria ?? [], count: s.count ?? 0, reqTotal: s.reqTotal ?? 0, reqCovered: s.reqCovered ?? 0 } }) } });
 
 export const onDevice = (job) => ({
-  path: () => null,
+  source: () => null,
   store: (item) => ({
     read: () => interview().activeByJob[job.slug] ?? null,
     write: (data) => { const { activeByJob } = interview(); return activeByJob[job.slug]?.id === item.id && keep({ activeByJob: { ...activeByJob, [job.slug]: { ...activeByJob[job.slug], ...data } } }); },
@@ -64,15 +64,14 @@ export const onDevice = (job) => ({
 });
 
 export const onAccount = (job) => {
-  const home = `/practice/job/${encodeURIComponent(job.slug)}`;
   return {
-    path: (item) => `/practice/${item.id}`,
+    source: (item) => documents.practiceSession(item.id),
     store: () => null,
-    list: async () => (await api(home)).items,
-    create: async (data) => (await post(home, { data })).item,
-    finish: async (item, data) => (await put(`/practice/${item.id}`, { data, rev: item.rev, finished: true })).item,
-    remove: (item) => api(`/practice/${item.id}`, { method: 'DELETE' }),
-    clear: () => api(home, { method: 'DELETE' }),
+    list: async () => (await documents.practiceForJob(job.slug)).items,
+    create: async (data) => (await documents.startPractice(job.slug, data)).item,
+    finish: async (item, data) => (await documents.finishPractice(item.id, { data, rev: item.rev, finished: true })).item,
+    remove: (item) => documents.removePractice(item.id),
+    clear: () => documents.clearPractice(job.slug),
   };
 };
 

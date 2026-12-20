@@ -3,9 +3,10 @@
 import { createHash } from 'node:crypto';
 import { config } from '../config.js';
 import { newToken } from './crypto.js';
+import { siteUrl } from './site.js';
 
 export const googleOn = () => !!(config.googleId && config.googleSecret);
-const callbackUrl = () => `${config.appUrl}/api/auth/google/callback`;
+const callbackUrl = () => `${siteUrl()}/api/auth/google/callback`;
 
 export function googleStart() {
   const state = newToken(); const verifier = newToken();

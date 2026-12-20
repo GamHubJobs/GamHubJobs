@@ -1,6 +1,6 @@
 # GamHub Jobs API
 
-Node, Express and MongoDB. The current website does not use this yet; it still runs on its own.
+Node, Express and MongoDB. Routes, controllers and services are kept apart: see docs/ARCHITECTURE.md, and docs/API.md for every address (`npm run endpoints` prints them).
 
 ## Run it
 
@@ -31,8 +31,9 @@ already have, set `MONGOMS_SYSTEM_BINARY` to the full path of `mongod.exe`.
 
 - "Continue with Google" is off until its two keys are set. It checks state, PKCE and the confirmed email, and never skips an administrator's phone code.
 - A new email address counts only after its owner opens the link while signed in. The old address is told, and other devices are signed out.
-- Sign-in sets an httpOnly cookie. Only a hash of the session is stored, and sessions can be ended at any time.
-- Requests that change something need the header `X-GHJ-Client: web`, and the `Origin` must match `APP_URL`.
+- Passwords are hashed with bcrypt (cost 12). Older scrypt hashes still work and are replaced at the next sign-in.
+- Sign-in sets an httpOnly cookie holding a JWT (HS256, signed with `JWT_SECRET`, or a key made from `TWO_FACTOR_KEY`). The JWT names a session, of which only a hash is stored, so sessions can be ended at any time.
+- Requests that change something need the header `X-GHJ-Client: web`, and the `Origin` must match `APP_URL`, or the Netlify site on requests Netlify has signed (docs/NETLIFY.md).
   Serve the API under the same domain as the web app (`/api`).
 - Administrators also need a code from their phone, below.
 - Administrators are signed out after 12 hours, everyone else after 30 days.

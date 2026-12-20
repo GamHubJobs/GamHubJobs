@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { date, money, post, put, query } from '../api.js';
+import { date, money } from '../api.js';
+import * as admin from '../services/admin.service.js';
 import { Action, Badge, Empty, Form, Load, Page, Pager, label } from '../ui.jsx';
 import { JOB_TYPES } from './employer.jsx';
+import { ReportedContent, ReviewLink, Statistics } from './statistics.jsx';
+import { GRID, STATS } from '../layout.js';
 
-const TABS = { report: 'Report', listings: 'Listings', changes: 'Job changes', payments: 'Payments', users: 'Users', policies: 'Policies', audit: 'Activity log' };
+const TABS = { report: 'Overview', statistics: 'Statistics', reported: 'Reported content', listings: 'Listings', changes: 'Job changes', payments: 'Payments', users: 'Users', policies: 'Policies', audit: 'Activity log' };
 
 export function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'report';
-  const View = { report: Report, listings: Listings, changes: JobChanges, payments: Payments, users: Users, policies: Policies, audit: Audit }[tab];
+  const View = { report: Report, statistics: Statistics, reported: ReportedContent, listings: Listings, changes: JobChanges, payments: Payments, users: Users, policies: Policies, audit: Audit }[tab];
   return (
     <Page title="Administration" actions={<Link className="btn gold" to="/admin/jobs/new">Add a job</Link>}>
       <nav className="tabs" aria-label="Administration">{Object.entries(TABS).map(([key, name]) => (
@@ -21,9 +24,9 @@ export function Admin() {
 }
 
 /** A list with pages. Children receive one item and a reload function. */
-function Paged({ path, params = {}, none, children }) {
+function Paged({ from, params = {}, none, children }) {
   const [page, setPage] = useState(1);
-  return <Load path={path + query({ ...params, page })}>{(data, reload) => data.items.length
+  return <Load from={from} args={[{ ...params, page }]}>{(data, reload) => data.items.length
     ? <><div className="stack">{data.items.map((item) => children(item, reload))}</div><Pager {...data} go={setPage} /></>
     : <Empty title={none} />}</Load>;
 }
@@ -36,14 +39,15 @@ const Counts = ({ title, data }) => (
   <div className="card"><h3>{title}</h3>{Object.keys(data).length
     ? <table><tbody>{Object.entries(data).map(([k, n]) => <tr key={k}><th scope="row">{k === 'approved' ? 'Approved, including ended' : label(k)}</th><td>{n}</td></tr>)}</tbody></table> : <p className="muted">None yet</p>}</div>
 );
-const Report = () => <Load path="/admin/report">{(r) => <>
-  <div className="grid stats">
+const Report = () => <Load from={admin.overview}>{(r) => <>
+  <ReviewLink n={r.openReports} />
+  <div className={STATS}>
     <Stat name="Open jobs" value={r.openJobs} note={`${r.jobs.pending ?? 0} waiting for review, ${r.jobChanges} changed`} />
     <Stat name="New users, 30 days" value={r.last30Days.users} />
     <Stat name="Applications, 30 days" value={r.last30Days.applications} />
     <Stat name="Payments received" value={r.payments.paid ? money(r.payments.total) : 'None'} note={`${r.payments.pending} waiting for payment`} />
   </div>
-  <div className="grid">
+  <div className={GRID}>
     <Counts title="Users" data={r.users} /><Counts title="Applications" data={r.applications} />
     <Counts title="Jobs" data={r.jobs} /><Counts title="Companies" data={r.companies} /><Counts title="Talent profiles" data={r.talent} />
   </div>
@@ -62,8 +66,8 @@ function Listings() {
       <Choice name="Show" value={type} set={(v) => go({ type: v })} options={TYPES} />
       <Choice name="Status" value={status} set={(v) => go({ status: v })} options={STATUSES} />
     </div>
-    <Paged key={type + status} path={`/admin/listings/${type}`} params={{ status }} none="Nothing here">{(d, reload) => {
-      const review = async (body) => { await post(`/admin/listings/${type}/${d.id}/review`, { ...body, seen: d.updatedAt }); await reload(); };
+    <Paged key={type + status} from={(params) => admin.listings(type, params)} params={{ status }} none="Nothing here">{(d, reload) => {
+      const review = async (body) => { await admin.review(type, d.id, { ...body, seen: d.updatedAt }); await reload(); };
       return (
         <article key={d.id} className="card">
           <div className="row between"><h3>{d.title ?? d.name}</h3><Badge value={type === 'job' && d.status === 'approved' && !d.open ? 'ended' : d.status} /></div>
@@ -75,7 +79,7 @@ function Listings() {
           {d.ours && <div className="row">
             <Link className="btn ghost" to={`/admin/jobs/${d.id}`}>Edit</Link><Link className="btn ghost" to={`/job/${d.slug}`}>View</Link>
             {['approved', 'closed'].includes(d.status) && <Action confirm={d.status === 'approved' ? 'Close this job? Its page stays, but nobody can apply.' : undefined}
-              run={async () => { await post(`/admin/jobs/${d.id}/open`, { open: d.status === 'closed' }); await reload(); }}>{d.status === 'closed' ? 'Open again' : 'Close job'}</Action>}
+              run={async () => { await admin.reopenOurJob(d.id, { open: d.status === 'closed' }); await reload(); }}>{d.status === 'closed' ? 'Open again' : 'Close job'}</Action>}
           </div>}
           {!d.ours && ['pending', 'approved'].includes(d.status) && <details><summary>Reject</summary>
             <Form button="Reject" submit={(data) => review({ decision: 'reject', ...data })} fields={[{ name: 'note', label: 'Reason (the owner sees this)', required: true, max: 500, wide: true }]} /></details>}
@@ -88,8 +92,8 @@ function Listings() {
 const TEXT = { title: 'Title', companyName: 'Employer', location: 'Location', category: 'Field', type: 'Type', salary: 'Salary', experience: 'Experience', description: 'About the job', requirements: 'Requirements',
   perks: 'Benefits', applyInfo: 'How to apply', applyUrl: 'Link', deadline: 'Apply by', contactEmail: 'Contact email' };
 /** New text for live jobs: the old and the new of everything that differs. */
-const JobChanges = () => <Paged path="/admin/job-changes" none="No changes to review">{(d, reload) => {
-  const review = async (body) => { await post(`/admin/job-changes/${d.id}`, { ...body, seen: d.changeAt }); await reload(); };
+const JobChanges = () => <Paged from={admin.jobChanges} none="No changes to review">{(d, reload) => {
+  const review = async (body) => { await admin.decideJobChange(d.id, { ...body, seen: d.changeAt }); await reload(); };
   const shown = (o, k) => (k === 'deadline' ? date(o[k]) : o[k]) || 'Empty';
   const different = Object.keys(TEXT).filter((k) => shown(d, k) !== shown(d.change, k));
   return (
@@ -109,7 +113,7 @@ export function OurJob() {
   return (
     <Page title={id ? 'Edit job' : 'Add a job'} intro={id ? 'Changes show on the website at once.' : 'It goes live as soon as you publish it. Add only jobs you have checked.'}
       actions={<Link className="btn ghost" to={LIVE_JOBS}>Back to live jobs</Link>}>
-      <Load path="/admin/company-names">{({ items }) => id ? <Load path={`/admin/jobs/${id}`}>{({ job }) => <OurJobForm job={job} companies={items} />}</Load> : <OurJobForm companies={items} />}</Load>
+      <Load from={admin.companyNames}>{({ items }) => id ? <Load from={admin.ourJob} args={[id]}>{({ job }) => <OurJobForm job={job} companies={items} />}</Load> : <OurJobForm companies={items} />}</Load>
     </Page>
   );
 }
@@ -119,7 +123,7 @@ function OurJobForm({ job, companies }) {
   const navigate = useNavigate();
   return <Form button={job ? 'Save changes' : 'Publish job'} initial={job && { ...job, deadline: job.deadline?.slice(0, 10) }}
     submit={async (data) => {
-      const saved = await (job ? put(`/admin/jobs/${job.id}`, { ...data, seen: job.updatedAt }) : post('/admin/jobs', data));
+      const saved = await (job ? admin.updateOurJob(job.id, { ...data, seen: job.updatedAt }) : admin.createOurJob(data));
       navigate(`/job/${saved.job.slug}`);
     }}
     fields={[
@@ -141,17 +145,17 @@ function Payments() {
   const [status, setStatus] = useState('pending');
   return <>
     <Choice name="Status" value={status} set={setStatus} options={[['pending', 'Waiting for payment'], ['paid', 'Paid'], ['cancelled', 'Cancelled'], ['attention', 'Needs attention']]} />
-    <Paged key={status} path="/admin/payments" params={{ status }} none="No payments here">{(p, reload) => (
+    <Paged key={status} from={admin.payments} params={{ status }} none="No payments here">{(p, reload) => (
       <article key={p.id} className="card">
         <div className="row between"><h3>{money(p.amount, p.currency)}</h3><span className="muted">{date(p.createdAt)}</span></div>
         <p>{p.user ? `${p.user.name}, ${p.user.email} ${p.user.phone}` : 'Deleted account'} · {p.listingType} plan ({p.plan})</p>
         <p className="muted small">Order {p.id}{p.reference && ` · Reference ${p.reference}`}</p>
-        {p.problem && <div className="notice error"><p>{p.problem}</p><Action confirm="Is this solved?" run={async () => { await post(`/admin/payments/${p.id}/solved`); await reload(); }}>Mark as solved</Action></div>}
-        {p.status === 'pending' && p.onlineAt && <p>Started on ModemPay {date(p.onlineAt)}. <Action run={async () => { await post(`/admin/payments/${p.id}/check`); await reload(); }}>Ask ModemPay now</Action></p>}
+        {p.problem && <div className="notice error"><p>{p.problem}</p><Action confirm="Is this solved?" run={async () => { await admin.solvedPayment(p.id); await reload(); }}>Mark as solved</Action></div>}
+        {p.status === 'pending' && p.onlineAt && <p>Started on ModemPay {date(p.onlineAt)}. <Action run={async () => { await admin.checkPayment(p.id); await reload(); }}>Ask ModemPay now</Action></p>}
         {p.status === 'pending' && <>
-          <Form button="Confirm payment" submit={async (data) => { await post(`/admin/payments/${p.id}/confirm`, data); await reload(); }}
+          <Form button="Confirm payment" submit={async (data) => { await admin.confirmPayment(p.id, data); await reload(); }}
             fields={[{ name: 'reference', label: 'Payment reference', required: true, min: 3, max: 100, hint: 'Confirm only after the money has arrived' }]} />
-          <Action confirm="Cancel this order?" run={async () => { await post(`/admin/payments/${p.id}/cancel`); await reload(); }}>Cancel order</Action>
+          <Action confirm="Cancel this order?" run={async () => { await admin.cancelPayment(p.id); await reload(); }}>Cancel order</Action>
         </>}
       </article>
     )}</Paged>
@@ -166,18 +170,18 @@ function Users() {
     <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); setQ(new FormData(e.currentTarget).get('q')); }}>
       <input name="q" maxLength={100} placeholder="Name or email" aria-label="Name or email" /><button className="btn gold">Search</button>
     </form>
-    <Paged key={q + status} path="/admin/users" params={{ q, status }} none="No users found">{(u, reload) => (
+    <Paged key={q + status} from={admin.users} params={{ q, status }} none="No users found">{(u, reload) => (
       <article key={u.id} className="card row between">
         <div><strong>{u.name}</strong> <Badge value={u.disabled ? 'suspended' : u.role} /><br /><span className="muted">{u.email} · Joined {date(u.createdAt)}{!u.emailVerified && ' · Email not confirmed'}{u.role === 'employer' && ` · ${u.employerApproved ? 'Approved employer' : 'Not approved yet'}`}</span></div>
-        {u.role === 'employer' && <Action confirm={u.employerApproved ? `Take away the approval of ${u.email}?` : undefined} run={async () => { await post(`/admin/users/${u.id}/employer-approval`, { approved: !u.employerApproved }); await reload(); }}>{u.employerApproved ? 'Remove approval' : 'Approve employer'}</Action>}
-        {u.role !== 'admin' && <Action confirm={u.disabled ? undefined : `Suspend ${u.email}? They will be signed out.`} run={async () => { await post(`/admin/users/${u.id}/status`, { disabled: !u.disabled }); await reload(); }}>{u.disabled ? 'Restore' : 'Suspend'}</Action>}
+        {u.role === 'employer' && <Action confirm={u.employerApproved ? `Take away the approval of ${u.email}?` : undefined} run={async () => { await admin.setEmployerApproval(u.id, { approved: !u.employerApproved }); await reload(); }}>{u.employerApproved ? 'Remove approval' : 'Approve employer'}</Action>}
+        {u.role !== 'admin' && <Action confirm={u.disabled ? undefined : `Suspend ${u.email}? They will be signed out.`} run={async () => { await admin.setUserStatus(u.id, { disabled: !u.disabled }); await reload(); }}>{u.disabled ? 'Restore' : 'Suspend'}</Action>}
       </article>
     )}</Paged>
   </>;
 }
 
 const CONTACT_POLICY = { 'confirmed-email': 'Every employer with a confirmed email', 'approved-employer': 'Employers approved by an administrator', 'approved-job': 'Approved employers with at least one approved job' };
-const Policies = () => <Load path="/admin/policies">{({ cvAccessMonths, contactPolicy, scanner, preview: p }) => <div className="stack">
+const Policies = () => <Load from={admin.policies}>{({ cvAccessMonths, contactPolicy, scanner, preview: p }) => <div className="stack">
   <p className="muted">These are set by whoever runs the server. docs/PRIVACY.md explains each choice.</p>
   <section className="card"><h2>How long employers can open CVs</h2>
     <p><strong>{cvAccessMonths ? `${cvAccessMonths} months after the job ends` : 'No time limit'}</strong></p>
@@ -193,7 +197,7 @@ const Policies = () => <Load path="/admin/policies">{({ cvAccessMonths, contactP
 </div>}</Load>;
 
 const Audit = () => (
-  <Paged path="/admin/audit" none="Nothing recorded yet">{(a) => (
+  <Paged from={admin.audit} none="Nothing recorded yet">{(a) => (
     <p key={a.id} className="log"><span className="muted">{new Date(a.at).toLocaleString('en-GB', { timeZone: 'UTC' })}</span> <strong>{a.action}</strong> by {a.actor ?? 'system'}{a.details && <span className="muted"> {Object.entries(a.details).map(([k, v]) => `${k}: ${v}`).join(', ')}</span>}</p>
   )}</Paged>
 );

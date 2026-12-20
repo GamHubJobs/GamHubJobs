@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import jwt from 'jsonwebtoken';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { connect, disconnect } from '../src/db.js';
 import { hashPassword } from '../src/lib/crypto.js';
@@ -60,6 +61,26 @@ test('a broken setup stops with a list of what to fix, and no secrets', async ()
   assert.match(out, /SMTP_URL is missing/);
   assert.match(out, /production is pointed at a staging/);
   assert.ok(!out.includes('mongodb://'));
+});
+
+test('the web app on Netlify is trusted only when Netlify signs the request', async () => {
+  const secret = 'made-up-netlify-secret-for-tests-only-1234';
+  const started = await start({ PORT: '4202', NETLIFY_PROXY_SECRET: secret, GOOGLE_CLIENT_ID: 'made-up-id', GOOGLE_CLIENT_SECRET: 'made-up-secret' });
+  assert.ok(started.ready, started.out);
+  const site = 'https://ghj-test.netlify.app';
+  const sign = (key = secret, claims = {}) => jwt.sign({ iss: 'netlify', site_url: site, deploy_context: 'production', ...claims }, key, { algorithm: 'HS256', expiresIn: 60 });
+  const signInAt = (headers) => fetch('http://127.0.0.1:4202/api/auth/sign-in', { method: 'POST', body: JSON.stringify({ email: 'person@example.test', password: 'correct horse' }),
+    headers: { 'content-type': 'application/json', 'x-ghj-client': 'web', origin: site, ...headers } });
+  assert.equal((await signInAt({ 'x-nf-sign': sign() })).status, 200);
+  assert.equal((await signInAt({})).status, 403); // the address alone proves nothing
+  assert.equal((await signInAt({ 'x-nf-sign': sign('another-secret-that-is-long-enough-123') })).status, 403);
+  assert.equal((await signInAt({ 'x-nf-sign': sign(secret, { iss: 'someone' }) })).status, 403);
+  assert.equal((await signInAt({ 'x-nf-sign': sign(secret, { site_url: 'http://ghj-test.netlify.app' }) })).status, 403);
+  // Google sends the person back to the site they started on.
+  const google = async (headers) => decodeURIComponent((await fetch('http://127.0.0.1:4202/api/auth/google', { headers, redirect: 'manual' })).headers.get('location'));
+  assert.match(await google({ 'x-nf-sign': sign() }), /redirect_uri=https:\/\/ghj-test\.netlify\.app\/api\/auth\/google\/callback/);
+  assert.match(await google({}), /redirect_uri=https:\/\/staging\.example\.org\/api\/auth\/google\/callback/);
+  assert.ok(!started.log().includes(secret));
 });
 
 const run = (script, ...args) => new Promise((resolve) => {

@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { notFound } from './lib/errors.js';
 import { newAddress, pageMaker, sitemap } from './lib/pages.js';
 import { createLimits } from './lib/rate-limits.js';
+import { fromNetlify } from './lib/site.js';
 import { csrf, errorHandler, requestLog, loadUser, requireUser } from './middleware.js';
 import { accountRoutes } from './routes/account.js';
 import { adminRoutes } from './routes/admin.js';
@@ -54,6 +55,7 @@ export function createApp({ rateLimits = true, clientDir = config.clientDir } = 
   const app = express();
   const limits = createLimits(rateLimits);
   app.set('trust proxy', config.trustProxy);
+  app.use(fromNetlify);
   app.use(helmet({ strictTransportSecurity: config.hosted && { maxAge: 31_536_000, includeSubDomains: false }, referrerPolicy: { policy: 'strict-origin-when-cross-origin' } }));
   // A staging copy must never appear in search results.
   if (config.name === 'staging') app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });

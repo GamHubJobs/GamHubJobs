@@ -1,5 +1,4 @@
 // The signed-in person's own account. The person always comes from the session, never from the request.
-import { config } from '../config.js';
 import { hashPassword, verifyPassword } from '../lib/crypto.js';
 import { ApiError, conflict } from '../lib/errors.js';
 import { deleteCv, listCvs } from '../lib/files.js';
@@ -7,6 +6,7 @@ import { audit, paginate, transaction, view } from '../lib/helpers.js';
 import { sendMailSafely } from '../lib/mail.js';
 import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, Report, SavedDocument, SavedJob, Session, TalentProfile, User } from '../models/index.js';
 import { emailLink, passwordChangedMail } from './auth.service.js';
+import { siteUrl } from '../lib/site.js';
 
 export async function checkPassword(user, password) {
   const { passwordHash } = await User.findById(user._id).select('+passwordHash');
@@ -36,7 +36,7 @@ export async function requestEmailChange(user, { email, password }) {
   if (email === user.email) throw conflict('That is already your email.', 'SAME_EMAIL');
   // The answer is the same if someone else uses it, so nobody can find out who has an account.
   const taken = await User.exists({ email });
-  const text = taken ? `Someone tried to use this email for another GamHub Jobs account, but it already has one.\n\nSign in here: ${config.appUrl}/sign-in\n\nIf this was not you, no action is needed.`
+  const text = taken ? `Someone tried to use this email for another GamHub Jobs account, but it already has one.\n\nSign in here: ${siteUrl()}/sign-in\n\nIf this was not you, no action is needed.`
     : `Use this link to make this the email of your GamHub Jobs account:\n${await emailLink(user, 'email', email)}\n\nOpen it on a device where you are signed in. The link works for 24 hours.\n\nIf you did not ask for this, ignore this email and do not use the link.`;
   sendMailSafely({ to: email, subject: taken ? 'You already have a GamHub Jobs account' : 'Confirm your new email for GamHub Jobs', text });
   return `We sent a link to ${email}. Your email changes when you use it.`;

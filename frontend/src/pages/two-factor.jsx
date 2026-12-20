@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { date, onCodeNeeded, post } from '../api.js';
+import { date } from '../api.js';
+import * as auth from '../services/auth.service.js';
+import { onCodeNeeded } from '../services/http.js';
 import { Action, Form, Load, useAuth } from '../ui.jsx';
 
 const code = (label = 'Code') => ({ name: 'code', label, required: true, min: 6, max: 40, autoComplete: 'one-time-code', hint: '6 digits from your authenticator app, or one of your recovery codes', wide: true });
@@ -9,7 +11,7 @@ export function TwoFactorStep({ step }) {
   const { refresh } = useAuth();
   if (step === 'setup') return <Setup first done={refresh} />;
   return <>
-    <Form button="Continue" fields={[code()]} submit={async (data) => { await post('/auth/two-factor/verify', data); await refresh(); }} />
+    <Form button="Continue" fields={[code()]} submit={async (data) => { await auth.verifyCode(data); await refresh(); }} />
     <p className="muted small">Lost your phone and your recovery codes? Ask whoever runs the server to reset your two-step verification.</p>
   </>;
 }
@@ -20,7 +22,7 @@ export function Setup({ first, done }) {
   const [codes, setCodes] = useState(null);
   if (codes) return <RecoveryCodes codes={codes} done={done} />;
   if (!key) {
-    const start = async (data) => setKey(await post('/auth/two-factor/setup', data));
+    const start = async (data) => setKey(await auth.setupTwoFactor(data));
     return first ? <>
       <p>Administrator accounts need a second step: a code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or Aegis.</p>
       <Form button="Start" submit={start} fields={[{ name: 'setupCode', label: 'Setup code', required: true, min: 20, max: 100, autoComplete: 'off', hint: 'From the person who made you an administrator', wide: true }]} />
@@ -31,7 +33,7 @@ export function Setup({ first, done }) {
     <Qr text={key.uri} />
     <p className="small">Or type this key: <code className="key">{key.secret.match(/.{1,4}/g).join(' ')}</code></p>
     <p>2. Enter the code the app shows.</p>
-    <Form button="Turn on" fields={[{ ...code(), hint: '6 digits', max: 10 }]} submit={async (data) => setCodes((await post('/auth/two-factor/enable', data)).recoveryCodes)} />
+    <Form button="Turn on" fields={[{ ...code(), hint: '6 digits', max: 10 }]} submit={async (data) => setCodes((await auth.enableTwoFactor(data)).recoveryCodes)} />
   </>;
 }
 function Qr({ text }) {
@@ -56,10 +58,10 @@ export function TwoFactorCard() {
   const [codes, setCodes] = useState(null);
   return (
     <section className="card"><h2>Two-step verification</h2>
-      <Load path="/auth/two-factor">{({ enabledAt, recoveryLeft }, reload) => codes ? <RecoveryCodes codes={codes} done={async () => { setCodes(null); await reload(); }} /> : <>
+      <Load from={auth.twoFactorStatus}>{({ enabledAt, recoveryLeft }, reload) => codes ? <RecoveryCodes codes={codes} done={async () => { setCodes(null); await reload(); }} /> : <>
         <p>On since {date(enabledAt)}. {recoveryLeft} recovery {recoveryLeft === 1 ? 'code' : 'codes'} left.</p>
         {recoveryLeft < 4 && <p className="notice">You have few recovery codes left. Make new ones.</p>}
-        <Action confirm="Make new recovery codes? The old ones stop working." run={async () => setCodes((await post('/auth/two-factor/recovery-codes')).recoveryCodes)}>New recovery codes</Action>
+        <Action confirm="Make new recovery codes? The old ones stop working." run={async () => setCodes((await auth.newRecoveryCodes()).recoveryCodes)}>New recovery codes</Action>
         <Setup done={reload} />
       </>}</Load>
     </section>
@@ -79,7 +81,7 @@ export function CodePrompt() {
     <dialog ref={dialog} aria-labelledby="code-title" onClose={() => finish(false)}>
       <h2 id="code-title">Confirm it is you</h2>
       <p>This action needs a new code from your authenticator app.</p>
-      <Form key={asking} button="Confirm" fields={[code()]} submit={async (data) => { await post('/auth/two-factor/verify', data); finish(true); dialog.current.close(); }} />
+      <Form key={asking} button="Confirm" fields={[code()]} submit={async (data) => { await auth.verifyCode(data); finish(true); dialog.current.close(); }} />
       <button type="button" className="link" onClick={() => dialog.current.close()}>Cancel</button>
     </dialog>
   );

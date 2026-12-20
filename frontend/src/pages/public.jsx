@@ -1,9 +1,16 @@
 import { lazy, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { api, date, post, query } from '../api.js';
+import { date } from '../api.js';
+import * as applications from '../services/applications.service.js';
+import * as companies from '../services/companies.service.js';
+import * as documents from '../services/documents.service.js';
+import * as jobs from '../services/jobs.service.js';
+import * as talent from '../services/talent.service.js';
+import { ReportListing } from './report.jsx';
 import { deviceStats } from '../practice-store.js';
 import { SaveJob } from '../saved-jobs.jsx';
 import { Empty, Form, Load, Page, Pager, Problem, SignInLink, useAuth, useNoIndex, useLoad, useTitle } from '../ui.jsx';
+import { DETAIL, GRID } from '../layout.js';
 
 /* ── Shared pieces ── */
 const Text = ({ title, children }) => children ? <section><h2>{title}</h2><p className="prose">{children}</p></section> : null;
@@ -24,10 +31,10 @@ export function JobCard({ job, children }) {
 }
 
 /** A list with search, filters and pages, all kept in the address so it can be shared. */
-function Listing({ title, intro, actions, path, filters = [], none, children }) {
+function Listing({ title, intro, actions, from, filters = [], none, children }) {
   const [params, setParams] = useSearchParams();
   const values = Object.fromEntries(['q', 'page', ...filters.map((f) => f.name)].map((k) => [k, params.get(k)]));
-  const { data, stale, error, reload } = useLoad(path + query(values));
+  const { data, stale, error, reload } = useLoad(from, values);
   const shown = data ?? stale; // keep the old results on screen while new ones load
   const search = (e) => {
     e.preventDefault();
@@ -50,7 +57,7 @@ function Listing({ title, intro, actions, path, filters = [], none, children }) 
       {!shown && !error && <p className="muted" role="status">Loading…</p>}
       {shown && !error && <>
         <p className="muted" role="status">{shown.total} {shown.total === 1 ? 'result' : 'results'}</p>
-        {shown.items.length ? <div className="grid" aria-busy={!data}>{shown.items.map(children)}</div> : <Empty title={none}>Try fewer or different words.</Empty>}
+        {shown.items.length ? <div className={GRID} aria-busy={!data}>{shown.items.map(children)}</div> : <Empty title={none}>Try fewer or different words.</Empty>}
         <Pager {...shown} go={(p) => { params.set('page', p); setParams(params); }} />
       </>}
     </Page>
@@ -69,8 +76,8 @@ export function Home() {
       </section>
       <div className="page">
         <h2>Latest jobs</h2>
-        <Load path="/jobs?limit=6">{({ items }) => items.length
-          ? <div className="grid">{items.map((j) => <JobCard key={j.id} job={j} />)}</div>
+        <Load from={jobs.list} args={[{ limit: 6 }]}>{({ items }) => items.length
+          ? <div className={GRID}>{items.map((j) => <JobCard key={j.id} job={j} />)}</div>
           : <Empty title="No open jobs right now">New jobs appear here once they are approved.</Empty>}</Load>
       </div>
     </>
@@ -78,9 +85,9 @@ export function Home() {
 }
 
 export function Jobs() {
-  const { data } = useLoad('/jobs/filters');
+  const { data } = useLoad(jobs.filters);
   return (
-    <Listing title="Jobs" intro="Every job here is still open." actions={<div className="row"><Link className="btn ghost" to="/job-match">Find jobs that fit you</Link><Link className="btn ghost" to="/saved-jobs">Saved jobs</Link></div>} path="/jobs" none="No open jobs match"
+    <Listing title="Jobs" intro="Every job here is still open." actions={<div className="row"><Link className="btn ghost" to="/job-match">Find jobs that fit you</Link><Link className="btn ghost" to="/saved-jobs">Saved jobs</Link></div>} from={jobs.list} none="No open jobs match"
       filters={[{ name: 'category', label: 'All categories', options: data?.categories ?? [] }, { name: 'type', label: 'All types', options: data?.types ?? [] }]}>
       {(j) => <JobCard key={j.id} job={j} />}
     </Listing>
@@ -90,7 +97,7 @@ export function Jobs() {
 const Practice = lazy(async () => ({ default: (await import('./practice.jsx')).Practice }));
 function PracticeCard({ job }) {
   const { user } = useAuth();
-  const { data } = useLoad(user ? '/practice' : null);
+  const { data } = useLoad(user ? documents.practice : null);
   const past = user ? data?.items.find((i) => i.jobSlug === job.slug) : deviceStats(job.slug);
   return <section className="card"><h2>Prepare for this job</h2>
     <p>Practise with questions made from this job’s requirements, and get feedback on your answers.</p>
@@ -103,17 +110,17 @@ function PracticeCard({ job }) {
 export function Job() {
   const { slug } = useParams();
   const [params] = useSearchParams();
-  return <Load path={`/jobs/${encodeURIComponent(slug)}`}>{({ job, applied }, reload) => params.get('practice') === 'interview' ? <Practice job={job} /> : (
+  return <Load from={jobs.bySlug} args={[slug]}>{({ job, applied }, reload) => params.get('practice') === 'interview' ? <Practice job={job} /> : (
     <Page title={job.title} intro={job.companySlug ? <Link to={`/company/${job.companySlug}`}>{job.companyName}</Link> : job.companyName} actions={<SaveJob job={job} />}>
       <Chips items={[!job.open && 'Closed', job.type, job.category, job.location, job.salary, job.deadline && `Apply by ${date(job.deadline)}`]} />
-      <div className="detail">
+      <div className={DETAIL}>
         <div>
           <Text title="About the job">{job.description}</Text>
           <Text title="Requirements">{job.requirements}</Text>
           <Text title="Experience">{job.experience}</Text>
           <Text title="Benefits">{job.perks}</Text>
         </div>
-        <aside className="stack"><section className="card"><h2>Apply</h2><Apply job={job} applied={applied} reload={reload} /></section><PracticeCard job={job} /></aside>
+        <aside className="stack"><section className="card"><h2>Apply</h2><Apply job={job} applied={applied} reload={reload} /></section><PracticeCard job={job} /><ReportListing type="job" listing={job} /></aside>
       </div>
     </Page>
   )}</Load>;
@@ -133,12 +140,12 @@ function Apply({ job, applied, reload }) {
   if (!user) return <><p>Sign in to apply with your CV.</p><SignInLink>Sign in to apply</SignInLink></>;
   if (user.role !== 'candidate') return <p>Only candidate accounts can apply.</p>;
   if (!user.emailVerified) return <p>Confirm your email address first, then you can apply.</p>;
-  return <Load path="/cvs">{({ items }, reloadCvs) => <ApplyForm job={job} cvs={items} done={reload} reloadCvs={reloadCvs} />}</Load>;
+  return <Load from={applications.cvs}>{({ items }, reloadCvs) => <ApplyForm job={job} cvs={items} done={reload} reloadCvs={reloadCvs} />}</Load>;
 }
 
 function ApplyForm({ job, cvs, done, reloadCvs }) {
   const box = useRef(null);
-  const { data } = useLoad('/documents/letters');
+  const { data } = useLoad(documents.letters);
   const letters = (data?.items ?? []).filter((l) => l.data.paraOpening || l.data.paraSkills).sort((a, b) => (b.data.jobSlug === job.slug) - (a.data.jobSlug === job.slug));
   const useLetter = async (e) => {
     const letter = letters.find((l) => l.id === e.target.value)?.data;
@@ -158,7 +165,7 @@ function ApplyForm({ job, cvs, done, reloadCvs }) {
       <label htmlFor="saved-letter">Use a saved cover letter</label>
       <select id="saved-letter" defaultValue="" onChange={useLetter}><option value="">Choose a letter</option>{letters.map((l) => <option key={l.id} value={l.id}>{[l.data.jobTitle || 'Untitled', l.data.company].filter(Boolean).join(', ')}</option>)}</select>
     </div>}
-    {cvs.length > 0 && <Form key={cvs[0].id} button="Send application" submit={async (data) => { await post(`/applications/jobs/${job.id}`, data); await done(); }}
+    {cvs.length > 0 && <Form key={cvs[0].id} button="Send application" submit={async (data) => { await applications.apply(job.id, data); await done(); }}
       fields={[
         { name: 'cvId', label: 'CV to send', options: cvs.map((c) => [c.id, `${c.name} (${date(c.uploadedAt)})`]), wide: true },
         { name: 'coverLetter', label: 'Cover letter (optional)', rows: 6, max: 5000 },
@@ -173,7 +180,7 @@ export function CvUpload({ done, first }) {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { input.value = ''; return setState({ error: 'The file is too large. The limit is 5 MB.' }); }
     setState({ busy: true });
-    try { await api('/cvs', { method: 'POST', file }); setState({}); await done(); } catch (err) { setState({ error: err.message }); }
+    try { await applications.uploadCv(file); setState({}); await done(); } catch (err) { setState({ error: err.message }); }
     input.value = '';
   };
   return (
@@ -186,24 +193,25 @@ export function CvUpload({ done, first }) {
 }
 
 export const Companies = () => (
-  <Listing title="Companies" path="/companies" none="No companies match">
+  <Listing title="Companies" from={companies.list} none="No companies match">
     {(c) => <article key={c.id} className="card"><h3><Link to={`/company/${c.slug}`}>{c.name}</Link></h3><Chips items={[c.featured && 'Featured', c.industry, c.location]} /><p className="clamp">{c.description}</p></article>}
   </Listing>
 );
 export function Company() {
-  return <Load path={`/companies/${encodeURIComponent(useParams().slug)}`}>{({ company: c, jobs }) => (
+  return <Load from={companies.bySlug} args={[useParams().slug]}>{({ company: c, jobs }) => (
     <Page title={c.name}>
       <Chips items={[c.industry, c.location, c.size, c.founded && `Founded ${c.founded}`]} />
       <Text title="About">{c.description}</Text>
       <p className="row">{c.website && <Out href={c.website}>Website</Out>}{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}{c.phone && <span>{c.phone}</span>}</p>
       <h2>Open jobs</h2>
-      {jobs.length ? <div className="grid">{jobs.map((j) => <JobCard key={j.id} job={j} />)}</div> : <p className="muted">No open jobs at the moment.</p>}
+      {jobs.length ? <div className={GRID}>{jobs.map((j) => <JobCard key={j.id} job={j} />)}</div> : <p className="muted">No open jobs at the moment.</p>}
+      <ReportListing type="company" listing={c} />
     </Page>
   )}</Load>;
 }
 
 export const Talent = () => (
-  <Listing title="Talent" intro="People looking for work. Contact details are for employers only." path="/talent" none="No profiles match">
+  <Listing title="Talent" intro="People looking for work. Contact details are for employers only." from={talent.list} none="No profiles match">
     {(t) => <article key={t.id} className="card"><h3><Link to={`/talent/${t.slug}`}>{t.name}</Link></h3><p className="muted">{t.title}</p><Chips items={[t.featured && 'Featured', t.availability, t.location, ...t.skills.slice(0, 4)]} /><p className="clamp">{t.summary}</p></article>}
   </Listing>
 );
@@ -212,10 +220,10 @@ const CONTACT = { 'sign-in': 'Contact details are for employers. Please sign in.
 export function Profile() {
   useNoIndex();
   const { user } = useAuth();
-  return <Load path={`/talent/${encodeURIComponent(useParams().slug)}`}>{({ profile: t, contact }) => (
+  return <Load from={talent.bySlug} args={[useParams().slug]}>{({ profile: t, contact }) => (
     <Page title={t.name} intro={t.title}>
       <Chips items={[t.availability, t.category, t.location, t.jobType, t.salary, t.experience]} />
-      <div className="detail">
+      <div className={DETAIL}>
         <div>
           <Text title="About">{t.summary}</Text>
           {t.skills.length > 0 && <section><h2>Skills</h2><Chips items={t.skills} /></section>}
@@ -226,6 +234,7 @@ export function Profile() {
           {t.contactEmail ? <><p><a href={`mailto:${t.contactEmail}`}>{t.contactEmail}</a></p><p>{t.contactPhone}</p></> : <p>{CONTACT[contact]}</p>}
           {t.link && <Out href={t.link}>Portfolio or website</Out>}
           {!user && <SignInLink>Sign in as an employer</SignInLink>}
+          <ReportListing type="talent" listing={t} />
         </aside>
       </div>
     </Page>

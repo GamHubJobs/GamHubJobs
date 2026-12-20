@@ -45,6 +45,8 @@ TRUST_PROXY=1
 TWO_FACTOR_KEY=<secret>            see backend/.env.example for how to make one
 CV_ACCESS_MONTHS=                  owner decisions: leave empty until docs/PRIVACY.md is decided
 TALENT_CONTACT_POLICY=confirmed-email
+JWT_SECRET=<secret>                optional: signs sign-in tokens. Without it a key is made from TWO_FACTOR_KEY
+NETLIFY_PROXY_SECRET=<secret>      only with the web app on Netlify: the same value as there (docs/NETLIFY.md)
 CLAMAV_HOST=<scanner address>      or ACCEPT_UNSCANNED_CVS=true for made-up CVs only
 ```
 
@@ -69,6 +71,8 @@ sends you one message.
 - `TRUST_PROXY=3` on Render: Cloudflare and Render's own proxies stand in front of the app. With 1 the app saw only Render's
   proxies, so all visitors shared one count. Render does not document the number: run `check-staging` after changes there.
 - A free service sleeps after 15 minutes without visitors.
+- The folders were called `client/` and `server/` until 20 December 2026. Render's build and start commands, and
+  `CLIENT_DIR=../frontend/dist`, must use the new names before that change reaches `main`, or the next deploy fails.
 
 ### "Continue with Google" (optional, free)
 1. Open console.cloud.google.com with the GamHub Jobs Google account and make a project.

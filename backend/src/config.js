@@ -20,6 +20,8 @@ export function readConfig(env = process.env) {
     mongoUri: env.MONGODB_URI || '',
     appUrl: (env.APP_URL || 'http://localhost:5180').replace(/\/+$/, ''),
     trustProxy: Number(env.TRUST_PROXY) || 0,
+    // Shared with the Netlify site (netlify.toml: signed = "NETLIFY_PROXY_SECRET"). Unset: Netlify is not used.
+    netlifySecret: env.NETLIFY_PROXY_SECRET || '',
     smtpUrl: env.SMTP_URL || '',
     contactEmail: 'gamhubjobs@gmail.com',
     mailFrom: env.MAIL_FROM || 'GamHub Jobs <no-reply@example.com>',
@@ -83,6 +85,7 @@ export function configProblems(c) {
   if (/example\.(com|test)/.test(c.mailFrom)) problems.push('MAIL_FROM must be your own address');
   if (!Number.isInteger(c.trustProxy) || c.trustProxy < 1) problems.push('TRUST_PROXY must be the number of proxies in front of the server (usually 1)');
   if (Buffer.from(c.jwtSecret, 'base64').length < 32) problems.push('JWT_SECRET must be at least 32 random bytes in base64');
+  if (c.netlifySecret && c.netlifySecret.length < 32) problems.push('NETLIFY_PROXY_SECRET must be at least 32 characters');
   if (Buffer.from(c.twoFactorKey, 'base64').length !== 32) problems.push('TWO_FACTOR_KEY must be 32 random bytes in base64');
   if (!c.googleId !== !c.googleSecret) problems.push('Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither');
   if (!c.scanner && !c.acceptUnscannedCvs) problems.push('Set CLAMAV_HOST to scan CVs for viruses, or ACCEPT_UNSCANNED_CVS=true to accept the risk');
