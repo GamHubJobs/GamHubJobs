@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { setTimeout } from 'node:timers/promises';
 import { config } from '../config.js';
-import { hashPassword, hashToken, newToken, verifyAgainstDummy, verifyPassword } from '../lib/crypto.js';
+import { hashPassword, hashToken, needsRehash, newToken, verifyAgainstDummy, verifyPassword } from '../lib/crypto.js';
 import { ApiError, badRequest, conflict, isDuplicate } from '../lib/errors.js';
 import { googleOn } from '../lib/google.js';
 import { audit, view } from '../lib/helpers.js';
@@ -65,6 +65,7 @@ export function authRoutes(limits) {
     const ok = user ? await verifyPassword(password, user.passwordHash) : await verifyAgainstDummy(password);
     if (!ok) throw new ApiError(401, 'BAD_CREDENTIALS', 'Incorrect email or password.');
     if (user.disabledAt) throw new ApiError(403, 'ACCOUNT_DISABLED', 'This account has been suspended. Please contact GamHub Jobs.');
+    if (needsRehash(user.passwordHash)) await User.updateOne({ _id: user._id }, { passwordHash: await hashPassword(password) });
     await startSession(req, res, user, remember);
     if (user.role === 'admin') return res.json({ user: null, twoFactor: await twoFactorStep(user) });
     res.json({ user: view.me(user) });

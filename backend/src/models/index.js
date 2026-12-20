@@ -174,3 +174,21 @@ const auditSchema = new Schema({
   targetType: String, targetId: Schema.Types.ObjectId, details: Schema.Types.Mixed,
 }, opts);
 export const AuditLog = model('AuditLog', auditSchema);
+
+/** A listing someone reported as a scam, wrong, offensive or a duplicate. Administrators decide. */
+export const REPORT_REASONS = ['scam', 'wrong', 'offensive', 'duplicate', 'other'];
+export const REPORT_TARGETS = ['job', 'company', 'talent'];
+const reportSchema = new Schema({
+  reporter: ref('User', { default: null, index: true }), // null once the account is deleted
+  targetType: { type: String, enum: REPORT_TARGETS, required: true },
+  target: { type: Schema.Types.ObjectId, required: true },
+  targetName: str({ maxlength: 200 }), // kept so the report still reads well if the listing goes
+  reason: { type: String, enum: REPORT_REASONS, required: true },
+  details: str({ maxlength: 1000 }),
+  status: { type: String, enum: ['open', 'resolved', 'dismissed'], default: 'open', index: true },
+  decidedBy: ref('User'), decidedAt: Date, note: str({ maxlength: 1000 }),
+}, opts);
+// One report per person per listing, so nobody can pile reports on a competitor.
+reportSchema.index({ reporter: 1, targetType: 1, target: 1 }, { unique: true, partialFilterExpression: { reporter: { $type: 'objectId' } } });
+reportSchema.index({ targetType: 1, target: 1 });
+export const Report = model('Report', reportSchema);

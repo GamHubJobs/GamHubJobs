@@ -12,6 +12,9 @@ import { Application, AuditLog, Company, Job, Payment, Session, TalentProfile, U
 import { modemPayOn } from '../lib/modempay.js';
 import { checkOnline } from '../lib/online-payments.js';
 import { confirmPayment } from './payments.js';
+import * as reports from '../controllers/reports.controller.js';
+import { recruitmentStatistics } from '../services/statistics.service.js';
+import { countOpenReports } from '../services/reports.service.js';
 
 const TYPES = {
   job: { Model: Job, view: (j) => ({ ...view.myJob(j), ours: !j.owner }), name: (d) => d.title },
@@ -30,15 +33,19 @@ export function adminRoutes(limits) {
   r.get('/report', async (req, res) => {
     const month = { createdAt: { $gte: addDays(new Date(), -30) } };
     const countBy = async (M, field) => Object.fromEntries((await M.aggregate([{ $group: { _id: `$${field}`, n: { $sum: 1 } } }])).map((x) => [x._id, x.n]));
-    const [users, jobs, companies, talent, applications, openJobs, newUsers, newApplications, paid, pending, jobChanges] = await Promise.all([
+    const [users, jobs, companies, talent, applications, openJobs, newUsers, newApplications, paid, pending, jobChanges, openReports] = await Promise.all([
       countBy(User, 'role'), countBy(Job, 'status'), countBy(Company, 'status'), countBy(TalentProfile, 'status'), countBy(Application, 'status'),
       Job.countDocuments(openJobFilter()), User.countDocuments(month), Application.countDocuments(month),
       Payment.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: null, total: { $sum: '$amount' }, n: { $sum: 1 } } }]),
-      Payment.countDocuments({ status: 'pending' }), Job.countDocuments({ status: 'approved', change: { $ne: null } })]);
-    res.json({ users, jobs, companies, talent, applications, openJobs, jobChanges,
+      Payment.countDocuments({ status: 'pending' }), Job.countDocuments({ status: 'approved', change: { $ne: null } }), countOpenReports()]);
+    res.json({ users, jobs, companies, talent, applications, openJobs, jobChanges, openReports,
       last30Days: { users: newUsers, applications: newApplications },
       payments: { paid: paid[0]?.n ?? 0, total: paid[0]?.total ?? 0, pending } });
   });
+
+  r.get('/statistics', async (req, res) => res.json(await recruitmentStatistics(parse(schemas.statistics, req.query))));
+  r.get('/reports', reports.list);
+  r.post('/reports/:id', reports.decide);
 
   r.get('/listings/:type', async (req, res) => {
     const t = typeOf(req);

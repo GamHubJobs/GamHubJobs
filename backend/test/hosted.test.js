@@ -41,7 +41,7 @@ test('staging runs with secure cookies, https only, and hidden from search engin
   const res = await signIn();
   assert.equal(res.status, 200);
   const cookie = res.headers.get('set-cookie');
-  assert.match(cookie, /^__Host-ghj_sid=[\w-]+; .*Path=\/;.*HttpOnly; Secure; SameSite=Lax$/);
+  assert.match(cookie, /^__Host-ghj_sid=[\w.-]+; .*Path=\/;.*HttpOnly; Secure; SameSite=Lax$/);
   assert.ok(!/Domain/i.test(cookie));
   assert.match(res.headers.get('strict-transport-security'), /max-age=31536000/);
   assert.match(res.headers.get('x-robots-tag'), /noindex/);

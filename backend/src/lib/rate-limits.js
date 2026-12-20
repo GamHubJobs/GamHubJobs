@@ -55,6 +55,7 @@ export function createLimits(enabled) {
     order: limiter('order', 20, 60, user),
     adminPayment: limiter('admin-payment', 120, 60, user),
     contact: limiter('contact', 60, 60, user),
+    report: limiter('report', 10, 60, user),
   };
   return enabled ? limits : Object.fromEntries(Object.keys(limits).map((k) => [k, off]));
 }

@@ -15,6 +15,7 @@ import { authRoutes } from './routes/auth.js';
 import { documentRoutes, practiceRoutes } from './routes/documents.js';
 import { googleRoutes } from './routes/google.js';
 import { companyRoutes, jobRoutes, talentRoutes } from './routes/listings.js';
+import { reportRoutes } from './routes/reports.js';
 import { modemPayWebhook, paymentRoutes } from './routes/payments.js';
 import { savedJobRoutes } from './routes/saved-jobs.js';
 import { twoFactorRoutes } from './routes/two-factor.js';
@@ -83,6 +84,7 @@ export function createApp({ rateLimits = true, clientDir = config.clientDir } = 
   app.use('/api/documents', documentRoutes());
   app.use('/api/practice', practiceRoutes());
   app.use('/api/payments', paymentRoutes(limits));
+  app.use('/api/reports', reportRoutes(limits));
   app.use('/api/admin', adminRoutes(limits));
   app.use(() => { throw notFound(); });
   app.use(errorHandler);

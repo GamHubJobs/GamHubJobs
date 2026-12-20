@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import { config } from './config.js';
 import { hashToken, newToken } from './lib/crypto.js';
 import { ApiError, forbidden, unauthorized } from './lib/errors.js';
@@ -14,12 +15,14 @@ const RECENT_MINUTES = 15;
 
 export async function startSession(req, res, user, remember = true, twoFactorAt = null) {
   if (req.session) await Session.deleteOne({ _id: req.session._id }); // the one this browser had before
-  const token = newToken();
+  const id = newToken();
   // Without "remember me" the cookie ends with the browser, and the session within a day.
   // An administrator can see and change the most, so those sessions are always short.
   const hours = user.role === 'admin' ? (twoFactorAt ? config.adminSessionHours : SETUP_MINUTES / 60) : remember ? config.sessionDays * 24 : 24;
   const lifetime = hours * HOUR;
-  await Session.create({ user: user._id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + lifetime), persistent: remember, twoFactorAt });
+  await Session.create({ user: user._id, tokenHash: hashToken(id), expiresAt: new Date(Date.now() + lifetime), persistent: remember, twoFactorAt });
+  // A JWT naming the user and this session. It lives in an httpOnly cookie, so page scripts cannot read it.
+  const token = jwt.sign({ sid: id }, secret(), { algorithm: 'HS256', subject: String(user._id), issuer: ISSUER, expiresIn: Math.round(lifetime / 1000) });
   res.cookie(COOKIE, token, { ...cookieOptions(), ...(remember ? { maxAge: lifetime } : {}) });
 }
 export async function endSession(req, res) {
@@ -27,11 +30,21 @@ export async function endSession(req, res) {
   res.clearCookie(COOKIE, cookieOptions());
 }
 
-/** Loads the signed-in user fresh on every request, so a role or ban change applies at once. */
+const ISSUER = 'gamhub-jobs';
+const secret = () => Buffer.from(config.jwtSecret, 'base64');
+/** What a valid token says, or null. Only HS256 is accepted, so a token cannot choose a weaker check. */
+function readToken(token) {
+  try {
+    const claims = jwt.verify(token, secret(), { algorithms: ['HS256'], issuer: ISSUER });
+    return typeof claims.sid === 'string' && /^[a-f0-9]{24}$/.test(claims.sub ?? '') ? claims : null;
+  } catch { return null; }
+}
+
+/** Checks the JWT, then loads its session and user fresh on every request, so signing out, a ban or a role change apply at once. */
 export async function loadUser(req, res, next) {
-  const token = req.cookies?.[COOKIE];
-  if (typeof token === 'string' && token) {
-    const session = await Session.findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } }).populate('user');
+  const claims = typeof req.cookies?.[COOKIE] === 'string' && readToken(req.cookies[COOKIE]);
+  if (claims) {
+    const session = await Session.findOne({ tokenHash: hashToken(claims.sid), user: claims.sub, expiresAt: { $gt: new Date() } }).populate('user');
     if (session?.user && !session.user.disabledAt) {
       req.session = session;
       // An administrator with only a password is not signed in. Every route sees a visitor.

@@ -5,7 +5,7 @@ import { startOfToday } from '../lib/plans.js';
 import { contactAccess } from '../lib/policies.js';
 import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
 import { requireRole, requireUser, requireVerified } from '../middleware.js';
-import { Application, Company, FreeUsage, Job, JobCredit, TalentProfile } from '../models/index.js';
+import { Application, Company, FreeUsage, Job, JobCredit, Report, SavedJob, TalentProfile } from '../models/index.js';
 
 const employer = [requireRole('employer', 'admin'), requireVerified];
 const candidate = [requireRole('candidate'), requireVerified];
@@ -112,6 +112,20 @@ export function jobRoutes() {
     res.json({ job: view.myJob(job) });
   });
 
+  /* Deleting removes the job and its page. Closing is gentler: the page stays and says it is closed.
+     Applicants keep the job in their own history, marked as ended. A post taken from a paid bundle is not given back. */
+  r.delete('/:id', ...employer, own(Job, 'Job'), async (req, res) => {
+    await transaction(async (session) => {
+      await Application.updateMany({ job: req.doc._id, status: { $nin: ['hired', 'rejected', 'withdrawn'] } },
+        { $set: { status: 'rejected' }, $push: { history: { status: 'rejected', at: new Date(), note: 'The employer deleted this job' } } }, { session });
+      await SavedJob.deleteMany({ job: req.doc._id }, { session });
+      await Report.updateMany({ targetType: 'job', target: req.doc._id, status: 'open' }, { $set: { status: 'resolved', note: 'The employer deleted the job', decidedAt: new Date() } }, { session });
+      await Job.deleteOne({ _id: req.doc._id, owner: req.user._id }, { session });
+      await audit(req.user, 'job.delete', req.doc, { title: req.doc.title }, session);
+    });
+    res.status(204).end();
+  });
+
   // Closed jobs keep their page, so shared links never break.
   r.get('/:slug', async (req, res) => {
     const job = await Job.findOne({ slug: req.params.slug }).populate('company', 'slug status hidden expiresAt');
@@ -153,6 +167,16 @@ export function companyRoutes() {
     const company = await Company.findOneAndUpdate({ _id: req.doc._id, owner: req.user._id }, { $set: data }, { returnDocument: 'after' });
     if (!company) throw notFound('Company');
     res.json({ company: view.myCompany(company) });
+  });
+  /* Its jobs stay, under the company name they were posted with. What is left of a paid plan is not given back. */
+  r.delete('/:id', ...employer, own(Company, 'Company'), async (req, res) => {
+    await transaction(async (session) => {
+      await Job.updateMany({ company: req.doc._id }, { $set: { company: null } }, { session });
+      await Report.updateMany({ targetType: 'company', target: req.doc._id, status: 'open' }, { $set: { status: 'resolved', note: 'The employer deleted the company', decidedAt: new Date() } }, { session });
+      await Company.deleteOne({ _id: req.doc._id, owner: req.user._id }, { session });
+      await audit(req.user, 'company.delete', req.doc, { name: req.doc.name }, session);
+    });
+    res.status(204).end();
   });
   r.get('/:slug', async (req, res) => {
     const company = await Company.findOne({ slug: req.params.slug, ...liveFilter() });

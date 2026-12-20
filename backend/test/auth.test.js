@@ -211,3 +211,35 @@ test('a suspended employer disappears from the site and comes back when restored
   await set(false);
   assert.equal((await ok(browser().get(`/jobs/${job.slug}`))).job.companySlug, company.slug);
 });
+
+test('signing in gives a signed JWT in a hidden cookie, and a changed or unsigned token is refused', async () => {
+  const b = browser();
+  const { user } = await signedIn('candidate');
+  const res = await b.post('/auth/sign-in', { email: user.email, password: PASSWORD });
+  const token = res.headers['set-cookie'][0].match(/ghj_sid=([^;]+)/)[1];
+  const [head, body] = token.split('.').slice(0, 2).map((part) => JSON.parse(Buffer.from(part, 'base64url')));
+  assert.deepEqual([head.alg, body.sub, body.iss], ['HS256', String(user._id), 'gamhub-jobs']);
+  assert.ok(body.exp > body.iat && !JSON.stringify(body).includes(user.email));
+  assert.equal((await ok(b.get('/auth/me'))).user.email, user.email);
+  const other = await signedIn('candidate');
+  const forged = (claims, alg = 'HS256') => [{ alg, typ: 'JWT' }, claims].map((p) => Buffer.from(JSON.stringify(p)).toString('base64url')).join('.');
+  for (const bad of [`${token.slice(0, -2)}xx`, `${forged({ ...body, sub: String(other.user._id) })}.${token.split('.')[2]}`, `${forged(body, 'none')}.`]) {
+    await fails(browser().get('/account/notifications').set('Cookie', `ghj_sid=${bad}`), 401);
+  }
+  await ok(b.post('/auth/sign-out'), 204);
+  await fails(browser().get('/account/notifications').set('Cookie', `ghj_sid=${token}`), 401); // signing out ends the token too
+});
+
+test('passwords are stored with bcrypt, and an older scrypt password moves to bcrypt at sign-in', async () => {
+  const b = browser();
+  await ok(b.post('/auth/sign-up', { ...person, email: 'bcrypt@example.test' }), 201);
+  assert.match((await User.findOne({ email: 'bcrypt@example.test' }).select('+passwordHash')).passwordHash, /^\$2[ab]\$12\$/);
+  const scrypt = 'scrypt$1024$8$1$c2FsdHNhbHRzYWx0c2FsdA==$';
+  const { scryptSync } = await import('node:crypto');
+  const old = `${scrypt}${scryptSync(PASSWORD, Buffer.from('c2FsdHNhbHRzYWx0c2FsdA==', 'base64'), 32, { N: 1024, r: 8, p: 1 }).toString('base64')}`;
+  const { user } = await signedIn('candidate', { passwordHash: old });
+  await ok(browser().post('/auth/sign-in', { email: user.email, password: PASSWORD }));
+  assert.match((await User.findById(user._id).select('+passwordHash')).passwordHash, /^\$2[ab]\$12\$/);
+  await ok(browser().post('/auth/sign-in', { email: user.email, password: PASSWORD }));
+  await fails(browser().post('/auth/sign-up', { ...person, email: 'long@example.test', password: 'é'.repeat(37) }), 400);
+});

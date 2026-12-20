@@ -8,7 +8,7 @@ import { sendMailSafely } from '../lib/mail.js';
 import { parse, schemas } from '../lib/validate.js';
 import { endSession, requireRecentCode, requireUser } from '../middleware.js';
 import { emailLink, passwordChangedMail } from './auth.js';
-import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, SavedDocument, SavedJob, Session, TalentProfile, User } from '../models/index.js';
+import { Application, Company, EmailToken, FreeUsage, Job, JobCredit, Notification, Payment, PracticeSession, Report, SavedDocument, SavedJob, Session, TalentProfile, User } from '../models/index.js';
 
 async function checkPassword(user, password) {
   const { passwordHash } = await User.findById(user._id).select('+passwordHash');
@@ -86,6 +86,7 @@ export function accountRoutes(limits) {
       for (const M of [SavedJob, FreeUsage, JobCredit, Notification, SavedDocument, PracticeSession, EmailToken, Session]) await M.deleteMany({ user }, o);
       await Payment.updateMany({ user, status: 'pending' }, { status: 'cancelled' }, o);
       await Payment.updateMany({ user }, { $set: { user: null } }, o);
+      await Report.updateMany({ reporter: user }, { $set: { reporter: null } }, o); // the report stays, without the person
       await User.deleteOne({ _id: user }, o);
       await audit(null, 'account.delete', req.user, { role: req.user.role }, session);
     });

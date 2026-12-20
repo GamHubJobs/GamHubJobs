@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { badRequest } from './errors.js';
 import { LISTING_TYPES, PAID_PLANS, PLAN_KEYS } from './plans.js';
+import { REPORT_REASONS, REPORT_TARGETS } from '../models/index.js';
 
 export function parse(schema, data) {
   const result = schema.safeParse(data ?? {});
@@ -15,7 +16,7 @@ const optional = (max) => text(max).optional();
 const webUrl = z.union([z.literal(''), z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(500)]).optional();
 export const objectId = z.string().regex(/^[a-f0-9]{24}$/, 'Invalid id');
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
-const password = z.string().min(8, 'Use at least 8 characters').max(200);
+const password = z.string().min(8, 'Use at least 8 characters').refine((p) => Buffer.byteLength(p.normalize('NFKC')) <= 72, 'Use at most 72 characters');
 // Must match a real date: 31 February is refused, not moved into March.
 const day = z.iso.date().transform((s) => new Date(`${s}T00:00:00Z`));
 const plan = z.enum(PLAN_KEYS);
@@ -89,6 +90,12 @@ export const schemas = {
     q: optional(100), category: optional(60), type: optional(40), location: optional(100),
     page: z.coerce.number().int().min(1).max(1000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20),
   }),
+  report: z.strictObject({ targetType: z.enum(REPORT_TARGETS), targetId: objectId, reason: z.enum(REPORT_REASONS, 'Choose a reason'), details: optional(1000) }),
+  reportChange: z.strictObject({ reason: z.enum(REPORT_REASONS, 'Choose a reason'), details: optional(1000) }),
+  reportQuery: z.object({ status: z.enum(['open', 'resolved', 'dismissed']).optional(), page: z.coerce.number().int().min(1).max(1000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20) }),
+  // Taking a listing down needs a reason, because its owner is told.
+  reportDecision: z.strictObject({ status: z.enum(['resolved', 'dismissed']), note: text(1000, 3), takeDown: z.boolean().default(false) }),
+  statistics: z.object({ months: z.coerce.number().pipe(z.union([z.literal(3), z.literal(6), z.literal(12)])).default(6) }),
   listQuery: z.object({
     q: optional(100), status: optional(20),
     page: z.coerce.number().int().min(1).max(1000).default(1), limit: z.coerce.number().int().min(1).max(50).default(20),

@@ -1,3 +1,4 @@
+import { hkdfSync, randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +30,9 @@ export function readConfig(env = process.env) {
     // Encrypts administrators' authenticator secrets. Losing it means setting them all up again.
     twoFactorKey: env.TWO_FACTOR_KEY || '',
     // "Continue with Google" appears only when both are set. docs/STAGING.md explains how to get them.
+    // Signs the sign-in tokens (JWT). Without JWT_SECRET it is made from TWO_FACTOR_KEY, so staging needs no new setting.
+    // Changing it signs everyone out. Where neither is set, a random one is made at each start.
+    jwtSecret: env.JWT_SECRET || (env.TWO_FACTOR_KEY ? Buffer.from(hkdfSync('sha256', Buffer.from(env.TWO_FACTOR_KEY, 'base64'), '', 'gamhub-jobs sign-in tokens', 32)).toString('base64') : randomBytes(32).toString('base64')),
     googleId: env.GOOGLE_CLIENT_ID || '',
     googleSecret: env.GOOGLE_CLIENT_SECRET || '',
     // Online payment with ModemPay appears only when both are set. Only production may use a live key.
@@ -78,6 +82,7 @@ export function configProblems(c) {
   if (!/^smtps?:\/\//.test(c.smtpUrl)) problems.push('SMTP_URL is missing');
   if (/example\.(com|test)/.test(c.mailFrom)) problems.push('MAIL_FROM must be your own address');
   if (!Number.isInteger(c.trustProxy) || c.trustProxy < 1) problems.push('TRUST_PROXY must be the number of proxies in front of the server (usually 1)');
+  if (Buffer.from(c.jwtSecret, 'base64').length < 32) problems.push('JWT_SECRET must be at least 32 random bytes in base64');
   if (Buffer.from(c.twoFactorKey, 'base64').length !== 32) problems.push('TWO_FACTOR_KEY must be 32 random bytes in base64');
   if (!c.googleId !== !c.googleSecret) problems.push('Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither');
   if (!c.scanner && !c.acceptUnscannedCvs) problems.push('Set CLAMAV_HOST to scan CVs for viruses, or ACCEPT_UNSCANNED_CVS=true to accept the risk');
