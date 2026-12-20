@@ -9,6 +9,8 @@ import { policyPreview } from '../lib/policies.js';
 import { objectId, parse, schemas, searchPattern } from '../lib/validate.js';
 import { requireRecentCode, requireRole } from '../middleware.js';
 import { Application, AuditLog, Company, Job, Payment, Session, TalentProfile, User } from '../models/index.js';
+import { modemPayOn } from '../lib/modempay.js';
+import { checkOnline } from '../lib/online-payments.js';
 import { confirmPayment } from './payments.js';
 
 const TYPES = {
@@ -194,14 +196,28 @@ export function adminRoutes(limits) {
 
   r.get('/payments', async (req, res) => {
     const q = parse(schemas.listQuery, req.query);
-    const result = await paginate(Payment.find(q.status ? { status: q.status } : {}).sort({ createdAt: -1 }).populate('user', 'name email phone'), q);
-    res.json({ ...result, items: result.items.map((p) => ({ ...view.payment(p), user: p.user && { name: p.user.name, email: p.user.email, phone: p.user.phone } })) });
+    const result = await paginate(Payment.find(q.status === 'attention' ? { problem: { $nin: ['', null] } } : q.status ? { status: q.status } : {}).sort({ createdAt: -1 }).populate('user', 'name email phone'), q);
+    res.json({ ...result, items: result.items.map((p) => ({ ...view.payment(p), problem: p.problem, user: p.user && { name: p.user.name, email: p.user.email, phone: p.user.phone } })) });
   });
   r.post('/payments/:id/confirm', requireRecentCode, limits.adminPayment, async (req, res) => {
     const { reference } = parse(schemas.confirmPayment, req.body);
     res.json({ payment: view.payment(await confirmPayment(parse(objectId, req.params.id), { reference, admin: req.user })) });
   });
+  r.post('/payments/:id/solved', limits.adminPayment, async (req, res) => {
+    const p = await Payment.findOneAndUpdate({ _id: parse(objectId, req.params.id), problem: { $nin: ['', null] } }, { $set: { problem: '' } });
+    if (!p) throw notFound('Payment');
+    await audit(req.user, 'payment.solved', p, { problem: p.problem });
+    res.json({ payment: view.payment(p) });
+  });
+  r.post('/payments/:id/check', limits.adminPayment, async (req, res) => {
+    if (!modemPayOn()) throw notFound();
+    const { payment, waiting } = await checkOnline(parse(objectId, req.params.id));
+    if (!payment) throw notFound('Payment');
+    res.json({ payment: view.payment(payment), waiting });
+  });
   r.post('/payments/:id/cancel', limits.adminPayment, async (req, res) => {
+    // Money that just arrived must not be lost behind a cancelled order.
+    if (modemPayOn()) await checkOnline(parse(objectId, req.params.id));
     const p = await Payment.findOneAndUpdate({ _id: parse(objectId, req.params.id), status: 'pending' }, { status: 'cancelled' }, { returnDocument: 'after' });
     if (!p) throw conflict('Only a pending payment can be cancelled.', 'ALREADY_PROCESSED');
     await audit(req.user, 'payment.cancel', p);

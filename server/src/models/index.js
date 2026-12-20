@@ -140,6 +140,9 @@ const paymentSchema = new Schema({
   amount: { type: Number, required: true, min: 1 }, currency: { type: String, required: true },
   status: { type: String, enum: ['pending', 'paid', 'cancelled'], default: 'pending', index: true },
   provider: { type: String, default: 'manual' }, reference: String,
+  // Online payments started for this order. The secrets stay on the server.
+  intents: { type: [new Schema({ secret: String, link: String, expiresAt: Date }, { _id: false })], select: false, default: [] },
+  onlineAt: Date, checkoutLock: Date, problem: str(),
   paidAt: Date, confirmedBy: ref('User'),
 }, opts);
 // The same provider payment can never be counted twice.

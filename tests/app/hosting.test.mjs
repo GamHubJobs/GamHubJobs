@@ -2,6 +2,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { SHOTS, field, readPdf, visit } from './harness.mjs';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,8 @@ const HOST = 'http://localhost:4100';
 let server; let printed = '';
 before(async () => {
   server = spawn(process.execPath, ['src/scripts/dev.js'], { cwd: fileURLToPath(new URL('../../server', import.meta.url)),
-    env: { ...process.env, MONGODB_URI: '', NODE_ENV: 'development', PORT: '4100', APP_URL: HOST, GOOGLE_CLIENT_ID: 'made-up-id', GOOGLE_CLIENT_SECRET: 'made-up-secret', CLIENT_DIR: '../client/dist' } });
+    env: { ...process.env, MONGODB_URI: '', NODE_ENV: 'development', PORT: '4100', APP_URL: HOST, GOOGLE_CLIENT_ID: 'made-up-id', GOOGLE_CLIENT_SECRET: 'made-up-secret',
+      MODEMPAY_SECRET_KEY: 'sk_test_x', MODEMPAY_WEBHOOK_SECRET: 'wh_made_up', NODE_OPTIONS: `--import=${new URL('./pretend-modempay.mjs', import.meta.url)}`, CLIENT_DIR: '../client/dist' } });
   await new Promise((resolve, reject) => {
     for (const s of [server.stdout, server.stderr]) s.on('data', (d) => { printed += d; if (printed.includes('Temporary database ready')) resolve(); });
     server.once('exit', () => reject(new Error(printed)));
@@ -128,4 +130,46 @@ test('Continue with Google goes to Google, and a problem on the way back is expl
   await page.goto(`${HOST}/api/auth/google/callback?error=access_denied&state=${asked.searchParams.get('state')}`);
   await page.getByText('Google could not sign you in').waitFor();
   await page.screenshot({ path: `${SHOTS}/sign-in-google-phone.png`, fullPage: true });
+});
+
+test('an order is paid on ModemPay\'s page, and the plan starts only when ModemPay confirms it', async () => {
+  let status = 'requires_payment_method'; let sent;
+  const pretend = createServer(async (req, res) => {
+    let body = ''; for await (const d of req) body += d;
+    if (req.method === 'POST') sent = JSON.parse(body).data;
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(req.method === 'POST' ? { status: true, data: { intent_secret: 'made-up', payment_link: 'https://test.checkout.modempay.com/made-up', amount: sent.amount, currency: 'GMD', status, expires_at: new Date(Date.now() + 36e5) } }
+      : { id: 'intent-1', status, amount: sent.amount, currency: 'GMD', metadata: sent.metadata }));
+  }).listen(4191, '127.0.0.1');
+  try {
+    const page = await visit({ mobile: true });
+    await page.route('https://test.checkout.modempay.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Pretend ModemPay</h1>' }));
+    await page.goto(`${HOST}/sign-in`);
+    await page.getByLabel('Email').fill('candidate@example.test');
+    await page.getByLabel('Password').fill('test-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/candidate');
+    const order = await page.evaluate(async () => {
+      const call = (path, method, body) => fetch(`/api${path}`, { method, headers: { 'X-GHJ-Client': 'web', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+      const made = await call('/talent/mine', 'PUT', { consent: true, title: 'Made Up Analyst', category: 'Finance', summary: 'A made-up profile used only by the automated tests of this site. '.repeat(2), contactEmail: 'candidate@example.test' });
+      const ordered = await call('/payments/orders', 'POST', { listingType: 'talent', plan: 'premium30', listingId: made.profile?.id });
+      return ordered.payment ?? { made, ordered };
+    });
+    assert.equal(order.amount, 500, JSON.stringify(order));
+    await page.goto(`${HOST}/account`);
+    await page.getByRole('button', { name: 'Pay online with ModemPay' }).click();
+    await page.getByRole('heading', { name: 'Pretend ModemPay' }).waitFor();
+    assert.deepEqual([sent.amount, sent.currency, sent.metadata.order_id], [500, 'GMD', order.id]);
+    assert.ok(!JSON.stringify(sent).includes('example.test')); // nothing about the person
+    await page.goto(`${sent.return_url}&status=completed`); // the address alone proves nothing
+    await page.getByText('ModemPay has not confirmed a payment').waitFor({ timeout: 20_000 });
+    await page.getByText('awaiting payment').waitFor();
+    status = 'successful';
+    await page.reload();
+    await page.getByText('Payment received. Thank you!').waitFor();
+    await page.getByText('paid', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Pay online' }).count(), 0);
+    await page.screenshot({ path: `${SHOTS}/paid-phone.png`, fullPage: true });
+    assert.deepEqual(page.errors, []);
+  } finally { pretend.close(); }
 });

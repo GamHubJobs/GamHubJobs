@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api, date, money, post } from '../api.js';
 import { Action, Badge, Form, Load, Page, useAuth, useLoad } from '../ui.jsx';
+import { PayOnline, PaymentResult } from './plans.jsx';
 import { TwoFactorCard, TwoFactorStep } from './two-factor.jsx';
 
 const email = { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email', wide: true };
@@ -131,10 +132,14 @@ export function Account() {
   );
 }
 
-const Payments = () => (
-  <section className="card"><h2>Payments</h2>
-    <Load path="/payments/mine">{({ payments }) => payments.length
-      ? <ul className="list">{payments.map((p) => <li key={p.id}>{money(p.amount, p.currency)} for a {p.listingType} plan, {date(p.createdAt)} <Badge value={p.status === 'pending' ? 'awaiting payment' : p.status} /></li>)}</ul>
+const Payments = () => {
+  const [params] = useSearchParams();
+  const [seen, setSeen] = useState(0);
+  const back = params.get('payment');
+  return <section className="card"><h2>Payments</h2>
+    {/^[0-9a-f]{24}$/.test(back ?? '') && <PaymentResult id={back} done={() => setSeen(1)} />}
+    <Load key={seen} path="/payments/mine">{({ payments }) => payments.length
+      ? <ul className="list">{payments.map((p) => <li key={p.id}>{money(p.amount, p.currency)} for a {p.listingType} plan, {date(p.createdAt)} <Badge value={p.status === 'pending' ? 'awaiting payment' : p.status} />{p.status === 'pending' && <PayOnline order={p} />}</li>)}</ul>
       : <p className="muted">No payments yet.</p>}</Load>
-  </section>
-);
+  </section>;
+};

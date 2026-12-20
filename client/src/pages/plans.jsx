@@ -1,18 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { money, post } from '../api.js';
-import { Action, Load } from '../ui.jsx';
+import { Action, Load, useLoad } from '../ui.jsx';
 
 const TEAM_WHATSAPP = '2206371941'; // the same number the website uses
 
-/** Shows paid plans and creates an order. The team collects payment and confirms it. */
+/** Opens ModemPay's own page. Shown only when the server has it set up. */
+export function PayOnline({ order }) {
+  const { data } = useLoad('/payments/plans');
+  return data?.onlinePayment ? <Action className="btn gold" run={async () => { window.location.assign((await post(`/payments/orders/${order.id}/checkout`)).link); }}>Pay online with ModemPay</Action> : null;
+}
+
+/** For people coming back from ModemPay. Being here proves nothing, so the server asks ModemPay. */
+export function PaymentResult({ id, done }) {
+  const [text, setText] = useState('Checking your payment with ModemPay…');
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    (async () => {
+      for (let i = 0; i < 4; i++) {
+        const { payment, waiting } = await post(`/payments/orders/${id}/check`);
+        if (payment.status === 'paid') { setText('Payment received. Thank you! If your listing still waits for review, the plan starts when we approve it.'); done(); return; }
+        if (!waiting && i > 0) break;
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+      setText('ModemPay has not confirmed a payment for this order. If you did pay, it can take a few minutes: reload this page later. Do not pay twice.');
+    })().catch((err) => setText(err.message));
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <p className="notice" role="status">{text}</p>;
+}
+
+/** Shows paid plans and creates an order. People pay online, or the team collects payment and confirms it. */
 export function PlanPicker({ type, listing }) {
   const [order, setOrder] = useState(null);
   if (order) {
     const text = `Hello GamHub Jobs, I would like to pay for order ${order.id} (${type} plan, ${money(order.amount, order.currency)}).`;
     return (
       <div className="notice ok" role="status">
-        <p>Order created: {money(order.amount, order.currency)}. Your plan starts after we confirm your payment.</p>
-        <a className="btn gold" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${TEAM_WHATSAPP}?text=${encodeURIComponent(text)}`}>Arrange payment on WhatsApp</a>
+        <p>Order created: {money(order.amount, order.currency)}. Your plan starts after the payment arrives.</p>
+        <PayOnline order={order} />
+        <a className="btn ghost" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${TEAM_WHATSAPP}?text=${encodeURIComponent(text)}`}>Arrange payment on WhatsApp</a>
       </div>
     );
   }

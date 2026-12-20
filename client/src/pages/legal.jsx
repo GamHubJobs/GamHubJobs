@@ -39,6 +39,7 @@ export const Privacy = () => (
       <Part title="Services that help us">
         <List items={[
           'If you choose “Continue with Google”, Google tells us your name, your email address and an account number. Google then knows that you signed in here.',
+          'If you pay online, ModemPay handles the payment. We send it only the price, the name of the plan and an order number. You give your payment details to ModemPay, not to us.',
           'A hosting company runs the website, a database company stores the information, and an email company delivers our messages. They handle information for us.',
           'Google Fonts supplies the letters you see, and Cloudflare supplies the tool that makes PDFs. They can see your internet address. Your CV is made into a PDF on your own device.',
         ]} />
@@ -77,7 +78,7 @@ export const Terms = () => (
       </Part>
       <Part title="Candidates"><p>Give true information in your CV, profile and applications. Never pay anyone for a job or an interview. If an employer asks for money, tell us at <Mail />.</p></Part>
       <Part title="What is not allowed"><p>False or insulting content, anything against the law, harmful files or links, collecting other people&apos;s information, and trying to break or overload the website.</p></Part>
-      <Part title="Paid plans"><p>The price in dalasi is shown before you order. Online payment is not available yet: our team contacts you to arrange it, and the plan starts after we confirm the payment. A free plan is always offered.</p></Part>
+      <Part title="Paid plans"><p>The price in dalasi is shown before you order. If online payment is offered, you pay on the page of ModemPay, our payment company. Otherwise our team arranges it with you. The plan starts when the payment has arrived. A free plan is always offered.</p></Part>
       <Part title="Your content and ours"><p>Your CV, letters and other content stay yours. You allow us to show what you publish here. The design, code and name of GamHub Jobs are ours.</p></Part>
       <Part title="Responsibility"><p>We check listings, but we cannot guarantee that everything in them is right. As far as the law of The Gambia allows, we are not responsible for indirect losses from using the website.</p></Part>
       <Part title="Ending"><p>You can delete your account at any time under <Link to="/account">Account</Link>. We may suspend an account that breaks these terms.</p></Part>

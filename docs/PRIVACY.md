@@ -24,6 +24,9 @@ people sent to a deleted employer, in those people's own history. Database backu
 **Google sign-in** (off until it is set up): Google tells us the name, the confirmed email and an account number. We keep those three and no
 Google password or key. Google learns that the person signed in here.
 
+**Online payment** (off until it is set up): we send ModemPay the price, the name of the plan and our order number, nothing about the person.
+The person gives ModemPay their own payment details. We keep ModemPay's payment number and its private lookup code. The draft privacy page says so.
+
 **Audit log:** admin decisions, payments, password, email and account type changes, and each time an employer opens a CV or sees
 a candidate's contact details. It holds internal
 numbers, rejection notes and payment references, never passwords, CV contents or cover letters.

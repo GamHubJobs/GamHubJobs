@@ -65,5 +65,5 @@ export const view = {
     jobSlug: a.job?.slug ?? null, cvUntil: a.job ? cvAccessUntil(a.job) : null, history: a.history.map((h) => ({ status: h.status, at: h.at })) }),
   receivedApplication: (a, job, scan) => ({ ...id(a), ...pick(a, ['jobTitle', 'status', 'coverLetter', 'createdAt', 'history']), cvId: cvAccessEnded(job) ? null : String(a.cvId), cvScan: scan?.state ?? null, cvScannedAt: scan?.at ?? null, cvUntil: cvAccessUntil(job),
     candidate: a.candidate ? pick(a.candidate, ['name', 'email', 'phone']) : null }),
-  payment: (p) => ({ ...id(p), ...pick(p, ['listingType', 'plan', 'amount', 'currency', 'status', 'provider', 'reference', 'paidAt', 'createdAt']) }),
+  payment: (p) => ({ ...id(p), ...pick(p, ['listingType', 'plan', 'amount', 'currency', 'status', 'provider', 'reference', 'paidAt', 'createdAt', 'onlineAt']) }),
 };

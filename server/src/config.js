@@ -31,6 +31,9 @@ export function readConfig(env = process.env) {
     // "Continue with Google" appears only when both are set. docs/STAGING.md explains how to get them.
     googleId: env.GOOGLE_CLIENT_ID || '',
     googleSecret: env.GOOGLE_CLIENT_SECRET || '',
+    // Online payment with ModemPay appears only when both are set. Only production may use a live key.
+    modemPayKey: env.MODEMPAY_SECRET_KEY || '',
+    modemPayWebhook: env.MODEMPAY_WEBHOOK_SECRET || '',
     /* Owner policies. The defaults change nothing. See docs/PRIVACY.md before turning them on. */
     cvAccessMonths: env.CV_ACCESS_MONTHS ? Number(env.CV_ACCESS_MONTHS) : 0, // 0: no time limit
     contactPolicy: env.TALENT_CONTACT_POLICY || 'confirmed-email',
@@ -59,6 +62,12 @@ export function configProblems(c) {
   const problems = databaseProblems(c);
   if (!Number.isInteger(c.cvAccessMonths) || c.cvAccessMonths < 0 || c.cvAccessMonths > 60) problems.push('CV_ACCESS_MONTHS must be a whole number from 1 to 60, or empty for no limit');
   if (!CONTACT_POLICIES.includes(c.contactPolicy)) problems.push(`TALENT_CONTACT_POLICY must be one of: ${CONTACT_POLICIES.join(', ')}`);
+  if (!c.modemPayKey !== !c.modemPayWebhook) problems.push('Set both MODEMPAY_SECRET_KEY and MODEMPAY_WEBHOOK_SECRET, or neither');
+  if (c.modemPayKey) {
+    const kind = c.name === 'production' ? 'sk_live_' : 'sk_test_';
+    if (!c.modemPayKey.startsWith(kind)) problems.push(`MODEMPAY_SECRET_KEY must start with ${kind} here${c.name === 'production' ? '' : ': real money only moves in production'}`);
+    if (c.modemPayWebhook && !c.modemPayWebhook.startsWith('wh')) problems.push('MODEMPAY_WEBHOOK_SECRET must be the signing secret of the webhook, which starts with wh');
+  }
   if (!c.hosted) {
     if (c.nodeEnv === 'production') problems.push('NODE_ENV=production needs APP_ENV=staging or APP_ENV=production');
     return problems;
