@@ -237,3 +237,29 @@ for (const mobile of [false, true]) for (const theme of ['light', 'dark']) {
     await ctx.close();
   });
 }
+
+test('the PDF library loads only for a download, once, and printing takes over if it cannot', async () => {
+  const { ctx, page, errors } = await open(browser, { url: '/cv-builder' });
+  const asked = []; let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/html2pdf*', async (r) => { asked.push(r.request().url()); await held; await r.abort(); });
+  await page.evaluate(() => {
+    window.printed = 0; window.print = () => { window.printed++; };
+    saveData('cvData', { fullname: 'Made-up Person', title: 'Tester', email: 'made-up@example.test', summary: 'Made-up text for a test.' });
+    showView('preview');
+  });
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => [...document.scripts].some((s) => /html2pdf/.test(s.src))), false, 'not loaded with the page');
+  await page.evaluate(() => { executePDFDownload('cv'); executePDFDownload('cv'); });
+  await page.waitForTimeout(500);
+  assert.equal(asked.length, 1);
+  assert.equal(await page.evaluate(() => window.printed), 0);
+  release();
+  await page.waitForFunction(() => window.printed === 1);
+  // The next try asks for the library again, so one bad moment does not break downloads until a reload.
+  await page.evaluate(() => executePDFDownload('cv'));
+  await page.waitForFunction(() => window.printed === 2);
+  assert.equal(asked.length, 2);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
