@@ -1,12 +1,12 @@
 // Joins our orders with ModemPay's payments. ModemPay's own answer is the only proof of payment:
 // the return page and the webhook only tell us to ask.
-import { confirmPayment } from '../routes/payments.js';
+import { hashToken } from '../lib/crypto.js';
+import { conflict } from '../lib/errors.js';
+import { audit, notify } from '../lib/helpers.js';
+import { createIntent, findIntent } from '../lib/modempay.js';
+import { PLANS } from '../lib/plans.js';
 import { Payment, User } from '../models/index.js';
-import { hashToken } from './crypto.js';
-import { conflict } from './errors.js';
-import { audit, notify } from './helpers.js';
-import { createIntent, findIntent } from './modempay.js';
-import { PLANS } from './plans.js';
+import { confirmPayment } from './payments.service.js';
 
 /** The page where the person pays. The same link comes back while it still works, so an order is not paid twice. */
 export async function startCheckout(id) {

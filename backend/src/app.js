@@ -16,7 +16,8 @@ import { documentRoutes, practiceRoutes } from './routes/documents.js';
 import { googleRoutes } from './routes/google.js';
 import { companyRoutes, jobRoutes, talentRoutes } from './routes/listings.js';
 import { reportRoutes } from './routes/reports.js';
-import { modemPayWebhook, paymentRoutes } from './routes/payments.js';
+import { paymentRoutes } from './routes/payments.js';
+import { webhook as modemPayWebhook } from './controllers/payments.controller.js';
 import { savedJobRoutes } from './routes/saved-jobs.js';
 import { twoFactorRoutes } from './routes/two-factor.js';
 
