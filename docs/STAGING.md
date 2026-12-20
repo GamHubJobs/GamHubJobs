@@ -78,7 +78,8 @@ sends you one message.
 4. Put the two values in the host's settings as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The button appears after a restart.
 
 Make separate clients for staging and production. Administrators still need the code from their phone.
-Tested here with a pretend Google only. Try it once by hand after setting it up.
+The automated tests use a pretend Google; a real sign-in worked on staging on 20 December 2026. Try it once by hand after each setup.
+If the app says "Google could not sign you in", search the host's log for `[google]`. `Google answered 401` means the secret was copied wrongly.
 
 ## 4. First start
 1. `npm run seed-made-up` adds made-up people, jobs and profiles, and prints their password. It refuses to run in production.
