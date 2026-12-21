@@ -455,13 +455,15 @@ end; $f$;
 
 /** The storage path of a file I may open: my own, an applicant's CV for my job, or any file for an administrator. */
 create or replace function public.document_path(p_id uuid) returns text
-language plpgsql stable security definer set search_path = '' as $f$
-declare v uuid := ghj_private.me(); v_path text;
+language plpgsql security definer set search_path = '' as $f$
+declare v uuid := ghj_private.me(); v_path text; v_owner uuid;
 begin
-  select d.path into v_path from public.documents d where d.id = p_id and (d.owner_id = v or ghj_private.is_admin(v)
+  select d.path, d.owner_id into v_path, v_owner from public.documents d where d.id = p_id and (d.owner_id = v or ghj_private.is_admin(v)
     or exists (select 1 from public.applications a join public.jobs j on j.id = a.job_id
                where a.document_id = d.id and j.owner_id = v and a.status <> 'withdrawn'));
   if v_path is null then perform ghj_private.fail('NOT_FOUND', 'File not found.'); end if;
+  -- An employer or administrator opening someone's CV is recorded; the owner opening their own is not.
+  if v_owner <> v then perform ghj_private.audit(v, 'document.open', 'document', p_id::text, jsonb_build_object('owner', v_owner)); end if;
   return v_path;
 end; $f$;
 
@@ -670,6 +672,13 @@ begin
   if (select count(*) from public.reports where reporter_id = v and created_at > now() - interval '1 day') >= 10 then
     perform ghj_private.fail('TOO_MANY', 'You have sent many reports today. Please try again tomorrow.');
   end if;
+  -- A listing of ours that is not public (in review, rejected, removed) cannot be reported. Static listings have text ids.
+  if p_target ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' and (
+      (p_type = 'job' and exists (select 1 from public.jobs where id = p_target::uuid and not (approved and not rejected and deleted_at is null)))
+      or (p_type = 'company' and exists (select 1 from public.companies where id = p_target::uuid and status <> 'approved'))
+      or (p_type = 'talent' and exists (select 1 from public.talent_profiles where id = p_target::uuid and status <> 'approved'))) then
+    perform ghj_private.fail('NOT_PUBLIC', 'Only published listings can be reported.');
+  end if;
   insert into public.reports (reporter_id, target_type, target_id, reason, detail)
   values (v, p_type, left(p_target, 100), p_reason, left(coalesce(p_detail, ''), 2000));
   perform ghj_private.notify_admins('report', 'New report: ' || p_type || ' (' || replace(p_reason, '_', ' ') || ')', '', '/admin');
@@ -864,7 +873,7 @@ begin
       order by p.created_at desc nulls last limit n offset o) x;
   elsif p_kind = 'jobs' then
     select jsonb_agg(x) into r from (select j.id, j.slug, j.title, j.company, j.email, j.location, j.plan, j.approved, j.rejected,
-        j.closed_at, j.deleted_at, j.expires_at, j.submitted_at, j.review_note, j.pending_change, j.application_mode, j.source,
+        j.closed_at, j.deleted_at, j.expires_at, j.submitted_at, j.updated_at, j.review_note, j.pending_change, j.application_mode, j.source,
         j.owner_id, ghj_private.email_of(j.owner_id) owner_email, j.description, j.requirements, j.apply_url, j.deadline,
         case when j.deleted_at is not null then 'removed' when j.closed_at is not null then 'closed' when j.approved then 'live'
           when j.rejected then 'rejected' else 'pending' end status,
@@ -923,15 +932,21 @@ begin
 end; $f$;
 
 /** Approves or rejects a job, company or talent profile, or the changes waiting on a live one. */
-create or replace function public.admin_review(p_kind text, p_id uuid, p_approve boolean, p_note text default null) returns text
+-- p_seen: the updated_at the administrator was shown. If the owner saved since, nothing is approved unread.
+drop function if exists public.admin_review(text, uuid, boolean, text);
+create or replace function public.admin_review(p_kind text, p_id uuid, p_approve boolean, p_note text default null,
+  p_seen timestamptz default null) returns text
 language plpgsql security definer set search_path = '' as $f$
 declare v uuid := ghj_private.admin(); j public.jobs; c public.companies; t public.talent_profiles; f jsonb; v_days int; v_result text;
   v_skills text[];
 begin
   if char_length(p_note) > 1000 then perform ghj_private.fail('TOO_LONG_NOTE', 'The note is too long.'); end if;
+  -- A rejection tells the owner what to change.
+  if not p_approve and char_length(btrim(coalesce(p_note, ''))) < 3 then perform ghj_private.fail('NOTE_REQUIRED', 'Tell the owner what to change.'); end if;
   if p_kind = 'job' then
     select * into j from public.jobs where id = p_id and deleted_at is null for update;
     if not found then perform ghj_private.fail('NOT_FOUND', 'Job not found.'); end if;
+    if p_seen is not null and j.updated_at > p_seen then perform ghj_private.fail('CHANGED', 'The owner changed it after you opened it. Please look again.'); end if;
     if j.approved and j.pending_change is not null then
       f := j.pending_change;
       if p_approve then
@@ -959,6 +974,7 @@ begin
     if p_kind = 'company' then
       select * into c from public.companies where id = p_id for update;
       if not found then perform ghj_private.fail('NOT_FOUND', 'Company not found.'); end if;
+      if p_seen is not null and c.updated_at > p_seen then perform ghj_private.fail('CHANGED', 'The owner changed it after you opened it. Please look again.'); end if;
       f := c.pending_change; v_days := (ghj_private.plan_of('company', c.plan)).days;
       if c.status = 'approved' and f is not null then
         if p_approve then
@@ -983,6 +999,7 @@ begin
     else
       select * into t from public.talent_profiles where id = p_id for update;
       if not found then perform ghj_private.fail('NOT_FOUND', 'Profile not found.'); end if;
+      if p_seen is not null and t.updated_at > p_seen then perform ghj_private.fail('CHANGED', 'The owner changed it after you opened it. Please look again.'); end if;
       f := t.pending_change; v_days := (ghj_private.plan_of('talent', t.plan)).days;
       if t.status = 'approved' and f is not null then
         if p_approve then
@@ -1111,6 +1128,9 @@ begin
     where id = p_id and status = 'open' returning * into r;
   if not found then perform ghj_private.fail('NOT_FOUND', 'Open report not found.'); end if;
   if p_hide then
+    -- Taken down: every other open report about the same listing is settled with it.
+    update public.reports set status = p_status, note = left(p_note, 1000), decided_by = v, decided_at = now()
+      where target_type = r.target_type and target_id = r.target_id and status = 'open';
     if r.target_type = 'job' then update public.jobs set approved = false, review_note = 'Hidden after a report' where id::text = r.target_id;
     elsif r.target_type = 'company' then update public.companies set status = 'hidden' where id::text = r.target_id;
     else update public.talent_profiles set status = 'hidden' where id::text = r.target_id; end if;

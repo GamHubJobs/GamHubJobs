@@ -569,10 +569,15 @@
 
   async function adminAction(action, r, btn) {
     const ask = (q, d) => { const v = window.prompt(q, d || ''); return v === null ? null : v.trim(); };
-    const run = (fn, args, done) => guarded(btn, async () => { await P().call(fn, args); say(done || 'Done.', 'success'); renderAdmin(adminTab); });
+    const run = (fn, args, done) => guarded(btn, async () => {
+      try { await P().call(fn, args); }
+      catch (err) { if (err.code === 'CHANGED') renderAdmin(adminTab); throw err; } // show the newer version
+      say(done || 'Done.', 'success'); renderAdmin(adminTab);
+    });
     const kindOf = { jobs: 'job', companies: 'company', talent: 'talent' }[adminTab];
     switch (action) {
-      case 'approve': return run('admin_review', { p_kind: kindOf, p_id: r.id, p_approve: true, p_note: null }, 'Approved. The owner has been told.');
+      // p_seen: approve only the version on screen; if the owner saved since, the database refuses (CHANGED).
+      case 'approve': return run('admin_review', { p_kind: kindOf, p_id: r.id, p_approve: true, p_note: null, p_seen: r.updated_at || null }, 'Approved. The owner has been told.');
       case 'reject': { const note = ask('What should the owner change? They will see this note.'); if (note === null) return; return run('admin_review', { p_kind: kindOf, p_id: r.id, p_approve: false, p_note: note }, 'Sent back to the owner.'); }
       case 'subscription': {
         const plan = ask('Plan: free, premium30 or premium60', r.plan); if (plan === null) return;
@@ -701,7 +706,7 @@
         return guarded(t, async () => {
           await P().call('admin_set_plan', { p_type: t.dataset.type, p_plan: t.dataset.plan, p_price: Number(v('price').value), p_days: Number(v('days').value),
             p_job_posts: Number(v('job_posts').value), p_featured: v('featured').checked, p_active: v('active').checked });
-          plansCache = null; say('Plan saved.', 'success');
+          plansCache = null; applyPlanPrices().catch(() => {}); say('Plan saved.', 'success');
         });
       }
       default: return undefined;
@@ -748,6 +753,30 @@
     if (heading) heading.after(card); else view.prepend(card);
   }
 
+  /** The plan cards on Post a Job, Add Company and the talent form show the prices in the plans table, the ones the
+      database charges. A plan an admin takes off sale is hidden. If the table cannot be read, the page's own text stays. */
+  async function applyPlanPrices() {
+    const db = typeof supabaseClient !== 'undefined' && supabaseClient;
+    if (!db || !db.from) return;
+    const { data, error } = await db.from('plans').select('listing_type,plan,price,currency,active');
+    if (error || !Array.isArray(data) || !data.length) return;
+    document.querySelectorAll('.plan-card[data-plan]').forEach((card) => {
+      const type = (/selectPlanCard\(this,\s*'(\w+)'\)/.exec(card.getAttribute('onclick') || '') || [])[1];
+      if (!type || !data.some((p) => p.listing_type === type)) return;
+      // Visitors are sent only the plans on sale: a card with no plan here is off sale.
+      const plan = data.find((p) => p.listing_type === type && p.plan === card.dataset.plan) || { plan: card.dataset.plan, active: false };
+      if (plan.price !== undefined) card.dataset.price = String(plan.price);
+      const label = card.querySelector('.plan-price');
+      if (label && plan.price !== undefined) { label.textContent = money(plan.price, plan.currency); label.classList.toggle('free', plan.price === 0); }
+      const offSale = !plan.active && plan.plan !== 'free';
+      card.style.display = offSale ? 'none' : '';
+      if (offSale && card.classList.contains('selected')) {
+        const free = card.parentElement && card.parentElement.querySelector('.plan-card[data-plan="free"]');
+        if (free) free.click();
+      }
+    });
+  }
+
   let lastUser = null;
   async function onAuthChange() {
     const uid = P().signedIn() ? currentUser.id : null;
@@ -792,6 +821,7 @@
     if (currentView === 'dashboard') renderDashboard();
     if (currentView === 'admin') renderAdmin();
 
+    applyPlanPrices().catch(() => {});
     P().loadDatabaseJobs().then((added) => {
       if (!added) return;
       if (currentView === 'job-search' && typeof filterJobs === 'function') filterJobs();

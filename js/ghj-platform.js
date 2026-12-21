@@ -108,6 +108,8 @@
       applyInfo: j.apply_url ? 'Apply using the link below.' : (j.email ? 'Apply on GamHub Jobs, or email ' + j.email + '.' : ''),
       description: j.description || '', requirements: j.requirements || '', perks: j.perks || '',
       postedDate: (j.submitted_at || '').slice(0, 10), featured: !!j.featured,
+      // Closed by the employer or past its listing period: off the list, but its page stays and says Closed.
+      expired: !!j.closed_at || (!!j.expires_at && new Date(j.expires_at) <= new Date()),
       _db: { id: j.id, mode: j.application_mode, closed: !!j.closed_at, expiresAt: j.expires_at },
     };
   }

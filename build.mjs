@@ -13,7 +13,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const ROOT = process.cwd();
-const DIST = path.join(ROOT, 'dist');
+const DIST = process.env.GHJ_BUILD_OUT ? path.resolve(process.env.GHJ_BUILD_OUT) : path.join(ROOT, 'dist'); // GHJ_BUILD_OUT: tests only
 const ASSETS_OUT = path.join(DIST, 'assets');
 const SITE_URL = 'https://www.gamhubjobs.com'; // keep in sync with seo-manager.js SITE_URL
 
@@ -228,7 +228,30 @@ function xmlEsc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 }
 
-function buildSitemap({ open, companyListings }) {
+/* Approved jobs from the database (database/supabase/07–09), read with the public key the page itself uses.
+   Only when GHJ_SITEMAP_FROM_DB=1 (set it in Vercel), so local builds and tests never call the real project.
+   Never fails the build: if Supabase cannot be reached, the sitemap has the static listings only. */
+async function readDatabaseJobs() {
+  if (process.env.GHJ_SITEMAP_FROM_DB !== '1') return [];
+  const config = readFileSync(path.join(ROOT, 'script.js'), 'utf8');
+  const url = process.env.GHJ_SUPABASE_URL || (/SUPABASE_URL:\s*'([^']+)'/.exec(config) || [])[1];
+  const key = (/SUPABASE_ANON_KEY:\s*'([^']+)'/.exec(config) || [])[1];
+  try {
+    const q = 'select=slug,deadline,expires_at,updated_at&approved=eq.true&rejected=eq.false&closed_at=is.null&slug=not.is.null&limit=2000';
+    const res = await fetch(`${url}/rest/v1/jobs?${q}`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = (await res.json()).filter((j) => /^[a-z0-9-]+$/.test(j.slug || '')
+      && (!j.deadline || j.deadline >= today) && (!j.expires_at || j.expires_at > new Date().toISOString()));
+    console.log(`  sitemap: ${rows.length} database job(s) added`);
+    return rows;
+  } catch (err) {
+    console.warn(`  sitemap: database jobs left out (${err.message}); static listings only`);
+    return [];
+  }
+}
+
+function buildSitemap({ open, companyListings }, dbJobs = []) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0', lastmod: today },
@@ -238,6 +261,12 @@ function buildSitemap({ open, companyListings }) {
       changefreq: 'weekly',
       priority: '0.8',
       lastmod: today,
+    })),
+    ...dbJobs.filter(j => !open.some(o => String(o.id) === j.slug)).map(j => ({
+      loc: `${SITE_URL}/job/${encodeURIComponent(j.slug)}`,
+      changefreq: 'weekly',
+      priority: '0.8',
+      lastmod: (j.updated_at || '').slice(0, 10) || today,
     })),
     ...companyListings.map(c => ({
       loc: `${SITE_URL}/company/${encodeURIComponent(c.id)}`,
@@ -275,7 +304,7 @@ async function main() {
   cpSync(path.join(ROOT, 'assets'), path.join(DIST, 'assets'), { recursive: true });
 
   // Regenerate SEO files fresh on every build so they never go stale.
-  writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(data));
+  writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(data, await readDatabaseJobs()));
   writeFileSync(path.join(DIST, 'robots.txt'), buildRobots());
 
   console.log('Built:');

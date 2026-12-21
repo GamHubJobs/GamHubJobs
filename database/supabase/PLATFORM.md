@@ -31,7 +31,9 @@ Turning a new feature off brings back the earlier way. Nothing is deleted.
 
 Prices live in the `plans` table, set by the migration to the site's prices: jobs D2,500 (5 posts) and D5,000 (10 posts),
 companies D2,500 and D5,000, talent D500 and D900, each with a free tier. The browser never sends a price, a payment status or a
-credit balance: the database works them out. If you change a price in the admin page, also change the plan card text on the posting pages.
+credit balance: the database works them out. The plan cards on Post a Job, Add Company and the talent form show the prices in this
+table, so a price changed in the admin page shows there too, and a plan taken off sale is hidden. The guided tour's text still names
+the original prices; change it in `tour-system.js` if you change a price.
 
 ## Files
 
@@ -54,7 +56,9 @@ credit balance: the database works them out. If you change a price in the admin 
 3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
    scanning the code into an authenticator app and confirming it once; then sign out and in again to check.
 4. **Deploy the site** (`npm run build`, Vercel). Without step 2 the site keeps working as before: the new parts fail quietly and
-   WhatsApp still opens.
+   WhatsApp still opens. To list approved database jobs in `sitemap.xml`, add the environment variable `GHJ_SITEMAP_FROM_DB=1`
+   in Vercel (Settings > Environment Variables). The build then reads them with the page's public key; if Supabase cannot be
+   reached, the build still succeeds with the static listings. A job approved later appears in the sitemap at the next deploy.
 5. **Only for online payments and email:**
    - Replace the ModemPay keys first. The ones shared in chat earlier must not be used.
    - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
@@ -70,9 +74,9 @@ credit balance: the database works them out. If you change a price in the admin 
 
 | Command (in `tests/`) | Result | Covers |
 |---|---|---|
-| `npm run test:db` | 32 passed | The 12 earlier security tests, 14 platform tests and 6 Edge Function tests: who can do what, prices, credits, refunds, duplicate and short ModemPay messages, signatures, emails and opt-out, storage rules |
-| `npm run test:e2e` | 31 passed | The 25 earlier site tests and 6 new ones in Chrome against the real SQL: post → approve → apply with a CV → shortlist; free limit → order → WhatsApp → admin confirms → credits → receipt; closed to the wrong people; switch off → WhatsApp only; static listings and saved jobs; company and talent forms |
-| `npm run test:repo` | 2 passed | No secrets in tracked files |
+| `npm run test:db` | 38 passed | The 12 earlier security tests, 14 platform tests, 6 Edge Function tests and 6 rule tests that mirror the MERN app's tests (below): who can do what, prices, credits, refunds, duplicate and short ModemPay messages, signatures, emails and opt-out, storage rules |
+| `npm run test:e2e` | 32 passed | The 25 earlier site tests and 7 new ones in Chrome against the real SQL: post → approve → apply with a CV → shortlist; free limit → order → WhatsApp → admin confirms → credits → receipt; closed to the wrong people; switch off → WhatsApp only; static listings and saved jobs; company and talent forms; prices and plans off sale |
+| `npm run test:repo` | 4 passed | No secrets in tracked files; the sitemap adds only live database jobs, and the build works without the database |
 | root `npm run build` | works | Same Vercel output, plus `/dashboard` and `/admin` kept out of search engines in `robots.txt` |
 
 Not tested here: the real Supabase project, real ModemPay and real Brevo. The ModemPay requests follow the same official
@@ -85,6 +89,22 @@ documentation as the MERN app's working ModemPay code; ModemPay itself is a stan
   as declared by the upload and at most 5 MB. A renamed file of another kind could still be stored.
 - Receipts are pages to print or save as PDF; no PDF is emailed.
 - Refunds are recorded by an administrator; money is returned in ModemPay or by hand. Nothing refunds automatically.
-- The plan cards on the posting pages still show prices written in the page.
-- Database jobs join the job board after the static ones; there is no sitemap entry for them yet.
+- Database jobs join the job board after the static ones. After its listing period a database job is no longer public, so its
+  link stops working (static jobs keep a page that says Closed).
 - The CV builder still keeps its working copy on the device; "Save my current CV to my account" stores a copy.
+
+## The MERN app's tests, and this site
+
+`tests/db/platform-rules.test.mjs` checks, on this site's functions, the rules the MERN app's tests check (each test names the
+MERN test file). Writing them found these gaps, fixed on 21 December 2026:
+
+- Rejecting a job, company or talent profile now needs a reason for the owner.
+- Approval applies only to the version the administrator was shown: if the owner saved since, it is refused (`CHANGED`).
+- Taking a reported listing down settles every open report about it.
+- An employer or administrator opening someone's CV is recorded in the activity log.
+- A listing in review or rejected cannot be reported. A closed database job leaves the job board instead of showing as open.
+
+Not mirrored, because this site does not work that way: its own passwords, email confirmation and Google sign-in (Supabase Auth
+does these), request limits per address (Supabase's own), hosting and backup scripts, the server-side CV builder, letters, career
+guide and interview practice (these stay in the browser here), approved-employer-only talent contacts (contact details are never
+public here), a virus scanner, and the stricter page rules (CSP).

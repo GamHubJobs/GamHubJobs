@@ -255,3 +255,38 @@ test('the existing company and talent forms also save to the dashboard, and a pa
   assert.deepEqual(t.errors, []);
   await t.ctx.close();
 });
+
+test('plan cards show the prices the database charges, and a plan taken off sale is hidden', async () => {
+  const b = await makeBackend();
+  const adm = await open(browser, { backend: b.handle });
+  await login(adm.page, PEOPLE.admin);
+  await adm.page.evaluate(() => showView('admin'));
+  await tab(adm.page, '#ghj-admin-root', 'Switches and prices');
+  const row = (plan) => `tr:has([data-act=admin-plan][data-type=job][data-plan=${plan}])`;
+  await adm.page.fill(`${row('premium30')} input[name=price]`, '3000');
+  await adm.page.click(`${row('premium30')} button`);
+  await until(async () => (await b.sql(`select price from public.plans where listing_type = 'job' and plan = 'premium30'`))[0].price === 3000, 'new price');
+  await adm.page.uncheck(`${row('premium60')} input[name=active]`);
+  await adm.page.click(`${row('premium60')} button`);
+  await until(async () => (await b.sql(`select active from public.plans where listing_type = 'job' and plan = 'premium60'`))[0].active === false, 'off sale');
+  await tab(adm.page, '#ghj-admin-root', 'Overview');
+  await tab(adm.page, '#ghj-admin-root', 'Switches and prices');
+  assert.equal(await adm.page.isChecked(`${row('premium60')} input[name=active]`), false, 'the admin still sees it, to put it back on sale');
+  await adm.ctx.close();
+
+  const emp = await open(browser, { backend: b.handle });
+  await emp.page.evaluate(() => showView('employer'));
+  const card = (plan) => `#view-employer .plan-card[data-plan=${plan}]`;
+  await emp.page.waitForSelector(`${card('premium30')} .plan-price:text("GMD 3,000")`);
+  assert.equal(await emp.page.isVisible(card('premium60')), false);
+  assert.match(await emp.page.textContent(`#view-add-company .plan-card[data-plan=premium30] .plan-price`), /GMD 2,500/, 'other plans unchanged');
+  await emp.page.click(card('premium30'));
+  assert.equal(await emp.page.evaluate(() => getSelectedJobPlanMeta().price), 3000, 'the WhatsApp message quotes the same price');
+  await login(emp.page, PEOPLE.employer);
+  const order = await emp.page.evaluate(() => GHJPlatform.createOrder('job', 'premium30'));
+  assert.equal(order.amount, 3000);
+  const refused = await emp.page.evaluate(() => GHJPlatform.createOrder('job', 'premium60').catch((e) => e.code));
+  assert.equal(refused, 'UNKNOWN_PLAN', 'the server will not sell it either');
+  assert.deepEqual(emp.errors, []);
+  await emp.ctx.close();
+});

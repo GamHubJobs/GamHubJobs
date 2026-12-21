@@ -333,7 +333,8 @@ begin
 end $$;
 
 drop policy if exists plans_read on public.plans;
-create policy plans_read on public.plans for select to anon, authenticated using (active);
+-- Plans on sale for everyone; administrators also see plans taken off sale, so they can put them back.
+create policy plans_read on public.plans for select to anon, authenticated using (active or ghj_private.is_admin(auth.uid()));
 grant select on public.plans to anon, authenticated;
 
 drop policy if exists app_settings_read on public.app_settings;
