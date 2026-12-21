@@ -4,7 +4,9 @@
   "private": true,
   "description": "GamHub Jobs — Gambia's #1 Career Platform",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "build:dev": "node build.mjs --dev",
+    "serve:dev": "node scripts/serve-dev.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.1"

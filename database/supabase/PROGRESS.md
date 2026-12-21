@@ -1,0 +1,60 @@
+# GamHub Jobs platform: progress report
+
+Last updated 21 December 2026. Branch `feature/platform-supabase-clean` (local only, not pushed).
+
+**Has anything affected production (the live site, the live Supabase project, Vercel)? NO.** No SQL has been run on the
+live project, nothing has been deployed or pushed, and no live setting has been changed.
+
+## Completed and verified
+
+| What | How it was verified |
+|---|---|
+| Database: tables, rules and functions for applications, CVs, dashboards, payments, credits, refunds, reports, notifications (`07`, `08`, `09`) | `npm run test:db` in `tests/`: 38 of 38 passed, on an in-memory copy of the live structure |
+| Edge Functions: ModemPay checkout, signed webhook, daily emails | Inside the 38 database tests, with made-up ModemPay and Brevo answers (no real calls) |
+| `/dashboard` (job seekers, employers) and `/admin`, with the WhatsApp fallbacks kept | `npm run test:e2e`: 32 of 32 passed in real Chrome, all outside requests blocked |
+| Database prices on the plan cards, database jobs in the sitemap (switch `GHJ_SITEMAP_FROM_DB=1`) | `npm run test:repo` |
+| Backup script `backup.ps1` and record query `backup_record.sql` | 10 of 10 script checks with made-up data; the real CLI's rehearsal mode; the query on a made-up database |
+| Development build (`npm run build:dev`, `npm run serve:dev`) that refuses the live project and secret keys | `npm run test:repo`: 9 of 9 passed (5 of them for this) |
+| Two builds at once no longer collide (temporary files now private to each build) | Found by the tests above; the production build still gives byte-identical files |
+| A clean branch: the platform work without the unapproved Project B commit `506df2e` | `git diff main -- frontend backend tests/app` is empty |
+| Project B (`frontend/`, `backend/`, `tests/app/`) untouched | Same check, after every change |
+
+## Implemented but not yet tested for real
+
+- The backup on your real project (needs Docker Desktop and your database password; only you can run it).
+- A restore (needs a separate project).
+- The whole platform against a real Supabase project (needs the development project).
+- Edge Functions on Supabase's servers, real ModemPay test payments and Brevo emails (need the development project,
+  ModemPay test keys and a Brevo key).
+
+## Waiting for your action (one at a time, in the chat)
+
+1. Install Docker Desktop (needed for the backup).
+2. Make the backup and check it (`backup.ps1`).
+3. Create the development project and fill in `supabase/dev.env` privately.
+4. Then the development project is set up and everything is tried there.
+
+## Needs your explicit approval or decision
+
+- Running `07`, `08`, `09` and `03_verify.sql` on the **live** project (only after the backup and a full trial in
+  development).
+- Pushing the branch, merging it, and deploying to Vercel.
+- Replacing the ModemPay keys that were shared in chat, setting Edge Function secrets, turning on online payments.
+- Resetting the database password, only if you do not know it (its effects are in PLATFORM.md).
+- Whether to merge `506df2e` (a Project B change) at all; it is kept out of the clean branch.
+- Vercel's Hobby plan is for non-commercial use only; the site takes payments. Pro plan or another host is your decision.
+
+## Known limits
+
+- Uploaded files are checked by type and size, not scanned for viruses.
+- Refunds are recorded in the dashboard but paid back by hand in ModemPay.
+- Receipts print or save as PDF from the browser.
+- The database export is not a full project backup (PLATFORM.md, "Your own copy").
+
+## Files changed on this branch (compared with `main`)
+
+`database/supabase/`: `07_platform.sql`, `08_platform_functions.sql`, `09_storage.sql`, `01_containment.sql`,
+`03_verify.sql`, `PLATFORM.md`, `DEVELOPMENT.md`, `PROGRESS.md`, `README.md`, `backup.ps1`, `backup_record.sql`.
+`supabase/functions/` (three functions and shared code), `supabase/dev.env.example`.
+`js/ghj-platform.js`, `js/ghj-dashboards.js`, `css/platform.css`, `index.html`, `script.js`, `build.mjs`, `package.json`,
+`.gitignore`, `scripts/serve-dev.mjs`. Tests: `tests/db/`, `tests/e2e/`, `tests/repo/`.

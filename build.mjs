@@ -8,12 +8,16 @@
 
 import { build, transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 
 const ROOT = process.cwd();
-const DIST = process.env.GHJ_BUILD_OUT ? path.resolve(process.env.GHJ_BUILD_OUT) : path.join(ROOT, 'dist'); // GHJ_BUILD_OUT: tests only
+// `node build.mjs --dev` (npm run build:dev): the same site, pointed at the development Supabase project named in
+// supabase/dev.env (never committed), written to dist-dev/ (never deployed). Without --dev, dev.env is never read.
+const DEV = process.argv.includes('--dev');
+const DIST = process.env.GHJ_BUILD_OUT ? path.resolve(process.env.GHJ_BUILD_OUT) : path.join(ROOT, DEV ? 'dist-dev' : 'dist'); // GHJ_BUILD_OUT: tests only
 const ASSETS_OUT = path.join(DIST, 'assets');
 const SITE_URL = 'https://www.gamhubjobs.com'; // keep in sync with seo-manager.js SITE_URL
 
@@ -84,12 +88,55 @@ function hash8(buf) {
   return createHash('sha256').update(buf).digest('hex').slice(0, 8);
 }
 
+/* The development project's address and public key, from supabase/dev.env. Refuses the live project and any secret
+   key, so a development build can never point at real people's data or put a private key in a page. */
+function readDevTarget() {
+  const file = process.env.GHJ_DEV_ENV_FILE || path.join(ROOT, 'supabase', 'dev.env');
+  const fail = (why) => { throw new Error(`Development build stopped: ${why}`); };
+  if (!existsSync(file)) fail('supabase/dev.env is missing. Copy supabase/dev.env.example to supabase/dev.env and fill it in (database/supabase/DEVELOPMENT.md).');
+  const vars = {};
+  for (const raw of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || !line.includes('=')) continue;
+    const i = line.indexOf('=');
+    vars[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^["']|["']$/g, '');
+  }
+  const url = (vars.GHJ_DEV_SUPABASE_URL || '').replace(/\/+$/, '');
+  const key = vars.GHJ_DEV_SUPABASE_PUBLIC_KEY || '';
+  const config = readFileSync(path.join(ROOT, 'script.js'), 'utf8');
+  const prodUrl = (/SUPABASE_URL:\s*'([^']+)'/.exec(config) || [])[1];
+  const prodKey = (/SUPABASE_ANON_KEY:\s*'([^']+)'/.exec(config) || [])[1];
+  if (!prodUrl || !prodKey) fail('could not find the live address and key in script.js.');
+  const prodRef = new URL(prodUrl).hostname.split('.')[0];
+  if (!url || !key) fail('GHJ_DEV_SUPABASE_URL and GHJ_DEV_SUPABASE_PUBLIC_KEY must both be filled in.');
+  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url)) {
+    fail('GHJ_DEV_SUPABASE_URL is not a Supabase project address (https://<20 letters>.supabase.co).');
+  }
+  if (url.includes(prodRef) || key === prodKey) fail('that is the LIVE project. Use the development project.');
+  if (/^sb_secret_/.test(key)) fail('that is a SECRET key. Use the publishable (or "anon") key; a secret key must never be in a page.');
+  if (key.startsWith('eyJ')) {
+    let claims = {};
+    try { claims = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8')); } catch { fail('the key is not readable.'); }
+    if (claims.role !== 'anon') fail(`that key is "${claims.role}". Use the "anon" key; a service_role key must never be in a page.`);
+    if (claims.ref === prodRef) fail('that key belongs to the LIVE project. Use the development project.');
+  } else if (!/^sb_publishable_/.test(key)) {
+    fail('GHJ_DEV_SUPABASE_PUBLIC_KEY is not a publishable or anon key.');
+  }
+  return { url, key, prodUrl, prodKey, prodRef };
+}
+let DEV_TARGET = null; // set at the start of main(), before anything is deleted
+
 async function bundleJs() {
   // Join with `;\n` boundaries so a missing semicolon at the end of one
   // file can never merge with the next (classic ASI footgun when
   // concatenating independent scripts).
-  const combined = JS_FILES.map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
-  const tmp = path.join(ROOT, '.build-tmp.js');
+  let combined = JS_FILES.map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
+  if (DEV_TARGET) {
+    combined = combined.split(DEV_TARGET.prodUrl).join(DEV_TARGET.url).split(DEV_TARGET.prodKey).join(DEV_TARGET.key);
+    if (combined.includes(DEV_TARGET.prodRef)) throw new Error('Development build stopped: the live project is still named in the code.');
+  }
+  const tmpDir = mkdtempSync(path.join(tmpdir(), 'ghj-build-')); // one per build, so two builds never collide
+  const tmp = path.join(tmpDir, 'bundle.js');
   writeFileSync(tmp, combined);
 
   const result = await build({
@@ -100,7 +147,7 @@ async function bundleJs() {
     write: false,
     target: ['es2019'],
   });
-  rmSync(tmp);
+  rmSync(tmpDir, { recursive: true, force: true });
 
   const code = result.outputFiles[0].contents;
   const name = `app.${hash8(code)}.min.js`;
@@ -111,7 +158,8 @@ async function bundleJs() {
 
 async function bundleCss() {
   const combined = CSS_FILES.map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
-  const tmp = path.join(ROOT, '.build-tmp.css');
+  const tmpDir = mkdtempSync(path.join(tmpdir(), 'ghj-build-'));
+  const tmp = path.join(tmpDir, 'bundle.css');
   writeFileSync(tmp, combined);
 
   const result = await build({
@@ -120,7 +168,7 @@ async function bundleCss() {
     minify: true,
     write: false,
   });
-  rmSync(tmp);
+  rmSync(tmpDir, { recursive: true, force: true });
 
   const code = result.outputFiles[0].contents;
   const name = `app.${hash8(code)}.min.css`;
@@ -182,6 +230,15 @@ function rewriteHtml(jsName, cssName) {
   // so a plain non-greedy strip can't corrupt any script contents.
   html = html.replace(/<!--[\s\S]*?-->/g, '');
   html = minifyInlineScripts(html);
+
+  if (DEV_TARGET) {
+    // Never indexed, and impossible to mistake for the real site.
+    html = html.replace(/<head>/i, '<head>\n<meta name="robots" content="noindex,nofollow">');
+    html = html.replace(/<\/body>/i, '<div id="ghj-dev-badge" style="position:fixed;left:8px;bottom:8px;z-index:2147483647;'
+      + 'background:#b45309;color:#fff;font:600 12px/1.6 system-ui,sans-serif;padding:2px 8px;border-radius:4px;pointer-events:none">'
+      + 'DEVELOPMENT \u2013 test data only</div>\n</body>');
+    if (html.includes(DEV_TARGET.prodRef)) throw new Error('Development build stopped: the live project is still named in the page.');
+  }
 
   writeFileSync(path.join(DIST, 'index.html'), html);
 }
@@ -286,6 +343,7 @@ function buildRobots() {
 }
 
 async function main() {
+  if (DEV) DEV_TARGET = readDevTarget();
   const data = readDataArrays();
   checkListings(data);
 
@@ -304,10 +362,10 @@ async function main() {
   cpSync(path.join(ROOT, 'assets'), path.join(DIST, 'assets'), { recursive: true });
 
   // Regenerate SEO files fresh on every build so they never go stale.
-  writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(data, await readDatabaseJobs()));
-  writeFileSync(path.join(DIST, 'robots.txt'), buildRobots());
+  writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(data, DEV ? [] : await readDatabaseJobs()));
+  writeFileSync(path.join(DIST, 'robots.txt'), DEV ? 'User-agent: *\nDisallow: /\n' : buildRobots());
 
-  console.log('Built:');
+  console.log(DEV ? `Built for DEVELOPMENT (${DEV_TARGET.url}) into ${path.relative(ROOT, DIST) || DIST}:` : 'Built:');
   console.log('  dist/index.html');
   console.log(`  dist/assets/${jsName}`);
   console.log(`  dist/assets/${cssName}`);
@@ -316,6 +374,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error(String(err.message || '').startsWith('Development build stopped') ? err.message : err);
   process.exit(1);
 });

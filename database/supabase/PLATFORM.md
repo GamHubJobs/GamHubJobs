@@ -42,6 +42,8 @@ the original prices; change it in `tour-system.js` if you change a price.
 | `07_platform.sql` | Tables, columns, row security and read permissions. Adds only; changes no existing row |
 | `08_platform_functions.sql` | Every action the site can take, as database functions that check who is asking. Replaces two existing functions: `trg_enforce_job_post_cooldown` (lets paid and admin posts past the free limit) and `set_job_expiry` (takes the days from `plans`: a free job now lasts 7 days, was 10) |
 | `09_storage.sql` | The private `private-documents` bucket: PDF and Word only, 5 MB, each person writes only in their own folder |
+| `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
+| `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
 | `backup.ps1`, `backup_record.sql` | Making your own copy before the SQL is run: see "Your own copy (Free Plan)". Both only read |
 | `01_containment.sql`, `03_verify.sql` | One check changed: the visitors' read check on `jobs` now accepts column-level permission (07 narrows `jobs` to its public columns). Running them again stays safe |
 | `supabase/functions/payments` | Starts a ModemPay checkout for an order, and checks one on return |
@@ -179,7 +181,8 @@ PostgreSQL's own `pg_dump` with the same settings, which has not been prepared o
 
 ### Restoring, and trying it in a separate project
 
-Never restore into the live project (`whrlhlssojgpbcwregmf`). These are Supabase's restore steps. A practice restore is worth
+Never restore into the live project (`whrlhlssojgpbcwregmf`), nor into the development project (DEVELOPMENT.md), which
+holds made-up data only: a practice restore with real data goes into its own temporary project. These are Supabase's restore steps. A practice restore is worth
 doing once, because a copy is only proven when it has been restored.
 
 1. Install PostgreSQL for Windows from postgresql.org; the "Command Line Tools" part is enough. Add its `bin` folder
