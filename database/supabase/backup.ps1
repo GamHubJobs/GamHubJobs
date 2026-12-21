@@ -108,7 +108,7 @@ if (($root + '\').StartsWith($repo + '\', [System.StringComparison]::OrdinalIgno
 }
 
 if ($DryRun) {
-  $url = 'postgresql://postgres:made-up@127.0.0.1:1/postgres'
+  $url = 'postgresql://postgres@127.0.0.1:1/postgres'
   Write-Host 'Rehearsal: nothing is contacted. For each file, the CLI prints the script it would run in Docker.'
   foreach ($d in ($dumps + $reference)) {
     Write-Host ''
