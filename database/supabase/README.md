@@ -1,5 +1,8 @@
 # Supabase security fix: owner's guide
 
+> **New, 21 December 2026:** files `07`–`09` add the dashboards, applications, private CVs and payments. Not run yet.
+> Their own guide is [`PLATFORM.md`](PLATFORM.md).
+
 **Status, 19 December 2026:** the owner ran `01_containment.sql`, and every check in `03_verify.sql` then passed on the real project.
 The review found 59 accounts, no administrators, no download credits, no payments and no jobs, so nothing to clean up.
 

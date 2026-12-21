@@ -49,6 +49,8 @@ const JS_FILES = [
   'theme-toggle.js',
   'update-request.js',
   'a11y.js',
+  'js/ghj-platform.js',   // platform data layer (database/supabase/07–09)
+  'js/ghj-dashboards.js', // /dashboard and /admin; adds to the submission flows above
   'motion.js',        // must stay last — wraps globals defined by the files above
 ];
 
@@ -67,6 +69,7 @@ const CSS_FILES = [
   'theme.css',
   'css/auth.css',
   'update-request.css',
+  'css/platform.css',
   'motion.css',       // must stay last — refines the styles above
 ];
 
@@ -250,7 +253,7 @@ function buildSitemap({ open, companyListings }) {
 }
 
 function buildRobots() {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /admin\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 }
 
 async function main() {

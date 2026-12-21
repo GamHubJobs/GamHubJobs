@@ -1,0 +1,177 @@
+// A stand-in Supabase for the browser tests, backed by the real platform migrations on an in-memory
+// PostgreSQL (PGlite). Every database request runs as the role Supabase would give that browser, with row
+// security on, so what the page can and cannot do here is what the SQL allows. Never contacts Supabase.
+//
+// Covers what the site uses: password sign-in, rpc(), simple table reads, the storage upload, signed-link
+// and delete calls, and the payments Edge Function (answered as "not set up", as it is until the owner deploys it).
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql'];
+export const PASSWORD = 'test-password';
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const PEOPLE = {
+  seeker: { id: id(11), email: 'seeker@example.test' },
+  employer: { id: id(12), email: 'employer@example.test' },
+  admin: { id: id(13), email: 'admin@example.test' },
+};
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const claims = (token) => { try { return JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString()); } catch (e) { return {}; } };
+const IDENT = /^[a-z_][a-z0-9_]*$/;
+
+export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
+  const db = new PGlite();
+  await db.exec(file('../db/baseline.sql'));
+  await db.exec(file('../db/supabase-extras.sql'));
+  for (const m of MIGRATIONS) await db.exec(file(`../../database/supabase/${m}`));
+  for (const p of Object.values(PEOPLE)) await db.query('insert into auth.users (id, email) values ($1, $2)', [p.id, p.email]);
+  await db.query(`update public.profiles set role = 'admin' where id = $1`, [PEOPLE.admin.id]);
+  await db.query(`update public.profiles set account_type = 'employer' where id = $1`, [PEOPLE.employer.id]);
+
+  const argTypes = new Map();
+  const { rows: procs } = await db.query(`select p.proname, p.proargnames, array(select format_type(t, null) from unnest(p.proargtypes) t) types
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'`);
+  procs.forEach((p) => argTypes.set(p.proname, Object.fromEntries((p.proargnames || []).map((name, i) => [name, p.types[i]]))));
+
+  const at = new Date(now).getTime();
+  const user = (p) => ({ id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z',
+    created_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: [] });
+  const session = (p) => {
+    const exp = Math.floor(at / 1000) + 3600;
+    return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: p.id, email: p.email, exp, role: 'authenticated', aal: 'aal1' })}.c2ln`,
+      token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: `refresh-${p.id}`, user: user(p) };
+  };
+  const byId = (uid) => Object.values(PEOPLE).find((p) => p.id === uid);
+
+  /** Runs one statement as the caller: anon, or the signed-in person. */
+  function as(uid, sql, params = []) {
+    const role = uid ? 'authenticated' : 'anon';
+    return db.transaction(async (tx) => {
+      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(uid ? { sub: uid, role, aal: 'aal1' } : { role })]);
+      await tx.exec(`set local role ${role}`);
+      return tx.query(sql, params);
+    });
+  }
+  const pgError = (e) => ({ code: e.code || 'P0001', message: e.message, details: e.detail || null, hint: e.hint || null });
+
+  async function rpc(uid, fn, args) {
+    const types = argTypes.get(fn);
+    if (!types || !IDENT.test(fn)) return [404, { code: 'PGRST202', message: `Could not find the function public.${fn}` }];
+    const names = Object.keys(args || {});
+    if (names.some((n) => !(n in types))) return [404, { code: 'PGRST202', message: `Could not find the function public.${fn} with those arguments` }];
+    const values = names.map((n) => {
+      const v = args[n];
+      if (v === null || v === undefined) return null;
+      if (types[n] === 'jsonb') return JSON.stringify(v);
+      if (Array.isArray(v)) return `{${v.join(',')}}`;
+      return typeof v === 'object' ? JSON.stringify(v) : String(v);
+    });
+    const call = `public.${fn}(${names.map((n, i) => `${n} => $${i + 1}::${types[n]}`).join(', ')})`;
+    const { rows } = await as(uid, `select ${call} as r`, values);
+    return [200, rows[0].r];
+  }
+
+  /** GET /rest/v1/<table>: select, eq/neq/is/not.is filters, order and limit, the way supabase-js writes them. */
+  async function select(uid, table, q) {
+    if (!IDENT.test(table)) return [400, { message: 'bad table' }];
+    const cols = (q.get('select') || '*').split(',').map((c) => c.trim());
+    if (cols.some((c) => c !== '*' && !IDENT.test(c))) return [400, { message: 'bad select' }];
+    const where = [], params = [];
+    for (const [k, v] of q.entries()) {
+      if (['select', 'order', 'limit', 'offset'].includes(k)) continue;
+      if (!IDENT.test(k)) return [400, { message: 'bad filter' }];
+      const m = v.match(/^(not\.)?(eq|neq|is|gt|gte|lt|lte)\.(.*)$/);
+      if (!m) return [400, { message: 'unsupported filter ' + v }];
+      if (m[2] === 'is') { where.push(`${k} is ${m[1] ? 'not ' : ''}${m[3] === 'null' ? 'null' : m[3] === 'true' ? 'true' : 'false'}`); continue; }
+      params.push(m[3]);
+      const op = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' }[m[2]];
+      where.push(`${m[1] ? 'not ' : ''}${k} ${op} $${params.length}`);
+    }
+    const order = (q.get('order') || '').split(',').filter(Boolean).map((o) => {
+      const [c, dir] = o.split('.');
+      if (!IDENT.test(c)) throw new Error('bad order');
+      return `${c} ${dir === 'desc' ? 'desc' : 'asc'}`;
+    });
+    const limit = Number(q.get('limit')) || null;
+    const sql = `select ${cols.join(', ')} from public.${table}${where.length ? ' where ' + where.join(' and ') : ''}` +
+      `${order.length ? ' order by ' + order.join(', ') : ''}${limit ? ' limit ' + limit : ''}`;
+    return [200, (await as(uid, sql, params)).rows];
+  }
+
+  async function storage(uid, req, path) {
+    const m = path.match(/^\/storage\/v1\/object\/(sign\/)?([a-z0-9-]+)\/?(.*)$/);
+    if (!m) return [404, { statusCode: '404', error: 'not_found', message: 'Not found' }];
+    const [, sign, bucket, name] = m;
+    const objectName = decodeURIComponent(name);
+    if (req.method() === 'POST' && sign) {
+      const { rows } = await as(uid, 'select 1 from storage.objects where bucket_id = $1 and name = $2', [bucket, objectName]);
+      return rows.length ? [200, { signedURL: `/object/sign/${bucket}/${name}?token=test` }] : [400, { statusCode: '404', error: 'not_found', message: 'Object not found' }];
+    }
+    if (req.method() === 'POST') {
+      let body = req.postDataBuffer() || Buffer.alloc(0);
+      let type = (req.headers()['content-type'] || '').split(';')[0];
+      if (type === 'multipart/form-data') {
+        // supabase-js sends a File as a form; storage reads the file part's own type, as here.
+        const boundary = '--' + /boundary=([^;]+)/.exec(req.headers()['content-type'])[1];
+        const part = body.toString('latin1').split(boundary).find((p) => /filename=/.test(p));
+        const [head, ...rest] = part.split('\r\n\r\n');
+        type = (/content-type:\s*([^\r\n;]+)/i.exec(head) || [])[1] || 'application/octet-stream';
+        body = Buffer.from(rest.join('\r\n\r\n').replace(/\r\n$/, ''), 'latin1');
+      }
+      const { rows: [b] } = await db.query('select file_size_limit, allowed_mime_types from storage.buckets where id = $1', [bucket]);
+      if (!b) return [400, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' }];
+      if (b.file_size_limit && body.length > Number(b.file_size_limit)) return [400, { statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' }];
+      if (b.allowed_mime_types && !b.allowed_mime_types.includes(type)) return [400, { statusCode: '415', error: 'invalid_mime_type', message: `mime type ${type} is not supported` }];
+      try {
+        await as(uid, `insert into storage.objects (bucket_id, name, metadata) values ($1, $2, $3)`, [bucket, objectName, JSON.stringify({ mimetype: type, size: body.length })]);
+      } catch (e) { return [400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' }]; }
+      return [200, { Key: `${bucket}/${objectName}`, Id: objectName }];
+    }
+    if (req.method() === 'DELETE') {
+      const { prefixes = [] } = req.postDataJSON() || {};
+      const { rows } = await as(uid, 'delete from storage.objects where bucket_id = $1 and name = any($2) returning name', [bucket, prefixes]);
+      return [200, rows];
+    }
+    return [405, { message: 'method' }];
+  }
+
+  /** The handler for open({ backend }). */
+  async function handle(r, req, u, cors) {
+    const reply = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
+    const token = (req.headers().authorization || '').replace(/^Bearer\s+/i, '');
+    const uid = claims(token).sub || null;
+    try {
+      if (u.pathname === '/auth/v1/token') {
+        const body = req.postDataJSON() || {};
+        const person = u.searchParams.get('grant_type') === 'refresh_token'
+          ? byId(String(body.refresh_token).replace('refresh-', ''))
+          : Object.values(PEOPLE).find((p) => p.email === body.email && body.password === PASSWORD);
+        return person ? reply(200, session(person)) : reply(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      }
+      if (u.pathname === '/auth/v1/user') return uid ? reply(200, user(byId(uid))) : reply(401, { msg: 'no user' });
+      if (u.pathname === '/auth/v1/logout') return r.fulfill({ status: 204, headers: cors });
+      if (u.pathname.startsWith('/rest/v1/rpc/')) {
+        const [status, body] = await rpc(uid, u.pathname.slice('/rest/v1/rpc/'.length), req.postDataJSON() || {});
+        return reply(status, body);
+      }
+      if (u.pathname.startsWith('/rest/v1/')) {
+        if (req.method() !== 'GET' && req.method() !== 'HEAD') return reply(401, { code: '42501', message: 'permission denied', hint: null, details: null });
+        const [status, rows] = await select(uid, u.pathname.slice('/rest/v1/'.length), u.searchParams);
+        const single = /vnd\.pgrst\.object/.test(req.headers().accept || '');
+        if (single && status === 200) return rows.length === 1 ? reply(200, rows[0]) : reply(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' });
+        return reply(status, rows);
+      }
+      if (u.pathname.startsWith('/storage/v1/')) { const [status, body] = await storage(uid, req, u.pathname); return reply(status, body); }
+      if (u.pathname.startsWith('/functions/v1/')) return reply(503, { error: 'Online payment is not set up yet.' });
+      return reply(404, { message: 'not handled by the test backend' });
+    } catch (e) {
+      return reply(400, pgError(e));
+    }
+  }
+
+  /** As the server (no row security), for test set-up and checks. */
+  const sql = async (query, params) => (await db.query(query, params)).rows;
+  return { db, handle, sql, as, rpc: async (uid, fn, args) => { const [s, b] = await rpc(uid, fn, args); if (s !== 200) throw new Error(JSON.stringify(b)); return b; } };
+}
