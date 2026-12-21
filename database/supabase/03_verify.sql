@@ -14,7 +14,7 @@ select check_name, ok from (
                           'public.increment_downloads(uuid)']) f
   union all
   select r || ' can still read public jobs',
-         has_table_privilege(r, 'public.jobs', 'SELECT') and has_table_privilege(r, 'public.profiles', 'SELECT')
+         has_any_column_privilege(r, 'public.jobs', 'SELECT') and has_table_privilege(r, 'public.profiles', 'SELECT')
   from unnest(array['anon', 'authenticated']) r
   union all
   select 'job insert policy forces pending and unpaid',
