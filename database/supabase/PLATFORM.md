@@ -50,7 +50,25 @@ the original prices; change it in `tour-system.js` if you change a price.
 
 ## Owner's steps, in order
 
-1. **Back up.** In Supabase: Database > Backups, or run `00_snapshot.sql` and keep the result.
+1. **Make your own copy first.** The Free Plan has no backups in Supabase; its documentation advises free projects to export
+   their data themselves and keep the copy off-site. Two ways:
+   - **Full copy (recommended).** Install PostgreSQL 17 for Windows (free, from postgresql.org; it includes `pg_dump`). In Supabase,
+     press **Connect** and copy the **Session pooler** connection string, without the password. If you do not know the database
+     password, reset it under Database > Settings. Then, in a terminal, replace `<connection string>` and run:
+     ```
+     pg_dump "<connection string>" --schema=public --format=custom --file=gamhub-public-before-platform.dump
+     pg_dump "<connection string>" --data-only --table=auth.users --table=auth.identities --format=custom --file=gamhub-accounts-before-platform.dump
+     ```
+     `pg_dump` asks for the password; type it there rather than putting it in the command. (`supabase db dump` does the same,
+     but needs Docker Desktop.)
+   - **Quick copy, no installing.** In the SQL editor, run each of these and use **Export > Download CSV**: `00_snapshot.sql`
+     (permissions and rules only, no data), `06_export_members.sql` (the accounts), and `select * from public.profiles`,
+     `public.jobs`, `public.payments`, `public.user_action_limits`. This records what is there, but cannot be restored in one step.
+
+   Either way the files hold personal data: keep them off this repository and away from shared folders, and delete them once you
+   no longer need them. Why the risk is low anyway: each SQL file below runs as one transaction (if anything fails, nothing
+   changes), and none deletes a row. Existing rows only gain the new columns, filled with default values; the files add tables, fill the
+   new plans and switches, replace two functions and narrow permissions.
 2. **Run the SQL** in the SQL editor, each file whole, in this order: `07_platform.sql`, `08_platform_functions.sql`,
    `09_storage.sql`, then `03_verify.sql` (every row should say `ok`). Each can be run again safely.
 3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
