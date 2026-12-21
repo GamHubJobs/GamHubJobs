@@ -1193,6 +1193,11 @@ begin
   update public.payments set checkout_lock_at = null where id = p_id;
 end; $f$;
 
+create or replace function public.payment_owner(p_id uuid) returns uuid
+language sql stable security definer set search_path = '' as $f$
+  select user_id from public.payments where id = p_id;
+$f$;
+
 create or replace function public.payment_intent_secrets(p_id uuid) returns setof text
 language sql stable security definer set search_path = '' as $f$
   select secret from public.payment_intents where payment_id = p_id order by created_at;
@@ -1302,7 +1307,7 @@ declare f record;
     'cancel_my_payment', 'get_my_payments', 'get_receipt', 'admin_overview', 'admin_list', 'admin_review', 'admin_confirm_payment',
     'admin_cancel_payment', 'admin_record_refund', 'admin_adjust_credits', 'admin_set_user', 'admin_decide_report',
     'admin_update_service_request', 'admin_set_setting', 'admin_set_plan', 'admin_set_subscription'];
-  server text[] := array['payment_checkout_begin', 'payment_checkout_end', 'payment_intent_secrets', 'payment_event_seen',
+  server text[] := array['payment_owner', 'payment_checkout_begin', 'payment_checkout_end', 'payment_intent_secrets', 'payment_event_seen',
     'payment_flag_problem', 'payment_confirm_online', 'payment_notify_failed', 'emails_to_send', 'email_sent', 'run_daily_tasks'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname, n.nspname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
