@@ -42,6 +42,7 @@ the original prices; change it in `tour-system.js` if you change a price.
 | `07_platform.sql` | Tables, columns, row security and read permissions. Adds only; changes no existing row |
 | `08_platform_functions.sql` | Every action the site can take, as database functions that check who is asking. Replaces two existing functions: `trg_enforce_job_post_cooldown` (lets paid and admin posts past the free limit) and `set_job_expiry` (takes the days from `plans`: a free job now lasts 7 days, was 10) |
 | `09_storage.sql` | The private `private-documents` bucket: PDF and Word only, 5 MB, each person writes only in their own folder |
+| `backup.ps1`, `backup_record.sql` | Making your own copy before the SQL is run: see "Your own copy (Free Plan)". Both only read |
 | `01_containment.sql`, `03_verify.sql` | One check changed: the visitors' read check on `jobs` now accepts column-level permission (07 narrows `jobs` to its public columns). Running them again stays safe |
 | `supabase/functions/payments` | Starts a ModemPay checkout for an order, and checks one on return |
 | `supabase/functions/payments-webhook` | Receives ModemPay's signed messages. Deploy with `--no-verify-jwt` |
@@ -50,25 +51,10 @@ the original prices; change it in `tour-system.js` if you change a price.
 
 ## Owner's steps, in order
 
-1. **Make your own copy first.** The Free Plan has no backups in Supabase; its documentation advises free projects to export
-   their data themselves and keep the copy off-site. Two ways:
-   - **Full copy (recommended).** Install PostgreSQL 17 for Windows (free, from postgresql.org; it includes `pg_dump`). In Supabase,
-     press **Connect** and copy the **Session pooler** connection string, without the password. If you do not know the database
-     password, reset it under Database > Settings. Then, in a terminal, replace `<connection string>` and run:
-     ```
-     pg_dump "<connection string>" --schema=public --format=custom --file=gamhub-public-before-platform.dump
-     pg_dump "<connection string>" --data-only --table=auth.users --table=auth.identities --format=custom --file=gamhub-accounts-before-platform.dump
-     ```
-     `pg_dump` asks for the password; type it there rather than putting it in the command. (`supabase db dump` does the same,
-     but needs Docker Desktop.)
-   - **Quick copy, no installing.** In the SQL editor, run each of these and use **Export > Download CSV**: `00_snapshot.sql`
-     (permissions and rules only, no data), `06_export_members.sql` (the accounts), and `select * from public.profiles`,
-     `public.jobs`, `public.payments`, `public.user_action_limits`. This records what is there, but cannot be restored in one step.
-
-   Either way the files hold personal data: keep them off this repository and away from shared folders, and delete them once you
-   no longer need them. Why the risk is low anyway: each SQL file below runs as one transaction (if anything fails, nothing
-   changes), and none deletes a row. Existing rows only gain the new columns, filled with default values; the files add tables, fill the
-   new plans and switches, replace two functions and narrow permissions.
+1. **Make your own copy first**, as set out in "Your own copy (Free Plan)" below. Go on only when the script says "Done"
+   and the number of accounts matches. Why the risk is low anyway: each SQL file below runs as one transaction (if anything
+   fails, nothing changes), and none deletes a row. Existing rows only gain the new columns, filled with default values; the
+   files add tables, fill the new plans and switches, replace two functions and narrow permissions.
 2. **Run the SQL** in the SQL editor, each file whole, in this order: `07_platform.sql`, `08_platform_functions.sql`,
    `09_storage.sql`, then `03_verify.sql` (every row should say `ok`). Each can be run again safely.
 3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
@@ -87,6 +73,143 @@ the original prices; change it in `tour-system.js` if you change a price.
    - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
    - Schedule `scheduled` once a day (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
    - Make one small payment in ModemPay's test mode, then turn `online_payments` on.
+
+## Your own copy (Free Plan)
+
+Checked on 21 December 2026 against Supabase's documentation ("Database Backups" and "Backup and Restore using the CLI") and
+the Supabase CLI 2.78.1 on this computer.
+
+**Why.** The Free Plan has no backups in Supabase: Database > Backups is for paid plans. Supabase's documentation advises
+Free Plan projects to export their data regularly with the Supabase CLI command `supabase db dump` and keep the copies
+somewhere other than Supabase. Make a copy before step 2, and again from time to time.
+
+**What this copy is, and is not.** It is a *database export*: SQL files that can rebuild the database's tables and rows in
+another Supabase project. It is **not** a *complete project backup*, and no free option makes one. Here is what it holds:
+
+| | In the copy? |
+|---|---|
+| Your tables, functions, rules and permissions (`public`, `ghj_private`) | Yes, `schema.sql` |
+| Their rows: profiles, jobs, payments and the rest | Yes, `data.sql` |
+| Sign-in accounts: `auth.users`, `auth.identities`, sessions, MFA factors. Passwords are stored only as hashes, never readable | Yes, `data.sql`. Supabase's data export includes the `auth` schema on purpose, so that a project can be moved |
+| Storage's list of files (`storage.buckets`, `storage.objects`) | Yes, in `data.sql`, but only the list, **not the files** |
+| Roles you created, without their passwords | Yes, `roles.sql`. Supabase's own roles are left out on purpose |
+| What was added to Supabase's own schemas: the sign-up trigger on `auth.users`, and the Storage rules from `09_storage.sql` | **Not in `schema.sql`**, which leaves out `auth` and `storage`. Recorded in `auth_storage_schema.reference.sql` and `backup_record.sql`'s CSV, to read, not to run |
+| Files in Storage (CVs) | **No.** A database export never contains them. Today there is no bucket, so there is nothing to save; after `09_storage.sql`, download them separately |
+| Vault secrets, Edge Functions and their secrets, Auth settings (site address, redirect links, email templates, mail sender), API keys, logs | **No.** The functions are in this repository. Write the settings down, and keep the secrets in a password manager |
+| Supabase's internal schemas (`extensions`, `realtime`, `vault`, `supabase_migrations` and others) | No, by design: a new project makes its own |
+
+**Can it read the accounts?** Supabase's own export reads `auth` the same way: the CLI's data export (checked with
+`--dry-run` here, and in its source code) keeps `auth` in and runs as the `postgres` user, which is the user of the Session
+pooler connection. It was **not** tried against your project, because nothing here may connect to it. `backup_record.sql`
+checks it in advance (its first row must say `true`). If it were not allowed, the CLI would stop with "permission denied" and
+the script would say the copy failed. Nothing would change.
+
+The two `pg_dump` commands this guide gave earlier on 21 December are withdrawn. They copied only `public` and two `auth`
+tables. They missed `ghj_private`, the roles, MFA factors and Storage's list, and used a file format Supabase's restore steps
+do not use.
+
+### What you need (all free)
+
+- **The Supabase CLI.** It is installed (2.78.1). It may say 3.7.0 is out. Everything here was checked with 2.78.1, so update
+  after the backup, not before.
+- **Docker Desktop for Windows.** The CLI runs `pg_dump` inside Docker, and without Docker `supabase db dump` cannot run.
+  Docker Desktop needs WSL 2 and virtualization turned on, and supports Windows 10 22H2, which this computer has. It is free
+  for personal use and small businesses (Docker's terms). The download is large and asks for a restart.
+- **The database password.** This is not your Supabase sign-in password. It was chosen when the project was created.
+
+**If you do not know the database password**, it can be reset under Database > Settings. Read this first:
+- Supabase's documentation says a change causes no downtime. Supabase's own services (the API the website uses, sign-in,
+  Storage) switch to the new password automatically. It can take a few minutes to take effect.
+- The website never uses this password. It uses only the public key, which a reset does not change. The Edge Functions here
+  use keys too, not this password.
+- Anything **outside** Supabase that has the old password saved stops connecting until you give it the new one. Look in
+  Vercel > Settings > Environment Variables for names such as `POSTGRES_URL`, `POSTGRES_PASSWORD` or `DATABASE_URL` (the
+  Vercel Supabase integration adds these). Also check any database program you have connected.
+- Keep the new password in a password manager. Reset only after you have checked that list.
+
+### Making the copy (Windows)
+
+1. Install Docker Desktop, start it, and wait until it says it is running.
+2. In Supabase, open Authentication > Users and write down the number of users. Earlier, before the no-SQL rule, a read-only
+   count showed 59 sign-in accounts and 56 profiles; your dashboard is what counts.
+3. In the SQL editor, run `backup_record.sql` (read-only). Check that the first row says `true`, then use Export > Download
+   CSV. Keep the file with the copy.
+4. In PowerShell, in the repository folder, run:
+   ```
+   powershell -ExecutionPolicy Bypass -File database\supabase\backup.ps1
+   ```
+   The script:
+   - checks that the CLI and Docker are ready;
+   - asks for the **Session pooler** connection string (Supabase > **Connect**). Paste it as shown, still with
+     `[YOUR-PASSWORD]` in it;
+   - asks for the password, which does not show as you type. It is passed only to the CLI and never saved, so it does not
+     appear in PowerShell's history;
+   - saves `roles.sql`, `schema.sql`, `data.sql` and `auth_storage_schema.reference.sql` into a new folder
+     `C:\Users\<you>\GamHubBackups\<date_time>`. It refuses any folder inside this repository;
+   - checks the files and writes `checksums.txt`.
+
+   It only reads; it changes nothing in Supabase. To see what the CLI would run without contacting anything, add `-DryRun`.
+5. **Check the result.** The script must end with "Done" and list every file as `ok` with its size in bytes. The
+   `"auth"."users"` row count must equal the number from step 2. Also look in File Explorer: no file may show 0 KB. To check
+   a copy again later (sizes, row counts, and that nothing changed since it was saved):
+   ```
+   powershell -ExecutionPolicy Bypass -File database\supabase\backup.ps1 -CheckOnly "C:\Users\<you>\GamHubBackups\<date_time>"
+   ```
+6. **Keep it safe.** The files hold names, emails, phone numbers, password hashes and MFA secrets.
+   - Put the folder in an encrypted archive: with 7-Zip (free), choose Add to archive > AES-256 > Encrypt file names, and a
+     strong password kept in your password manager.
+   - Keep a second copy off this computer, for example on a USB drive.
+   - Never put them in this repository, an email or a chat.
+   - Delete copies you no longer need.
+
+**What was tested, and what was not (21 December 2026, this computer).**
+- Tested:
+  - the script's checks, run with Windows PowerShell 5.1 on folders of made-up people: 10 of 10 passed. A complete copy
+    passes and its rows are counted. A missing file, an empty file, a copy without the accounts, a copy without the profiles
+    table and a file changed after saving are all caught. A folder inside the repository is refused. Without Docker, the
+    script stops before asking for anything and saves nothing;
+  - `-DryRun` with the real CLI: it prepared all four exports with exactly the settings in Supabase's guide;
+  - `backup_record.sql`, run on a made-up database: it lists the check, the extensions, the trigger and the Storage rule,
+    and changes nothing.
+- **Not tested:** a real export of your project (no connection was allowed, and Docker is not installed here), and a
+  restore.
+
+If Docker Desktop cannot run on this computer, for example because virtualization is off, say so. The alternative is
+PostgreSQL's own `pg_dump` with the same settings, which has not been prepared or tested.
+
+### Restoring, and trying it in a separate project
+
+Never restore into the live project (`whrlhlssojgpbcwregmf`). These are Supabase's restore steps. A practice restore is worth
+doing once, because a copy is only proven when it has been restored.
+
+1. Install PostgreSQL for Windows from postgresql.org; the "Command Line Tools" part is enough. Add its `bin` folder
+   (for example `C:\Program Files\PostgreSQL\18\bin`) to the Path, then check that `psql --version` answers.
+2. Create a new Supabase project, for example `gamhub-restore-test`. The Free Plan allows two active projects (paused ones do
+   not count). In it, turn on the same extensions under Database > Extensions, as listed in the CSV from step 3.
+3. Copy the new project's **Session pooler** connection string. Check that it does **not** contain `whrlhlssojgpbcwregmf`.
+   Remove `:[YOUR-PASSWORD]` from it, so that `psql` asks for the password instead of it being typed into the command.
+4. In PowerShell, in the backup folder, run (one line):
+   ```
+   psql --single-transaction --variable ON_ERROR_STOP=1 --file roles.sql --file schema.sql --command "SET session_replication_role = replica" --file data.sql --dbname "<the new project's connection string>"
+   ```
+   It is all or nothing: on any error, nothing is kept. Supabase's guide lists two known errors and their fixes:
+   - a `supabase_admin` permission error: put `--` in front of the `ALTER ... OWNER TO "supabase_admin"` lines in
+     `schema.sql`;
+   - `permission denied to grant role "postgres"`: put `--` in front of the `GRANT "postgres" TO "cli_login_postgres" ...`
+     line in `roles.sql`.
+5. Put back what the copy leaves out:
+   - In the new project's SQL editor, run the trigger line from the CSV, so that new sign-ups get a profile.
+   - Run `09_storage.sql` if it had been run in the live project.
+   - Upload any saved files.
+   - Copy the Auth settings by hand.
+   - Deploy the Edge Functions and set their secrets.
+6. Check: Authentication > Users shows the same number, and the tables show the same rows. People's passwords work there,
+   because the hashes were copied. Sign-ins that were open do not, because the new project has different keys.
+7. The practice project now holds real people's data. Delete it when you are done: Settings > General > Delete project.
+   Read the project name twice before confirming, because deleting is permanent.
+
+In a real emergency the same steps rebuild the site's data in a new project. The site would then be pointed at that
+project's address and public key, which is a code change to plan at that time.
 
 ## How it was tested (21 December 2026, all on this computer, with made-up people)
 
