@@ -100,6 +100,7 @@
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/css/auth.css">
 <link rel="stylesheet" href="/update-request.css">
+<link rel="stylesheet" href="/css/platform.css">
 <link rel="stylesheet" href="/motion.css">
 
 <!-- Vercel Web Analytics -->
@@ -4711,6 +4712,10 @@
 <!-- ============================================================
      ACCOUNT / PROFILE VIEW
      ============================================================ -->
+<!-- ===== DASHBOARDS (js/ghj-dashboards.js fills these) ===== -->
+<div id="view-dashboard" class="view"><div class="ghj-pf-page" id="ghj-dash-root"></div></div>
+<div id="view-admin" class="view"><div class="ghj-pf-page" id="ghj-admin-root"></div></div>
+
 <div id="view-account" class="view">
   <div class="ghj-acct-heading">
     <h1>My Account</h1>
@@ -5073,6 +5078,8 @@
 <script src="/smart-search.js" defer></script>
 <script src="/theme-toggle.js" defer></script>
 <script src="/a11y.js" defer></script>
+<script src="/js/ghj-platform.js" defer></script>
+<script src="/js/ghj-dashboards.js" defer></script>
 <script src="/motion.js" defer></script>
 </body>
 </html>

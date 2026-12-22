@@ -398,7 +398,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','interview-prep','companies','company-profile','add-company','add-company-desc-helper','not-found','update-company','update-job','update-talent'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','interview-prep','companies','company-profile','add-company','add-company-desc-helper','not-found','update-company','update-job','update-talent','dashboard','admin'];
 
 /* ── Known deep-linkable path patterns ──────────────────────────
    Everything else typed/linked into the address bar (typos, dead
@@ -470,7 +470,7 @@ const GHJ_LAST_VIEW_KEY = 'ghj_last_view';
 const GHJ_RESTORABLE_VIEWS = [
   'wizard', 'builder', 'preview', 'job-search', 'employer',
   'coverletter', 'privacy', 'terms', 'talent-board', 'talent-post',
-  'smart-search', 'account', 'career-guide', 'companies',
+  'smart-search', 'account', 'career-guide', 'companies', 'dashboard', 'admin',
 ];
 
 /* ── Main-nav pages: one clean, shareable, bookmarkable path per
@@ -495,6 +495,8 @@ const VIEW_ROUTES = {
   // lives at /job/<id>?practice=interview (see ghjOpenEntityFromRoute).
   'employer':       '/post-a-job',
   'wizard':         '/cv-builder',
+  'dashboard':      '/dashboard',
+  'admin':          '/admin',
 };
 const GHJ_PATH_TO_VIEW = Object.keys(VIEW_ROUTES).reduce((map, viewId) => {
   map[VIEW_ROUTES[viewId]] = viewId;
@@ -2618,7 +2620,8 @@ function saveData_raw(key, val) {
 
 async function sbTestConnection() {
   try {
-    const res = await fetch(SB_URL + '/rest/v1/jobs?limit=1', {
+    // Asks for one public column: once 07_platform.sql limits visitors to the public columns, "all columns" is refused.
+    const res = await fetch(SB_URL + '/rest/v1/jobs?select=id&limit=1', {
       headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY },
       signal: AbortSignal.timeout(6000),
     });

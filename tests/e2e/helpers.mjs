@@ -24,7 +24,8 @@ function session(now) {
 }
 
 /** Opens a page. `calls` records Supabase requests, `opened` window.open and mailto links. */
-export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', mobile = false, storageState, context, theme } = {}) {
+/** `backend` (optional, see platform-backend.mjs) answers the Supabase requests instead of the sign-in-only stand-in. */
+export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', mobile = false, storageState, context, theme, backend } = {}) {
   const ctx = context || await browser.newContext({
     viewport: mobile ? { width: 375, height: 740 } : { width: 1280, height: 900 },
     isMobile: mobile, hasTouch: mobile, storageState, serviceWorkers: 'block',
@@ -64,6 +65,7 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
     if (u.hostname.endsWith('.supabase.co')) {
       if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       calls.push({ method: req.method(), path: u.pathname });
+      if (backend) return backend(r, req, u, cors);
       const json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
       if (u.pathname === '/auth/v1/token') {
         const ok = req.postDataJSON()?.password === USER.password || u.searchParams.get('grant_type') === 'refresh_token';

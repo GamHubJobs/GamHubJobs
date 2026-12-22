@@ -1,0 +1,267 @@
+# GamHub Jobs platform on Supabase: owner's guide
+
+Written 21 December 2026, on branch `feature/platform-supabase`. **Nothing here is live.** No SQL has been run on the real
+project, no Edge Function is deployed and nothing is pushed. Every step below that touches the real project is yours to do.
+
+This adds dashboards, applications, private CV storage, payments and notices to gamhubjobs.com (the root of this repository),
+using its own Supabase project. It does not use MongoDB and does not touch `frontend/` or `backend/` (the separate MERN app).
+
+## What changes for people using the site
+
+| Who | New | Kept exactly as before |
+|---|---|---|
+| Everyone | Database jobs appear on the job board next to the listings in `job-listings-data.js`. "Save job" and "Report" on every job page | All static listings, `/job/<id>` links, Apply Now by link or email, Share, interview practice |
+| Job seekers | `/dashboard`: applications with their history, uploaded CVs (private), saved jobs, CVs saved from the CV builder, notices, payments and receipts, talent profile | CV builder, PDF, cover letters, career guide, the talent form and its WhatsApp message |
+| Employers | "Apply on GamHub Jobs" on their jobs; applicants, CVs, status changes with a message to the candidate, private notes, statistics and CSV; company profile; job credits; social media request | Post a Job, Add Company and their WhatsApp messages. A submission is **also** saved to the dashboard when signed in |
+| Administrators | `/admin`: review jobs, companies and talent (including changes to live ones), users, payments (confirm, cancel, refund), credits, reports, service requests, activity log, switches and prices | Nothing removed. (The old admin panel code in `script.js` had no page left to show it; `/admin` replaces that gap) |
+
+## Switches (Admin dashboard > Switches and prices)
+
+Turning a new feature off brings back the earlier way. Nothing is deleted.
+
+| Switch | Default | Off means |
+|---|---|---|
+| `platform_submissions` | on | Submissions go only by WhatsApp, as before 21 December |
+| `whatsapp_submissions` | on | (Stored for later; the WhatsApp step is never removed by this work) |
+| `platform_applications` | on | No "Apply on GamHub Jobs" buttons; Apply Now still works |
+| `online_payments` | **off** | No ModemPay button. Turn on only after step 5 below |
+| `manual_payments` | on | No "Arrange payment on WhatsApp" button |
+| `email_notices` | on | Notices stay in the dashboard only. Emails need step 5 too |
+| `admin_mfa_required` | **off** | Turn on after step 3 below |
+
+Prices live in the `plans` table, set by the migration to the site's prices: jobs D2,500 (5 posts) and D5,000 (10 posts),
+companies D2,500 and D5,000, talent D500 and D900, each with a free tier. The browser never sends a price, a payment status or a
+credit balance: the database works them out. The plan cards on Post a Job, Add Company and the talent form show the prices in this
+table, so a price changed in the admin page shows there too, and a plan taken off sale is hidden. The guided tour's text still names
+the original prices; change it in `tour-system.js` if you change a price.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `07_platform.sql` | Tables, columns, row security and read permissions. Adds only; changes no existing row |
+| `08_platform_functions.sql` | Every action the site can take, as database functions that check who is asking. Replaces two existing functions: `trg_enforce_job_post_cooldown` (lets paid and admin posts past the free limit) and `set_job_expiry` (takes the days from `plans`: a free job now lasts 7 days, was 10) |
+| `09_storage.sql` | The private `private-documents` bucket: PDF and Word only, 5 MB, each person writes only in their own folder |
+| `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
+| `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
+| `live-apply.ps1` | Step 2 on the live project, with the checks before and after. Asks you to type UPDATE LIVE |
+| `dev-setup.ps1` | Gives the development project the live structure (never the data), the live protections, then 07, 08, 09 and the check. Refuses the live project. See DEVELOPMENT.md |
+| `backup.ps1`, `backup_record.sql` | Making your own copy before the SQL is run: see "Your own copy (Free Plan)". Both only read |
+| `01_containment.sql`, `03_verify.sql` | One check changed: the visitors' read check on `jobs` now accepts column-level permission (07 narrows `jobs` to its public columns). Running them again stays safe |
+| `supabase/functions/payments` | Starts a ModemPay checkout for an order, and checks one on return |
+| `supabase/functions/payments-webhook` | Receives ModemPay's signed messages. Deploy with `--no-verify-jwt` |
+| `supabase/functions/scheduled` | Daily renewal reminders and the emails (Brevo). Needs the `x-cron-secret` header |
+| `js/ghj-platform.js`, `js/ghj-dashboards.js`, `css/platform.css` | The site's side: talking to the functions, the two dashboards, and the additions to existing forms |
+
+## Owner's steps, in order
+
+1. **Make your own copy first**, as set out in "Your own copy (Free Plan)" below. Go on only when the script says "Done"
+   and the number of accounts matches. Why the risk is low anyway: each SQL file below runs as one transaction (if anything
+   fails, nothing changes), and none deletes a row. Existing rows only gain the new columns, filled with default values; the
+   files add tables, fill the new plans and switches, replace two functions and narrow permissions.
+2. **Run the SQL**, right after a fresh copy (step 1), with `live-apply.ps1` (Docker Desktop running):
+   `powershell -ExecutionPolicy Bypass -File database\supabase\live-apply.ps1`. It refuses a copy older than 3 hours or one
+   that fails its check, any project but the live one, and a live project without the 19 December protections; it shows the
+   number of accounts and asks you to type UPDATE LIVE; then it runs `07_platform.sql`, `08_platform_functions.sql`,
+   `09_storage.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
+   22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
+   whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
+3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
+   scanning the code into an authenticator app and confirming it once; then sign out and in again to check.
+4. **Deploy the site** (`npm run build`, Vercel). Without step 2 the site keeps working as before: the new parts fail quietly and
+   WhatsApp still opens. To list approved database jobs in `sitemap.xml`, add the environment variable `GHJ_SITEMAP_FROM_DB=1`
+   in Vercel (Settings > Environment Variables). The build then reads them with the page's public key; if Supabase cannot be
+   reached, the build still succeeds with the static listings. A job approved later appears in the sitemap at the next deploy.
+5. **Only for online payments and email:**
+   - Replace the ModemPay keys first. The ones shared in chat earlier must not be used.
+   - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
+     `CRON_SECRET` (a long random text), `SITE_URL` (`https://www.gamhubjobs.com`) and `ALLOWED_ORIGINS`
+     (`https://www.gamhubjobs.com,https://gamhubjobs.com`).
+   - `supabase functions deploy payments`, `supabase functions deploy payments-webhook --no-verify-jwt`,
+     `supabase functions deploy scheduled --no-verify-jwt`.
+   - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
+   - Schedule `scheduled` once a day (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
+   - Make one small payment in ModemPay's test mode, then turn `online_payments` on.
+
+## Your own copy (Free Plan)
+
+Checked on 21 December 2026 against Supabase's documentation ("Database Backups" and "Backup and Restore using the CLI") and
+the Supabase CLI 2.78.1 on this computer.
+
+**Why.** The Free Plan has no backups in Supabase: Database > Backups is for paid plans. Supabase's documentation advises
+Free Plan projects to export their data regularly with the Supabase CLI command `supabase db dump` and keep the copies
+somewhere other than Supabase. Make a copy before step 2, and again from time to time.
+
+**What this copy is, and is not.** It is a *database export*: SQL files that can rebuild the database's tables and rows in
+another Supabase project. It is **not** a *complete project backup*, and no free option makes one. Here is what it holds:
+
+| | In the copy? |
+|---|---|
+| Your tables, functions, rules and permissions (`public`, `ghj_private`) | Yes, `schema.sql` |
+| Their rows: profiles, jobs, payments and the rest | Yes, `data.sql` |
+| Sign-in accounts: `auth.users`, `auth.identities`, sessions, MFA factors. Passwords are stored only as hashes, never readable | Yes, `data.sql`. Supabase's data export includes the `auth` schema on purpose, so that a project can be moved |
+| Storage's list of files (`storage.buckets`, `storage.objects`) | Yes, in `data.sql`, but only the list, **not the files** |
+| Roles you created, without their passwords | Yes, `roles.sql`. Supabase's own roles are left out on purpose |
+| What was added to Supabase's own schemas: the sign-up trigger on `auth.users`, and the Storage rules from `09_storage.sql` | **Not in `schema.sql`**, which leaves out `auth` and `storage`. Recorded in `auth_storage_schema.reference.sql` and `backup_record.sql`'s CSV, to read, not to run |
+| Files in Storage (CVs) | **No.** A database export never contains them. Today there is no bucket, so there is nothing to save; after `09_storage.sql`, download them separately |
+| Vault secrets, Edge Functions and their secrets, Auth settings (site address, redirect links, email templates, mail sender), API keys, logs | **No.** The functions are in this repository. Write the settings down, and keep the secrets in a password manager |
+| Supabase's internal schemas (`extensions`, `realtime`, `vault`, `supabase_migrations` and others) | No, by design: a new project makes its own |
+
+**Can it read the accounts?** Supabase's own export reads `auth` the same way: the CLI's data export (checked with
+`--dry-run` here, and in its source code) keeps `auth` in and runs as the `postgres` user, which is the user of the Session
+pooler connection. It was **not** tried against your project, because nothing here may connect to it. `backup_record.sql`
+checks it in advance (its first row must say `true`). If it were not allowed, the CLI would stop with "permission denied" and
+the script would say the copy failed. Nothing would change.
+
+The two `pg_dump` commands this guide gave earlier on 21 December are withdrawn. They copied only `public` and two `auth`
+tables. They missed `ghj_private`, the roles, MFA factors and Storage's list, and used a file format Supabase's restore steps
+do not use.
+
+### What you need (all free)
+
+- **The Supabase CLI.** It is installed (2.78.1). It may say 3.7.0 is out. Everything here was checked with 2.78.1, so update
+  after the backup, not before.
+- **Docker Desktop for Windows.** The CLI runs `pg_dump` inside Docker, and without Docker `supabase db dump` cannot run.
+  Docker Desktop needs WSL 2 and virtualization turned on, and supports Windows 10 22H2, which this computer has. It is free
+  for personal use and small businesses (Docker's terms). The download is large and asks for a restart.
+- **The database password.** This is not your Supabase sign-in password. It was chosen when the project was created.
+
+**If you do not know the database password**, it can be reset under Database > Settings. Read this first:
+- Supabase's documentation says a change causes no downtime. Supabase's own services (the API the website uses, sign-in,
+  Storage) switch to the new password automatically. It can take a few minutes to take effect.
+- The website never uses this password. It uses only the public key, which a reset does not change. The Edge Functions here
+  use keys too, not this password.
+- Anything **outside** Supabase that has the old password saved stops connecting until you give it the new one. Look in
+  Vercel > Settings > Environment Variables for names such as `POSTGRES_URL`, `POSTGRES_PASSWORD` or `DATABASE_URL` (the
+  Vercel Supabase integration adds these). Also check any database program you have connected.
+- Keep the new password in a password manager. Reset only after you have checked that list.
+
+### Making the copy (Windows)
+
+1. Install Docker Desktop, start it, and wait until it says it is running.
+2. In Supabase, open Authentication > Users and write down the number of users. Earlier, before the no-SQL rule, a read-only
+   count showed 59 sign-in accounts and 56 profiles; your dashboard is what counts.
+3. In the SQL editor, run `backup_record.sql` (read-only). Check that the first row says `true`, then use Export > Download
+   CSV. Keep the file with the copy.
+4. In PowerShell, in the repository folder, run:
+   ```
+   powershell -ExecutionPolicy Bypass -File database\supabase\backup.ps1
+   ```
+   The script:
+   - checks that the CLI and Docker are ready;
+   - asks for the **Session pooler** connection string (Supabase > **Connect**). Paste it as shown, still with
+     `[YOUR-PASSWORD]` in it;
+   - asks for the password, which does not show as you type. It is passed only to the CLI and never saved, so it does not
+     appear in PowerShell's history;
+   - saves `roles.sql`, `schema.sql`, `data.sql` and `auth_storage_schema.reference.sql` into a new folder
+     `C:\Users\<you>\GamHubBackups\<date_time>`. It refuses any folder inside this repository;
+   - checks the files and writes `checksums.txt`.
+
+   It only reads; it changes nothing in Supabase. To see what the CLI would run without contacting anything, add `-DryRun`.
+5. **Check the result.** The script must end with "Done" and list every file as `ok` with its size in bytes. The
+   `"auth"."users"` row count must equal the number from step 2. Also look in File Explorer: no file may show 0 KB. To check
+   a copy again later (sizes, row counts, and that nothing changed since it was saved):
+   ```
+   powershell -ExecutionPolicy Bypass -File database\supabase\backup.ps1 -CheckOnly "C:\Users\<you>\GamHubBackups\<date_time>"
+   ```
+6. **Keep it safe.** The files hold names, emails, phone numbers, password hashes and MFA secrets.
+   - Put the folder in an encrypted archive: with 7-Zip (free), choose Add to archive > AES-256 > Encrypt file names, and a
+     strong password kept in your password manager.
+   - Keep a second copy off this computer, for example on a USB drive.
+   - Never put them in this repository, an email or a chat.
+   - Delete copies you no longer need.
+
+**What was tested, and what was not (21 December 2026, this computer).**
+- Tested:
+  - the script's checks, run with Windows PowerShell 5.1 on folders of made-up people: 10 of 10 passed. A complete copy
+    passes and its rows are counted. A missing file, an empty file, a copy without the accounts, a copy without the profiles
+    table and a file changed after saving are all caught. A folder inside the repository is refused. Without Docker, the
+    script stops before asking for anything and saves nothing;
+  - `-DryRun` with the real CLI: it prepared all four exports with exactly the settings in Supabase's guide;
+  - `backup_record.sql`, run on a made-up database: it lists the check, the extensions, the trigger and the Storage rule,
+    and changes nothing.
+- **Not tested:** a real export of your project (no connection was allowed, and Docker is not installed here), and a
+  restore.
+
+If Docker Desktop cannot run on this computer, for example because virtualization is off, say so. The alternative is
+PostgreSQL's own `pg_dump` with the same settings, which has not been prepared or tested.
+
+### Restoring, and trying it in a separate project
+
+Never restore into the live project (`whrlhlssojgpbcwregmf`), nor into the development project (DEVELOPMENT.md), which
+holds made-up data only: a practice restore with real data goes into its own temporary project. These are Supabase's restore steps. A practice restore is worth
+doing once, because a copy is only proven when it has been restored.
+
+1. Install PostgreSQL for Windows from postgresql.org; the "Command Line Tools" part is enough. Add its `bin` folder
+   (for example `C:\Program Files\PostgreSQL\18\bin`) to the Path, then check that `psql --version` answers.
+2. Create a new Supabase project, for example `gamhub-restore-test`. The Free Plan allows two active projects (paused ones do
+   not count). In it, turn on the same extensions under Database > Extensions, as listed in the CSV from step 3.
+3. Copy the new project's **Session pooler** connection string. Check that it does **not** contain `whrlhlssojgpbcwregmf`.
+   Remove `:[YOUR-PASSWORD]` from it, so that `psql` asks for the password instead of it being typed into the command.
+4. In PowerShell, in the backup folder, run (one line):
+   ```
+   psql --single-transaction --variable ON_ERROR_STOP=1 --file roles.sql --file schema.sql --command "SET session_replication_role = replica" --file data.sql --dbname "<the new project's connection string>"
+   ```
+   It is all or nothing: on any error, nothing is kept. Supabase's guide lists two known errors and their fixes:
+   - a `supabase_admin` permission error: put `--` in front of the `ALTER ... OWNER TO "supabase_admin"` lines in
+     `schema.sql`;
+   - `permission denied to grant role "postgres"`: put `--` in front of the `GRANT "postgres" TO "cli_login_postgres" ...`
+     line in `roles.sql`.
+5. **First, put back the live protections.** A new Supabase project gives website visitors full rights on every new
+   table and function. `schema.sql` records the rights the live project grants, but not the ones it took away, so the
+   restored copy is **less protected than the live site** until you run, in the new project's SQL editor, each file whole:
+   `01_containment.sql`, `02_hardening.sql`, `05_retire_payments.sql`, then `07`, `08`, `09` if they had been run
+   live, then `03_verify.sql`: every row must say ok before the project is used. (Found on 22 December 2026 by restoring
+   the structure into a local Supabase database; `dev-setup.ps1` does the same for the development project.). Put back what the copy leaves out:
+   - In the new project's SQL editor, run the trigger lines from the CSV (two in December 2026), so that new sign-ups get
+     a profile and their phone number.
+   - Run `09_storage.sql` if it had been run in the live project.
+   - Upload any saved files.
+   - Copy the Auth settings by hand.
+   - Deploy the Edge Functions and set their secrets.
+7. Check: Authentication > Users shows the same number, and the tables show the same rows. People's passwords work there,
+   because the hashes were copied. Sign-ins that were open do not, because the new project has different keys.
+8. The practice project now holds real people's data. Delete it when you are done: Settings > General > Delete project.
+   Read the project name twice before confirming, because deleting is permanent.
+
+In a real emergency the same steps rebuild the site's data in a new project. The site would then be pointed at that
+project's address and public key, which is a code change to plan at that time.
+
+## How it was tested (21 December 2026, all on this computer, with made-up people)
+
+| Command (in `tests/`) | Result | Covers |
+|---|---|---|
+| `npm run test:db` | 38 passed | The 12 earlier security tests, 14 platform tests, 6 Edge Function tests and 6 rule tests that mirror the MERN app's tests (below): who can do what, prices, credits, refunds, duplicate and short ModemPay messages, signatures, emails and opt-out, storage rules |
+| `npm run test:e2e` | 32 passed | The 25 earlier site tests and 7 new ones in Chrome against the real SQL: post → approve → apply with a CV → shortlist; free limit → order → WhatsApp → admin confirms → credits → receipt; closed to the wrong people; switch off → WhatsApp only; static listings and saved jobs; company and talent forms; prices and plans off sale |
+| `npm run test:repo` | 4 passed | No secrets in tracked files; the sitemap adds only live database jobs, and the build works without the database |
+| root `npm run build` | works | Same Vercel output, plus `/dashboard` and `/admin` kept out of search engines in `robots.txt` |
+
+Not tested here: the real Supabase project, real ModemPay and real Brevo. The ModemPay requests follow the same official
+documentation as the MERN app's working ModemPay code; ModemPay itself is a stand-in in these tests.
+
+## Known limits
+
+- **Files are not virus-scanned.** Each document is stored with `scan_status = 'not_scanned'` and the dashboard says so.
+  Only the type and size are checked: the page reads the file's first bytes, and the bucket accepts only PDF and Word
+  as declared by the upload and at most 5 MB. A renamed file of another kind could still be stored.
+- Receipts are pages to print or save as PDF; no PDF is emailed.
+- Refunds are recorded by an administrator; money is returned in ModemPay or by hand. Nothing refunds automatically.
+- Database jobs join the job board after the static ones. After its listing period a database job is no longer public, so its
+  link stops working (static jobs keep a page that says Closed).
+- The CV builder still keeps its working copy on the device; "Save my current CV to my account" stores a copy.
+
+## The MERN app's tests, and this site
+
+`tests/db/platform-rules.test.mjs` checks, on this site's functions, the rules the MERN app's tests check (each test names the
+MERN test file). Writing them found these gaps, fixed on 21 December 2026:
+
+- Rejecting a job, company or talent profile now needs a reason for the owner.
+- Approval applies only to the version the administrator was shown: if the owner saved since, it is refused (`CHANGED`).
+- Taking a reported listing down settles every open report about it.
+- An employer or administrator opening someone's CV is recorded in the activity log.
+- A listing in review or rejected cannot be reported. A closed database job leaves the job board instead of showing as open.
+
+Not mirrored, because this site does not work that way: its own passwords, email confirmation and Google sign-in (Supabase Auth
+does these), request limits per address (Supabase's own), hosting and backup scripts, the server-side CV builder, letters, career
+guide and interview practice (these stay in the browser here), approved-employer-only talent contacts (contact details are never
+public here), a virus scanner, and the stricter page rules (CSP).

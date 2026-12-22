@@ -167,7 +167,9 @@ test('job submission is honest: nothing saved, WhatsApp opened, link offered', a
   assert.equal(opened.length, 1);
   assert.match(decodeURIComponent(opened[0]), /^https:\/\/wa\.me\/.*Test Accountant/s);
   assert.equal(await page.getAttribute('#job-wa-link', 'href'), opened[0]);
-  assert.equal(calls.filter((c) => c.method === 'POST' && c.path.startsWith('/rest/')).length, 0);
+  // No table is written directly; since the platform migrations the job is also offered to the
+  // database through its own function (submit_job), which decides what is kept (tests/e2e/platform.test.mjs).
+  assert.equal(calls.filter((c) => c.method === 'POST' && c.path.startsWith('/rest/') && !c.path.startsWith('/rest/v1/rpc/')).length, 0);
 
   // Someone who never pressed Send can get back to the message.
   await page.evaluate(() => resetPostForm());

@@ -14,3 +14,6 @@ tests/.artifacts/
 *.ghjb
 *members*.csv
 *members*.json
+dist-dev/
+supabase/.temp/
+supabase/dev.env

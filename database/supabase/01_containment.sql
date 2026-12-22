@@ -46,7 +46,7 @@ begin
       raise exception '% can still insert jobs', r;
     end if;
     if not has_table_privilege(r, 'public.profiles', 'SELECT')
-       or not has_table_privilege(r, 'public.jobs', 'SELECT') then
+       or not has_any_column_privilege(r, 'public.jobs', 'SELECT') then -- 07_platform.sql narrows it to the public columns
       raise exception '% lost a required read permission', r;
     end if;
     if has_function_privilege(r, 'public.add_paid_downloads(uuid,text,text,integer,text)', 'EXECUTE')

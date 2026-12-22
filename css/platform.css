@@ -1,0 +1,91 @@
+/* ============================================================
+   GAMHUB JOBS — DASHBOARDS  (css/platform.css)
+   Styles for js/ghj-dashboards.js. Uses the site's own colour
+   variables so light and dark themes both work.
+   ============================================================ */
+#view-dashboard, #view-admin { display: none; padding: 80px 20px 60px; min-height: 100vh; }
+#view-dashboard.active, #view-admin.active { display: block; }
+.ghj-pf-page { max-width: 1040px; margin: 0 auto; }
+.ghj-pf-center { text-align: center; }
+.ghj-pf-center .btn { margin-top: 12px; }
+.ghj-pf-muted { color: var(--muted); font-size: 13px; }
+.ghj-pf-note { background: var(--bg3); border-left: 3px solid var(--gold); padding: 8px 12px; border-radius: 6px; font-size: 13px; margin: 8px 0; }
+.ghj-pf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.ghj-pf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ghj-pf-head h3 { margin: 0 0 4px; }
+
+.ghj-pf-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); margin-bottom: 20px; scrollbar-width: thin; }
+.ghj-pf-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text2); padding: 10px 14px; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.ghj-pf-tab:hover { color: var(--text); }
+.ghj-pf-tab.active { color: var(--text); border-bottom-color: var(--gold); font-weight: 600; }
+.ghj-pf-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.ghj-pf-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--gold); color: #111; font-size: 11px; line-height: 18px; text-align: center; }
+
+.ghj-pf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.ghj-pf-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.ghj-pf-stat b { display: block; font-size: 22px; font-family: var(--font-display); color: var(--text); overflow-wrap: anywhere; }
+.ghj-pf-stat span { color: var(--muted); font-size: 12px; }
+
+.ghj-pf-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--bg3); color: var(--text2); }
+.ghj-pf-live, .ghj-pf-approved, .ghj-pf-paid, .ghj-pf-hired, .ghj-pf-offered, .ghj-pf-resolved, .ghj-pf-done { background: rgba(34, 160, 90, .15); color: var(--success); }
+.ghj-pf-pending, .ghj-pf-submitted, .ghj-pf-reviewing, .ghj-pf-change_pending, .ghj-pf-new, .ghj-pf-open, .ghj-pf-shortlisted, .ghj-pf-interview, .ghj-pf-contacted { background: rgba(212, 160, 23, .16); color: var(--warning); }
+.ghj-pf-rejected, .ghj-pf-failed, .ghj-pf-hidden, .ghj-pf-refunded, .ghj-pf-partially_refunded { background: rgba(220, 60, 60, .14); color: var(--error); }
+
+.ghj-pf-list { list-style: none; padding: 0; margin: 8px 0 12px; }
+.ghj-pf-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.ghj-pf-list li:last-child { border-bottom: 0; }
+.ghj-pf-list small { color: var(--muted); }
+.ghj-pf-notices li.unread b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-right: 8px; }
+
+.ghj-pf-timeline { list-style: none; padding: 0 0 0 14px; margin: 10px 0; border-left: 2px solid var(--border); font-size: 13px; }
+.ghj-pf-timeline li { margin: 0 0 8px; position: relative; }
+.ghj-pf-timeline li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.ghj-pf-timeline span { color: var(--text2); }
+
+.ghj-pf-form .btn { margin-top: 14px; }
+.ghj-pf-form .ghj-auth-label { display: block; margin-top: 12px; }
+.ghj-pf-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.ghj-pf-inline .ghj-auth-input { flex: 1 1 180px; width: auto; margin: 0; }
+.ghj-pf-check { display: flex; gap: 8px; align-items: center; margin: 10px 0; font-size: 14px; cursor: pointer; }
+.ghj-pf-file { cursor: pointer; }
+
+.ghj-pf-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; }
+.ghj-pf-table th, .ghj-pf-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.ghj-pf-table th { color: var(--muted); font-weight: 600; }
+.ghj-pf-table .ghj-auth-input { width: 90px; margin: 0; padding: 6px 8px; }
+.ghj-pf-table .btn { margin: 2px; }
+
+.ghj-pf-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.ghj-pf-plan { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.ghj-pf-plan span, .ghj-pf-plan small { color: var(--muted); font-size: 12px; }
+.ghj-pf-plan strong { font-size: 18px; color: var(--text); }
+.ghj-pf-plan .btn { margin-top: 8px; align-self: flex-start; }
+
+.ghj-pf-applicant { border-top: 1px solid var(--border); padding: 12px 0; }
+.ghj-pf-letter { white-space: pre-wrap; font-size: 13px; color: var(--text2); background: var(--bg3); padding: 10px; border-radius: 6px; max-height: 260px; overflow: auto; }
+.ghj-pf-pre { white-space: pre-wrap; font-size: 12px; background: var(--bg3); padding: 8px; border-radius: 6px; overflow: auto; max-height: 240px; }
+details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin: 6px 0; }
+
+.ghj-pf-sync { margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: var(--radius); font-size: 14px; text-align: left; }
+#ghj-pf-job-actions { display: contents; }
+#ghj-pf-account-links { justify-content: space-between; }
+
+.ghj-pf-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ghj-pf-modal { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; width: 100%; max-width: 520px; max-height: 90vh; overflow: auto; box-shadow: var(--shadow-sm); }
+.ghj-pf-modal h2 { font-size: 20px; margin: 0 0 12px; font-family: var(--font-display); }
+.ghj-pf-modal .ghj-auth-input { width: 100%; }
+
+@media (max-width: 640px) {
+  #view-dashboard, #view-admin { padding: 72px 12px 48px; }
+  .ghj-pf-table { display: block; overflow-x: auto; }
+  .ghj-pf-head { flex-direction: column; }
+}
+
+/* Receipt: printing shows only the receipt */
+.ghj-pf-receipt .ghj-pf-table th { width: 40%; }
+@media print {
+  body.ghj-pf-print-receipt > *:not(#ghj-pf-modal) { display: none !important; }
+  body.ghj-pf-print-receipt #ghj-pf-modal { position: static; background: none; padding: 0; }
+  body.ghj-pf-print-receipt .ghj-pf-modal { box-shadow: none; border: 0; max-height: none; color: #000; background: #fff; }
+  .ghj-pf-noprint { display: none !important; }
+}

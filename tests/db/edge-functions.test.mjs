@@ -1,0 +1,146 @@
+// The Edge Functions' logic (supabase/functions/_shared), run in Node against the platform database in memory.
+// ModemPay and Brevo are stand-ins here: these tests prove our side of the exchange, not ModemPay's.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { checkPayment, handleWebhook, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
+import { sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
+
+const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const USER = '00000000-0000-4000-8000-000000000001', ADMIN = '00000000-0000-4000-8000-000000000004';
+const SECRET = 'whsec_test_only';
+
+async function makeDb() {
+  const db = new PGlite();
+  await db.exec(file('./baseline.sql'));
+  await db.exec(file('./supabase-extras.sql'));
+  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql']) {
+    await db.exec(file(`../../database/supabase/${f}`));
+  }
+  await db.exec(`insert into auth.users (id, email) values ('${USER}', 'user@example.test'), ('${ADMIN}', 'admin@example.test');
+    update public.profiles set role = 'admin' where id = '${ADMIN}';
+    update public.app_settings set value = 'true' where key = 'online_payments';`);
+  return db;
+}
+async function as(db, uid, role, sql, params) {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(uid ? { sub: uid, role } : { role })]);
+    await tx.exec(`set local role ${role}`);
+    return tx.query(sql, params);
+  });
+}
+/** The service-key database calls, the way supabase.rpc() makes them (named arguments). */
+const serviceRpc = (db) => async (fn, args = {}) => {
+  const keys = Object.keys(args);
+  const call = `public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')})`;
+  const values = keys.map((k) => args[k]);
+  if (fn === 'payment_intent_secrets') return (await as(db, null, 'service_role', `select x from ${call} x`, values)).rows.map((r) => r.x);
+  if (fn === 'emails_to_send') return (await as(db, null, 'service_role', `select * from ${call}`, values)).rows;
+  return (await as(db, null, 'service_role', `select ${call} as r`, values)).rows[0].r;
+};
+const order = async (db, plan = 'premium30') =>
+  (await as(db, USER, 'authenticated', `select public.create_payment_order('job', $1, null) as r`, [plan])).rows[0].r;
+const credits = async (db) => (await db.query(`select coalesce(sum(total - used), 0)::int n from public.job_credits where user_id = $1`, [USER])).rows[0].n;
+
+/** A stand-in ModemPay: remembers the intents it made, answers with what the test says. */
+function fakeModemPay() {
+  const intents = new Map();
+  return {
+    intents,
+    async create({ id, amount, currency }) {
+      const secret = `secret-${intents.size + 1}`;
+      intents.set(secret, { order: id, status: 'requires_payment_method', amount, currency });
+      return { secret, link: `https://checkout.modempay.com/${secret}`, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() };
+    },
+    async find(secret) { const i = intents.get(secret); return { status: i.status, id: i.id, amount: i.paid ?? i.amount, currency: i.currency }; },
+  };
+}
+const sign = (body) => createHmac('sha512', SECRET).update(body).digest('hex');
+const message = (o) => new TextEncoder().encode(JSON.stringify(o));
+
+test('webhook signatures: only exact bytes signed with our secret pass', async () => {
+  const raw = message({ event: 'charge.succeeded' });
+  assert.equal(await signedByModemPay(SECRET, raw, sign(raw)), true);
+  assert.equal(await signedByModemPay(SECRET, message({ event: 'charge.succeeded ' }), sign(raw)), false);
+  assert.equal(await signedByModemPay(SECRET, raw, sign(raw).slice(1)), false);
+  assert.equal(await signedByModemPay(SECRET, raw, null), false);
+  assert.equal(await signedByModemPay('', raw, sign(raw)), false);
+});
+
+test('the ModemPay client refuses a payment page that is not on modempay.com', async () => {
+  const fetchFn = async () => new Response(JSON.stringify({ data: { intent_secret: 's', payment_link: 'https://evil.example/pay' } }));
+  await assert.rejects(modemPayClient('k', fetchFn).create({ id: 'x', amount: 1, currency: 'GMD', title: 't', returnUrl: 'https://x' }),
+    (e) => e.code === 'PAYMENT_SERVICE');
+  const down = async () => { throw new Error('offline'); };
+  await assert.rejects(modemPayClient('k', down).find('s'), (e) => e.code === 'PAYMENT_SERVICE');
+});
+
+test('checkout opens one ModemPay page per order and reuses it while it works', async () => {
+  const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
+  const o = await order(db);
+  const first = await startCheckout(rpc, mp, o.id, USER, 'https://www.gamhubjobs.com');
+  assert.equal(await startCheckout(rpc, mp, o.id, USER, 'https://www.gamhubjobs.com'), first);
+  assert.equal(mp.intents.size, 1);
+  assert.equal([...mp.intents.values()][0].amount, 2500, 'the amount comes from the database');
+  await assert.rejects(startCheckout(rpc, mp, o.id, '00000000-0000-4000-8000-000000000009', 'https://x'), /already paid, cancelled|NOT_PAYABLE|being opened/);
+  mp.intents.get('secret-1').status = 'processing';
+  await assert.rejects(startCheckout(rpc, mp, o.id, USER, 'https://x'), (e) => e.code === 'ALREADY_PAYING');
+});
+
+test('a signed ModemPay message unlocks the plan once; repeats and strangers change nothing', async () => {
+  const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
+  const o = await order(db);
+  await startCheckout(rpc, mp, o.id, USER, 'https://x');
+  const event = { id: 'evt_1', event: 'charge.succeeded', payload: { metadata: { order_id: o.id } } };
+  const raw = message(event);
+
+  assert.equal((await handleWebhook(rpc, mp, SECRET, raw, 'forged')).status, 400);
+  assert.equal((await handleWebhook(rpc, mp, SECRET, raw, sign(raw))).status, 200);
+  assert.equal(await credits(db), 0, 'ModemPay says it is not paid yet, so nothing unlocks');
+
+  Object.assign(mp.intents.get('secret-1'), { status: 'successful', id: 'mp_123' });
+  for (let i = 0; i < 3; i++) assert.equal((await handleWebhook(rpc, mp, SECRET, raw, sign(raw))).status, 200);
+  assert.equal(await credits(db), 5, 'five credits, once');
+  assert.equal((await db.query('select status, provider, reference from public.payments where id = $1', [o.id])).rows[0].reference, 'mp_123');
+  assert.equal((await checkPayment(rpc, mp, o.id)).result, 'already_paid');
+  assert.equal((await db.query('select count(*)::int n from public.payment_events')).rows[0].n, 1);
+
+  const elsewhere = message({ event: 'charge.succeeded', payload: { metadata: { order_id: 'not-ours' } } });
+  assert.deepEqual((await handleWebhook(rpc, mp, SECRET, elsewhere, sign(elsewhere))).body, { ignored: true });
+});
+
+test('a short payment is flagged for an administrator instead of unlocking the plan', async () => {
+  const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
+  const o = await order(db);
+  await startCheckout(rpc, mp, o.id, USER, 'https://x');
+  Object.assign(mp.intents.get('secret-1'), { status: 'successful', id: 'mp_9', paid: 25 });
+  assert.equal((await checkPayment(rpc, mp, o.id)).result, 'problem');
+  assert.equal(await credits(db), 0);
+  assert.match((await db.query('select problem from public.payments where id = $1', [o.id])).rows[0].problem, /received 25 GMD/);
+
+  const refunded = message({ id: 'evt_r', event: 'charge.refunded', payload: { metadata: { order_id: o.id } } });
+  await handleWebhook(rpc, mp, SECRET, refunded, sign(refunded));
+  assert.match((await db.query('select problem from public.payments where id = $1', [o.id])).rows[0].problem, /refunded/);
+  const failed = message({ id: 'evt_f', event: 'charge.failed', payload: { metadata: { order_id: o.id } } });
+  await handleWebhook(rpc, mp, SECRET, failed, sign(failed));
+  assert.equal((await db.query(`select count(*)::int n from public.notifications where user_id = $1 and title like '%did not go through%'`, [USER])).rows[0].n, 1);
+});
+
+test('waiting notices are emailed once; a failed send is recorded, not retried forever', async () => {
+  const db = await makeDb(); const rpc = serviceRpc(db);
+  const o = await order(db);
+  await as(db, ADMIN, 'authenticated', `select public.admin_confirm_payment($1, 'WAVE-1')`, [o.id]);
+  const sent = [];
+  const result = await sendWaitingEmails(rpc, async (m) => { sent.push(m); }, 'https://www.gamhubjobs.com');
+  assert.equal(result.sent, 1);
+  assert.equal(sent[0].to, 'user@example.test');
+  assert.match(sent[0].subject, /Payment received: Standard Listing/);
+  assert.match(sent[0].text, /gamhubjobs\.com\/dashboard\?tab=payments/);
+  assert.equal((await sendWaitingEmails(rpc, async () => {}, 'https://x')).sent, 0, 'not sent twice');
+
+  await db.query(`select ghj_private.notify($1, 'info', 'Second')`, [USER]);
+  assert.deepEqual(await sendWaitingEmails(rpc, async () => { throw new Error('Brevo down'); }, 'https://x'), { sent: 0, failed: 1 });
+  assert.equal((await db.query(`select email_status from public.notifications where title = 'Second'`)).rows[0].email_status, 'failed');
+});
