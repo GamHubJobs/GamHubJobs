@@ -17,7 +17,12 @@ Nothing from this branch has reached the live site or the live Supabase project.
 - `dev-setup.ps1` and `live-apply.ps1` now run `10` after `09`. Tested on 22 December 2026 on this computer: the development
   script on an empty project and again on a set-up one; the live script twice on a database built like the live one today
   (07 to 09, made-up accounts): every check ok, no account or profile lost.
-- Tests: repository 9/9, database 46/46, website in Chrome 38/38 (6 new for direct submissions).
+- Post My Profile: direct submission with photo, CV, certificates and work samples (reference TP-). The rule "share with 5 contacts"
+  still applies. The Update company, job and profile pages: direct requests (reference REQ-), answered in the admin's Service requests.
+- Fixed: "5–10 years" of experience was saved as 60 years.
+- Two-step sign-in for administrators can be set up and tested without turning it on (PLATFORM.md).
+- Prepared, not switched on: branded emails; ModemPay takes only live keys on the live site and only test keys in development.
+- Tests: repository 9/9, database 49/49, website in Chrome 44/44.
 - Still to do before going live: a trial on GamHub Dev, then the owner's approval for a fresh backup, `live-apply.ps1`, push and merge.
 
 ## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)

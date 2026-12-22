@@ -1,13 +1,13 @@
 // POST /functions/v1/payments  { action: "checkout" | "check", payment_id }
 // checkout: the ModemPay page for one of my orders. check: asks ModemPay whether it was paid.
 // The browser sends only the order's id; the amount comes from the database.
-import { checkPayment, modemPayClient, PaymentError, startCheckout } from '../_shared/payments.ts';
+import { checkPayment, keyFitsSite, modemPayClient, PaymentError, startCheckout } from '../_shared/payments.ts';
 import { caller, cors, env, json, serviceRpc, SITE_URL } from '../_shared/supabase.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'Use POST.' });
-  if (!env('MODEMPAY_SECRET_KEY')) return json(req, 503, { error: 'Online payment is not set up yet. Please pay by arrangement on WhatsApp.', code: 'ONLINE_OFF' });
+  if (!keyFitsSite(env('MODEMPAY_SECRET_KEY'), env('PAYMENTS_MODE'))) return json(req, 503, { error: 'Online payment is not set up yet. Please pay by arrangement on WhatsApp.', code: 'ONLINE_OFF' });
   const user = await caller(req);
   if (!user) return json(req, 401, { error: 'Please sign in first.', code: 'AUTH_REQUIRED' });
   let body: { action?: string; payment_id?: string };

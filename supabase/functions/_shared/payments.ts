@@ -19,6 +19,10 @@ export class PaymentError extends Error {
 
 const API = 'https://api.modempay.com/v1';
 
+/** ModemPay's key decides whether money is real: sk_test_ or sk_live_ (docs.modempay.com, test mode). The live site takes
+    only a live key, so a test payment can never unlock a paid plan; a site with PAYMENTS_MODE=test takes only a test key. */
+export const keyFitsSite = (key: string, mode: string): boolean => key.startsWith(mode === 'test' ? 'sk_test_' : 'sk_live_');
+
 export function modemPayClient(key: string, fetchFn: typeof fetch = fetch): ModemPay {
   async function call(path: string, init: RequestInit = {}) {
     let res: Response | undefined; let body: any;

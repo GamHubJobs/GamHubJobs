@@ -40,6 +40,18 @@ do $$ begin
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png'));
 exception when duplicate_object then null; end $$;
 
+-- Requests to change a listing ("Update your company / job / profile") are kept with the service requests.
+alter table public.service_requests drop constraint if exists service_requests_service_check;
+alter table public.service_requests drop constraint if exists service_requests_message_check;
+do $$ begin
+  alter table public.service_requests add constraint service_requests_service_chk
+    check (service in ('social_media', 'update_company', 'update_job', 'update_talent'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.service_requests add constraint service_requests_message_chk
+    check (char_length(message) between 10 and case when service = 'social_media' then 3000 else 12000 end);
+exception when duplicate_object then null; end $$;
+
 create table if not exists public.job_attachments (
   job_id uuid not null references public.jobs(id) on delete cascade,
   document_id uuid not null references public.documents(id) on delete cascade,
@@ -750,7 +762,7 @@ begin
           when 'talent' then (select full_name from public.talent_profiles where id::text = r2.target_id) end target_name
       from public.reports r2 where p_status is null or r2.status = p_status order by r2.created_at desc limit n offset o) x;
   elsif p_kind = 'service_requests' then
-    select jsonb_agg(x) into r from (select s.*, ghj_private.email_of(s.requester_id) email,
+    select jsonb_agg(x) into r from (select s.*, ghj_private.ref('REQ', s.id) reference, ghj_private.email_of(s.requester_id) email,
         (select name from public.companies c where c.id = s.company_id) company
       from public.service_requests s where p_status is null or s.status = p_status order by s.created_at desc limit n offset o) x;
   elsif p_kind = 'audit' then
@@ -778,13 +790,65 @@ begin
   perform ghj_private.audit(v, 'setting.change', 'setting', p_key, jsonb_build_object('value', p_value));
 end; $f$;
 
+-- ════════════════ Service requests and requests to change a listing ════════════════
+
+create or replace function ghj_private.request_label(p_service text) returns text
+language sql immutable set search_path = '' as $f$
+  select case p_service when 'update_company' then 'company update request' when 'update_job' then 'job update request'
+    when 'update_talent' then 'talent profile update request' else 'social media service request' end;
+$f$;
+
+create or replace function public.request_service(p_service text, p_message text) returns jsonb
+language plpgsql security definer set search_path = '' as $f$
+declare v uuid := ghj_private.me(); r public.service_requests; v_text text := btrim(p_message); v_update boolean := p_service like 'update\_%';
+begin
+  perform pg_advisory_xact_lock(hashtext('request_service'), hashtext(v::text));
+  select * into r from public.service_requests where requester_id = v and service = p_service and message = v_text
+    and created_at > now() - interval '30 minutes' order by created_at desc limit 1;
+  if found then
+    return jsonb_build_object('id', r.id, 'status', r.status, 'reference', ghj_private.ref('REQ', r.id), 'duplicate', true);
+  end if;
+  if (select count(*) from public.service_requests where requester_id = v and status = 'new' and (service like 'update\_%') = v_update)
+     >= (case when v_update then 10 else 3 end) then
+    perform ghj_private.fail('TOO_MANY', 'You already have open requests. We will contact you.');
+  end if;
+  insert into public.service_requests (requester_id, company_id, service, message)
+  values (v, (select id from public.companies where owner_id = v), p_service, v_text) returning * into r;
+  perform ghj_private.notify(v, 'service', 'We received your ' || ghj_private.request_label(r.service),
+    'Reference ' || ghj_private.ref('REQ', r.id) || '. You will get a notice when it is done.', '/dashboard');
+  perform ghj_private.notify_admins('service', 'New ' || ghj_private.request_label(r.service), ghj_private.ref('REQ', r.id), '/admin?tab=service_requests');
+  return jsonb_build_object('id', r.id, 'status', r.status, 'reference', ghj_private.ref('REQ', r.id), 'duplicate', false);
+exception when check_violation or not_null_violation then
+  perform ghj_private.fail('BAD_REQUEST', 'Please describe what you need in at least 10 characters (and not more than a few pages).');
+end; $f$;
+
+create or replace function public.get_my_service_requests() returns jsonb
+language sql stable security definer set search_path = '' as $f$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'service', service, 'message', message, 'status', status, 'admin_note', admin_note,
+    'reference', ghj_private.ref('REQ', id), 'created_at', created_at)
+    order by created_at desc), '[]') from public.service_requests where requester_id = ghj_private.me();
+$f$;
+
+create or replace function public.admin_update_service_request(p_id uuid, p_status text, p_note text default null) returns void
+language plpgsql security definer set search_path = '' as $f$
+declare v uuid := ghj_private.admin(); s public.service_requests;
+begin
+  update public.service_requests set status = p_status, admin_note = coalesce(p_note, admin_note), updated_at = now() where id = p_id returning * into s;
+  if not found then perform ghj_private.fail('NOT_FOUND', 'Request not found.'); end if;
+  perform ghj_private.notify(s.requester_id, 'service', 'Your ' || ghj_private.request_label(s.service) || ': ' || p_status,
+    concat_ws(' ', 'Reference ' || ghj_private.ref('REQ', s.id) || '.', p_note), '/dashboard');
+  perform ghj_private.audit(v, 'service.' || p_status, 'service_request', p_id::text);
+exception when check_violation then perform ghj_private.fail('BAD_STATUS', 'Unknown status.');
+end; $f$;
+
 -- ════════════════ Who may call what ════════════════
 -- As in 08: every helper is closed to browsers and the server key; the browser functions are open to signed-in people only.
 do $$
 declare f record;
   browser text[] := array['register_document', 'delete_my_document', 'document_path', 'add_application_documents',
     'get_application_documents', 'save_my_company', 'save_my_talent_profile', 'submit_job', 'update_my_job', 'get_my_jobs',
-    'admin_request_changes', 'admin_review', 'admin_list', 'admin_set_setting'];
+    'admin_request_changes', 'admin_review', 'admin_list', 'admin_set_setting', 'request_service', 'get_my_service_requests',
+    'admin_update_service_request'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname, n.nspname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where (n.nspname = 'public' and p.proname = any(browser)) or n.nspname = 'ghj_private' loop

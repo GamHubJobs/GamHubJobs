@@ -95,9 +95,11 @@
     if (media) { out.logo_url = media.logo_url || null; out.gallery = media.gallery || []; }
     return out;
   }
-  function talentFromForm(p) {
-    const years = parseInt(String(p.experience || '').replace(/[^0-9]/g, ''), 10);
-    return { full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
+  /** media.photo_url is sent only when a new photo was uploaded, so the present one is kept otherwise. */
+  function talentFromForm(p, media) {
+    const years = parseInt(String(p.experience || '').replace(/[^0-9].*$/, ''), 10);
+    const photo = media && media.photo_url ? { photo_url: media.photo_url } : {};
+    return { ...photo, full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
       experience_years: isNaN(years) ? null : Math.min(years, 60), email: p.email, phone: p.phone,
       skills: String(p.skills || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 40),
       details: { availability: p.availability, job_type: p.job_type, salary: p.salary, link: p.link, cv_link: p.cv_link,
@@ -263,7 +265,8 @@
     resetAccount: () => { accountCache = null; },
     submitJob: (formPayload, extra) => call('submit_job', { p: Object.assign(jobFromForm(formPayload), extra || {}) }),
     saveCompany: (formPayload, media) => call('save_my_company', { p: companyFromForm(formPayload, media) }),
-    saveTalent: (formPayload) => call('save_my_talent_profile', { p: talentFromForm(formPayload) }),
+    saveTalent: (formPayload, media) => call('save_my_talent_profile', { p: talentFromForm(formPayload, media) }),
+    requestUpdate: (type, message) => call('request_service', { p_service: 'update_' + type, p_message: message }),
     uploadCv, uploadFile, uploadPicture, removePicture, checkPicture, checkFile, openDocument, deleteDocument, payOnline, checkOnline, payOnWhatsApp,
     createOrder: (type, plan) => call('create_payment_order', { p_type: type, p_plan: plan, p_target: null }),
     _map: { jobFromForm, companyFromForm, talentFromForm, isoDeadline },

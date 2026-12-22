@@ -1,7 +1,7 @@
 /* ============================================================
    GAMHUB JOBS — DIRECT SUBMISSIONS  (js/ghj-direct.js)
-   "Submit directly on GamHub Jobs" on Post a Job and Add Company:
-   the form, its logo, pictures and files go straight to the database
+   "Submit directly on GamHub Jobs" on Post a Job, Add Company, Post My
+   Profile and the three Update pages: the form, its logo, pictures and files go straight to the database
    (database/supabase/10_direct_submissions.sql) with a reference
    number. WhatsApp and Email stay as they were, as alternatives.
 
@@ -329,19 +329,142 @@
     try { if (typeof trackCompanyListed === 'function') trackCompanyListed(payload.name, payload.plan || 'free'); } catch (e) { /* analytics only */ }
   }
 
+  /* ════════════════ Post My Profile (Talent Board) ════════════════ */
+  let tpPhoto = null, tpCv = null, tpCerts = null, tpWork = null, tpRunning = false;
+
+  function setupTalentForm() {
+    tpPhoto = picker($('tp-photo-picker'), { kind: 'picture', max: 1 });
+    tpCv = picker($('tp-cv-picker'), { kind: 'file', max: 1, fileKind: 'cv' });
+    tpCerts = picker($('tp-certs-picker'), { kind: 'file', max: 3, fileKind: 'certificate' });
+    tpWork = picker($('tp-work-picker'), { kind: 'file', max: 3, fileKind: 'portfolio' });
+  }
+  const TALENT_FIELDS = [[/FULL_NAME|NAME/, 'tpp-name'], [/HEADLINE/, 'tpp-title'], [/EMAIL/, 'tpp-email'], [/BIO/, 'tpp-summary'], [/LOCATION/, 'tpp-location'], [/PHONE/, 'tpp-phone']];
+  const chosen = (p) => (p ? p.files() : []);
+
+  async function submitTalentDirect() {
+    if (tpRunning) return;
+    showError('tp-direct-error', '');
+    if (!(await ready('profile', () => submitTalentDirect(), 'tp-direct-error'))) return;
+    const payload = tbCollectProfileForm();   // the same checks as WhatsApp
+    if (!payload) return;
+    // The sharing rule for talent profiles is the same whichever way the profile is sent.
+    if (typeof showUnlockModal === 'function') showUnlockModal('talent', () => sendTalent(payload)); else sendTalent(payload);
+  }
+  async function sendTalent(payload) {
+    if (tpRunning) return;
+    const btn = $('submit-talent-direct-btn');
+    const bar = progress('tp-direct-progress');
+    tpRunning = true; busy(btn, true);
+    let uploaded = null;
+    try {
+      const steps = [];
+      chosen(tpPhoto).forEach((f) => steps.push({ picture: true, file: f, label: 'Uploading the photo' }));
+      chosen(tpCv).forEach((f) => steps.push({ file: f, kind: 'cv', label: 'Uploading your CV' }));
+      chosen(tpCerts).forEach((f) => steps.push({ file: f, kind: 'certificate', label: 'Uploading ' + f.name }));
+      chosen(tpWork).forEach((f) => steps.push({ file: f, kind: 'portfolio', label: 'Uploading ' + f.name }));
+      uploaded = await uploadAll(steps, bar);
+      bar.show('Saving your profile…', 1);
+      const saved = await P().saveTalent(payload, { photo_url: uploaded.pictures[0] ? uploaded.pictures[0].url : null });
+      if (!saved || !saved.id || !saved.reference) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the submission. Please try again.' });
+      let order = null;
+      if ((payload.plan || 'free') !== 'free') { try { order = await P().createOrder('talent', payload.plan); } catch (e) { order = null; } }
+      await talentDone(payload, saved, uploaded, order);
+    } catch (err) {
+      if (uploaded) await undoUploads(uploaded);
+      const code = err.code || '';
+      if (/BAD_IMAGE|NO_FILE/.test(code) && tpPhoto) tpPhoto.setError(err.message);
+      else { const field = fieldFor(code, TALENT_FIELDS); if (field && typeof ghjInvalid === 'function') ghjInvalid(field, err.message); }
+      showError('tp-direct-error', err.message || 'Something went wrong. Please try again.');
+    } finally {
+      bar.hide(); busy(btn, false); tpRunning = false;
+    }
+  }
+  async function talentDone(payload, saved, uploaded, order) {
+    try {
+      if ((payload.plan || 'free') === 'free' && typeof freeListingRecordUsage === 'function') freeListingRecordUsage('talent');
+      if (typeof tbClearDraft === 'function') tbClearDraft();
+      [tpPhoto, tpCv, tpCerts, tpWork].forEach((p) => p && p.clear());
+      P().resetAccount();
+    } catch (e) { /* convenience only */ }
+    const changes = saved.status === 'approved' && saved.pending_change;
+    const files = uploaded.documents.length;
+    const box = $('tp-direct-success');
+    box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+      '<h3>' + (changes ? 'Your changes are saved' : 'Profile submitted on GamHub Jobs') + '</h3>' +
+      '<p class="ghj-direct-ref">Reference <strong id="tp-direct-ref">' + esc(saved.reference) + '</strong></p>' +
+      '<p>' + (changes ? 'Your live profile keeps its current details until our team approves the changes.'
+        : 'Our team reviews your profile, usually within 24 hours. You will get a notice in your dashboard when it is approved, or if anything needs correcting.') + '</p>' +
+      (uploaded.pictures.length || files ? '<p class="ghj-pf-muted">' + [uploaded.pictures.length ? 'Photo uploaded' : '', files ? files + ' file' + (files > 1 ? 's' : '') + ' saved to your documents' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
+      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed.</p>' + await paymentButtons(order) : '') +
+      '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button></div>';
+    $('tp-page-form').style.display = 'none';
+    box.classList.add('show');
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    say('Submitted. Your reference is ' + saved.reference + '.', 'success');
+    try { if (typeof trackTalentProfilePosted === 'function') trackTalentProfilePosted(payload.category, payload.plan); } catch (e) { /* analytics only */ }
+  }
+
+  /* ════════════════ Update pages: company, job, talent profile ════════════════ */
+  const UPD_NS = { company: 'co', job: 'job', talent: 'tal' };
+  let updRunning = false;
+
+  async function submitUpdateDirect(type) {
+    const ns = UPD_NS[type];
+    if (!ns || updRunning) return;
+    showError('upd-' + ns + '-direct-error', '');
+    if (!(await ready('request', () => submitUpdateDirect(type), 'upd-' + ns + '-direct-error'))) return;
+    const collected = ghjUpdCollectAndValidate(type);   // the same checks as WhatsApp and Email
+    if (!collected) return;
+    if (type === 'talent' && typeof showUnlockModal === 'function') showUnlockModal('update-talent', () => sendUpdate(type, collected));
+    else sendUpdate(type, collected);
+  }
+  async function sendUpdate(type, { meta, identify, selected }) {
+    if (updRunning) return;
+    const ns = UPD_NS[type];
+    const btn = $('upd-' + ns + '-direct-btn');
+    updRunning = true; busy(btn, true);
+    try {
+      const text = meta.identify.filter((i) => identify[i.key]).map((i) => i.label + ': ' + identify[i.key])
+        .concat('', selected.map((f) => f.label + ' (new version):\n' + f.value).join('\n\n')).join('\n');
+      const saved = await P().requestUpdate(type, text);
+      if (!saved || !saved.reference) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the request. Please try again.' });
+      const box = $('upd-' + ns + '-direct-success');
+      box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+        '<h3>' + (saved.duplicate ? 'We already have this request' : 'Update request received') + '</h3>' +
+        '<p class="ghj-direct-ref">Reference <strong>' + esc(saved.reference) + '</strong></p>' +
+        '<p>Our team checks it and makes the change. You will get a notice in your dashboard when it is done.</p>' +
+        '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button>' +
+        '<button class="btn btn-outline" type="button" data-direct="another-update" data-type="' + esc(type) + '">Submit another update</button></div>';
+      $('upd-' + ns + '-form').style.display = 'none';
+      box.classList.add('show');
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      say('Received. Your reference is ' + saved.reference + '.', 'success');
+    } catch (err) {
+      showError('upd-' + ns + '-direct-error', err.message || 'Something went wrong. Please try again.');
+    } finally { busy(btn, false); updRunning = false; }
+  }
+  function anotherUpdate(type) {
+    $('upd-' + UPD_NS[type] + '-direct-success').classList.remove('show');
+    ghjUpdResetForm(type);
+  }
+
   /* ════════════════ Start-up ════════════════ */
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-direct]');
     if (!t) return;
     e.preventDefault();
     if (t.dataset.direct === 'another-job') anotherJob();
+    if (t.dataset.direct === 'another-update') anotherUpdate(t.dataset.type);
   });
   function start() {
     setupJobForm();
     setupCompanyForm();
+    setupTalentForm();
   }
   window.ghjSubmitJobDirect = submitJobDirect;
   window.ghjSubmitCompanyDirect = submitCompanyDirect;
+  window.ghjSubmitTalentDirect = submitTalentDirect;
+  window.ghjSubmitUpdateDirect = submitUpdateDirect;
   window.GHJDirect = { picker, submitJobDirect, submitCompanyDirect, uploadAll, undoUploads };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

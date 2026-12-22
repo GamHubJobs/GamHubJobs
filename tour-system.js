@@ -687,7 +687,7 @@ const GHJTour = (() => {
     },
     {
       id: 'talentpost-submit',
-      targetId: 'tp-submit-btn',
+      targetId: 'submit-talent-direct-btn',
       text: 'Posting a free profile is <em>free</em> — share GamHub Jobs with 5 contacts on WhatsApp to unlock it instantly',
       side: 'top',
       view: 'talent-post',

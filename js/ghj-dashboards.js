@@ -25,6 +25,7 @@
     refunded: 'Refunded', partially_refunded: 'Partly refunded', hidden: 'Hidden', open: 'Open', resolved: 'Resolved', dismissed: 'Dismissed',
     new: 'New', contacted: 'Contacted', done: 'Done', awaiting_payment: 'Waiting for payment', changes_requested: 'Corrections requested',
     removed: 'Removed' };
+  const REQUEST_LABEL = { social_media: 'Social media', update_company: 'Company update', update_job: 'Job update', update_talent: 'Talent profile update' };
   const KIND_LABEL = { cv: 'CV', certificate: 'Certificate', portfolio: 'Portfolio', job_attachment: 'Job document', company_document: 'Company document', other: 'Other' };
   /** A picture from public-media (checked by the database), or nothing. */
   const pic = (url, alt, cls) => (url && /^https?:\/\//.test(url) ? '<img src="' + esc(url) + '" alt="' + esc(alt || '') + '" class="' + (cls || 'ghj-pf-thumb') + '" loading="lazy">' : '');
@@ -389,7 +390,7 @@
           stats.per_job.map((r) => '<tr><td>' + esc(r.title) + '</td><td>' + r.applications + '</td><td>' + r.hired + '</td></tr>').join('') + '</tbody></table>' +
           '<button class="btn btn-ghost btn-sm" data-act="stats-csv">Download CSV</button></div>' : '') +
         '<div class="ghj-profile-card"><h3>Social media management</h3><p class="ghj-pf-muted">Ask the GamHub Jobs team to manage your recruitment posts on social media. We will contact you with a quote.</p>' +
-        (requests.length ? '<ul class="ghj-pf-list">' + requests.map((r) => '<li><span>' + esc(r.message.slice(0, 80)) + ' <small>' + day(r.created_at) + '</small></span>' + badge(r.status) + '</li>').join('') + '</ul>' : '') +
+        (requests.length ? '<ul class="ghj-pf-list">' + requests.map((r) => '<li><span><strong>' + esc(REQUEST_LABEL[r.service] || words(r.service)) + '</strong> ' + esc(r.reference || '') + ': ' + esc(r.message.slice(0, 80)) + ' <small>' + day(r.created_at) + '</small>' + (r.admin_note ? '<br><small>Note from GamHub Jobs: ' + esc(r.admin_note) + '</small>' : '') + '</span>' + badge(r.status) + '</li>').join('') + '</ul>' : '') +
         '<form data-form="service" class="ghj-pf-form">' + area('message', 'What would you like?', '') + '<button class="btn btn-outline btn-sm" type="submit">Send request</button></form></div>';
       el._stats = stats;
       if (window.GHJDirect) {
@@ -636,7 +637,7 @@
       body = head(words(r.reason) + ': ' + (r.target_name || r.target_type + ' ' + r.target_id), esc(r.reporter_email || '') + ' · ' + day(r.created_at), r.status) + (r.detail ? '<p class="ghj-pf-letter">' + esc(r.detail) + '</p>' : '');
       if (r.status === 'open') actions = act('Resolve and hide it', 'report-hide', i, 'btn-gold') + act('Resolve', 'report-resolve', i) + act('Dismiss', 'report-dismiss', i);
     } else if (kind === 'service_requests') {
-      body = head((r.company || r.email) + ' · social media', esc(r.email) + ' · ' + day(r.created_at), r.status) + '<p class="ghj-pf-letter">' + esc(r.message) + '</p>' + (r.admin_note ? '<p class="ghj-pf-note">' + esc(r.admin_note) + '</p>' : '');
+      body = head((r.company || r.email) + ' · ' + (REQUEST_LABEL[r.service] || words(r.service)), esc(r.reference || '') + ' · ' + esc(r.email) + ' · ' + day(r.created_at), r.status) + '<p class="ghj-pf-letter">' + esc(r.message) + '</p>' + (r.admin_note ? '<p class="ghj-pf-note">' + esc(r.admin_note) + '</p>' : '');
       actions = ['contacted', 'done', 'cancelled'].filter((s) => s !== r.status).map((s) => act('Mark ' + STATUS_LABEL[s].toLowerCase(), 'service-' + s, i)).join('');
     } else if (kind === 'audit') {
       body = head(r.action, esc(r.actor_email || 'system') + ' · ' + esc(r.target_type || '') + ' ' + esc(r.target_id || '') + ' · ' + new Date(r.created_at).toLocaleString('en-GB'), null) +
@@ -686,7 +687,7 @@
       case 'report-resolve': return run('admin_decide_report', { p_id: r.id, p_status: 'resolved', p_hide: false, p_note: ask('Note', '') || '' });
       case 'report-dismiss': return run('admin_decide_report', { p_id: r.id, p_status: 'dismissed', p_hide: false, p_note: '' });
       default:
-        if (action.startsWith('service-')) return run('admin_update_service_request', { p_id: r.id, p_status: action.slice(8), p_note: ask('Note (the company sees it)', '') || null });
+        if (action.startsWith('service-')) return run('admin_update_service_request', { p_id: r.id, p_status: action.slice(8), p_note: ask('Note (the person who asked sees it)', '') || null });
     }
     return undefined;
   }

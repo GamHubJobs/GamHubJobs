@@ -213,3 +213,119 @@ test('on a phone: the direct button comes first, the page does not scroll sidewa
   await m.page.locator('#pj-logo-picker').scrollIntoViewIfNeeded();
   await m.page.screenshot({ path: `${ARTIFACTS}/direct-job-phone.png`, fullPage: false });
 });
+
+async function fillTalent(page) {
+  await page.evaluate(() => { sessionStorage.setItem('ghj_share_unlock_used', '1'); tbShowPostForm(); });
+  await page.waitForSelector('#submit-talent-direct-btn');
+  await page.waitForTimeout(200); // the form restores a draft on the next frames
+  await page.fill('#tpp-name', 'Fatou Example');
+  await page.fill('#tpp-title', 'Accountant');
+  await page.selectOption('#tpp-category', { index: 1 });
+  await page.selectOption('#tpp-experience', '5–10 years');
+  await page.fill('#tpp-email', 'fatou@example.test');
+  await page.fill('#tpp-summary', 'A made-up professional summary used only by the automated tests. '.repeat(3));
+}
+
+test('a talent profile is submitted directly with a photo, a CV and a certificate; the admin sees it; WhatsApp is not needed', async () => {
+  const b = await makeBackend();
+  const t = await open(browser, { backend: b.handle });
+  await login(t.page, PEOPLE.seeker);
+  await fillTalent(t.page);
+  await t.page.setInputFiles('#tp-photo-picker-input', FAKE);
+  await t.page.waitForSelector('#tp-photo-picker .ghj-up-error:has-text("PNG, JPG or WebP")');
+  await t.page.setInputFiles('#tp-cv-picker-input', PNG);
+  await t.page.waitForSelector('#tp-cv-picker .ghj-up-error:not([hidden])');
+  await t.page.setInputFiles('#tp-photo-picker-input', PNG);
+  await t.page.setInputFiles('#tp-cv-picker-input', { ...PDF, name: 'my-cv.pdf' });
+  await t.page.setInputFiles('#tp-certs-picker-input', { ...PDF, name: 'certificate.pdf' });
+  await t.page.waitForSelector('#tp-certs-picker .ghj-up-list:has-text("certificate.pdf")');
+  await t.page.click('#submit-talent-direct-btn');
+  await t.page.waitForSelector('#tp-direct-success.show');
+  assert.match((await t.page.textContent('#tp-direct-ref')).trim(), /^TP-[0-9A-F]{8}$/);
+  assert.equal(await t.page.isVisible('#tp-page-form'), false);
+  assert.equal(t.opened.filter((u) => /wa\.me|mailto:/.test(u)).length, 0);
+  const [p] = await b.sql(`select full_name, status, photo_url, experience_years from public.talent_profiles where owner_id = $1`, [PEOPLE.seeker.id]);
+  assert.equal(p.full_name, 'Fatou Example');
+  assert.equal(p.status, 'pending');
+  assert.equal(p.experience_years, 5, '"5–10 years" is 5, not 510 cut to 60');
+  assert.match(p.photo_url, new RegExp(`/public-media/${PEOPLE.seeker.id}/`));
+  assert.deepEqual((await b.sql(`select kind from public.documents where owner_id = $1 order by kind`, [PEOPLE.seeker.id])).map((d) => d.kind), ['certificate', 'cv']);
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+
+  const adm = await open(browser, { backend: b.handle });
+  await login(adm.page, PEOPLE.admin);
+  await adm.page.evaluate(() => showView('admin'));
+  await adm.page.click('#ghj-admin-root .ghj-pf-tab:has-text("Talent")');
+  await adm.page.waitForSelector('#ghj-admin-panel :text("Fatou Example")');
+  assert.equal(await adm.page.isVisible('#ghj-admin-panel button:has-text("certificate.pdf")'), true);
+  assert.deepEqual(adm.errors, []);
+  await adm.ctx.close();
+});
+
+test('the sharing rule for talent profiles still applies to the direct button, and WhatsApp still works', async () => {
+  const b = await makeBackend();
+  const t = await open(browser, { backend: b.handle });
+  await login(t.page, PEOPLE.seeker);
+  await fillTalent(t.page);
+  await t.page.evaluate(() => sessionStorage.removeItem('ghj_share_unlock_used'));
+  await t.page.click('#submit-talent-direct-btn');
+  await t.page.waitForSelector('#ghj-unlock-overlay');
+  assert.equal((await b.sql(`select count(*)::int n from public.talent_profiles`))[0].n, 0, 'nothing sent before the rule is met');
+  await t.page.evaluate(() => { document.getElementById('ghj-unlock-overlay').remove(); sessionStorage.setItem('ghj_share_unlock_used', '1'); });
+  await t.page.click('#tp-submit-btn');
+  await t.page.waitForSelector('#tp-wa-link', { state: 'visible' });
+  assert.match(await t.page.getAttribute('#tp-wa-link', 'href'), /^https:\/\/wa\.me\/2206371941\?text=.*Fatou/);
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
+test('an update request is sent directly, reaches the admin with its reference, and the answer comes back', async () => {
+  const b = await makeBackend();
+  const emp = await open(browser, { backend: b.handle });
+  await login(emp.page, PEOPLE.employer);
+  await emp.page.evaluate(() => showView('update-job'));
+  await emp.page.click('#upd-job-direct-btn');
+  assert.equal((await b.sql(`select count(*)::int n from public.service_requests`))[0].n, 0, 'an empty form is not sent');
+  await emp.page.fill('#upd-job-idf-title', 'Marketing Manager');
+  await emp.page.fill('#upd-job-idf-company', 'Example Ltd');
+  await emp.page.click('#upd-job-chip-salary');
+  await emp.page.fill('#upd-job-field-salary', 'GMD 30,000');
+  await emp.page.click('#upd-job-direct-btn');
+  await emp.page.waitForSelector('#upd-job-direct-success.show');
+  const ref = /REQ-[0-9A-F]{8}/.exec(await emp.page.textContent('#upd-job-direct-success'))[0];
+  const [r] = await b.sql(`select service, message from public.service_requests`);
+  assert.equal(r.service, 'update_job');
+  assert.match(r.message, /Marketing Manager[\s\S]*Salary \(new version\):\nGMD 30,000/);
+  await emp.page.click('[data-direct="another-update"]');
+  assert.equal(await emp.page.isVisible('#upd-job-form'), true);
+  assert.equal(await emp.page.inputValue('#upd-job-idf-title'), '');
+
+  const adm = await open(browser, { backend: b.handle });
+  answer(adm.page, ['Salary changed.']);
+  await login(adm.page, PEOPLE.admin);
+  await adm.page.evaluate(() => showView('admin'));
+  await adm.page.click('#ghj-admin-root .ghj-pf-tab:has-text("Service requests")');
+  await adm.page.waitForSelector(`#ghj-admin-panel :text("${ref}")`);
+  await adm.page.click('#ghj-admin-panel button:has-text("Mark done")');
+  await until(async () => (await b.sql(`select status from public.service_requests`))[0].status === 'done', 'request done');
+  assert.equal((await b.sql(`select count(*)::int n from public.notifications where user_id = $1 and title = 'Your job update request: done'`, [PEOPLE.employer.id]))[0].n, 1);
+  assert.deepEqual([...emp.errors, ...adm.errors], []);
+  await emp.ctx.close(); await adm.ctx.close();
+});
+
+for (const type of ['company', 'talent']) {
+  test(`phone: the ${type} update page and form put the direct button first, without sideways scrolling`, async () => {
+    const b = await makeBackend();
+    const m = await open(browser, { backend: b.handle, mobile: true });
+    await login(m.page, PEOPLE.employer);
+    for (const [view, direct, wa] of [[`update-${type}`, `#upd-${type === 'company' ? 'co' : 'tal'}-direct-btn`, `[onclick="ghjUpdSubmit('${type}')"]`], ['talent-post', '#submit-talent-direct-btn', '#tp-submit-btn']]) {
+      await m.page.evaluate((v) => showView(v), view);
+      const a = await m.page.locator(direct).boundingBox();
+      const w = await m.page.locator(wa).boundingBox();
+      assert.ok(a.y < w.y, `${view}: direct first`);
+      assert.ok(await m.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${view}: no sideways scroll`);
+    }
+    await m.ctx.close();
+  });
+}

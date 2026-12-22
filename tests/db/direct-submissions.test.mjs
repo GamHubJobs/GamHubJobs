@@ -248,3 +248,32 @@ test('company pictures and a talent photo: own uploads only, public after approv
   assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo, 'the photo is kept');
   await denied(as(db, null, 'select email from public.talent_profiles'));
 });
+
+test('requests to change a listing: a reference, sent twice kept once, limits, the admin answers, nobody else sees them', async () => {
+  const db = await makeDb();
+  const text = 'Which job is this: Accountant\n\nSalary (new version):\nGMD 20,000';
+  const first = await rpc(db, EMPLOYER, 'request_service', ['update_job', text]);
+  assert.match(first.reference, /^REQ-[0-9A-F]{8}$/);
+  const again = await rpc(db, EMPLOYER, 'request_service', ['update_job', text]);
+  assert.equal(again.duplicate, true);
+  assert.equal(again.reference, first.reference);
+  assert.equal(await value(db, 'select count(*)::int from public.service_requests'), 1);
+
+  await refused(rpc(db, EMPLOYER, 'request_service', ['free_money', 'Please give me ten free credits']), 'BAD_REQUEST');
+  await refused(rpc(db, EMPLOYER, 'request_service', ['update_job', 'x'.repeat(12001)]), 'BAD_REQUEST');
+  await refused(rpc(db, EMPLOYER, 'request_service', ['social_media', 'x'.repeat(3001)]), 'BAD_REQUEST');
+  await denied(rpc(db, null, 'request_service', ['update_job', text]));
+  for (let i = 0; i < 9; i++) await rpc(db, EMPLOYER, 'request_service', ['update_company', `Change number ${i} to the company page`]);
+  await refused(rpc(db, EMPLOYER, 'request_service', ['update_company', 'One more change to the page']), 'TOO_MANY');
+  await rpc(db, EMPLOYER, 'request_service', ['social_media', 'Update requests do not use up this limit.']);
+
+  await refused(rpc(db, OTHER, 'admin_update_service_request', [first.id, 'done', null]), 'ADMIN_ONLY');
+  const listed = await rpc(db, ADMIN, 'admin_list', ['service_requests', 'new', null, 50, 0]);
+  assert.equal(listed.find((r) => r.id === first.id).reference, first.reference);
+  await rpc(db, ADMIN, 'admin_update_service_request', [first.id, 'done', 'The salary is updated.']);
+  const mine = (await rpc(db, EMPLOYER, 'get_my_service_requests')).find((r) => r.id === first.id);
+  assert.equal(mine.status, 'done');
+  assert.equal(mine.admin_note, 'The salary is updated.');
+  assert.deepEqual(await rpc(db, OTHER, 'get_my_service_requests'), []);
+  assert.equal(await value(db, `select count(*)::int from public.notifications where user_id = $1 and title = 'Your job update request: done'`, [EMPLOYER]), 1);
+});

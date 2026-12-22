@@ -77,11 +77,15 @@ the original prices; change it in `tour-system.js` if you change a price.
    - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
      `CRON_SECRET` (a long random text), `SITE_URL` (`https://www.gamhubjobs.com`) and `ALLOWED_ORIGINS`
      (`https://www.gamhubjobs.com,https://gamhubjobs.com`).
+   - In GamHub Dev also set `PAYMENTS_MODE` to `test`, with an `sk_test_` key. Never set it on the live project: without it, only an
+     `sk_live_` key works there, so a test payment can never unlock a paid plan.
    - `supabase functions deploy payments`, `supabase functions deploy payments-webhook --no-verify-jwt`,
      `supabase functions deploy scheduled --no-verify-jwt`.
    - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
-   - Schedule `scheduled` once a day (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
-   - Make one small payment in ModemPay's test mode, then turn `online_payments` on.
+   - Schedule `scheduled` every 10 minutes, so notices go out soon after they happen (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
+   - Make one payment in ModemPay's test mode in GamHub Dev first. Only then set up the live project and turn `online_payments` on.
+   - Account emails (confirm address, reset password) are sent by Supabase itself: Authentication > Emails > SMTP Settings, with
+     Brevo's SMTP login and SMTP key (not the API key). Paste the designs from `supabase/email-templates/` into the templates.
 
 ## Two-step sign-in (administrators)
 
@@ -107,6 +111,15 @@ closed. Your Supabase account (supabase.com) is separate, so you can always get 
 Tested in Chrome against the platform SQL (tests/e2e/admin-mfa.test.mjs): locked switch before set-up, a wrong code refused,
 set-up does not switch it on, a new sign-in must give a code before any admin tab shows, the only authenticator cannot be
 removed while required, and switching it off again.
+
+## Hosting (checked 22 December 2026)
+
+- Vercel's terms allow the free Hobby plan for "personal or non-commercial use" only. GamHub Jobs sells listings, so it needs
+  the Pro plan ($20 a month) or another host. Hobby sites are also paused when they pass the included usage.
+- The site is static files; the database, sign-in, files and functions are at Supabase. So it can move without rebuilding it.
+- Cloudflare Pages' free plan (500 builds a month, 20,000 files) is the cheapest candidate. Not tried yet. The rewrites and
+  headers in `vercel.json` would have to be rewritten for it, Vercel Analytics would stop, and the DNS would change.
+- Nothing has been bought or changed.
 
 ## Your own copy (Free Plan)
 
