@@ -44,6 +44,7 @@ the original prices; change it in `tour-system.js` if you change a price.
 | `09_storage.sql` | The private `private-documents` bucket: PDF and Word only, 5 MB, each person writes only in their own folder |
 | `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
 | `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
+| `dev-setup.ps1` | Gives the development project the live structure (never the data), the live protections, then 07, 08, 09 and the check. Refuses the live project. See DEVELOPMENT.md |
 | `backup.ps1`, `backup_record.sql` | Making your own copy before the SQL is run: see "Your own copy (Free Plan)". Both only read |
 | `01_containment.sql`, `03_verify.sql` | One check changed: the visitors' read check on `jobs` now accepts column-level permission (07 narrows `jobs` to its public columns). Running them again stays safe |
 | `supabase/functions/payments` | Starts a ModemPay checkout for an order, and checks one on return |
@@ -200,15 +201,21 @@ doing once, because a copy is only proven when it has been restored.
      `schema.sql`;
    - `permission denied to grant role "postgres"`: put `--` in front of the `GRANT "postgres" TO "cli_login_postgres" ...`
      line in `roles.sql`.
-5. Put back what the copy leaves out:
-   - In the new project's SQL editor, run the trigger line from the CSV, so that new sign-ups get a profile.
+5. **First, put back the live protections.** A new Supabase project gives website visitors full rights on every new
+   table and function. `schema.sql` records the rights the live project grants, but not the ones it took away, so the
+   restored copy is **less protected than the live site** until you run, in the new project's SQL editor, each file whole:
+   `01_containment.sql`, `02_hardening.sql`, `05_retire_payments.sql`, then `07`, `08`, `09` if they had been run
+   live, then `03_verify.sql`: every row must say ok before the project is used. (Found on 22 December 2026 by restoring
+   the structure into a local Supabase database; `dev-setup.ps1` does the same for the development project.). Put back what the copy leaves out:
+   - In the new project's SQL editor, run the trigger lines from the CSV (two in December 2026), so that new sign-ups get
+     a profile and their phone number.
    - Run `09_storage.sql` if it had been run in the live project.
    - Upload any saved files.
    - Copy the Auth settings by hand.
    - Deploy the Edge Functions and set their secrets.
-6. Check: Authentication > Users shows the same number, and the tables show the same rows. People's passwords work there,
+7. Check: Authentication > Users shows the same number, and the tables show the same rows. People's passwords work there,
    because the hashes were copied. Sign-ins that were open do not, because the new project has different keys.
-7. The practice project now holds real people's data. Delete it when you are done: Settings > General > Delete project.
+8. The practice project now holds real people's data. Delete it when you are done: Settings > General > Delete project.
    Read the project name twice before confirming, because deleting is permanent.
 
 In a real emergency the same steps rebuild the site's data in a new project. The site would then be pointed at that

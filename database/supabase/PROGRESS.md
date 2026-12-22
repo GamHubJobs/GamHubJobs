@@ -1,6 +1,6 @@
 # GamHub Jobs platform: progress report
 
-Last updated 21 December 2026. Branch `feature/platform-supabase-clean` (local only, not pushed).
+Last updated 22 December 2026. Branch `feature/platform-supabase-clean` (local only, not pushed).
 
 **Has anything affected production (the live site, the live Supabase project, Vercel)? NO.** No SQL has been run on the
 live project, nothing has been deployed or pushed, and no live setting has been changed.
@@ -17,6 +17,8 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 | Development build (`npm run build:dev`, `npm run serve:dev`) that refuses the live project and secret keys | `npm run test:repo`: 9 of 9 passed (5 of them for this) |
 | Two builds at once no longer collide (temporary files now private to each build) | Found by the tests above; the production build still gives byte-identical files |
 | A clean branch: the platform work without the unapproved Project B commit `506df2e` | `git diff main -- frontend backend tests/app` is empty |
+| `dev-setup.ps1`: copies the live structure (never data) into the development project, with the live protections, then 07, 08, 09 | On a local Supabase database (stand-in Storage tables): fresh run and second run pass every check; the copy's 32 permission lines match the live ones; 7 of 7 refusal tests (live project, other projects, empty answer, no backup) |
+| Found and fixed: Supabase's documented restore leaves a copy less protected than the live site, because a new project gives visitors full rights on new tables | The script removes them and re-applies the live rights; PLATFORM.md's restore steps now say to run 01, 02, 05 and 03_verify |
 | Project B (`frontend/`, `backend/`, `tests/app/`) untouched | Same check, after every change |
 
 ## Implemented but not yet tested for real
@@ -31,8 +33,9 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 
 1. ~~Install Docker Desktop~~ Done 2026-12-22: Docker Desktop 29.10.2 runs (checked with its test container).
 2. ~~Make the backup and check it~~ Done 2026-12-22, with a second copy in the owner's private Google Drive.
-3. Create the development project and fill in `supabase/dev.env` privately.
-4. Then the development project is set up and everything is tried there.
+3. ~~Create the development project and fill in `supabase/dev.env`~~ Done 2026-12-22: GamHub Dev (`coswzskwgpuppkeoqseb`), West EU; `npm run build:dev` points only at it (checked: no live address and no secret key in the build).
+4. Run `dev-setup.ps1` to give GamHub Dev its structure (needs its database password).
+5. Set GamHub Dev's Site URL to `http://localhost:5173`, then everything is tried there with made-up accounts.
 
 ## Needs your explicit approval or decision
 
@@ -54,7 +57,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 ## Files changed on this branch (compared with `main`)
 
 `database/supabase/`: `07_platform.sql`, `08_platform_functions.sql`, `09_storage.sql`, `01_containment.sql`,
-`03_verify.sql`, `PLATFORM.md`, `DEVELOPMENT.md`, `PROGRESS.md`, `README.md`, `backup.ps1`, `backup_record.sql`.
+`03_verify.sql`, `PLATFORM.md`, `DEVELOPMENT.md`, `PROGRESS.md`, `README.md`, `backup.ps1`, `backup_record.sql`, `dev-setup.ps1`.
 `supabase/functions/` (three functions and shared code), `supabase/dev.env.example`.
 `js/ghj-platform.js`, `js/ghj-dashboards.js`, `css/platform.css`, `index.html`, `script.js`, `build.mjs`, `package.json`,
 `.gitignore`, `scripts/serve-dev.mjs`. Tests: `tests/db/`, `tests/e2e/`, `tests/repo/`.

@@ -27,8 +27,18 @@ A **development project** is a second, empty Supabase project used only for tryi
    database, without anyone's data, so it is the right starting point for the development project.
 2. Create the development project in Supabase (free; the Free Plan allows two active projects).
 3. Copy its address and publishable key into `supabase/dev.env` (privately, never into the chat).
-4. Give it the live structure, then the new files `07`, `08`, `09` and `03_verify.sql`. Step-by-step instructions follow
-   at that point.
+4. Give it the live structure, then the new files, with `dev-setup.ps1` (in this folder, with Docker Desktop running):
+   ```
+   powershell -ExecutionPolicy Bypass -File database\supabase\dev-setup.ps1
+   ```
+   It takes `schema.sql` from the newest backup (never `data.sql`), adds the two sign-up triggers, removes the extra
+   rights a new project gives visitors so the copy is exactly as protected as the live site, checks that with
+   `03_verify.sql`, then runs `07`, `08`, `09` and `03_verify.sql` again. It asks for the development project's
+   Session pooler connection string and database password, refuses any connection string that is not that project, and
+   asks you to type DEV before it changes anything. Each step is all or nothing. Running it again is safe.
+   Tested on 22 December 2026 against the Supabase database image on this computer (with stand-in Storage tables): a
+   fresh run, a second run, a line-by-line comparison of the copy's 32 permission lines with the live ones, and seven
+   refusals (live project in `dev.env`, live or other project in the connection string, empty answer, no backup).
 5. In its Authentication > URL Configuration, set the Site URL to `http://localhost:5173`, so sign-up emails lead to the
    development site.
 6. Then `npm run build:dev` and `npm run serve:dev`, and try everything with made-up accounts before anything touches the
