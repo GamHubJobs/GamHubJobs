@@ -128,7 +128,7 @@ $dockerOk = ($LASTEXITCODE -eq 0)
 $ErrorActionPreference = 'Stop'
 if (-not $dockerOk) { Stop-Backup 'Docker Desktop is installed but not running. Start it, wait until it says it is running, then try again.' }
 
-Write-Host 'In Supabase, open the GamHub Jobs project, press Connect, choose "Session pooler", and copy the connection string.'
+Write-Host 'In Supabase, open the GamHub Jobs project, press Connect, choose "Session pooler", and copy the connection string. Do not type the password here: it is asked for next, hidden.'
 $cs = (Read-Host 'Paste it here (it still says [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD]; leave that as it is)').Trim().Trim('"')
 if ($cs -notmatch '^postgres(ql)?://') { Stop-Backup 'That does not look like a connection string. It starts with postgresql://' }
 if (-not $cs.Contains($ProjectRef)) { Stop-Backup "That connection string is not for the GamHub Jobs project ($ProjectRef)." }

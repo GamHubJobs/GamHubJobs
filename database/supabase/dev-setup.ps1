@@ -119,7 +119,7 @@ if ($testUrl) {
   $cs = $testUrl
 } else {
   Write-Host "Development project: $devRef   (the live project is $LiveRef and will be refused)" -ForegroundColor Cyan
-  Write-Host 'In Supabase, open the GamHub Dev project, press Connect, choose "Session pooler", and copy the connection string.'
+  Write-Host 'In Supabase, open the GamHub Dev project, press Connect, choose "Session pooler", and copy the connection string. Do not type the password here: it is asked for next, hidden.'
   $cs = "$(Read-Host 'Paste it here (leave [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD] as it is)')".Trim().Trim('"')
 }
 if ($cs.Contains($LiveRef)) { $cs = $null; Stop-Setup 'That connection string is for the LIVE project. Nothing was sent. Use the GamHub Dev project.' }

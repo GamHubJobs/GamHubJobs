@@ -25,7 +25,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 
 - ~~The backup on your real project~~ Done 2026-12-22 by the owner: folder GamHubBackups\2026-12-22_0930, 56 accounts (matches the dashboard's 56), 57 sign-in identities, 56 profiles; every file matches its checksum. It also captured the live sign-up function `handle_new_user` and its trigger, which were not in the repository. A second copy is in the owner's private Google Drive (2026-12-22).
 - A restore (needs a separate project).
-- The whole platform against a real Supabase project (needs the development project).
+- The whole platform against a real Supabase project: the structure is in GamHub Dev and verified; the full trial with made-up accounts is next.
 - Edge Functions on Supabase's servers, real ModemPay test payments and Brevo emails (need the development project,
   ModemPay test keys and a Brevo key).
 
@@ -34,7 +34,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 1. ~~Install Docker Desktop~~ Done 2026-12-22: Docker Desktop 29.10.2 runs (checked with its test container).
 2. ~~Make the backup and check it~~ Done 2026-12-22, with a second copy in the owner's private Google Drive.
 3. ~~Create the development project and fill in `supabase/dev.env`~~ Done 2026-12-22: GamHub Dev (`coswzskwgpuppkeoqseb`), West EU; `npm run build:dev` points only at it (checked: no live address and no secret key in the build).
-4. Run `dev-setup.ps1` to give GamHub Dev its structure (needs its database password).
+4. ~~Run `dev-setup.ps1`~~ Done 2026-12-22 by the owner: every check ok, 21 tables. Checked from a visitor's side: the 9 prices read correctly, profiles show nothing, payments and job inserts are refused.
 5. Set GamHub Dev's Site URL to `http://localhost:5173`, then everything is tried there with made-up accounts.
 
 ## Needs your explicit approval or decision
