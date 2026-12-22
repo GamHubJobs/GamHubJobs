@@ -903,9 +903,9 @@ function tbLoadLocalProfiles() {
     const approved = local.filter(p => p.approved === true);
     const featured = approved.filter(p => p.featured);
     const standard = approved.filter(p => !p.featured);
-    TB_PROFILES    = [...featured, ...standard, ...TB_SAMPLE_PROFILES];
+    TB_PROFILES    = [...(window.TB_DB_PROFILES || []), ...featured, ...standard, ...TB_SAMPLE_PROFILES];
   } catch(e) {
-    TB_PROFILES = [...TB_SAMPLE_PROFILES];
+    TB_PROFILES = [...(window.TB_DB_PROFILES || []), ...TB_SAMPLE_PROFILES];
   }
 }
 
@@ -1267,7 +1267,7 @@ function tbOpenProfilePage(profile, opts) {
 
     const contactBtn = document.createElement('button');
     contactBtn.className   = 'jd-apply-btn jd-apply-btn-primary';
-    contactBtn.textContent = '✉ Send Email →';
+    contactBtn.textContent = profile._db ? '✉ Send a Message →' : '✉ Send Email →';
     contactBtn.addEventListener('click', () => tbContactCandidate(profile.id));
     actionsEl.appendChild(contactBtn);
 
@@ -1340,6 +1340,8 @@ function tbCloseProfilePage() {
    ============================================================ */
 function tbContactCandidate(id) {
   const profile = TB_PROFILES.find(p => String(p.id) === String(id));
+  // Profiles from the database keep their email private: the message goes through GamHub Jobs.
+  if (profile && profile._db && window.GHJDashboards) { GHJDashboards.contactTalent(profile); return; }
   if (!profile || !profile.email) {
     tbToast('No contact email available for this profile.', 'error');
     return;

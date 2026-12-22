@@ -275,6 +275,21 @@
     });
   }
 
+  function contactTalent(profile) {
+    if (!P().signedIn()) { showAuthModal(() => contactTalent(profile)); return; }
+    const m = modal('<h2>Write to ' + esc(profile.name) + '</h2><p class="ghj-pf-muted">They get your message in their dashboard, together with your email address so they can answer you.</p>' +
+      '<form><label class="ghj-auth-label" for="ghj-talent-msg">Your message</label><textarea id="ghj-talent-msg" name="message" rows="6" minlength="20" maxlength="1500" required class="ghj-auth-input"></textarea>' +
+      '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Send message</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
+    m.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await guarded(e.target.querySelector('[type=submit]'), async () => {
+        await P().call('contact_talent', { p_slug: profile.id, p_message: e.target.message.value });
+        closeModal(); say('Message sent.', 'success');
+        if (typeof trackTalentContactClick === 'function') trackTalentContactClick(profile.category);
+      });
+    });
+  }
+
   /* ════════════════ Dashboard ════════════════ */
   const DASH_TABS = [['overview', 'Overview'], ['applications', 'Applications'], ['documents', 'CVs and documents'], ['saved', 'Saved jobs'],
     ['jobs', 'My jobs'], ['company', 'Company'], ['talent', 'Talent profile'], ['payments', 'Payments and credits'], ['notifications', 'Notices'], ['settings', 'Settings']];
@@ -1009,8 +1024,15 @@
     if (currentView === 'admin') renderAdmin();
 
     applyPlanPrices().catch(() => {});
+    P().loadDirectory().then((any) => {
+      if (!any) return;
+      if (currentView === 'companies' && typeof filterCompanies === 'function') filterCompanies();
+      if (typeof tbLoadLocalProfiles === 'function') tbLoadLocalProfiles();
+      if (currentView === 'talent-board' && typeof tbFilterProfiles === 'function') tbFilterProfiles();
+    }).catch(() => {});
     P().loadDatabaseJobs().then((added) => {
       if (!added) return;
+      if (currentView === 'companies' && typeof filterCompanies === 'function') filterCompanies();
       if (currentView === 'job-search' && typeof filterJobs === 'function') filterJobs();
       const m = location.pathname.match(/^\/job\/([^/]+)/);
       if (m && currentView === 'not-found') {
@@ -1021,5 +1043,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.GHJDashboards = { renderDashboard, renderAdmin, recordSubmission };
+  window.GHJDashboards = { renderDashboard, renderAdmin, recordSubmission, contactTalent };
 })();

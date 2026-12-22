@@ -277,3 +277,23 @@ test('requests to change a listing: a reference, sent twice kept once, limits, t
   assert.deepEqual(await rpc(db, OTHER, 'get_my_service_requests'), []);
   assert.equal(await value(db, `select count(*)::int from public.notifications where user_id = $1 and title = 'Your job update request: done'`, [EMPLOYER]), 1);
 });
+
+test('writing to a person on the Talent Board: they get it with the address to answer, their own stays private, limits hold', async () => {
+  const db = await makeDb();
+  const t = await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Fatou Example', headline: 'Accountant', bio: 'Made up.', email: 'private@example.test', phone: '7000000' }]);
+  const text = 'We would like to talk to you about an accountant position.';
+  await refused(rpc(db, EMPLOYER, 'contact_talent', [t.slug, text]), 'NOT_FOUND'); // not approved yet
+  await db.query(`update public.talent_profiles set status = 'approved', approved_at = now() where id = $1`, [t.id]);
+  await denied(rpc(db, null, 'contact_talent', [t.slug, text]));
+  await refused(rpc(db, EMPLOYER, 'contact_talent', [t.slug, 'Hi']), 'BAD_MESSAGE');
+  await refused(rpc(db, SEEKER, 'contact_talent', [t.slug, text]), 'OWN_PROFILE');
+  assert.deepEqual(await rpc(db, EMPLOYER, 'contact_talent', [t.slug, text]), { sent: true }, 'the answer gives no contact details');
+  await refused(rpc(db, EMPLOYER, 'contact_talent', [t.slug, text]), 'ALREADY_SENT');
+  const { rows } = await db.query(`select body from public.notifications where user_id = $1 and kind = 'message'`, [SEEKER]);
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].body, /accountant position[\s\S]*employer@example\.test/);
+  await denied(as(db, EMPLOYER, 'select email from public.talent_profiles'));
+  await denied(as(db, null, 'select phone from public.talent_profiles'));
+  await db.query(`insert into public.audit_log (actor_id, action, target_id) select $1, 'talent.contact', g::text from generate_series(1, 10) g`, [OTHER]);
+  await refused(rpc(db, OTHER, 'contact_talent', [t.slug, text]), 'TOO_MANY');
+});

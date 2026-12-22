@@ -119,7 +119,7 @@
       postedDate: (j.submitted_at || '').slice(0, 10), featured: !!j.featured,
       // Closed by the employer or past its listing period: off the list, but its page stays and says Closed.
       expired: !!j.closed_at || (!!j.expires_at && new Date(j.expires_at) <= new Date()),
-      _db: { id: j.id, mode: j.application_mode, closed: !!j.closed_at, expiresAt: j.expires_at },
+      _db: { id: j.id, mode: j.application_mode, closed: !!j.closed_at, expiresAt: j.expires_at, companyId: j.company_id },
     };
   }
 
@@ -138,6 +138,56 @@
       });
       return added;
     } catch (err) { return 0; }
+  }
+
+  /* ── Approved companies and talent profiles, in the shapes the existing pages draw ── */
+  const COMPANY_COLUMNS = 'id,slug,name,industry,location,website,email,phone,size,description,logo_url,gallery,featured,approved_at,expires_at';
+  const TALENT_COLUMNS = 'id,slug,full_name,headline,category,location,experience_years,skills,bio,details,featured,photo_url,approved_at,expires_at';
+  const webOnly = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
+  const picOnly = (u) => (typeof u === 'string' && u.startsWith(projectUrl() + '/storage/v1/object/public/' + MEDIA + '/') ? u : '');
+  const text = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, max || 300) : '');
+  const rows = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 30) : []);
+  const texts = (v) => (Array.isArray(v) ? v.map((x) => text(x)).filter(Boolean).slice(0, 30) : []);
+
+  function companyForBoard(c) {
+    return { id: c.slug, name: c.name, industry: c.industry || '', location: c.location || '', website: webOnly(c.website), email: c.email || '',
+      phone: c.phone || '', size: c.size || '', description: c.description || '', logo: picOnly(c.logo_url),
+      gallery: (c.gallery || []).map(picOnly).filter(Boolean), featured: !!c.featured, _db: { id: c.id } };
+  }
+  /** "details" was typed by the person: only known fields, as plain text, web links and nothing else get through. */
+  function talentForBoard(t) {
+    const d = t.details && typeof t.details === 'object' ? t.details : {};
+    const project = (p, i) => ({ id: 'project-' + i, title: text(p.title), category: text(p.category), role: text(p.role), description: text(p.description, 3000),
+      technologies: texts(p.technologies), liveUrl: webOnly(p.liveUrl), githubUrl: webOnly(p.githubUrl), caseStudyUrl: webOnly(p.caseStudyUrl) });
+    const pf = d.portfolio && typeof d.portfolio === 'object' ? d.portfolio : {};
+    const y = t.experience_years;
+    return { id: t.slug, name: t.full_name, title: t.headline || '', category: t.category || '', location: t.location || '',
+      experience: y == null ? '' : y === 0 ? 'Less than 1 year' : y + (y === 1 ? ' year' : '+ years'), skills: (t.skills || []).join(', '), summary: t.bio || '',
+      availability: text(d.availability), job_type: text(d.job_type), salary: text(d.salary), link: webOnly(d.link), cv_link: webOnly(d.cv_link),
+      workHistory: rows(d.work).map((w) => ({ role: text(w.role), company: text(w.company), period: text(w.period), description: text(w.description, 3000), achievements: texts(w.achievements) })),
+      educationHistory: rows(d.education).map((e) => ({ degree: text(e.degree), institution: text(e.institution), year: text(e.year), type: text(e.type) })),
+      portfolio: { featured: rows([pf.featured]).map(project)[0] || null, projects: rows(pf.projects).map((p, i) => project(p, i + 1)) },
+      image: picOnly(t.photo_url), featured: !!t.featured, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
+  }
+  let directory = null;
+  /** Loads both lists once. Safe to call from several places; a failure leaves the pages with their present entries. */
+  function loadDirectory() {
+    directory = directory || (async () => {
+      const db = client();
+      if (!db) return false;
+      const current = (r) => !r.expires_at || new Date(r.expires_at) > new Date(); // administrators may read ended ones too
+      const read = async (table, columns) => {
+        try {
+          const { data, error } = await db.from(table).select(columns).eq('status', 'approved').order('approved_at', { ascending: false }).limit(500);
+          return error || !Array.isArray(data) ? [] : data.filter(current);
+        } catch (err) { return []; }
+      };
+      const [companies, talent] = await Promise.all([read('companies', COMPANY_COLUMNS), read('talent_profiles', TALENT_COLUMNS)]);
+      if (typeof companyListings !== 'undefined') companies.forEach((c) => { if (!companyListings.some((x) => x.id === c.slug)) companyListings.push(companyForBoard(c)); });
+      window.TB_DB_PROFILES = talent.map(talentForBoard);
+      return companies.length + talent.length > 0;
+    })();
+    return directory;
   }
 
   /* ── Files ── */
@@ -261,7 +311,7 @@
   }
 
   window.GHJPlatform = {
-    call, settings, account, signedIn, friendly, loadDatabaseJobs, jobForBoard,
+    call, settings, account, signedIn, friendly, loadDatabaseJobs, loadDirectory, jobForBoard,
     resetAccount: () => { accountCache = null; },
     submitJob: (formPayload, extra) => call('submit_job', { p: Object.assign(jobFromForm(formPayload), extra || {}) }),
     saveCompany: (formPayload, media) => call('save_my_company', { p: companyFromForm(formPayload, media) }),

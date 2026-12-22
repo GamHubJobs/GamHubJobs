@@ -329,3 +329,54 @@ for (const type of ['company', 'talent']) {
     await m.ctx.close();
   });
 }
+
+test('approved companies and profiles appear on the public pages; pending ones do not; typed content stays harmless; a message reaches the person', async () => {
+  const b = await makeBackend();
+  const pic = (u, n) => `https://whrlhlssojgpbcwregmf.supabase.co/storage/v1/object/public/public-media/${u}/${n}`;
+  await b.sql(`insert into public.companies (owner_id, slug, name, industry, description, website, logo_url, gallery, status, approved_at)
+    values ($1, 'river-example', 'River Example Ltd', 'Banking', 'A made-up company.', 'https://river.example', $2, array[$3], 'approved', now())`,
+  [PEOPLE.employer.id, pic(PEOPLE.employer.id, 'logo.png'), pic(PEOPLE.employer.id, 'office.png')]);
+  await b.sql(`insert into public.companies (owner_id, slug, name, status) values ($1, 'hidden-example', 'Pending Example Ltd', 'pending')`, [PEOPLE.admin.id]);
+  const job = await b.rpc(PEOPLE.employer.id, 'submit_job', { p: { title: 'River Clerk', company: 'River Example Ltd', email: 'hr@example.test', location: 'Banjul', description: 'A made-up job.', application_mode: 'both', plan: 'free' } });
+  await b.sql(`update public.jobs set approved = true, expires_at = '2027-06-01' where id = $1`, [job.id]);
+  const details = { availability: '<img src=x onerror=alert(1)>', link: 'javascript:alert(1)', cv_link: 'https://cv.example/x', work: [{ role: 'Clerk', company: { a: 1 }, logo: 'https://tracker.example/x.png', achievements: 'not a list' }], education: 'nonsense',
+    portfolio: { featured: { title: 'Books', images: ['https://tracker.example/y.png'], liveUrl: 'javascript:alert(2)' }, projects: 'nonsense' } };
+  await b.sql(`insert into public.talent_profiles (owner_id, slug, full_name, headline, bio, skills, experience_years, email, details, status, approved_at)
+    values ($1, 'fatou-example', 'Fatou <b>Example</b>', 'Accountant', 'A made-up person.', '{Excel}', 5, 'private@example.test', $2, 'approved', now())`, [PEOPLE.seeker.id, JSON.stringify(details)]);
+
+  // A shared company link opens straight away, although the list is still loading.
+  const v = await open(browser, { backend: b.handle, url: '/company/river-example' });
+  await v.page.waitForSelector('#view-company-profile.active #cop-name:text("River Example Ltd"), #cop-name:visible:text("River Example Ltd")');
+  assert.equal(await v.page.locator('#cop-gallery img').count(), 1);
+  assert.match(await v.page.textContent('#cop-chips'), /1 Open Position/);
+  await v.page.evaluate(() => showView('companies'));
+  await v.page.waitForSelector('#co-grid :text("River Example Ltd")');
+  assert.equal(await v.page.locator('#co-grid :text("Pending Example Ltd")').count(), 0);
+
+  await v.page.evaluate(() => showView('talent-board'));
+  const card = v.page.locator('#tb-profile-grid .tb-card', { hasText: 'Fatou <b>Example</b>' });
+  await card.waitFor();
+  await card.click();
+  await v.page.waitForSelector('#tp-profile-name:visible');
+  const page = await v.page.innerHTML('#view-talent-profile');
+  assert.doesNotMatch(page, /javascript:|tracker\.example|<img src="x"|private@example/);
+  assert.match(page, /https:\/\/cv\.example\/x/);
+
+  // Signed out: asked to sign in. Then the message is delivered.
+  await v.page.click('#tp-profile-actions button:has-text("Send a Message")');
+  await v.page.waitForSelector('#ghj-auth-overlay.open');
+  await v.page.fill('#ghj-li-email', PEOPLE.employer.email);
+  await v.page.fill('#ghj-li-pw', PASSWORD);
+  await v.page.click('#ghj-li-btn');
+  await v.page.waitForSelector('#ghj-talent-msg');
+  await v.page.fill('#ghj-talent-msg', 'We would like to talk to you about a position.');
+  await v.page.click('button:has-text("Send message")');
+  await until(async () => (await b.sql(`select count(*)::int n from public.notifications where user_id = $1 and kind = 'message'`, [PEOPLE.seeker.id]))[0].n === 1, 'the message');
+  assert.deepEqual(v.errors, []);
+  await v.ctx.close();
+
+  // A link to a profile that is not there still says so and shows the list.
+  const g = await open(browser, { backend: b.handle, url: '/talent/not-there' });
+  await g.page.waitForSelector('#tb-profile-grid .tb-card');
+  await g.ctx.close();
+});

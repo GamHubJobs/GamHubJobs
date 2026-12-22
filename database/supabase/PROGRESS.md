@@ -22,7 +22,10 @@ Nothing from this branch has reached the live site or the live Supabase project.
 - Fixed: "5–10 years" of experience was saved as 60 years.
 - Two-step sign-in for administrators can be set up and tested without turning it on (PLATFORM.md).
 - Prepared, not switched on: branded emails; ModemPay takes only live keys on the live site and only test keys in development.
-- Tests: repository 9/9, database 49/49, website in Chrome 44/44.
+- Approved companies and talent profiles now appear on the public Companies and Talent Board pages. Employers write to a person
+  through the website; the person's email and phone stay private (at most 10 people a day, one message per person a day).
+- Project B's test fix is merged into `main` with approval (0503a9b); all GitHub tests on `main` pass.
+- Tests: repository 9/9, database 50/50, website in Chrome 45/45.
 - Still to do before going live: a trial on GamHub Dev, then the owner's approval for a fresh backup, `live-apply.ps1`, push and merge.
 
 ## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)

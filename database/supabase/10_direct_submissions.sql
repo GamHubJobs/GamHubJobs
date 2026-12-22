@@ -841,6 +841,33 @@ begin
 exception when check_violation then perform ghj_private.fail('BAD_STATUS', 'Unknown status.');
 end; $f$;
 
+-- ════════════════ Writing to a person on the Talent Board ════════════════
+
+/** The person's email and phone stay private: they get the message as a notice, with the sender's email to answer to. */
+create or replace function public.contact_talent(p_slug text, p_message text) returns jsonb
+language plpgsql security definer set search_path = '' as $f$
+declare v uuid := ghj_private.me(); t public.talent_profiles; v_text text := btrim(coalesce(p_message, ''));
+begin
+  if char_length(v_text) not between 20 and 1500 then
+    perform ghj_private.fail('BAD_MESSAGE', 'Please write between 20 and 1,500 characters.');
+  end if;
+  select * into t from public.talent_profiles where slug = p_slug and status = 'approved' and visibility = 'public'
+    and (expires_at is null or expires_at > now());
+  if not found then perform ghj_private.fail('NOT_FOUND', 'This profile is no longer available.'); end if;
+  if t.owner_id = v then perform ghj_private.fail('OWN_PROFILE', 'This is your own profile.'); end if;
+  perform pg_advisory_xact_lock(hashtext('contact_talent'), hashtext(v::text));
+  if exists (select 1 from public.audit_log where actor_id = v and action = 'talent.contact' and target_id = t.id::text and created_at > now() - interval '1 day') then
+    perform ghj_private.fail('ALREADY_SENT', 'You already wrote to this person today. They have your email address to answer.');
+  end if;
+  if (select count(*) from public.audit_log where actor_id = v and action = 'talent.contact' and created_at > now() - interval '1 day') >= 10 then
+    perform ghj_private.fail('TOO_MANY', 'You can write to at most 10 people a day.');
+  end if;
+  perform ghj_private.notify(t.owner_id, 'message', 'An employer wrote to you about your talent profile',
+    v_text || E'\n\nAnswer to: ' || ghj_private.email_of(v) || E'\nNever pay anyone for a job or an interview.', '/dashboard?tab=notifications');
+  perform ghj_private.audit(v, 'talent.contact', 'talent', t.id::text);
+  return jsonb_build_object('sent', true);
+end; $f$;
+
 -- ════════════════ Who may call what ════════════════
 -- As in 08: every helper is closed to browsers and the server key; the browser functions are open to signed-in people only.
 do $$
@@ -848,7 +875,7 @@ declare f record;
   browser text[] := array['register_document', 'delete_my_document', 'document_path', 'add_application_documents',
     'get_application_documents', 'save_my_company', 'save_my_talent_profile', 'submit_job', 'update_my_job', 'get_my_jobs',
     'admin_request_changes', 'admin_review', 'admin_list', 'admin_set_setting', 'request_service', 'get_my_service_requests',
-    'admin_update_service_request'];
+    'admin_update_service_request', 'contact_talent'];
 begin
   for f in select p.oid::regprocedure as sig, p.proname, n.nspname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where (n.nspname = 'public' and p.proname = any(browser)) or n.nspname = 'ghj_private' loop

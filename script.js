@@ -735,6 +735,21 @@ let _ghjOpeningEntityRoute = false;
 function ghjOpenEntityFromRoute(route, opts) {
   const isRestore = !!(opts && opts.isRestore);
   const { type, id } = route;
+  // An approved company or profile from the database may still be loading: wait for it once before saying it is gone.
+  if ((type === 'company' || type === 'talent') && !(opts && opts.loaded)) {
+    const known = type === 'company' ? (typeof getCompanyById === 'function' && getCompanyById(id))
+      : (typeof TB_PROFILES !== 'undefined' && TB_PROFILES.some(p => String(p.id) === String(id)));
+    if (!known && document.readyState !== 'complete' && !window.GHJPlatform) {
+      window.addEventListener('load', () => ghjOpenEntityFromRoute(route, opts), { once: true });
+      return;
+    }
+    if (!known && window.GHJPlatform) {
+      const path = location.pathname;
+      const retry = () => { if (location.pathname === path) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
+      GHJPlatform.loadDirectory().then(retry, retry);
+      return;
+    }
+  }
   // Which section tab (if any) the shared/restored URL points at —
   // e.g. /talent/<id>#portfolio opens straight to the Portfolio tab.
   const section = location.hash ? location.hash.replace(/^#/, '') : null;

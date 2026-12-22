@@ -51,7 +51,7 @@ function getCompanies() {
   const jobs = ghjOpenJobs();
 
   const merged = companies.map(c => Object.assign({}, c, {
-    jobs: jobs.filter(job => job.companyId === c.id),
+    jobs: jobs.filter(job => job.companyId === c.id || (c._db && job._db && job._db.companyId === c._db.id)),
   }));
 
   // Featured (paid) companies surface first, same principle as the
@@ -250,6 +250,13 @@ function openCompanyProfile(companyId, opts) {
   document.getElementById('cop-history').textContent = company.history || '';
   document.getElementById('cop-sec-history').style.display = company.history ? '' : 'none';
 
+  // Pictures uploaded by the company (js/ghj-platform.js passes only our own storage's addresses).
+  const gallery = Array.isArray(company.gallery) ? company.gallery : [];
+  document.getElementById('cop-gallery').innerHTML = gallery.map((u, i) =>
+    '<img class="ghj-pf-thumb ghj-lightbox-trigger" src="' + escHtml(u) + '" alt="' + escHtml(company.name) + ' picture ' + (i + 1) + '" loading="lazy">'
+  ).join('');
+  document.getElementById('cop-sec-gallery').style.display = gallery.length ? '' : 'none';
+
   // Overview grid — company facts only; contact details moved to
   // their own Contact tab below so they're not duplicated.
   const info = [
@@ -307,7 +314,7 @@ function openCompanyProfile(companyId, opts) {
      the hero above, outside every panel. ── */
   const copTabsAll = [
     { id: 'overview', label: 'Overview', icon: CO_ICON.building, has: info.length > 0 },
-    { id: 'about',    label: 'About',    icon: CO_ICON.note, has: !!(company.description || missionVision.length || company.history) },
+    { id: 'about',    label: 'About',    icon: CO_ICON.note, has: !!(company.description || missionVision.length || company.history || gallery.length) },
     { id: 'jobs',     label: 'Jobs',     icon: CO_ICON.briefcase, has: true }, // always show — includes the "no open positions" empty state
     { id: 'benefits', label: 'Benefits', icon: CO_ICON.gift, has: benefits.length > 0 },
     { id: 'culture',  label: 'Culture',  icon: CO_ICON.globe, has: !!company.culture },
