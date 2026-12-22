@@ -8,7 +8,7 @@ Last updated 22 December 2026. Branch `feature/platform-supabase-clean` (local o
 2. ~~`live-apply.ps1` on the live project~~ Done 2026-12-22 by the owner, all checks ok.
 3. ~~Push the branch~~ Done 2026-12-22 with approval.
 4. ~~Merge into `main`~~ Done 2026-12-22 by the owner (pull request #4); live and checked.
-5. The owner tries the signed-in parts on gamhubjobs.com with their own account.
+5. ~~The owner tries the signed-in parts~~ Done 2026-12-22: the dashboard works on computer and phone; the GamHub Jobs account shows the Admin dashboard link, a personal account does not (as intended).
 
 ## Needs your explicit approval or decision
 
