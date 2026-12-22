@@ -2620,7 +2620,8 @@ function saveData_raw(key, val) {
 
 async function sbTestConnection() {
   try {
-    const res = await fetch(SB_URL + '/rest/v1/jobs?limit=1', {
+    // Asks for one public column: once 07_platform.sql limits visitors to the public columns, "all columns" is refused.
+    const res = await fetch(SB_URL + '/rest/v1/jobs?select=id&limit=1', {
       headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY },
       signal: AbortSignal.timeout(6000),
     });
