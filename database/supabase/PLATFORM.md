@@ -44,6 +44,7 @@ the original prices; change it in `tour-system.js` if you change a price.
 | `09_storage.sql` | The private `private-documents` bucket: PDF and Word only, 5 MB, each person writes only in their own folder |
 | `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
 | `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
+| `live-apply.ps1` | Step 2 on the live project, with the checks before and after. Asks you to type UPDATE LIVE |
 | `dev-setup.ps1` | Gives the development project the live structure (never the data), the live protections, then 07, 08, 09 and the check. Refuses the live project. See DEVELOPMENT.md |
 | `backup.ps1`, `backup_record.sql` | Making your own copy before the SQL is run: see "Your own copy (Free Plan)". Both only read |
 | `01_containment.sql`, `03_verify.sql` | One check changed: the visitors' read check on `jobs` now accepts column-level permission (07 narrows `jobs` to its public columns). Running them again stays safe |
@@ -58,8 +59,13 @@ the original prices; change it in `tour-system.js` if you change a price.
    and the number of accounts matches. Why the risk is low anyway: each SQL file below runs as one transaction (if anything
    fails, nothing changes), and none deletes a row. Existing rows only gain the new columns, filled with default values; the
    files add tables, fill the new plans and switches, replace two functions and narrow permissions.
-2. **Run the SQL** in the SQL editor, each file whole, in this order: `07_platform.sql`, `08_platform_functions.sql`,
-   `09_storage.sql`, then `03_verify.sql` (every row should say `ok`). Each can be run again safely.
+2. **Run the SQL**, right after a fresh copy (step 1), with `live-apply.ps1` (Docker Desktop running):
+   `powershell -ExecutionPolicy Bypass -File database\supabase\live-apply.ps1`. It refuses a copy older than 3 hours or one
+   that fails its check, any project but the live one, and a live project without the 19 December protections; it shows the
+   number of accounts and asks you to type UPDATE LIVE; then it runs `07_platform.sql`, `08_platform_functions.sql`,
+   `09_storage.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
+   22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
+   whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
 3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
    scanning the code into an authenticator app and confirming it once; then sign out and in again to check.
 4. **Deploy the site** (`npm run build`, Vercel). Without step 2 the site keeps working as before: the new parts fail quietly and

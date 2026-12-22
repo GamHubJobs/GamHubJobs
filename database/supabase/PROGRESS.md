@@ -24,6 +24,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 | Checked by reading the live site's current code (`main`): it keeps working once 07, 08 and 09 run on the live project | Its database calls are the profile role, `get_all_jobs_admin` and the old connection check; only the last is affected, and it only feeds an old approve button that the 19 December fixes already turned off |
 | The practice site in real Chrome, signed in as those people | Each dashboard tab shows their CV, saved job, payment order, job and company; no page errors, no failed requests, no request to the live project |
 | Found and fixed: the old connection check asked the jobs table for all columns, which 07 refuses to visitors | It now asks for `id` only (`script.js`); all 79 tests pass |
+| `live-apply.ps1` for the live update (owner's choice A, 22 December 2026: go live with manual payments, online payments off) | On a local Supabase database built like the live one with made-up accounts: two runs, all checks ok, no account or profile lost; 7 of 7 refusals (no backup, old backup, development project, other project, empty answer, internet address in test mode, a database without the 19 December protections, which stayed unchanged). The live data fits the new rules: 56 profiles gain optional columns with defaults; there are no payment or job rows |
 | Project B (`frontend/`, `backend/`, `tests/app/`) untouched | Same check, after every change |
 
 ## Implemented but not yet tested for real
@@ -42,6 +43,13 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 4. ~~Run `dev-setup.ps1`~~ Done 2026-12-22 by the owner: every check ok, 21 tables. Checked from a visitor's side: the 9 prices read correctly, profiles show nothing, payments and job inserts are refused.
 5. ~~Set GamHub Dev's sign-in settings~~ Done 2026-12-22 (Site URL, redirect URL, email confirmation off in Dev only).
 6. ~~Make the made-up trial admin an admin in GamHub Dev~~ Done 2026-12-22; the admin side is tried (above).
+
+## Going live (choice A), one approval at a time
+
+1. A fresh backup (`backup.ps1`), only reads.
+2. `live-apply.ps1` on the live project (needs your approval).
+3. Push the branch to GitHub: the automatic tests run there, and Vercel may make a preview address (needs your approval).
+4. Merge into `main`: Vercel publishes gamhubjobs.com (needs your approval).
 
 ## Needs your explicit approval or decision
 
