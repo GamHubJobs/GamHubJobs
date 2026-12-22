@@ -28,6 +28,16 @@ Nothing from this branch has reached the live site or the live Supabase project.
 - Tests: repository 9/9, database 50/50, website in Chrome 45/45.
 - Still to do before going live: a trial on GamHub Dev, then the owner's approval for a fresh backup, `live-apply.ps1`, push and merge.
 
+### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
+
+All passed: company with logo, picture and document; job sent directly (a double click makes one job); admin preview, corrections, approval;
+job, company and talent profile on the public pages; premium job held until the admin confirms the payment (early approval, a forged
+confirmation and a second confirmation are refused); talent profile with photo, CV and certificate; application with files, opened by the
+employer, status seen by the applicant; update request; message to talent; strangers refused private files, admin functions, other people's
+records and folders, and HTML uploads; phone layout; two-step sign-in with real codes, then removed and switched off. No request reached the live project.
+In this trial the WhatsApp and email buttons were only checked to be present, except the premium payment link; their messages are covered by `tests/e2e`.
+Not tested yet: real emails (Brevo) and real ModemPay test payments.
+
 ## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)
 
 **Has anything affected production (the live site, the live Supabase project, Vercel)? YES, once, with the owner's approval:** on 22 December 2026, after a fresh checked backup (`GamHubBackups\2026-12-22_1243`, 57 accounts), the owner ran `live-apply.ps1`, which added `07`, `08` and `09` to the live Supabase project. Every check said ok; accounts 57 before and after, profiles 57 before and after. Checked afterwards from a visitor's side: the 9 prices read, private tables show nothing, online payments are off, manual payments and WhatsApp are on, and gamhubjobs.com answers normally. The website was then published with the owner's approval: the branch was pushed (GitHub tests: everything for the website passed; only Project B's "App in Chrome" failed, as it already did on ``main``), the owner checked the Vercel preview and merged pull request #4. gamhubjobs.com serves the tested build (``app.17a90a3e.min.js``); a signed-out visit on desktop and phone (home, job search, post a job with D2,500, dashboard, companies, talent board, career guide) showed no page errors and no failed database requests.
