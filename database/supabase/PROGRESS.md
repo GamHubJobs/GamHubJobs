@@ -11,8 +11,6 @@ Last updated 22 December 2026. Branch `feature/platform-supabase-clean` (local o
 
 ## Needs your explicit approval or decision
 
-- Running `07`, `08`, `09` and `03_verify.sql` on the **live** project (only after the backup and a full trial in
-  development).
 - Pushing the branch, merging it, and deploying to Vercel.
 - Replacing the ModemPay keys that were shared in chat, setting Edge Function secrets, turning on online payments.
 - Resetting the database password, only if you do not know it (its effects are in PLATFORM.md).
