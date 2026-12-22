@@ -61,6 +61,8 @@ test('the skills gap uses the CV, and can be corrected', async () => {
   assert.equal(await skill('Bookkeeping').getByRole('button', { name: 'Not yet' }).getAttribute('aria-pressed'), 'true');
   await page.getByRole('link', { name: 'Open my roadmap stage' }).click();
   await page.waitForURL('**stage=*');
+  // The address changes before the roadmap is drawn: wait for the opened stage, then check it is the only one.
+  await page.locator('details[open]').first().waitFor();
   assert.equal(await page.locator('details[open]').count(), 1);
   assert.deepEqual(page.errors, []);
 });
