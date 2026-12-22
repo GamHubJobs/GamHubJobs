@@ -75,7 +75,8 @@ test('listings.test and review.test: credits cannot be overspent, owners change 
   await credits(EMPLOYER, 2);
   await post(EMPLOYER, 'Paid One', { plan: 'premium30' });
   await post(EMPLOYER, 'Paid Two', { plan: 'premium30' });
-  await refused(post(EMPLOYER, 'Paid Three', { plan: 'premium30' }), 'PAYMENT_REQUIRED');
+  // No credit left: the job is kept, waiting for payment, and uses no credit.
+  assert.equal((await call(EMPLOYER, 'submit_job', { p: { title: 'Paid Three', email: 'jobs@example.test', company: 'Fictional Ltd', plan: 'premium30' } })).status, 'awaiting_payment');
   assert.equal((await one('select sum(used)::int n from public.job_credits where user_id = $1', [EMPLOYER.id])).n, 2);
 
   // Someone else's job: every change is refused as if it did not exist.
@@ -190,9 +191,9 @@ test('notices.test, uploads.test and members.test: private notes stay private, o
   const opens = await b.sql(`select actor_id from public.audit_log where action = 'document.open' and target_id = $1`, [cv]);
   assert.deepEqual(opens.map((r) => r.actor_id), [EMPLOYER.id]);
 
-  // A file must really be in storage, and each person keeps at most 20.
+  // A file must really be in storage, and each person keeps at most 30.
   await refused(call(OTHER, 'register_document', { p_path: `${OTHER.id}/missing.pdf`, p_file_name: 'missing.pdf', p_mime: 'application/pdf', p_size: 10 }), 'NO_FILE');
-  for (let i = 0; i < 19; i++) await upload(SEEKER);
+  for (let i = 0; i < 29; i++) await upload(SEEKER);
   await refused(upload(SEEKER), 'TOO_MANY_FILES');
 
   // Saved jobs belong to one person.

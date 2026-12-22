@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql'];
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql'];
 export const PASSWORD = 'test-password';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const PEOPLE = {
@@ -18,7 +18,10 @@ export const PEOPLE = {
 };
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+export const MFA_CODE = '246810';
 const claims = (token) => { try { return JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString()); } catch (e) { return {}; } };
+// A 1×1 PNG, served for any public picture.
+const PIXEL = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000' + '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 
 export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
@@ -36,11 +39,15 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
   procs.forEach((p) => argTypes.set(p.proname, Object.fromEntries((p.proargnames || []).map((name, i) => [name, p.types[i]]))));
 
   const at = new Date(now).getTime();
+  // Two-step sign-in, as Supabase Auth answers it: authenticator entries per person, and the sign-in level (aal1 after a
+  // password, aal2 after a code). The code that works here is MFA_CODE.
+  const factors = new Map();
+  const level = new Map();
   const user = (p) => ({ id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z',
-    created_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: [] });
+    created_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: factors.get(p.id) || [] });
   const session = (p) => {
     const exp = Math.floor(at / 1000) + 3600;
-    return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: p.id, email: p.email, exp, role: 'authenticated', aal: 'aal1' })}.c2ln`,
+    return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: p.id, email: p.email, exp, role: 'authenticated', aal: level.get(p.id) || 'aal1' })}.c2ln`,
       token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: `refresh-${p.id}`, user: user(p) };
   };
   const byId = (uid) => Object.values(PEOPLE).find((p) => p.id === uid);
@@ -49,7 +56,7 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
   function as(uid, sql, params = []) {
     const role = uid ? 'authenticated' : 'anon';
     return db.transaction(async (tx) => {
-      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(uid ? { sub: uid, role, aal: 'aal1' } : { role })]);
+      await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(uid ? { sub: uid, role, aal: level.get(uid) || 'aal1' } : { role })]);
       await tx.exec(`set local role ${role}`);
       return tx.query(sql, params);
     });
@@ -148,7 +155,35 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
         const person = u.searchParams.get('grant_type') === 'refresh_token'
           ? byId(String(body.refresh_token).replace('refresh-', ''))
           : Object.values(PEOPLE).find((p) => p.email === body.email && body.password === PASSWORD);
+        if (person && u.searchParams.get('grant_type') === 'password') level.set(person.id, 'aal1');
         return person ? reply(200, session(person)) : reply(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      }
+      if (u.pathname.startsWith('/auth/v1/factors')) {
+        if (!uid) return reply(401, { msg: 'no user' });
+        const mine = factors.get(uid) || [];
+        const [, , , , id, step] = u.pathname.split('/');
+        const verified = mine.filter((f) => f.status === 'verified').length;
+        if (!id && req.method() === 'POST') {
+          if (verified && level.get(uid) !== 'aal2') return reply(422, { code: 422, error_code: 'insufficient_aal', msg: 'AAL2 required to enroll a new factor' });
+          const body = req.postDataJSON() || {};
+          const f = { id: crypto.randomUUID(), friendly_name: body.friendly_name, factor_type: 'totp', status: 'unverified', created_at: new Date(at).toISOString(), updated_at: new Date(at).toISOString() };
+          factors.set(uid, [...mine, f]);
+          return reply(200, { id: f.id, type: 'totp', friendly_name: f.friendly_name, totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/x' } });
+        }
+        const f = mine.find((x) => x.id === id);
+        if (!f) return reply(404, { code: 404, error_code: 'mfa_factor_not_found', msg: 'Factor not found' });
+        if (req.method() === 'DELETE') {
+          if (f.status === 'verified' && level.get(uid) !== 'aal2') return reply(422, { code: 422, error_code: 'insufficient_aal', msg: 'AAL2 required to unenroll a verified factor' });
+          factors.set(uid, mine.filter((x) => x !== f));
+          return reply(200, { id });
+        }
+        if (step === 'challenge') return reply(200, { id: crypto.randomUUID(), type: 'totp', expires_at: Math.floor(at / 1000) + 300 });
+        if (step === 'verify') {
+          if ((req.postDataJSON() || {}).code !== MFA_CODE) return reply(422, { code: 422, error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' });
+          f.status = 'verified';
+          level.set(uid, 'aal2');
+          return reply(200, session(byId(uid)));
+        }
       }
       if (u.pathname === '/auth/v1/user') return uid ? reply(200, user(byId(uid))) : reply(401, { msg: 'no user' });
       if (u.pathname === '/auth/v1/logout') return r.fulfill({ status: 204, headers: cors });
@@ -162,6 +197,13 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
         const single = /vnd\.pgrst\.object/.test(req.headers().accept || '');
         if (single && status === 200) return rows.length === 1 ? reply(200, rows[0]) : reply(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' });
         return reply(status, rows);
+      }
+      // A public bucket's file, as an <img> loads it: only files in a public bucket, with no sign-in (as Supabase serves them).
+      if (u.pathname.startsWith('/storage/v1/object/public/')) {
+        const [bucket, ...rest] = u.pathname.slice('/storage/v1/object/public/'.length).split('/');
+        const { rows } = await db.query('select o.metadata from storage.objects o join storage.buckets b on b.id = o.bucket_id where b.public and o.bucket_id = $1 and o.name = $2', [bucket, decodeURIComponent(rest.join('/'))]);
+        if (!rows.length) return reply(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        return r.fulfill({ status: 200, headers: cors, contentType: (rows[0].metadata && rows[0].metadata.mimetype) || 'image/png', body: PIXEL });
       }
       if (u.pathname.startsWith('/storage/v1/')) { const [status, body] = await storage(uid, req, u.pathname); return reply(status, body); }
       if (u.pathname.startsWith('/functions/v1/')) return reply(503, { error: 'Online payment is not set up yet.' });

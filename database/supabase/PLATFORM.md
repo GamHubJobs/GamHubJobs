@@ -42,10 +42,11 @@ the original prices; change it in `tour-system.js` if you change a price.
 | `07_platform.sql` | Tables, columns, row security and read permissions. Adds only; changes no existing row |
 | `08_platform_functions.sql` | Every action the site can take, as database functions that check who is asking. Replaces two existing functions: `trg_enforce_job_post_cooldown` (lets paid and admin posts past the free limit) and `set_job_expiry` (takes the days from `plans`: a free job now lasts 7 days, was 10) |
 | `09_storage.sql` | The private `private-documents` bucket: PDF and Word only, 5 MB, each person writes only in their own folder |
+| `10_direct_submissions.sql` | Submitting directly on the website: logos and pictures (public `public-media` bucket, 2 MB, 30 per person, own folder only), job and company attachments, certificates and portfolio files (private bucket, now also JPEG and PNG), references (JOB-, CO-, TP-), jobs waiting for payment and released by the confirmed payment, "request corrections" for the admin, and supporting files on applications. File type and size are read from storage, never from the browser. Adds only; changes no existing row; safe to run again |
 | `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
 | `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
 | `live-apply.ps1` | Step 2 on the live project, with the checks before and after. Asks you to type UPDATE LIVE |
-| `dev-setup.ps1` | Gives the development project the live structure (never the data), the live protections, then 07, 08, 09 and the check. Refuses the live project. See DEVELOPMENT.md |
+| `dev-setup.ps1` | Gives the development project the live structure (never the data), the live protections, then 07, 08, 09, 10 and the check. Refuses the live project. See DEVELOPMENT.md |
 | `backup.ps1`, `backup_record.sql` | Making your own copy before the SQL is run: see "Your own copy (Free Plan)". Both only read |
 | `01_containment.sql`, `03_verify.sql` | One check changed: the visitors' read check on `jobs` now accepts column-level permission (07 narrows `jobs` to its public columns). Running them again stays safe |
 | `supabase/functions/payments` | Starts a ModemPay checkout for an order, and checks one on return |
@@ -63,11 +64,10 @@ the original prices; change it in `tour-system.js` if you change a price.
    `powershell -ExecutionPolicy Bypass -File database\supabase\live-apply.ps1`. It refuses a copy older than 3 hours or one
    that fails its check, any project but the live one, and a live project without the 19 December protections; it shows the
    number of accounts and asks you to type UPDATE LIVE; then it runs `07_platform.sql`, `08_platform_functions.sql`,
-   `09_storage.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
+   `09_storage.sql`, `10_direct_submissions.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
    22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
    whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
-3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
-   scanning the code into an authenticator app and confirming it once; then sign out and in again to check.
+3. **Administrator sign-in step.** See "Two-step sign-in" below.
 4. **Deploy the site** (`npm run build`, Vercel). Without step 2 the site keeps working as before: the new parts fail quietly and
    WhatsApp still opens. To list approved database jobs in `sitemap.xml`, add the environment variable `GHJ_SITEMAP_FROM_DB=1`
    in Vercel (Settings > Environment Variables). The build then reads them with the page's public key; if Supabase cannot be
@@ -77,11 +77,49 @@ the original prices; change it in `tour-system.js` if you change a price.
    - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
      `CRON_SECRET` (a long random text), `SITE_URL` (`https://www.gamhubjobs.com`) and `ALLOWED_ORIGINS`
      (`https://www.gamhubjobs.com,https://gamhubjobs.com`).
+   - In GamHub Dev also set `PAYMENTS_MODE` to `test`, with an `sk_test_` key. Never set it on the live project: without it, only an
+     `sk_live_` key works there, so a test payment can never unlock a paid plan.
    - `supabase functions deploy payments`, `supabase functions deploy payments-webhook --no-verify-jwt`,
      `supabase functions deploy scheduled --no-verify-jwt`.
    - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
-   - Schedule `scheduled` once a day (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
-   - Make one small payment in ModemPay's test mode, then turn `online_payments` on.
+   - Schedule `scheduled` every 10 minutes, so notices go out soon after they happen (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
+   - Make one payment in ModemPay's test mode in GamHub Dev first. Only then set up the live project and turn `online_payments` on.
+   - Account emails (confirm address, reset password) are sent by Supabase itself: Authentication > Emails > SMTP Settings, with
+     Brevo's SMTP login and SMTP key (not the API key). Paste the designs from `supabase/email-templates/` into the templates.
+
+## Two-step sign-in (administrators)
+
+Admin dashboard > Switches and prices > **Two-step sign-in**. Setting it up never turns the requirement on.
+
+1. **Set up an authenticator app**: scan the picture with Google Authenticator, Microsoft Authenticator or similar (or type
+   the key shown under it), then type the 6-digit code. This confirms the current sign-in.
+2. **Add a spare authenticator** (recommended): a second phone, or a second app, so losing one phone is not a problem.
+3. Only then can the switch "Administrators must confirm sign-in with an authenticator app" be ticked. The page and the
+   database both refuse it until the current sign-in was confirmed with a code. It asks before turning on.
+4. Check: sign out, sign in again, open `/admin`. It must ask for a code before showing anything.
+
+While the requirement is on, the only authenticator cannot be removed from the page (add a spare first). Removing one needs
+a sign-in confirmed with a code (Supabase's own rule).
+
+**If every authenticator is lost** while the requirement is on, the account itself still signs in; only `/admin` is
+closed. Your Supabase account (supabase.com) is separate, so you can always get back in:
+1. In Supabase, open the GamHub project > **SQL Editor** > New query, and run:
+   `update public.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';`
+2. `/admin` opens again without a code. Remove the lost authenticator on the card, set up a new one, and turn the
+   requirement back on.
+
+Tested in Chrome against the platform SQL (tests/e2e/admin-mfa.test.mjs): locked switch before set-up, a wrong code refused,
+set-up does not switch it on, a new sign-in must give a code before any admin tab shows, the only authenticator cannot be
+removed while required, and switching it off again.
+
+## Hosting (checked 22 December 2026)
+
+- Vercel's terms allow the free Hobby plan for "personal or non-commercial use" only. GamHub Jobs sells listings, so it needs
+  the Pro plan ($20 a month) or another host. Hobby sites are also paused when they pass the included usage.
+- The site is static files; the database, sign-in, files and functions are at Supabase. So it can move without rebuilding it.
+- Cloudflare Pages' free plan (500 builds a month, 20,000 files) is the cheapest candidate. Not tried yet. The rewrites and
+  headers in `vercel.json` would have to be rewritten for it, Vercel Analytics would stop, and the DNS would change.
+- Nothing has been bought or changed.
 
 ## Your own copy (Free Plan)
 
@@ -210,12 +248,12 @@ doing once, because a copy is only proven when it has been restored.
 5. **First, put back the live protections.** A new Supabase project gives website visitors full rights on every new
    table and function. `schema.sql` records the rights the live project grants, but not the ones it took away, so the
    restored copy is **less protected than the live site** until you run, in the new project's SQL editor, each file whole:
-   `01_containment.sql`, `02_hardening.sql`, `05_retire_payments.sql`, then `07`, `08`, `09` if they had been run
+   `01_containment.sql`, `02_hardening.sql`, `05_retire_payments.sql`, then `07`, `08`, `09`, `10` if they had been run
    live, then `03_verify.sql`: every row must say ok before the project is used. (Found on 22 December 2026 by restoring
    the structure into a local Supabase database; `dev-setup.ps1` does the same for the development project.). Put back what the copy leaves out:
    - In the new project's SQL editor, run the trigger lines from the CSV (two in December 2026), so that new sign-ups get
      a profile and their phone number.
-   - Run `09_storage.sql` if it had been run in the live project.
+   - Run `09_storage.sql` and `10_direct_submissions.sql` if they had been run in the live project.
    - Upload any saved files.
    - Copy the Auth settings by hand.
    - Deploy the Edge Functions and set their secrets.

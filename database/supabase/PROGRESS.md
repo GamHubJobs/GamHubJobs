@@ -1,17 +1,57 @@
 # GamHub Jobs platform: progress report
 
-Last updated 22 December 2026. Branch `feature/platform-supabase-clean` (local only, not pushed).
+Last updated 22 December 2026.
 
-**Has anything affected production (the live site, the live Supabase project, Vercel)? YES, once, with the owner's approval:** on 22 December 2026, after a fresh checked backup (`GamHubBackups\2026-12-22_1243`, 57 accounts), the owner ran `live-apply.ps1`, which added `07`, `08` and `09` to the live Supabase project. Every check said ok; accounts 57 before and after, profiles 57 before and after. Checked afterwards from a visitor's side: the 9 prices read, private tables show nothing, online payments are off, manual payments and WhatsApp are on, and gamhubjobs.com answers normally. The website itself has not been published, pushed or deployed.
+## Now: submitting directly on the website (branch `feature/direct-submissions`, local only, not pushed)
+
+Live database: updated by the owner on 22 December 2026 with `live-apply.ps1` (07 to 10), after a fresh backup. Every check ok,
+the same number of accounts and profiles before and after, online payments off. Checked afterwards as a signed-out visitor: private tables and
+functions refuse, and gamhubjobs.com works as before. The website part of this branch is not published yet.
+
+- `10_direct_submissions.sql`: logos and pictures uploaded on the website (public `public-media` bucket), job and company
+  attachments, certificates and portfolio files (private bucket), references (JOB-, CO-, TP-), a paid job without a credit
+  waits for payment and is released only by the confirmed payment, "request corrections" for the admin, supporting files
+  on applications, and the same job sent twice within 30 minutes is kept once. File type and size are read from storage,
+  never from the browser. Adds only, deletes no row, safe to run again.
+- Website: "Submit directly on GamHub Jobs" first on Post a Job and Add your company, with WhatsApp and email kept below it;
+  file pickers with previews, progress, remove and replace; errors beside the fields; what was typed is kept on any error.
+  Dashboards: references, logos, attachments, corrections, "Pay now", supporting files; admin previews and "Request corrections".
+- `dev-setup.ps1` and `live-apply.ps1` now run `10` after `09`. Tested on 22 December 2026 on this computer: the development
+  script on an empty project and again on a set-up one; the live script twice on a database built like the live one today
+  (07 to 09, made-up accounts): every check ok, no account or profile lost.
+- Post My Profile: direct submission with photo, CV, certificates and work samples (reference TP-). The rule "share with 5 contacts"
+  still applies. The Update company, job and profile pages: direct requests (reference REQ-), answered in the admin's Service requests.
+- Fixed: "5–10 years" of experience was saved as 60 years.
+- Two-step sign-in for administrators can be set up and tested without turning it on (PLATFORM.md).
+- Prepared, not switched on: branded emails; ModemPay takes only live keys on the live site and only test keys in development.
+- Approved companies and talent profiles now appear on the public Companies and Talent Board pages. Employers write to a person
+  through the website; the person's email and phone stay private (at most 10 people a day, one message per person a day).
+- Project B's test fix is merged into `main` with approval (0503a9b); all GitHub tests on `main` pass.
+- Tests: repository 9/9, database 50/50, website in Chrome 45/45.
+- Still to do: the owner's approval to push this branch, a look at the preview, then the owner merges it.
+
+### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
+
+All passed: company with logo, picture and document; job sent directly (a double click makes one job); admin preview, corrections, approval;
+job, company and talent profile on the public pages; premium job held until the admin confirms the payment (early approval, a forged
+confirmation and a second confirmation are refused); talent profile with photo, CV and certificate; application with files, opened by the
+employer, status seen by the applicant; update request; message to talent; strangers refused private files, admin functions, other people's
+records and folders, and HTML uploads; phone layout; two-step sign-in with real codes, then removed and switched off. No request reached the live project.
+In this trial the WhatsApp and email buttons were only checked to be present, except the premium payment link; their messages are covered by `tests/e2e`.
+Not tested yet: real emails (Brevo) and real ModemPay test payments.
+
+## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)
+
+**Has anything affected production (the live site, the live Supabase project, Vercel)? YES, once, with the owner's approval:** on 22 December 2026, after a fresh checked backup (`GamHubBackups\2026-12-22_1243`, 57 accounts), the owner ran `live-apply.ps1`, which added `07`, `08` and `09` to the live Supabase project. Every check said ok; accounts 57 before and after, profiles 57 before and after. Checked afterwards from a visitor's side: the 9 prices read, private tables show nothing, online payments are off, manual payments and WhatsApp are on, and gamhubjobs.com answers normally. The website was then published with the owner's approval: the branch was pushed (GitHub tests: everything for the website passed; only Project B's "App in Chrome" failed, as it already did on ``main``), the owner checked the Vercel preview and merged pull request #4. gamhubjobs.com serves the tested build (``app.17a90a3e.min.js``); a signed-out visit on desktop and phone (home, job search, post a job with D2,500, dashboard, companies, talent board, career guide) showed no page errors and no failed database requests.
 
 1. ~~A fresh backup~~ Done 2026-12-22 12:43, 57 accounts.
 2. ~~`live-apply.ps1` on the live project~~ Done 2026-12-22 by the owner, all checks ok.
-3. Push the branch to GitHub: the automatic tests run there, and Vercel may make a preview address (needs your approval).
-4. Merge into `main`: Vercel publishes gamhubjobs.com (needs your approval).
+3. ~~Push the branch~~ Done 2026-12-22 with approval.
+4. ~~Merge into `main`~~ Done 2026-12-22 by the owner (pull request #4); live and checked.
+5. ~~The owner tries the signed-in parts~~ Done 2026-12-22: the dashboard works on computer and phone; the GamHub Jobs account shows the Admin dashboard link, a personal account does not (as intended).
 
 ## Needs your explicit approval or decision
 
-- Pushing the branch, merging it, and deploying to Vercel.
 - Replacing the ModemPay keys that were shared in chat, setting Edge Function secrets, turning on online payments.
 - Resetting the database password, only if you do not know it (its effects are in PLATFORM.md).
 - Whether to merge `506df2e` (a Project B change) at all; it is kept out of the clean branch.

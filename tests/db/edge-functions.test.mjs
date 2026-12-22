@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { checkPayment, handleWebhook, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
-import { sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
+import { checkPayment, handleWebhook, keyFitsSite, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
+import { brandedHtml, brevoSender, sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const USER = '00000000-0000-4000-8000-000000000001', ADMIN = '00000000-0000-4000-8000-000000000004';
@@ -16,7 +16,7 @@ async function makeDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
   await db.exec(file('./supabase-extras.sql'));
-  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql']) {
+  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql']) {
     await db.exec(file(`../../database/supabase/${f}`));
   }
   await db.exec(`insert into auth.users (id, email) values ('${USER}', 'user@example.test'), ('${ADMIN}', 'admin@example.test');
@@ -143,4 +143,32 @@ test('waiting notices are emailed once; a failed send is recorded, not retried f
   await db.query(`select ghj_private.notify($1, 'info', 'Second')`, [USER]);
   assert.deepEqual(await sendWaitingEmails(rpc, async () => { throw new Error('Brevo down'); }, 'https://x'), { sent: 0, failed: 1 });
   assert.equal((await db.query(`select email_status from public.notifications where title = 'Second'`)).rows[0].email_status, 'failed');
+});
+
+test('a test key never works on the live site, and a live key never works in development', () => {
+  assert.equal(keyFitsSite('sk_live_x', ''), true, 'live unless told otherwise');
+  assert.equal(keyFitsSite('sk_test_x', ''), false);
+  assert.equal(keyFitsSite('sk_test_x', 'live'), false);
+  assert.equal(keyFitsSite('sk_test_x', 'test'), true);
+  assert.equal(keyFitsSite('sk_live_x', 'test'), false);
+  assert.equal(keyFitsSite('', 'test'), false);
+  assert.equal(keyFitsSite('', ''), false);
+});
+
+test('emails carry the branded version; typed text cannot become HTML or a link elsewhere', async () => {
+  const html = brandedHtml({ title: '<script>x</script>', body: 'A "quoted" <b>line</b>\nSecond', button: { label: 'Open', url: 'https://x/"><i>' }, footer: 'f' });
+  assert.doesNotMatch(html, /<script|<b>|<i>/);
+  assert.match(html, /Second/);
+  let request;
+  await brevoSender('key', { email: 'a@example.test', name: 'GamHub Jobs' }, async (url, init) => { request = { url, init }; return new Response('{}', { status: 201 }); })({ to: 'b@example.test', subject: 's', text: 't', html });
+  const body = JSON.parse(request.init.body);
+  assert.equal(request.url, 'https://api.brevo.com/v3/smtp/email');
+  assert.equal(body.htmlContent, html);
+  assert.equal(body.textContent, 't');
+
+  const db = await makeDb(); const sent = [];
+  await db.query(`select ghj_private.notify($1, 'info', 'Hello', 'Body', '//evil.example/x')`, [USER]);
+  await sendWaitingEmails(serviceRpc(db), async (m) => { sent.push(m); }, 'https://www.gamhubjobs.com');
+  assert.match(sent[0].html, /href="https:\/\/www\.gamhubjobs\.com\/"/);
+  assert.doesNotMatch(sent[0].html + sent[0].text, /evil/);
 });

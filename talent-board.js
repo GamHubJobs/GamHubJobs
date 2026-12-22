@@ -354,7 +354,7 @@ function tbUpdatePlanSubmitUI(el) {
   const price = Number(el.dataset.price || 0);
   const labelEl = document.getElementById('tp-submit-label');
   const noteEl  = document.getElementById('tp-submit-note');
-  if (labelEl) labelEl.textContent = plan === 'free' ? '✦ Post My Profile Free' : `✦ Post My ${label}`;
+  if (labelEl) labelEl.textContent = 'Submit via WhatsApp';
   if (noteEl) {
     noteEl.textContent = plan === 'free'
       ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
@@ -903,9 +903,9 @@ function tbLoadLocalProfiles() {
     const approved = local.filter(p => p.approved === true);
     const featured = approved.filter(p => p.featured);
     const standard = approved.filter(p => !p.featured);
-    TB_PROFILES    = [...featured, ...standard, ...TB_SAMPLE_PROFILES];
+    TB_PROFILES    = [...(window.TB_DB_PROFILES || []), ...featured, ...standard, ...TB_SAMPLE_PROFILES];
   } catch(e) {
-    TB_PROFILES = [...TB_SAMPLE_PROFILES];
+    TB_PROFILES = [...(window.TB_DB_PROFILES || []), ...TB_SAMPLE_PROFILES];
   }
 }
 
@@ -1267,7 +1267,7 @@ function tbOpenProfilePage(profile, opts) {
 
     const contactBtn = document.createElement('button');
     contactBtn.className   = 'jd-apply-btn jd-apply-btn-primary';
-    contactBtn.textContent = '✉ Send Email →';
+    contactBtn.textContent = profile._db ? '✉ Send a Message →' : '✉ Send Email →';
     contactBtn.addEventListener('click', () => tbContactCandidate(profile.id));
     actionsEl.appendChild(contactBtn);
 
@@ -1340,6 +1340,8 @@ function tbCloseProfilePage() {
    ============================================================ */
 function tbContactCandidate(id) {
   const profile = TB_PROFILES.find(p => String(p.id) === String(id));
+  // Profiles from the database keep their email private: the message goes through GamHub Jobs.
+  if (profile && profile._db && window.GHJDashboards) { GHJDashboards.contactTalent(profile); return; }
   if (!profile || !profile.email) {
     tbToast('No contact email available for this profile.', 'error');
     return;
@@ -1372,10 +1374,11 @@ function tbShowPostForm() {
   const successEl = document.getElementById('tp-page-success');
   if (formEl)    formEl.style.display    = '';
   if (successEl) successEl.style.display = 'none';
+  document.getElementById('tp-direct-success')?.classList.remove('show');
 
   const btn    = document.getElementById('tp-submit-label')
   const noteEl = document.getElementById('tp-submit-note');
-  if (btn)    btn.textContent    = '✦ Post My Profile Free';
+  if (btn)    btn.textContent    = 'Submit via WhatsApp';
   if (noteEl) noteEl.textContent = 'Free · Unlocked by sharing with 5 contacts on WhatsApp';
 
   if (typeof showView === 'function') showView('talent-post');
@@ -1667,32 +1670,33 @@ function tbWhDescCharCount(textarea) {
 /* ============================================================
    SUBMIT PROFILE
    ============================================================ */
-function tbSubmitProfile() {
+/** Checks the form and returns the profile, or null after showing what is missing. Used by every way of submitting. */
+function tbCollectProfileForm() {
   const name     = document.getElementById('tpp-name')?.value.trim()    || '';
   const title    = document.getElementById('tpp-title')?.value.trim()   || '';
   const category = document.getElementById('tpp-category')?.value       || '';
   const email    = document.getElementById('tpp-email')?.value.trim()   || '';
   const summary  = document.getElementById('tpp-summary')?.value.trim() || '';
 
-  if (!name)                          { ghjInvalid('tpp-name',     'Please enter your full name');            return; }
-  if (!title)                         { ghjInvalid('tpp-title',    'Please enter your professional title');   return; }
-  if (!category)                      { ghjInvalid('tpp-category', 'Please select a profession category');    return; }
-  if (!email || !email.includes('@')) { ghjInvalid('tpp-email',    'Please enter a valid email');             return; }
-  if (summary.length < 80)            { ghjInvalid('tpp-summary',  'Summary must be at least 80 characters (' + summary.length + ' so far)'); return; }
+  if (!name)                          { ghjInvalid('tpp-name',     'Please enter your full name');            return null; }
+  if (!title)                         { ghjInvalid('tpp-title',    'Please enter your professional title');   return null; }
+  if (!category)                      { ghjInvalid('tpp-category', 'Please select a profession category');    return null; }
+  if (!email || !email.includes('@')) { ghjInvalid('tpp-email',    'Please enter a valid email');             return null; }
+  if (summary.length < 80)            { ghjInvalid('tpp-summary',  'Summary must be at least 80 characters (' + summary.length + ' so far)'); return null; }
 
   // Portfolio is optional, but any project that's been started must
   // at least have a Title and Description before submission.
   const portfolio = tbCollectPortfolio();
-  if (portfolio.error) { tbToast(portfolio.error, 'error'); return; }
+  if (portfolio.error) { tbToast(portfolio.error, 'error'); return null; }
 
   // Work Experience and Education History are both optional, but any
   // entry that's been started must have its required fields filled
   // in before submission (same partial-block rule as Portfolio).
   const workHistoryResult = tbCollectWorkHistory();
-  if (workHistoryResult.error) { tbToast(workHistoryResult.error, 'error'); return; }
+  if (workHistoryResult.error) { tbToast(workHistoryResult.error, 'error'); return null; }
 
   const educationHistoryResult = tbCollectEducationHistory();
-  if (educationHistoryResult.error) { tbToast(educationHistoryResult.error, 'error'); return; }
+  if (educationHistoryResult.error) { tbToast(educationHistoryResult.error, 'error'); return null; }
 
   const planMeta = tbGetSelectedPlanMeta();
   const plan     = planMeta.plan;
@@ -1703,7 +1707,7 @@ function tbSubmitProfile() {
     const talentSlotsLeft = freeListingCountRemaining('talent');
     if (talentSlotsLeft <= 0) {
       freeListingShowLimitMessage('talent');
-      return;
+      return null;
     }
     if (talentSlotsLeft === 1) {
       if (typeof toast === 'function') {
@@ -1751,6 +1755,12 @@ const payload = {
     submitted_at: new Date().toISOString(),
   };
 
+  return payload;
+}
+
+function tbSubmitProfile() {
+  const payload = tbCollectProfileForm();
+  if (!payload) return;
   if (typeof showUnlockModal === 'function') {
     showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
   } else {

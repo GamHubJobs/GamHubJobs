@@ -1,7 +1,7 @@
 /* ============================================================
    GAMHUB JOBS — PLATFORM DATA LAYER  (js/ghj-platform.js)
    The one place the site talks to the database functions added in
-   database/supabase/07–09 and the Edge Functions in supabase/functions.
+   database/supabase/07–10 and the Edge Functions in supabase/functions.
    Every rule (who may do what, prices, credits) is enforced by the
    database: this file only asks, and turns refusals into sentences.
 
@@ -12,8 +12,13 @@
   'use strict';
 
   const BUCKET = 'private-documents';
+  const MEDIA = 'public-media';          // logos, company pictures, profile photos (database/supabase/10)
   const MAX_FILE = 5 * 1024 * 1024;
+  const MAX_PICTURE = 2 * 1024 * 1024;
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const PICTURES = ['image/png', 'image/jpeg', 'image/webp'];
+  const FILE_TYPES = { cv: ['application/pdf', DOCX], other: ['application/pdf', DOCX, 'image/jpeg', 'image/png'] };
+  const fileTypes = (kind) => FILE_TYPES[kind] || FILE_TYPES.other;
   const JOB_COLUMNS = 'id,slug,title,company,email,location,type,description,requirements,salary,deadline,experience,industry,' +
     'category,website,apply_url,perks,plan,logo_url,expires_at,submitted_at,application_mode,featured,closed_at,company_id';
 
@@ -83,14 +88,18 @@
       industry: p.industry, category: p.industry, website: p.website || null, apply_url: p.apply_url || null, perks: perksText(p.perks),
       plan: p.plan || 'free', application_mode: 'both' };
   }
-  function companyFromForm(p) {
+  function companyFromForm(p, media) {
     const extra = [p.founded ? 'Founded: ' + p.founded : '', p.social ? 'Social: ' + p.social : ''].filter(Boolean).join('\n');
-    return { name: p.name, industry: p.industry, location: p.location, email: p.email, website: p.website || null,
+    const out = { name: p.name, industry: p.industry, location: p.location, email: p.email, website: p.website || null,
       size: p.size, description: [p.description, extra].filter(Boolean).join('\n\n') };
+    if (media) { out.logo_url = media.logo_url || null; out.gallery = media.gallery || []; }
+    return out;
   }
-  function talentFromForm(p) {
-    const years = parseInt(String(p.experience || '').replace(/[^0-9]/g, ''), 10);
-    return { full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
+  /** media.photo_url is sent only when a new photo was uploaded, so the present one is kept otherwise. */
+  function talentFromForm(p, media) {
+    const years = parseInt(String(p.experience || '').replace(/[^0-9].*$/, ''), 10);
+    const photo = media && media.photo_url ? { photo_url: media.photo_url } : {};
+    return { ...photo, full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
       experience_years: isNaN(years) ? null : Math.min(years, 60), email: p.email, phone: p.phone,
       skills: String(p.skills || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 40),
       details: { availability: p.availability, job_type: p.job_type, salary: p.salary, link: p.link, cv_link: p.cv_link,
@@ -110,7 +119,7 @@
       postedDate: (j.submitted_at || '').slice(0, 10), featured: !!j.featured,
       // Closed by the employer or past its listing period: off the list, but its page stays and says Closed.
       expired: !!j.closed_at || (!!j.expires_at && new Date(j.expires_at) <= new Date()),
-      _db: { id: j.id, mode: j.application_mode, closed: !!j.closed_at, expiresAt: j.expires_at },
+      _db: { id: j.id, mode: j.application_mode, closed: !!j.closed_at, expiresAt: j.expires_at, companyId: j.company_id },
     };
   }
 
@@ -131,27 +140,142 @@
     } catch (err) { return 0; }
   }
 
+  /* ── Approved companies and talent profiles, in the shapes the existing pages draw ── */
+  const COMPANY_COLUMNS = 'id,slug,name,industry,location,website,email,phone,size,description,logo_url,gallery,featured,approved_at,expires_at';
+  const TALENT_COLUMNS = 'id,slug,full_name,headline,category,location,experience_years,skills,bio,details,featured,photo_url,approved_at,expires_at';
+  const webOnly = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
+  const picOnly = (u) => (typeof u === 'string' && u.startsWith(projectUrl() + '/storage/v1/object/public/' + MEDIA + '/') ? u : '');
+  const text = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, max || 300) : '');
+  const rows = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object' && !Array.isArray(x)).slice(0, 30) : []);
+  const texts = (v) => (Array.isArray(v) ? v.map((x) => text(x)).filter(Boolean).slice(0, 30) : []);
+
+  function companyForBoard(c) {
+    return { id: c.slug, name: c.name, industry: c.industry || '', location: c.location || '', website: webOnly(c.website), email: c.email || '',
+      phone: c.phone || '', size: c.size || '', description: c.description || '', logo: picOnly(c.logo_url),
+      gallery: (c.gallery || []).map(picOnly).filter(Boolean), featured: !!c.featured, _db: { id: c.id } };
+  }
+  /** "details" was typed by the person: only known fields, as plain text, web links and nothing else get through. */
+  function talentForBoard(t) {
+    const d = t.details && typeof t.details === 'object' ? t.details : {};
+    const project = (p, i) => ({ id: 'project-' + i, title: text(p.title), category: text(p.category), role: text(p.role), description: text(p.description, 3000),
+      technologies: texts(p.technologies), liveUrl: webOnly(p.liveUrl), githubUrl: webOnly(p.githubUrl), caseStudyUrl: webOnly(p.caseStudyUrl) });
+    const pf = d.portfolio && typeof d.portfolio === 'object' ? d.portfolio : {};
+    const y = t.experience_years;
+    return { id: t.slug, name: t.full_name, title: t.headline || '', category: t.category || '', location: t.location || '',
+      experience: y == null ? '' : y === 0 ? 'Less than 1 year' : y + (y === 1 ? ' year' : '+ years'), skills: (t.skills || []).join(', '), summary: t.bio || '',
+      availability: text(d.availability), job_type: text(d.job_type), salary: text(d.salary), link: webOnly(d.link), cv_link: webOnly(d.cv_link),
+      workHistory: rows(d.work).map((w) => ({ role: text(w.role), company: text(w.company), period: text(w.period), description: text(w.description, 3000), achievements: texts(w.achievements) })),
+      educationHistory: rows(d.education).map((e) => ({ degree: text(e.degree), institution: text(e.institution), year: text(e.year), type: text(e.type) })),
+      portfolio: { featured: rows([pf.featured]).map(project)[0] || null, projects: rows(pf.projects).map((p, i) => project(p, i + 1)) },
+      image: picOnly(t.photo_url), featured: !!t.featured, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
+  }
+  let directory = null;
+  /** Loads both lists once. Safe to call from several places; a failure leaves the pages with their present entries. */
+  function loadDirectory() {
+    directory = directory || (async () => {
+      const db = client();
+      if (!db) return false;
+      const current = (r) => !r.expires_at || new Date(r.expires_at) > new Date(); // administrators may read ended ones too
+      const read = async (table, columns) => {
+        try {
+          const { data, error } = await db.from(table).select(columns).eq('status', 'approved').order('approved_at', { ascending: false }).limit(500);
+          return error || !Array.isArray(data) ? [] : data.filter(current);
+        } catch (err) { return []; }
+      };
+      const [companies, talent] = await Promise.all([read('companies', COMPANY_COLUMNS), read('talent_profiles', TALENT_COLUMNS)]);
+      if (typeof companyListings !== 'undefined') companies.forEach((c) => { if (!companyListings.some((x) => x.id === c.slug)) companyListings.push(companyForBoard(c)); });
+      window.TB_DB_PROFILES = talent.map(talentForBoard);
+      return companies.length + talent.length > 0;
+    })();
+    return directory;
+  }
+
   /* ── Files ── */
+  /** The file's real type, read from its first bytes (the name and the browser's guess can be wrong). */
   async function sniff(file) {
-    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-    if (head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46) return 'application/pdf';
-    if (head[0] === 0x50 && head[1] === 0x4b && /\.docx$/i.test(file.name)) return DOCX;
+    const h = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const at = (i, ...b) => b.every((x, k) => h[i + k] === x);
+    if (at(0, 0x25, 0x50, 0x44, 0x46)) return 'application/pdf';
+    if (at(0, 0x50, 0x4b) && /\.docx$/i.test(file.name)) return DOCX;
+    if (at(0, 0x89, 0x50, 0x4e, 0x47)) return 'image/png';
+    if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+    if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
     return null;
   }
-  async function uploadCv(file) {
-    if (!signedIn()) throw friendly({ message: 'AUTH_REQUIRED' });
-    if (!file || file.size === 0) throw friendly({ hint: 'NO_FILE', message: 'Choose a file first.' });
-    if (file.size > MAX_FILE) throw friendly({ hint: 'TOO_BIG', message: 'The file is larger than 5 MB.' });
-    const mime = await sniff(file);
-    if (!mime) throw friendly({ hint: 'BAD_FILE_TYPE', message: 'Please upload your CV as a PDF or Word (.docx) file.' });
-    const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'cv';
-    const path = currentUser.id + '/' + Date.now() + '-' + safe;
-    const store = client().storage.from(BUCKET);
-    const up = await store.upload(path, file, { contentType: mime, upsert: false });
-    if (up.error) throw friendly({ hint: 'UPLOAD_FAILED', message: up.error.message || 'The upload failed. Please try again.' });
-    try { return await call('register_document', { p_path: path, p_file_name: file.name.slice(0, 200), p_mime: mime, p_size: file.size, p_kind: 'cv' }); }
-    catch (err) { await store.remove([path]).catch(() => {}); throw err; }
+  const safeName = (file, fallback) => (file.name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+/, '').slice(-80) || fallback);
+  const projectUrl = () => String((typeof SB_URL !== 'undefined' && SB_URL) || (client() && client().supabaseUrl) || '').replace(/\/+$/, '');
+  const projectKey = () => (typeof SB_KEY !== 'undefined' && SB_KEY) || (client() && client().supabaseKey) || '';
+  function uploadProblem(status, body) {
+    const code = String((body && (body.statusCode || body.error)) || status);
+    if (code === '413' || /too large|maximum allowed size/i.test((body && body.message) || '')) return 'The file is too large.';
+    if (code === '415' || /mime type/i.test((body && body.message) || '')) return 'This type of file is not accepted.';
+    if (status === 401 || status === 403 || code === '403') return 'The upload was refused. Please sign in again, or delete an old file first.';
+    return 'The upload did not finish. Please try again.';
   }
+  /** Sends a file to storage the way supabase-js does (one POST), but reports progress (0 to 1) as it goes. */
+  async function putObject(bucket, path, file, mime, onProgress) {
+    const { data } = await client().auth.getSession();
+    const token = data && data.session && data.session.access_token;
+    if (!token) throw friendly({ message: 'AUTH_REQUIRED' });
+    const url = projectUrl() + '/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/');
+    await new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', url);
+      x.setRequestHeader('Authorization', 'Bearer ' + token);
+      x.setRequestHeader('apikey', projectKey());
+      x.setRequestHeader('x-upsert', 'false');
+      x.setRequestHeader('cache-control', 'max-age=3600');
+      x.setRequestHeader('Content-Type', mime);
+      if (onProgress) x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      x.onload = () => {
+        if (x.status >= 200 && x.status < 300) { if (onProgress) onProgress(1); resolve(); return; }
+        let body = null; try { body = JSON.parse(x.responseText); } catch (e) { /* not JSON */ }
+        reject(friendly({ hint: 'UPLOAD_FAILED', message: uploadProblem(x.status, body) }));
+      };
+      x.onerror = () => reject(friendly({ message: 'Failed to fetch' }));
+      x.send(file);
+    });
+  }
+  /** Checks a picture before anything is sent: PNG, JPEG or WebP, 2 MB at most. Returns its type. */
+  async function checkPicture(file) {
+    if (!file || file.size === 0) throw friendly({ hint: 'NO_FILE', message: 'Choose a picture first.' });
+    if (file.size > MAX_PICTURE) throw friendly({ hint: 'TOO_BIG', message: 'The picture is larger than 2 MB. Please choose a smaller one.' });
+    const mime = await sniff(file);
+    if (!PICTURES.includes(mime)) throw friendly({ hint: 'BAD_FILE_TYPE', message: 'Please choose a PNG, JPG or WebP picture.' });
+    return mime;
+  }
+  /** Checks a private file before anything is sent. A CV must be PDF or Word; other files may also be JPG or PNG. */
+  async function checkFile(file, kind) {
+    if (!file || file.size === 0) throw friendly({ hint: 'NO_FILE', message: 'Choose a file first.' });
+    if (file.size > MAX_FILE) throw friendly({ hint: 'TOO_BIG', message: file.name + ' is larger than 5 MB.' });
+    const mime = await sniff(file);
+    if (!fileTypes(kind).includes(mime)) {
+      throw friendly({ hint: 'BAD_FILE_TYPE', message: kind === 'cv' ? 'Please upload your CV as a PDF or Word (.docx) file.' : file.name + ': please use PDF, Word (.docx), JPG or PNG.' });
+    }
+    return mime;
+  }
+  /** A logo, company picture or profile photo, in the person's own public folder. Returns { path, url }. */
+  async function uploadPicture(file, onProgress) {
+    if (!signedIn()) throw friendly({ message: 'AUTH_REQUIRED' });
+    const mime = await checkPicture(file);
+    const path = currentUser.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '-' + safeName(file, 'picture');
+    await putObject(MEDIA, path, file, mime, onProgress);
+    return { path, url: projectUrl() + '/storage/v1/object/public/' + MEDIA + '/' + path };
+  }
+  /** Removes a picture that was uploaded but not used (storage refuses if a page shows it). */
+  async function removePicture(path) {
+    try { await client().storage.from(MEDIA).remove([path]); } catch (e) { /* best effort */ }
+  }
+  /** A private file (CV, certificate, portfolio, job or company document), uploaded and recorded. */
+  async function uploadFile(file, kind, onProgress) {
+    if (!signedIn()) throw friendly({ message: 'AUTH_REQUIRED' });
+    const mime = await checkFile(file, kind);
+    const path = currentUser.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '-' + safeName(file, kind);
+    await putObject(BUCKET, path, file, mime, onProgress);
+    try { return await call('register_document', { p_path: path, p_file_name: file.name.slice(0, 200), p_mime: mime, p_size: file.size, p_kind: kind }); }
+    catch (err) { await client().storage.from(BUCKET).remove([path]).catch(() => {}); throw err; }
+  }
+  const uploadCv = (file, onProgress) => uploadFile(file, 'cv', onProgress);
   async function openDocument(id) {
     const path = await call('document_path', { p_id: id });
     const { data, error } = await client().storage.from(BUCKET).createSignedUrl(path, 60);
@@ -187,12 +311,13 @@
   }
 
   window.GHJPlatform = {
-    call, settings, account, signedIn, friendly, loadDatabaseJobs, jobForBoard,
+    call, settings, account, signedIn, friendly, loadDatabaseJobs, loadDirectory, jobForBoard,
     resetAccount: () => { accountCache = null; },
-    submitJob: (formPayload) => call('submit_job', { p: jobFromForm(formPayload) }),
-    saveCompany: (formPayload) => call('save_my_company', { p: companyFromForm(formPayload) }),
-    saveTalent: (formPayload) => call('save_my_talent_profile', { p: talentFromForm(formPayload) }),
-    uploadCv, openDocument, deleteDocument, payOnline, checkOnline, payOnWhatsApp,
+    submitJob: (formPayload, extra) => call('submit_job', { p: Object.assign(jobFromForm(formPayload), extra || {}) }),
+    saveCompany: (formPayload, media) => call('save_my_company', { p: companyFromForm(formPayload, media) }),
+    saveTalent: (formPayload, media) => call('save_my_talent_profile', { p: talentFromForm(formPayload, media) }),
+    requestUpdate: (type, message) => call('request_service', { p_service: 'update_' + type, p_message: message }),
+    uploadCv, uploadFile, uploadPicture, removePicture, checkPicture, checkFile, openDocument, deleteDocument, payOnline, checkOnline, payOnWhatsApp,
     createOrder: (type, plan) => call('create_payment_order', { p_type: type, p_plan: plan, p_target: null }),
     _map: { jobFromForm, companyFromForm, talentFromForm, isoDeadline },
   };
