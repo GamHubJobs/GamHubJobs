@@ -33,7 +33,7 @@ A **development project** is a second, empty Supabase project used only for tryi
    ```
    It takes `schema.sql` from the newest backup (never `data.sql`), adds the two sign-up triggers, removes the extra
    rights a new project gives visitors so the copy is exactly as protected as the live site, checks that with
-   `03_verify.sql`, then runs `07`, `08`, `09` and `03_verify.sql` again. It asks for the development project's
+   `03_verify.sql`, then runs `07`, `08`, `09`, `10` and `03_verify.sql` again (on a project that already has them, it runs them again, which is safe and brings it up to date). It asks for the development project's
    Session pooler connection string and database password, refuses any connection string that is not that project, and
    asks you to type DEV before it changes anything. Each step is all or nothing. Running it again is safe.
    Tested on 22 December 2026 against the Supabase database image on this computer (with stand-in Storage tables): a

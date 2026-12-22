@@ -1,7 +1,7 @@
 /* ============================================================
    GAMHUB JOBS — PLATFORM DATA LAYER  (js/ghj-platform.js)
    The one place the site talks to the database functions added in
-   database/supabase/07–09 and the Edge Functions in supabase/functions.
+   database/supabase/07–10 and the Edge Functions in supabase/functions.
    Every rule (who may do what, prices, credits) is enforced by the
    database: this file only asks, and turns refusals into sentences.
 

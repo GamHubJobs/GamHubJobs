@@ -1,6 +1,26 @@
 # GamHub Jobs platform: progress report
 
-Last updated 22 December 2026. Branch `feature/platform-supabase-clean` (local only, not pushed).
+Last updated 22 December 2026.
+
+## Now: submitting directly on the website (branch `feature/direct-submissions`, local only, not pushed)
+
+Nothing from this branch has reached the live site or the live Supabase project.
+
+- `10_direct_submissions.sql`: logos and pictures uploaded on the website (public `public-media` bucket), job and company
+  attachments, certificates and portfolio files (private bucket), references (JOB-, CO-, TP-), a paid job without a credit
+  waits for payment and is released only by the confirmed payment, "request corrections" for the admin, supporting files
+  on applications, and the same job sent twice within 30 minutes is kept once. File type and size are read from storage,
+  never from the browser. Adds only, deletes no row, safe to run again.
+- Website: "Submit directly on GamHub Jobs" first on Post a Job and Add your company, with WhatsApp and email kept below it;
+  file pickers with previews, progress, remove and replace; errors beside the fields; what was typed is kept on any error.
+  Dashboards: references, logos, attachments, corrections, "Pay now", supporting files; admin previews and "Request corrections".
+- `dev-setup.ps1` and `live-apply.ps1` now run `10` after `09`. Tested on 22 December 2026 on this computer: the development
+  script on an empty project and again on a set-up one; the live script twice on a database built like the live one today
+  (07 to 09, made-up accounts): every check ok, no account or profile lost.
+- Tests: repository 9/9, database 46/46, website in Chrome 38/38 (6 new for direct submissions).
+- Still to do before going live: a trial on GamHub Dev, then the owner's approval for a fresh backup, `live-apply.ps1`, push and merge.
+
+## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)
 
 **Has anything affected production (the live site, the live Supabase project, Vercel)? YES, once, with the owner's approval:** on 22 December 2026, after a fresh checked backup (`GamHubBackups\2026-12-22_1243`, 57 accounts), the owner ran `live-apply.ps1`, which added `07`, `08` and `09` to the live Supabase project. Every check said ok; accounts 57 before and after, profiles 57 before and after. Checked afterwards from a visitor's side: the 9 prices read, private tables show nothing, online payments are off, manual payments and WhatsApp are on, and gamhubjobs.com answers normally. The website was then published with the owner's approval: the branch was pushed (GitHub tests: everything for the website passed; only Project B's "App in Chrome" failed, as it already did on ``main``), the owner checked the Vercel preview and merged pull request #4. gamhubjobs.com serves the tested build (``app.17a90a3e.min.js``); a signed-out visit on desktop and phone (home, job search, post a job with D2,500, dashboard, companies, talent board, career guide) showed no page errors and no failed database requests.
 
