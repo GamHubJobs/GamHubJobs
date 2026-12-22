@@ -695,10 +695,79 @@
     platform_applications: 'Allow "Apply on GamHub Jobs" on jobs that accept it', online_payments: 'Online payment with ModemPay (only after the Edge Functions and new keys are set up)',
     manual_payments: 'Payment by arrangement on WhatsApp, confirmed by an administrator', email_notices: 'Send notices by email as well (needs the Brevo key)',
     admin_mfa_required: 'Administrators must confirm sign-in with an authenticator app' };
+  /* Two-step sign-in for administrators. Setting it up and testing it never turns the requirement on; the switch below
+     stays locked until this sign-in has been confirmed with a code (the database checks the same). */
+  async function mfaState() {
+    const [{ data }, acct] = await Promise.all([supabaseClient.auth.mfa.listFactors(), P().account(true)]);
+    const verified = ((data && data.all) || []).filter((f) => f.factor_type === 'totp' && f.status === 'verified');
+    return { verified, confirmed: acct.mfa === 'aal2', required: !!acct.settings.admin_mfa_required };
+  }
+  function mfaCard(m) {
+    const list = m.verified.map((f) => '<li>' + esc(f.friendly_name || 'Authenticator app') + ' <small class="ghj-pf-muted">added ' + esc(day(f.created_at)) + '</small>' +
+      (m.confirmed ? ' <button class="btn btn-ghost btn-sm" data-act="mfa-remove" data-id="' + esc(f.id) + '">Remove</button>' : '') + '</li>').join('');
+    let next;
+    if (!m.verified.length) next = '<p>Step 1: set up an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or similar). This does not turn anything on.</p><button class="btn btn-gold btn-sm" data-act="mfa-add">Set up an authenticator app</button>';
+    else if (!m.confirmed) next = '<p>Step 2: test it. Confirm this sign-in with the 6-digit code from the app.</p><button class="btn btn-gold btn-sm" data-act="mfa-confirm">Confirm with a code</button>';
+    else next = '<p>This sign-in is confirmed with a code.' + (m.verified.length < 2 ? ' Recommended: add a second phone or a second app as a spare, in case you lose this one.' : '') + '</p>' +
+      '<button class="btn btn-ghost btn-sm" data-act="mfa-add">Add a spare authenticator</button>';
+    return '<div class="ghj-profile-card" id="ghj-mfa-card"><h3>Two-step sign-in</h3>' +
+      '<p class="ghj-pf-muted">Required for administrators: <strong>' + (m.required ? 'on' : 'off') + '</strong>. ' +
+      (m.required ? 'Every administrator sign-in asks for a code.' : 'Turn on "' + esc(SWITCHES.admin_mfa_required) + '" below only after steps 1 and 2.') + '</p>' +
+      (list ? '<p>Authenticator apps on this account:</p><ul>' + list + '</ul>' : '<p>No authenticator app is set up yet.</p>') + next +
+      '<div id="ghj-mfa-box"></div>' +
+      '<p class="ghj-pf-muted"><small>If you lose your phone: use the spare authenticator. If you have none, open your Supabase project, SQL Editor, and switch the requirement off with the line in database/supabase/PLATFORM.md ("Two-step sign-in"). Your Supabase account is separate, so this can never lock you out of it.</small></p></div>';
+  }
+  async function mfaAdd() {
+    const box = document.getElementById('ghj-mfa-box');
+    const { data } = await supabaseClient.auth.mfa.listFactors();
+    // An earlier set-up that was never finished is removed, so no half-made entries pile up.
+    for (const old of ((data && data.all) || []).filter((f) => f.factor_type === 'totp' && f.status !== 'verified')) {
+      await supabaseClient.auth.mfa.unenroll({ factorId: old.id }).catch(() => {});
+    }
+    const count = ((data && data.all) || []).filter((f) => f.status === 'verified').length;
+    const { data: made, error } = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName: (count ? 'Spare authenticator ' : 'Authenticator ') + new Date().toISOString().slice(0, 16).replace('T', ' ') });
+    if (error) throw P().friendly({ message: error.message });
+    box.innerHTML = '<p>Scan this code with the authenticator app:</p><img alt="QR code for the authenticator app" src="' + esc(made.totp.qr_code) + '" width="180" height="180">' +
+      '<p><small>Or type this key into the app: <code>' + esc(made.totp.secret) + '</code></small></p>';
+    mfaCodeForm(box, made.id, 'Authenticator app added and this sign-in confirmed. Nothing else was switched on.');
+  }
+  async function mfaConfirm() {
+    const { data } = await supabaseClient.auth.mfa.listFactors();
+    const f = ((data && data.all) || []).find((x) => x.factor_type === 'totp' && x.status === 'verified');
+    if (!f) throw P().friendly({ message: 'No authenticator app is set up yet.' });
+    mfaCodeForm(document.getElementById('ghj-mfa-box'), f.id, 'Code accepted: this sign-in is confirmed.');
+  }
+  function mfaCodeForm(box, factorId, done) {
+    box.insertAdjacentHTML('beforeend', '<form class="ghj-pf-inline"><input class="ghj-auth-input" id="ghj-mfa-code" aria-label="6-digit code from the authenticator app" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="6" pattern="[0-9]{6}" required><button class="btn btn-gold btn-sm" type="submit">Confirm</button></form>');
+    const form = box.querySelector('form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await guarded(form.querySelector('button'), async () => {
+        const { error } = await supabaseClient.auth.mfa.challengeAndVerify({ factorId, code: form.code.value.trim() });
+        if (error) throw P().friendly({ message: 'That code did not work. Check the phone\'s time is set automatically, and try the newest code.' });
+        await supabaseClient.auth.refreshSession();
+        say(done, 'success');
+        renderAdmin('settings');
+      });
+    });
+    form.code.focus();
+  }
+  async function mfaRemove(id) {
+    const m = await mfaState();
+    if (m.required && m.verified.length <= 1) throw P().friendly({ message: 'This is the only authenticator and two-step sign-in is required. Add a spare one first, or switch the requirement off.' });
+    if (!window.confirm('Remove this authenticator app from your account?')) return;
+    const { error } = await supabaseClient.auth.mfa.unenroll({ factorId: id });
+    if (error) throw P().friendly({ message: error.message });
+    say('Authenticator removed.', 'success');
+    renderAdmin('settings');
+  }
+
   async function adminSettings(el) {
-    const [settings, plans] = await Promise.all([P().settings(true), supabaseClient.from('plans').select('*').order('listing_type').order('price')]);
-    el.innerHTML = '<div class="ghj-profile-card"><h3>Switches</h3><p class="ghj-pf-muted">Turning a new feature off brings back the earlier way; nothing is deleted.</p>' +
-      Object.entries(SWITCHES).map(([k, l]) => '<label class="ghj-pf-check"><input type="checkbox" data-act="admin-switch" data-key="' + k + '"' + (settings[k] ? ' checked' : '') + '> ' + esc(l) + '</label>').join('') + '</div>' +
+    const [settings, plans, m] = await Promise.all([P().settings(true), supabaseClient.from('plans').select('*').order('listing_type').order('price'), mfaState()]);
+    const locked = (k) => k === 'admin_mfa_required' && !settings[k] && !(m.confirmed && m.verified.length);
+    el.innerHTML = mfaCard(m) + '<div class="ghj-profile-card"><h3>Switches</h3><p class="ghj-pf-muted">Turning a new feature off brings back the earlier way; nothing is deleted.</p>' +
+      Object.entries(SWITCHES).map(([k, l]) => '<label class="ghj-pf-check"><input type="checkbox" data-act="admin-switch" data-key="' + k + '"' + (settings[k] ? ' checked' : '') + (locked(k) ? ' disabled' : '') + '> ' + esc(l) +
+        (locked(k) ? ' <small class="ghj-pf-muted">(set up and confirm two-step sign-in above first)</small>' : '') + '</label>').join('') + '</div>' +
       '<div class="ghj-profile-card"><h3>Prices and plans</h3><table class="ghj-pf-table"><thead><tr><th>Plan</th><th>Price (GMD)</th><th>Days</th><th>Job posts</th><th>Featured</th><th>On sale</th><th></th></tr></thead><tbody>' +
       (plans.data || []).map((p, i) => '<tr data-i="' + i + '"><td>' + esc(p.listing_type + ' · ' + p.label) + '</td><td><input class="ghj-auth-input" type="number" min="0" name="price" value="' + p.price + '"' + (p.plan === 'free' ? ' disabled' : '') + '></td>' +
         '<td><input class="ghj-auth-input" type="number" min="1" name="days" value="' + p.days + '"></td><td><input class="ghj-auth-input" type="number" min="0" name="job_posts" value="' + p.job_posts + '"></td>' +
@@ -785,6 +854,9 @@
       case 'read-all': return guarded(t, async () => { await P().call('mark_notifications_read', { p_ids: null }); renderDashboard('notifications'); });
       case 'stats-csv': return csv(($('#ghj-dash-panel')._stats || { per_job: [] }).per_job, 'statistics');
       case 'admin-csv': return csv(adminRows, adminTab);
+      case 'mfa-add': return guarded(t, mfaAdd);
+      case 'mfa-confirm': return guarded(t, mfaConfirm);
+      case 'mfa-remove': return guarded(t, () => mfaRemove(id));
       case 'admin-action': return adminAction(t.dataset.action, adminRows[Number(t.dataset.i)], t);
       case 'admin-plan': {
         const row = t.closest('tr'); const v = (n) => row.querySelector('[name=' + n + ']');
@@ -805,7 +877,11 @@
       await guarded(t.closest('label'), async () => { await P().uploadFile(t.files[0], kind); say((KIND_LABEL[kind] || 'File') + ' uploaded.', 'success'); renderDashboard(dashTab === 'company' ? 'company' : 'documents'); });
     }
     if (t.dataset && t.dataset.act === 'admin-switch') {
-      await guarded(null, async () => { await P().call('admin_set_setting', { p_key: t.dataset.key, p_value: t.checked }); await P().settings(true); say('Switch saved.', 'success'); });
+      if (t.dataset.key === 'admin_mfa_required' && t.checked &&
+        !window.confirm('From now on every administrator sign-in will ask for a code from the authenticator app. Have you set up a spare authenticator, or noted how to switch this off in Supabase?')) { t.checked = false; return; }
+      const saved = await guarded(null, async () => { await P().call('admin_set_setting', { p_key: t.dataset.key, p_value: t.checked }); await P().settings(true); say('Switch saved.', 'success'); return true; });
+      if (!saved) t.checked = !t.checked;
+      if (t.dataset.key === 'admin_mfa_required') renderAdmin('settings');
     }
   });
 

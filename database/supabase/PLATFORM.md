@@ -67,8 +67,7 @@ the original prices; change it in `tour-system.js` if you change a price.
    `09_storage.sql`, `10_direct_submissions.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
    22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
    whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
-3. **Administrator sign-in step.** Open `/admin` signed in as the administrator. Turn `admin_mfa_required` on only after
-   scanning the code into an authenticator app and confirming it once; then sign out and in again to check.
+3. **Administrator sign-in step.** See "Two-step sign-in" below.
 4. **Deploy the site** (`npm run build`, Vercel). Without step 2 the site keeps working as before: the new parts fail quietly and
    WhatsApp still opens. To list approved database jobs in `sitemap.xml`, add the environment variable `GHJ_SITEMAP_FROM_DB=1`
    in Vercel (Settings > Environment Variables). The build then reads them with the page's public key; if Supabase cannot be
@@ -83,6 +82,31 @@ the original prices; change it in `tour-system.js` if you change a price.
    - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
    - Schedule `scheduled` once a day (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
    - Make one small payment in ModemPay's test mode, then turn `online_payments` on.
+
+## Two-step sign-in (administrators)
+
+Admin dashboard > Switches and prices > **Two-step sign-in**. Setting it up never turns the requirement on.
+
+1. **Set up an authenticator app**: scan the picture with Google Authenticator, Microsoft Authenticator or similar (or type
+   the key shown under it), then type the 6-digit code. This confirms the current sign-in.
+2. **Add a spare authenticator** (recommended): a second phone, or a second app, so losing one phone is not a problem.
+3. Only then can the switch "Administrators must confirm sign-in with an authenticator app" be ticked. The page and the
+   database both refuse it until the current sign-in was confirmed with a code. It asks before turning on.
+4. Check: sign out, sign in again, open `/admin`. It must ask for a code before showing anything.
+
+While the requirement is on, the only authenticator cannot be removed from the page (add a spare first). Removing one needs
+a sign-in confirmed with a code (Supabase's own rule).
+
+**If every authenticator is lost** while the requirement is on, the account itself still signs in; only `/admin` is
+closed. Your Supabase account (supabase.com) is separate, so you can always get back in:
+1. In Supabase, open the GamHub project > **SQL Editor** > New query, and run:
+   `update public.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';`
+2. `/admin` opens again without a code. Remove the lost authenticator on the card, set up a new one, and turn the
+   requirement back on.
+
+Tested in Chrome against the platform SQL (tests/e2e/admin-mfa.test.mjs): locked switch before set-up, a wrong code refused,
+set-up does not switch it on, a new sign-in must give a code before any admin tab shows, the only authenticator cannot be
+removed while required, and switching it off again.
 
 ## Your own copy (Free Plan)
 
