@@ -20,6 +20,8 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 | `dev-setup.ps1`: copies the live structure (never data) into the development project, with the live protections, then 07, 08, 09 | On a local Supabase database (stand-in Storage tables): fresh run and second run pass every check; the copy's 32 permission lines match the live ones; 7 of 7 refusal tests (live project, other projects, empty answer, no backup) |
 | Found and fixed: Supabase's documented restore leaves a copy less protected than the live site, because a new project gives visitors full rights on new tables | The script removes them and re-applies the live rights; PLATFORM.md's restore steps now say to run 01, 02, 05 and 03_verify |
 | Trial on GamHub Dev (Supabase's real servers), made-up job seeker and employer | 22 of 22 checks: sign-up creates the profile; nobody can make themselves admin; a job waits for review and is hidden until then; CV upload to the private folder works, other folders, other file types and outside readers are refused; the server sets the price (D900); nobody can mark a payment paid, confirm it, or see someone else's |
+| Admin side on GamHub Dev, with a made-up admin | 14 of 14 checks: the admin overview and review list; a rejection needs a note; approving makes the job public; the job seeker applies with the CV; the employer sees the applicant (name, email, CV) and opens the CV; the status change reaches the job seeker with a notice; a manual payment is confirmed once only; the receipt opens for its owner only. `/admin` in Chrome loads with no errors |
+| Checked by reading the live site's current code (`main`): it keeps working once 07, 08 and 09 run on the live project | Its database calls are the profile role, `get_all_jobs_admin` and the old connection check; only the last is affected, and it only feeds an old approve button that the 19 December fixes already turned off |
 | The practice site in real Chrome, signed in as those people | Each dashboard tab shows their CV, saved job, payment order, job and company; no page errors, no failed requests, no request to the live project |
 | Found and fixed: the old connection check asked the jobs table for all columns, which 07 refuses to visitors | It now asks for `id` only (`script.js`); all 79 tests pass |
 | Project B (`frontend/`, `backend/`, `tests/app/`) untouched | Same check, after every change |
@@ -28,7 +30,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 
 - ~~The backup on your real project~~ Done 2026-12-22 by the owner: folder GamHubBackups\2026-12-22_0930, 56 accounts (matches the dashboard's 56), 57 sign-in identities, 56 profiles; every file matches its checksum. It also captured the live sign-up function `handle_new_user` and its trigger, which were not in the repository. A second copy is in the owner's private Google Drive (2026-12-22).
 - A restore (needs a separate project).
-- The whole platform against a real Supabase project: the structure is in GamHub Dev and verified; the full trial with made-up accounts is next.
+- Online payments (ModemPay) and emails (Brevo): the Edge Functions are not deployed to GamHub Dev yet; they need ModemPay **test** keys, a Brevo key, and your approval to deploy to GamHub Dev. Manual payments are tried and work.
 - Edge Functions on Supabase's servers, real ModemPay test payments and Brevo emails (need the development project,
   ModemPay test keys and a Brevo key).
 
@@ -39,7 +41,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 3. ~~Create the development project and fill in `supabase/dev.env`~~ Done 2026-12-22: GamHub Dev (`coswzskwgpuppkeoqseb`), West EU; `npm run build:dev` points only at it (checked: no live address and no secret key in the build).
 4. ~~Run `dev-setup.ps1`~~ Done 2026-12-22 by the owner: every check ok, 21 tables. Checked from a visitor's side: the 9 prices read correctly, profiles show nothing, payments and job inserts are refused.
 5. ~~Set GamHub Dev's sign-in settings~~ Done 2026-12-22 (Site URL, redirect URL, email confirmation off in Dev only).
-6. Make the made-up trial admin an admin in GamHub Dev (one SQL line in its SQL editor), so the admin side can be tried.
+6. ~~Make the made-up trial admin an admin in GamHub Dev~~ Done 2026-12-22; the admin side is tried (above).
 
 ## Needs your explicit approval or decision
 
