@@ -129,21 +129,23 @@ $ErrorActionPreference = 'Stop'
 if (-not $dockerOk) { Stop-Backup 'Docker Desktop is installed but not running. Start it, wait until it says it is running, then try again.' }
 
 Write-Host 'In Supabase, open the GamHub Jobs project, press Connect, choose "Session pooler", and copy the connection string.'
-$cs = (Read-Host 'Paste it here (it still says [YOUR-PASSWORD]; leave that as it is)').Trim().Trim('"')
+$cs = (Read-Host 'Paste it here (it still says [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD]; leave that as it is)').Trim().Trim('"')
 if ($cs -notmatch '^postgres(ql)?://') { Stop-Backup 'That does not look like a connection string. It starts with postgresql://' }
 if (-not $cs.Contains($ProjectRef)) { Stop-Backup "That connection string is not for the GamHub Jobs project ($ProjectRef)." }
-if ($cs.Contains('[YOUR-PASSWORD]')) {
+$placeholder = [regex]::Match($cs, '\[[A-Za-z0-9_-]*PASSWORD[A-Za-z0-9_-]*\]', 'IgnoreCase').Value
+if ($placeholder) {
   $secure = Read-Host 'Database password (nothing shows as you type)' -AsSecureString
   $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
   try { $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
   finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
   if (-not $plain) { Stop-Backup 'No password was typed.' }
-  $url = $cs.Replace('[YOUR-PASSWORD]', [Uri]::EscapeDataString($plain))
+  $url = $cs.Replace($placeholder, [Uri]::EscapeDataString($plain))
   $plain = $null
 } else {
   $url = $cs
 }
 $cs = $null
+if ($url -match '[\[\]]') { $url = $null; Stop-Backup 'The connection string still has a [ or ] in it. Copy it again from Supabase without changing it, and type the password only when asked.' }
 
 $folder = Join-Path $root (Get-Date -Format 'yyyy-MM-dd_HHmm')
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
