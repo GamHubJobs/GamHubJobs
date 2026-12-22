@@ -29,7 +29,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 
 ## Waiting for your action (one at a time, in the chat)
 
-1. Install Docker Desktop (needed for the backup).
+1. ~~Install Docker Desktop~~ Done 2026-12-22: Docker Desktop 29.10.2 runs (checked with its test container).
 2. Make the backup and check it (`backup.ps1`).
 3. Create the development project and fill in `supabase/dev.env` privately.
 4. Then the development project is set up and everything is tried there.
