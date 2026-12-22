@@ -21,7 +21,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 
 ## Implemented but not yet tested for real
 
-- The backup on your real project (needs Docker Desktop and your database password; only you can run it).
+- ~~The backup on your real project~~ Done 2026-12-22 by the owner: folder GamHubBackups\2026-12-22_0930, 56 accounts (matches the dashboard's 56), 57 sign-in identities, 56 profiles; every file matches its checksum. It also captured the live sign-up function `handle_new_user` and its trigger, which were not in the repository. Still to do: a second copy off this computer.
 - A restore (needs a separate project).
 - The whole platform against a real Supabase project (needs the development project).
 - Edge Functions on Supabase's servers, real ModemPay test payments and Brevo emails (need the development project,
@@ -30,7 +30,7 @@ live project, nothing has been deployed or pushed, and no live setting has been 
 ## Waiting for your action (one at a time, in the chat)
 
 1. ~~Install Docker Desktop~~ Done 2026-12-22: Docker Desktop 29.10.2 runs (checked with its test container).
-2. Make the backup and check it (`backup.ps1`).
+2. ~~Make the backup and check it~~ Done 2026-12-22. Next: put a second copy off this computer.
 3. Create the development project and fill in `supabase/dev.env` privately.
 4. Then the development project is set up and everything is tried there.
 
