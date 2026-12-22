@@ -233,10 +233,18 @@ test('company pictures and a talent photo: own uploads only, public after approv
   await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
   assert.deepEqual((await as(db, null, 'select gallery from public.companies')).rows[0].gallery, [office, team]);
 
+  // A form without picture fields (the dashboard's) keeps the pictures, on a live profile and on one under review.
+  await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', industry: 'Banking' }]);
+  await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
+  assert.deepEqual((await as(db, null, 'select logo_url, gallery, industry from public.companies')).rows[0], { logo_url: logo, gallery: [office, team], industry: 'Banking' });
+
   const photo = await picture(db, SEEKER, 'me.jpg');
   await refused(rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: logo }]), 'BAD_IMAGE');
   const t = await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: photo }]);
   await rpc(db, ADMIN, 'admin_review', ['talent', t.id, true, null]);
   assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo);
+  await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', headline: 'Nurse' }]);
+  await rpc(db, ADMIN, 'admin_review', ['talent', t.id, true, null]);
+  assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo, 'the photo is kept');
   await denied(as(db, null, 'select email from public.talent_profiles'));
 });

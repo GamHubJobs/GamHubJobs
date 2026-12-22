@@ -444,14 +444,14 @@ const GHJTour = (() => {
     {
       id: 'employer-plan-cards',
       targetId: 'job-plan-cards',
-      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — you\'ll attach it to your WhatsApp message or email before sending',
+      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — upload it here, or attach it to your WhatsApp message or email if you send it that way',
       side: 'top',
       view: 'employer',
     },
     {
       id: 'employer-plan',
-      targetId: 'submit-job-btn',
-      text: 'Tap <em>Submit via WhatsApp</em> to send your listing — a free listing needs <em>no payment</em> and no sharing — it\'s reviewed within 24 hours',
+      targetId: 'submit-job-direct-btn',
+      text: 'Tap <em>Submit directly on GamHub Jobs</em> to send your listing, logo and files and get a reference number — a free listing needs <em>no payment</em> — it\'s reviewed within 24 hours. WhatsApp and Email are still there below',
       side: 'top',
       view: 'employer',
     },
@@ -578,7 +578,7 @@ const GHJTour = (() => {
     },
     {
       id: 'addcompany-submit',
-      targetId: 'submit-company-btn',
+      targetId: 'submit-company-direct-btn',
       text: 'Free listing, no payment and no sharing required — it\'s reviewed within 24 hours',
       side: 'top',
       view: 'add-company',

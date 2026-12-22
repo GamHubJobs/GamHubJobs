@@ -248,8 +248,10 @@ begin
     'industry', ghj_private.txt(p, 'industry', 80), 'location', ghj_private.txt(p, 'location', 120),
     'website', ghj_private.web_address(ghj_private.txt(p, 'website', 300), 'Website'),
     'email', ghj_private.txt(p, 'email', 200), 'phone', ghj_private.txt(p, 'phone', 40),
-    'size', ghj_private.txt(p, 'size', 40), 'description', ghj_private.txt(p, 'description', 5000),
-    'logo_url', ghj_private.media_url(ghj_private.txt(p, 'logo_url', 500), v, 'The logo'))) || jsonb_build_object('gallery', to_jsonb(v_gallery));
+    'size', ghj_private.txt(p, 'size', 40), 'description', ghj_private.txt(p, 'description', 5000)))
+    -- The logo and pictures are part of the change only when the form sends them; a form without them keeps them.
+    || case when p ? 'logo_url' then jsonb_build_object('logo_url', ghj_private.media_url(ghj_private.txt(p, 'logo_url', 500), v, 'The logo')) else '{}' end
+    || case when p ? 'gallery' then jsonb_build_object('gallery', to_jsonb(v_gallery)) else '{}' end;
 end; $f$;
 
 /** Creates or edits my company. New and rejected profiles wait for review; edits to a live profile
@@ -278,7 +280,9 @@ begin
   else
     update public.companies set name = f ->> 'name', industry = f ->> 'industry', location = f ->> 'location',
       website = f ->> 'website', email = f ->> 'email', phone = f ->> 'phone', size = f ->> 'size',
-      description = f ->> 'description', logo_url = f ->> 'logo_url', gallery = v_gallery, status = 'pending', review_note = null, updated_at = now()
+      description = f ->> 'description',
+      logo_url = case when f ? 'logo_url' then f ->> 'logo_url' else logo_url end,
+      gallery = case when f ? 'gallery' then v_gallery else gallery end, status = 'pending', review_note = null, updated_at = now()
     where id = c.id returning * into c;
   end if;
   return to_jsonb(c) - 'reviewed_by' || jsonb_build_object('reference', ghj_private.ref('CO', c.id));
@@ -300,8 +304,8 @@ begin
     'headline', ghj_private.txt(p, 'headline', 160), 'category', ghj_private.txt(p, 'category', 80),
     'location', ghj_private.txt(p, 'location', 120), 'experience_years', v_years, 'skills', to_jsonb(v_skills),
     'bio', ghj_private.txt(p, 'bio', 5000), 'email', ghj_private.txt(p, 'email', 200), 'phone', ghj_private.txt(p, 'phone', 40),
-    'photo_url', ghj_private.media_url(ghj_private.txt(p, 'photo_url', 500), auth.uid(), 'The profile photo'),
-    'details', case when jsonb_typeof(p -> 'details') = 'object' then p -> 'details' else '{}' end);
+    'details', case when jsonb_typeof(p -> 'details') = 'object' then p -> 'details' else '{}' end)
+    || case when p ? 'photo_url' then jsonb_build_object('photo_url', ghj_private.media_url(ghj_private.txt(p, 'photo_url', 500), auth.uid(), 'The profile photo')) else '{}' end;
 end; $f$;
 
 create or replace function public.save_my_talent_profile(p jsonb) returns jsonb
@@ -326,8 +330,8 @@ begin
   else
     update public.talent_profiles set full_name = f ->> 'full_name', headline = f ->> 'headline', category = f ->> 'category',
       location = f ->> 'location', experience_years = (f ->> 'experience_years')::int, skills = v_skills, bio = f ->> 'bio',
-      email = f ->> 'email', phone = f ->> 'phone', photo_url = f ->> 'photo_url', details = f -> 'details',
-      status = 'pending', review_note = null, updated_at = now()
+      email = f ->> 'email', phone = f ->> 'phone', photo_url = case when f ? 'photo_url' then f ->> 'photo_url' else photo_url end,
+      details = f -> 'details', status = 'pending', review_note = null, updated_at = now()
     where id = t.id returning * into t;
   end if;
   return to_jsonb(t) - 'reviewed_by' || jsonb_build_object('reference', ghj_private.ref('TP', t.id));
@@ -617,7 +621,8 @@ begin
         if p_approve then
           select coalesce(array_agg(x), '{}') into v_gallery from jsonb_array_elements_text(coalesce(f -> 'gallery', '[]')) x;
           update public.companies set name = f ->> 'name', industry = f ->> 'industry', location = f ->> 'location', website = f ->> 'website',
-            email = f ->> 'email', phone = f ->> 'phone', size = f ->> 'size', description = f ->> 'description', logo_url = f ->> 'logo_url',
+            email = f ->> 'email', phone = f ->> 'phone', size = f ->> 'size', description = f ->> 'description',
+            logo_url = case when f ? 'logo_url' then f ->> 'logo_url' else logo_url end,
             gallery = case when f ? 'gallery' then v_gallery else gallery end,
             pending_change = null, review_note = null, reviewed_by = v, reviewed_at = now(), updated_at = now() where id = c.id;
           update public.jobs set company = f ->> 'name' where company_id = c.id;

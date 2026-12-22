@@ -19,6 +19,8 @@ export const PEOPLE = {
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const claims = (token) => { try { return JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString()); } catch (e) { return {}; } };
+// A 1×1 PNG, served for any public picture.
+const PIXEL = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000' + '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 
 export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
@@ -162,6 +164,13 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
         const single = /vnd\.pgrst\.object/.test(req.headers().accept || '');
         if (single && status === 200) return rows.length === 1 ? reply(200, rows[0]) : reply(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' });
         return reply(status, rows);
+      }
+      // A public bucket's file, as an <img> loads it: only files in a public bucket, with no sign-in (as Supabase serves them).
+      if (u.pathname.startsWith('/storage/v1/object/public/')) {
+        const [bucket, ...rest] = u.pathname.slice('/storage/v1/object/public/'.length).split('/');
+        const { rows } = await db.query('select o.metadata from storage.objects o join storage.buckets b on b.id = o.bucket_id where b.public and o.bucket_id = $1 and o.name = $2', [bucket, decodeURIComponent(rest.join('/'))]);
+        if (!rows.length) return reply(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        return r.fulfill({ status: 200, headers: cors, contentType: (rows[0].metadata && rows[0].metadata.mimetype) || 'image/png', body: PIXEL });
       }
       if (u.pathname.startsWith('/storage/v1/')) { const [status, body] = await storage(uid, req, u.pathname); return reply(status, body); }
       if (u.pathname.startsWith('/functions/v1/')) return reply(503, { error: 'Online payment is not set up yet.' });

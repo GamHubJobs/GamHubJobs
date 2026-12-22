@@ -55,6 +55,7 @@ const JS_FILES = [
   'a11y.js',
   'js/ghj-platform.js',   // platform data layer (database/supabase/07–09)
   'js/ghj-dashboards.js', // /dashboard and /admin; adds to the submission flows above
+  'js/ghj-direct.js',     // "Submit directly on GamHub Jobs" on Post a Job and Add Company (database/supabase/10)
   'motion.js',        // must stay last — wraps globals defined by the files above
 ];
 
