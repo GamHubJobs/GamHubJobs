@@ -1,0 +1,242 @@
+// Direct submissions (10_direct_submissions.sql) on an in-memory PostgreSQL, over the live schema and 01–09.
+// Every call runs as the browser role Supabase would use, with row security on. Never connects to Supabase.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+
+const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql',
+  '09_storage.sql', '10_direct_submissions.sql'].map((f) => file(`../../database/supabase/${f}`));
+
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const SEEKER = id(1), EMPLOYER = id(2), OTHER = id(3), ADMIN = id(4);
+const HOST = 'https://abcdefghijklmnopqrst.supabase.co';
+const mediaUrl = (path) => `${HOST}/storage/v1/object/public/public-media/${path}`;
+
+async function makeDb() {
+  const db = new PGlite();
+  await db.exec(file('./baseline.sql'));
+  await db.exec(file('./supabase-extras.sql'));
+  for (const m of MIGRATIONS) await db.exec(m);
+  await db.exec(`insert into auth.users (id, email) values ('${SEEKER}', 'seeker@example.test'), ('${EMPLOYER}', 'employer@example.test'),
+    ('${OTHER}', 'other@example.test'), ('${ADMIN}', 'admin@example.test');
+    update public.profiles set role = 'admin' where id = '${ADMIN}';`);
+  return db;
+}
+function as(db, uid, query, params = [], { role = uid ? 'authenticated' : 'anon', aal = 'aal1' } = {}) {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(uid ? { sub: uid, role, aal } : { role })]);
+    await tx.exec(`set local role ${role}`);
+    return tx.query(query, params);
+  });
+}
+async function rpc(db, uid, fn, args = [], options) {
+  const isObj = (a) => typeof a === 'object' && a !== null && !Array.isArray(a);
+  const list = args.map((a, i) => `$${i + 1}${isObj(a) ? '::jsonb' : Array.isArray(a) ? '::uuid[]' : ''}`).join(', ');
+  const { rows } = await as(db, uid, `select public.${fn}(${list}) as r`, args.map((a) => (isObj(a) ? JSON.stringify(a) : a)), options);
+  return rows[0].r;
+}
+const value = async (db, q, p) => Object.values((await db.query(q, p)).rows[0])[0];
+const refused = (p, hint) => assert.rejects(p, (e) => (hint ? e.hint === hint : /permission denied|row-level security/.test(e.message)) || assert.fail(`${e.hint}: ${e.message}`));
+const denied = (p) => assert.rejects(p, /permission denied|row-level security/);
+const job = (extra = {}) => ({ title: 'Accountant', company: 'Fictional Ltd', email: 'jobs@example.test', location: 'Banjul',
+  description: 'Keep the books.', application_mode: 'both', ...extra });
+
+/** A picture in public-media, uploaded as the browser would. */
+async function picture(db, uid, name = 'logo.png') {
+  const path = `${uid}/${name}`;
+  await as(db, uid, `insert into storage.objects (bucket_id, name, metadata) values ('public-media', $1, '{"mimetype":"image/png","size":2048}')`, [path]);
+  return mediaUrl(path);
+}
+/** A private file, uploaded and registered. */
+async function privateFile(db, uid, name, kind, mime = 'application/pdf') {
+  const path = `${uid}/${name}`;
+  await as(db, uid, `insert into storage.objects (bucket_id, name, metadata) values ('private-documents', $1, $2)`,
+    [path, JSON.stringify({ mimetype: mime, size: 4096 })]);
+  return (await rpc(db, uid, 'register_document', [path, name, mime, 4096, kind])).id;
+}
+
+test('the file loads after 01–09, running it again changes nothing, and the 19 December checks still pass', async () => {
+  const db = await makeDb();
+  for (const m of MIGRATIONS) await db.exec(m);
+  const verify = await db.query(file('../../database/supabase/03_verify.sql'));
+  assert.deepEqual(verify.rows.filter((r) => !r.ok), []);
+  assert.deepEqual((await db.query(`select public, file_size_limit::int, allowed_mime_types from storage.buckets where id = 'public-media'`)).rows,
+    [{ public: true, file_size_limit: 2097152, allowed_mime_types: ['image/png', 'image/jpeg', 'image/webp'] }]);
+  const { rows } = await db.query(`select t, r, p from unnest(array['job_attachments', 'application_documents']) t
+    cross join (values ('anon'), ('authenticated')) x(r) cross join (values ('select'), ('insert'), ('update'), ('delete')) y(p)
+    where has_table_privilege(r, 'public.' || t, p)`);
+  assert.deepEqual(rows, [], 'the new link tables are closed to browsers');
+});
+
+test('pictures: own folder only, only own uploaded pictures are accepted as a logo, and a picture in use cannot be deleted', async () => {
+  const db = await makeDb();
+  await denied(as(db, EMPLOYER, `insert into storage.objects (bucket_id, name) values ('public-media', $1)`, [`${OTHER}/x.png`]));
+  await denied(as(db, null, `insert into storage.objects (bucket_id, name) values ('public-media', 'anon/x.png')`));
+  const logo = await picture(db, EMPLOYER);
+  const othersLogo = await picture(db, OTHER);
+
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: othersLogo })]), 'BAD_IMAGE');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: 'https://tracker.example.com/pixel.png' })]), 'BAD_IMAGE');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo.replace(HOST, 'https://evil.example.com') })]), 'BAD_IMAGE');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: mediaUrl(`${EMPLOYER}/never-uploaded.png`) })]), 'NO_FILE');
+  const saved = await rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo })]);
+  assert.equal(await value(db, 'select logo_url from public.jobs where id = $1', [saved.id]), logo);
+
+  // In use on a job: deleting it is refused (the delete matches no row). An unused picture can go.
+  const del = (uid, name) => as(db, uid, `delete from storage.objects where bucket_id = 'public-media' and name = $1 returning name`, [name]);
+  assert.equal((await del(EMPLOYER, `${EMPLOYER}/logo.png`)).rows.length, 0);
+  await picture(db, EMPLOYER, 'spare.png');
+  assert.equal((await del(EMPLOYER, `${EMPLOYER}/spare.png`)).rows.length, 1);
+  assert.equal((await del(EMPLOYER, `${OTHER}/logo.png`)).rows.length, 0, 'nobody deletes another person\'s picture');
+
+  // At most 30 pictures each.
+  for (let i = 0; i < 29; i++) await picture(db, SEEKER, `p${i}.png`);
+  await picture(db, SEEKER, 'p29.png');
+  await denied(picture(db, SEEKER, 'p30.png'));
+});
+
+test('direct job submission: attachments, a reference, sent-twice protection, admin sees and opens the files, strangers cannot', async () => {
+  const db = await makeDb();
+  const brochure = await privateFile(db, EMPLOYER, 'brochure.pdf', 'job_attachment');
+  const photo = await privateFile(db, EMPLOYER, 'office.jpg', 'company_document', 'image/jpeg');
+  const notMine = await privateFile(db, OTHER, 'other.pdf', 'job_attachment');
+  const cv = await privateFile(db, EMPLOYER, 'cv.pdf', 'cv');
+
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [notMine] })]), 'BAD_FILES');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [cv] })]), 'BAD_FILES');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ attachments: 'not a list' })]), 'BAD_FILES');
+  const extra1 = await privateFile(db, EMPLOYER, 'a.pdf', 'job_attachment'); const extra2 = await privateFile(db, EMPLOYER, 'b.pdf', 'job_attachment');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [brochure, photo, extra1, extra2] })]), 'TOO_MANY_FILES');
+
+  const r = await rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [brochure, photo] })]);
+  assert.match(r.reference, /^JOB-[0-9A-F]{8}$/);
+  assert.equal(r.status, 'pending');
+  assert.equal(r.duplicate, false);
+  const again = await rpc(db, EMPLOYER, 'submit_job', [job({ title: 'ACCOUNTANT' })]);
+  assert.deepEqual([again.id, again.duplicate, again.reference], [r.id, true, r.reference], 'the same job sent twice is kept once');
+  assert.equal(await value(db, 'select count(*)::int from public.jobs where owner_id = $1', [EMPLOYER]), 1);
+
+  const mine = (await rpc(db, EMPLOYER, 'get_my_jobs'))[0];
+  assert.deepEqual(mine.attachments.map((a) => a.file_name).sort(), ['brochure.pdf', 'office.jpg']);
+  assert.equal(mine.reference, r.reference);
+  assert.match(await value(db, `select body from public.notifications where user_id = $1 and title like 'We received your job%'`, [EMPLOYER]), new RegExp(r.reference));
+
+  const listed = await rpc(db, ADMIN, 'admin_list', ['jobs', null, r.reference, 10, 0]);
+  assert.equal(listed.length, 1, 'administrators can search by reference');
+  assert.equal(listed[0].attachments.length, 2);
+  assert.equal(await rpc(db, ADMIN, 'document_path', [brochure]), `${EMPLOYER}/brochure.pdf`);
+  await refused(rpc(db, OTHER, 'document_path', [brochure]), 'NOT_FOUND');
+  assert.equal((await as(db, OTHER, `select name from storage.objects where bucket_id = 'private-documents' and name = $1`, [`${EMPLOYER}/brochure.pdf`])).rows.length, 0);
+  await refused(rpc(db, EMPLOYER, 'delete_my_document', [brochure]), 'IN_USE');
+  await denied(as(db, EMPLOYER, 'select * from public.job_attachments'));
+});
+
+test('a paid plan without credits waits for payment; the confirmed payment releases it for review; only then can it be approved', async () => {
+  const db = await makeDb();
+  const r = await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30' })]);
+  assert.equal(r.status, 'awaiting_payment');
+  assert.equal(r.order.amount, 2500, 'the price comes from the price list');
+  assert.match(r.order.code, /^GHJ-[0-9A-F]{8}$/);
+  assert.equal((await rpc(db, EMPLOYER, 'get_my_jobs'))[0].status, 'awaiting_payment');
+  await refused(rpc(db, ADMIN, 'admin_review', ['job', r.id, true, null]), 'NOT_PAID');
+  // The old admin screen updates jobs directly, so the table accepts the statement, but row security lets an owner change nothing.
+  await as(db, EMPLOYER, 'update public.jobs set awaiting_payment = false, approved = true where id = $1', [r.id]).catch(() => {});
+  assert.deepEqual((await db.query('select awaiting_payment, approved from public.jobs where id = $1', [r.id])).rows[0], { awaiting_payment: true, approved: false });
+
+  // Two more may wait; a fourth is refused.
+  await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30', title: 'Clerk' })]);
+  await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30', title: 'Driver' })]);
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30', title: 'Guard' })]), 'TOO_MANY_UNPAID');
+  assert.equal((await rpc(db, EMPLOYER, 'create_payment_order', ['job', 'premium30', null])).id, r.order.id, 'one order for all of them');
+
+  await rpc(db, ADMIN, 'admin_confirm_payment', [r.order.id, 'WAVE-777']);
+  assert.equal(await value(db, 'select count(*)::int from public.jobs where owner_id = $1 and awaiting_payment', [EMPLOYER]), 0);
+  assert.equal(await value(db, 'select count(*)::int from public.jobs where owner_id = $1 and payment_verified and credit_id is not null', [EMPLOYER]), 3);
+  assert.equal((await rpc(db, EMPLOYER, 'get_my_account')).credits_left, 2, 'the 5 posts paid for, minus the 3 jobs waiting');
+  await rpc(db, ADMIN, 'admin_review', ['job', r.id, true, null]);
+  assert.equal((await as(db, null, 'select title from public.jobs where id = $1', [r.id])).rows[0].title, 'Accountant');
+  await denied(as(db, null, 'select awaiting_payment from public.jobs'));
+});
+
+test('corrections: the administrator asks, the owner edits, the job returns for review with the admins told', async () => {
+  const db = await makeDb();
+  const r = await rpc(db, EMPLOYER, 'submit_job', [job()]);
+  await refused(rpc(db, EMPLOYER, 'admin_request_changes', [r.id, 'Add a salary']), 'ADMIN_ONLY');
+  await refused(rpc(db, ADMIN, 'admin_request_changes', [r.id, '']), 'NOTE_REQUIRED');
+  assert.equal(await rpc(db, ADMIN, 'admin_request_changes', [r.id, 'Please add the salary range.']), 'changes_requested');
+  const mine = (await rpc(db, EMPLOYER, 'get_my_jobs'))[0];
+  assert.deepEqual([mine.status, mine.review_note], ['changes_requested', 'Please add the salary range.']);
+  assert.match(await value(db, `select body from public.notifications where user_id = $1 and title like 'Please correct%'`, [EMPLOYER]), /salary range/);
+  assert.equal((await rpc(db, ADMIN, 'admin_list', ['jobs', 'changes_requested', null, 10, 0])).length, 1);
+
+  assert.equal((await rpc(db, EMPLOYER, 'update_my_job', [r.id, job({ salary: 'GMD 15,000' })])).status, 'pending');
+  assert.equal((await rpc(db, EMPLOYER, 'get_my_jobs'))[0].status, 'pending');
+  assert.equal(await value(db, `select count(*)::int from public.notifications where user_id = $1 and title like 'Corrections received%'`, [ADMIN]), 1);
+  await rpc(db, ADMIN, 'admin_review', ['job', r.id, true, null]);
+  await refused(rpc(db, ADMIN, 'admin_request_changes', [r.id, 'Too late']), 'ALREADY_LIVE');
+});
+
+test('applications: supporting files reach the employer like the CV, and nobody else', async () => {
+  const db = await makeDb();
+  const { id: jobId } = await rpc(db, EMPLOYER, 'submit_job', [job()]);
+  await rpc(db, ADMIN, 'admin_review', ['job', jobId, true, null]);
+  const cv = await privateFile(db, SEEKER, 'cv.pdf', 'cv');
+  const cert = await privateFile(db, SEEKER, 'certificate.png', 'certificate', 'image/png');
+  const folio = await privateFile(db, SEEKER, 'portfolio.pdf', 'portfolio');
+  const app = await rpc(db, SEEKER, 'apply_to_job', [jobId, cv, '']);
+  await refused(rpc(db, OTHER, 'add_application_documents', [app.id, [cert]]), 'NOT_FOUND');
+  const othersFile = await privateFile(db, OTHER, 'x.pdf', 'certificate');
+  await refused(rpc(db, SEEKER, 'add_application_documents', [app.id, [othersFile]]), 'BAD_FILES');
+  assert.equal(await rpc(db, SEEKER, 'add_application_documents', [app.id, [cert, folio]]), 2);
+
+  const files = await rpc(db, EMPLOYER, 'get_application_documents', [app.id]);
+  assert.deepEqual(files.map((f) => f.file_name).sort(), ['certificate.png', 'portfolio.pdf']);
+  await refused(rpc(db, OTHER, 'get_application_documents', [app.id]), 'NOT_FOUND');
+  assert.equal(await rpc(db, EMPLOYER, 'document_path', [cert]), `${SEEKER}/certificate.png`);
+  await refused(rpc(db, OTHER, 'document_path', [cert]), 'NOT_FOUND');
+  const read = (uid) => as(db, uid, `select name from storage.objects where bucket_id = 'private-documents' and name = $1`, [`${SEEKER}/certificate.png`]);
+  assert.equal((await read(EMPLOYER)).rows.length, 1, 'storage lets the employer download it');
+  assert.equal((await read(OTHER)).rows.length, 0);
+  await refused(rpc(db, SEEKER, 'delete_my_document', [cert]), 'IN_USE');
+
+  const more = await Promise.all(['c.pdf', 'd.pdf'].map((n) => privateFile(db, SEEKER, n, 'certificate')));
+  await refused(rpc(db, SEEKER, 'add_application_documents', [app.id, more]), 'TOO_MANY_FILES');
+  await rpc(db, SEEKER, 'withdraw_my_application', [app.id]);
+  assert.equal((await read(EMPLOYER)).rows.length, 0, 'a withdrawn application closes the employer\'s access');
+});
+
+test('file types come from storage, not from what the browser says; a CV must be PDF or Word', async () => {
+  const db = await makeDb();
+  const path = `${SEEKER}/photo.png`;
+  await as(db, SEEKER, `insert into storage.objects (bucket_id, name, metadata) values ('private-documents', $1, '{"mimetype":"image/png","size":900}')`, [path]);
+  await refused(rpc(db, SEEKER, 'register_document', [path, 'cv.pdf', 'application/pdf', 900, 'cv']), 'BAD_FILE_TYPE');
+  await refused(rpc(db, SEEKER, 'register_document', [path, 'x.png', 'image/png', 900, 'secret_kind']), 'BAD_KIND');
+  const d = await rpc(db, SEEKER, 'register_document', [path, 'certificate.png', 'application/pdf', 1, 'certificate']);
+  assert.deepEqual([d.mime_type, d.size_bytes], ['image/png', 900]);
+});
+
+test('company pictures and a talent photo: own uploads only, public after approval, changes to a live profile wait for review', async () => {
+  const db = await makeDb();
+  const logo = await picture(db, EMPLOYER, 'logo.png');
+  const office = await picture(db, EMPLOYER, 'office.png');
+  await refused(rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', gallery: [await picture(db, OTHER, 'x.png')] }]), 'BAD_IMAGE');
+  const c = await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', logo_url: logo, gallery: [office] }]);
+  assert.match(c.reference, /^CO-/);
+  await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
+  assert.deepEqual((await as(db, null, 'select logo_url, gallery from public.companies')).rows, [{ logo_url: logo, gallery: [office] }]);
+
+  const team = await picture(db, EMPLOYER, 'team.png');
+  await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', logo_url: logo, gallery: [office, team] }]);
+  assert.deepEqual((await as(db, null, 'select gallery from public.companies')).rows[0].gallery, [office], 'the live page keeps the approved pictures');
+  await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
+  assert.deepEqual((await as(db, null, 'select gallery from public.companies')).rows[0].gallery, [office, team]);
+
+  const photo = await picture(db, SEEKER, 'me.jpg');
+  await refused(rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: logo }]), 'BAD_IMAGE');
+  const t = await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: photo }]);
+  await rpc(db, ADMIN, 'admin_review', ['talent', t.id, true, null]);
+  assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo);
+  await denied(as(db, null, 'select email from public.talent_profiles'));
+});

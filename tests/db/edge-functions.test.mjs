@@ -16,7 +16,7 @@ async function makeDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
   await db.exec(file('./supabase-extras.sql'));
-  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql']) {
+  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql']) {
     await db.exec(file(`../../database/supabase/${f}`));
   }
   await db.exec(`insert into auth.users (id, email) values ('${USER}', 'user@example.test'), ('${ADMIN}', 'admin@example.test');

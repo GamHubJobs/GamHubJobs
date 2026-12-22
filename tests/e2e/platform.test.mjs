@@ -63,7 +63,7 @@ test('a job goes from the employer, through admin approval, to an application an
   await tab(adm.page, '#ghj-admin-root', 'Jobs');
   await adm.page.click('.ghj-pf-admin-card:has-text("Test Accountant") button:has-text("Approve")');
   await until(async () => (await b.sql('select approved from public.jobs where id = $1', [job.id]))[0].approved, 'approval');
-  assert.equal((await b.sql(`select count(*)::int n from public.notifications where user_id = $1 and kind = 'review'`, [PEOPLE.employer.id]))[0].n, 1);
+  assert.equal((await b.sql(`select count(*)::int n from public.notifications where user_id = $1 and kind = 'review'`, [PEOPLE.employer.id]))[0].n, 2, 'received, then live');
   await adm.page.screenshot({ path: `${ARTIFACTS}/platform-admin-jobs.png`, fullPage: true });
 
   // A job seeker finds it on the existing job board, applies with an uploaded CV.

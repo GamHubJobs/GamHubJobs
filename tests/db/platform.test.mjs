@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = (p) => new URL(p, import.meta.url);
 const file = (p) => readFileSync(here(p), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql']
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql']
   .map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -122,7 +122,7 @@ test('every new function refuses visitors who are not signed in; server function
     assert.equal(await value(db, `select has_function_privilege('authenticated', oid, 'execute') from pg_proc where proname = $1`, [fn]), false, fn);
   }
   assert.equal(await value(db, `select count(*)::int from pg_proc p where p.pronamespace = 'ghj_private'::regnamespace
-    and has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('is_admin', 'may_open_document')`), 0);
+    and has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('is_admin', 'may_open_document', 'media_count', 'media_in_use')`), 0);
 });
 
 test('job posting: free once, paid with credits, reviewed before it is public', async () => {
@@ -131,8 +131,9 @@ test('job posting: free once, paid with credits, reviewed before it is public', 
   assert.equal(status, 'pending');
   assert.equal((await as(db, null, 'select id from public.jobs where id = $1', [free])).rows.length, 0, 'not public before review');
   assert.equal((await as(db, EMPLOYER, 'select id from public.jobs where id = $1', [free])).rows.length, 1, 'the owner sees it');
-  await assert.rejects(rpc(db, EMPLOYER, 'submit_job', [job()]), /COOLDOWN_ACTIVE/); // the existing one-free-listing rule
-  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30' })]), 'PAYMENT_REQUIRED');
+  assert.equal((await rpc(db, EMPLOYER, 'submit_job', [job()])).duplicate, true, 'the same job sent again returns the first');
+  await assert.rejects(rpc(db, EMPLOYER, 'submit_job', [job({ title: 'Cashier' })]), /COOLDOWN_ACTIVE/); // the existing one-free-listing rule
+  assert.equal((await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30', title: 'Paid later' })])).status, 'awaiting_payment');
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ email: 'not-an-email' })]), 'BAD_EMAIL');
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ apply_url: 'javascript:alert(1)' })]), 'BAD_LINK');
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ deadline: '2001-01-01' })]), 'BAD_DEADLINE');
@@ -149,7 +150,8 @@ test('job posting: free once, paid with credits, reviewed before it is public', 
   assert.equal((await as(db, null, 'select title from public.jobs where id = $1', [free])).rows[0].title, 'Accountant');
   await rpc(db, ADMIN, 'admin_review', ['job', free, true, null]);
   assert.equal((await as(db, null, 'select title from public.jobs where id = $1', [free])).rows[0].title, 'Senior Accountant');
-  assert.equal(await value(db, `select count(*)::int from public.notifications where user_id = $1 and kind = 'review'`, [EMPLOYER]), 2);
+  // Two "we received your job" notices (the free job and the one waiting for payment), then two review results.
+  assert.equal(await value(db, `select count(*)::int from public.notifications where user_id = $1 and kind = 'review'`, [EMPLOYER]), 4);
 });
 
 test('payments: the price comes from the server, an order is made once, and only an administrator confirms it', async () => {
@@ -172,7 +174,7 @@ test('payments: the price comes from the server, an order is made once, and only
   // Credits: a paid post uses one and is not limited by the free listing rule.
   await rpc(db, EMPLOYER, 'submit_job', [job()]);
   for (let i = 0; i < 5; i++) await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30', title: `Paid job ${i}` })]);
-  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30' })]), 'PAYMENT_REQUIRED');
+  assert.equal((await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30', title: 'One more' })])).status, 'awaiting_payment');
   assert.equal((await rpc(db, EMPLOYER, 'get_my_account')).credits_left, 0);
   assert.equal(await value(db, `select count(*)::int from public.jobs where owner_id = $1 and payment_verified`, [EMPLOYER]), 5);
 
@@ -309,7 +311,9 @@ test('applications: CV access, status history, private notes and withdrawal', as
 test('administrators: second sign-in step when required, no self-demotion, suspension stops a user', async () => {
   const db = await makeDb();
   assert.equal((await rpc(db, ADMIN, 'admin_overview')).users, 5);
-  await rpc(db, ADMIN, 'admin_set_setting', ['admin_mfa_required', true]);
+  // Switching it on needs a sign-in that already used the authenticator, so nobody is locked out.
+  await refused(rpc(db, ADMIN, 'admin_set_setting', ['admin_mfa_required', true]), 'MFA_NOT_SET_UP');
+  await rpc(db, ADMIN, 'admin_set_setting', ['admin_mfa_required', true], { aal: 'aal2' });
   await refused(rpc(db, ADMIN, 'admin_overview'), 'MFA_REQUIRED');
   assert.equal((await rpc(db, ADMIN, 'admin_overview', [], { aal: 'aal2' })).users, 5);
   await refused(rpc(db, ADMIN, 'admin_set_user', [ADMIN, 'user', null, null], { aal: 'aal2' }), 'SELF');
