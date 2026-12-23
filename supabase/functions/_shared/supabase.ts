@@ -1,11 +1,14 @@
 // Small helpers shared by the Edge Functions (Deno). Secrets come only from Supabase's function secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { serverKey } from './keys.ts';
 import type { Rpc } from './payments.ts';
 
 export const env = (name: string): string => Deno.env.get(name) ?? '';
+/** Where ModemPay reports what happens to each payment. */
+export const CALLBACK_URL = () => `${env('SUPABASE_URL')}/functions/v1/payments-webhook`;
 export const SITE_URL = () => (env('SITE_URL') || 'https://www.gamhubjobs.com').replace(/\/$/, '');
 
-const service = () => createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+const service = () => createClient(env('SUPABASE_URL'), serverKey(env('SUPABASE_SECRET_KEYS'), env('SUPABASE_SERVICE_ROLE_KEY')), { auth: { persistSession: false } });
 
 /** Database functions called with the service key. Never sent to a browser. */
 export const serviceRpc = (): Rpc => {

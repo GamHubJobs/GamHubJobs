@@ -2,15 +2,16 @@
 // ModemPay and Brevo are stand-ins here: these tests prove our side of the exchange, not ModemPay's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { checkPayment, handleWebhook, keyFitsSite, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
+import { callbackSecret, checkPayment, handleWebhook, keyFitsSite, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
+import { serverKey } from '../../supabase/functions/_shared/keys.ts';
 import { brandedHtml, brevoSender, mayEmail, sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const USER = '00000000-0000-4000-8000-000000000001', ADMIN = '00000000-0000-4000-8000-000000000004';
-const SECRET = 'whsec_test_only';
+const SECRET = 'whsec_test_only', CALLBACK = 'https://example.test/functions/v1/payments-webhook';
 
 async function makeDb() {
   const db = new PGlite();
@@ -80,19 +81,19 @@ test('the ModemPay client refuses a payment page that is not on modempay.com', a
 test('checkout opens one ModemPay page per order and reuses it while it works', async () => {
   const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
   const o = await order(db);
-  const first = await startCheckout(rpc, mp, o.id, USER, 'https://www.gamhubjobs.com');
-  assert.equal(await startCheckout(rpc, mp, o.id, USER, 'https://www.gamhubjobs.com'), first);
+  const first = await startCheckout(rpc, mp, o.id, USER, 'https://www.gamhubjobs.com', CALLBACK);
+  assert.equal(await startCheckout(rpc, mp, o.id, USER, 'https://www.gamhubjobs.com', CALLBACK), first);
   assert.equal(mp.intents.size, 1);
   assert.equal([...mp.intents.values()][0].amount, 2500, 'the amount comes from the database');
-  await assert.rejects(startCheckout(rpc, mp, o.id, '00000000-0000-4000-8000-000000000009', 'https://x'), /already paid, cancelled|NOT_PAYABLE|being opened/);
+  await assert.rejects(startCheckout(rpc, mp, o.id, '00000000-0000-4000-8000-000000000009', 'https://x', CALLBACK), /already paid, cancelled|NOT_PAYABLE|being opened/);
   mp.intents.get('secret-1').status = 'processing';
-  await assert.rejects(startCheckout(rpc, mp, o.id, USER, 'https://x'), (e) => e.code === 'ALREADY_PAYING');
+  await assert.rejects(startCheckout(rpc, mp, o.id, USER, 'https://x', CALLBACK), (e) => e.code === 'ALREADY_PAYING');
 });
 
 test('a signed ModemPay message unlocks the plan once; repeats and strangers change nothing', async () => {
   const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
   const o = await order(db);
-  await startCheckout(rpc, mp, o.id, USER, 'https://x');
+  await startCheckout(rpc, mp, o.id, USER, 'https://x', CALLBACK);
   const event = { id: 'evt_1', event: 'charge.succeeded', payload: { metadata: { order_id: o.id } } };
   const raw = message(event);
 
@@ -114,7 +115,7 @@ test('a signed ModemPay message unlocks the plan once; repeats and strangers cha
 test('a short payment is flagged for an administrator instead of unlocking the plan', async () => {
   const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
   const o = await order(db);
-  await startCheckout(rpc, mp, o.id, USER, 'https://x');
+  await startCheckout(rpc, mp, o.id, USER, 'https://x', CALLBACK);
   Object.assign(mp.intents.get('secret-1'), { status: 'successful', id: 'mp_9', paid: 25 });
   assert.equal((await checkPayment(rpc, mp, o.id)).result, 'problem');
   assert.equal(await credits(db), 0);
@@ -183,4 +184,25 @@ test('emails carry the branded version; typed text cannot become HTML or a link 
   await sendWaitingEmails(serviceRpc(db), async (m) => { sent.push(m); }, 'https://www.gamhubjobs.com');
   assert.match(sent[0].html, /href="https:\/\/www\.gamhubjobs\.com\/"/);
   assert.doesNotMatch(sent[0].html + sent[0].text, /evil/);
+});
+
+test('callbacks are signed as ModemPay documents: HMAC SHA-512 with the SHA-256 of the secret key', async () => {
+  const key = 'sk_test_example', raw = Buffer.from('{"event":"charge.succeeded","payload":{}}');
+  const signature = createHmac('sha512', createHash('sha256').update(key).digest('hex')).update(raw).digest('hex');
+  assert.equal(await signedByModemPay(await callbackSecret(key), raw, signature), true);
+  assert.equal(await signedByModemPay(await callbackSecret('sk_test_other'), raw, signature), false);
+  assert.equal(await signedByModemPay(await callbackSecret(''), raw, createHmac('sha512', 'x').update(raw).digest('hex')), false, 'no key, nothing passes');
+});
+
+test('every new ModemPay payment names our callback address', async () => {
+  let sent;
+  const mp = modemPayClient('sk_test_example', async (_url, options) => { sent = JSON.parse(options.body).data;
+    return new Response(JSON.stringify({ data: { intent_secret: 's', payment_link: 'https://checkout.modempay.com/x', expires_at: '2030-01-01' } })); });
+  await mp.create({ id: 'o', amount: 1, currency: 'GMD', title: 't', returnUrl: 'https://www.example.test/', callbackUrl: CALLBACK });
+  assert.equal(sent.callback_url, CALLBACK);
+});
+
+test('the database key is the new secret key when Supabase gives one, else the older key', () => {
+  assert.equal(serverKey('{"default":"new"}', 'old'), 'new');
+  for (const none of ['', '{}', 'not json', 'null']) assert.equal(serverKey(none, 'old'), 'old');
 });

@@ -74,7 +74,7 @@ the original prices; change it in `tour-system.js` if you change a price.
    reached, the build still succeeds with the static listings. A job approved later appears in the sitemap at the next deploy.
 5. **Only for online payments and email:**
    - Replace the ModemPay keys first. The ones shared in chat earlier must not be used.
-   - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
+   - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `BREVO_API_KEY`, `MAIL_FROM`,
      `CRON_SECRET` (a long random text), `SITE_URL` (`https://www.gamhubjobs.com`) and `ALLOWED_ORIGINS`
      (`https://www.gamhubjobs.com,https://gamhubjobs.com`).
    - In GamHub Dev also set `MAIL_ONLY_TO` to the addresses that may get test emails (commas between them). Never set it on the
@@ -83,11 +83,11 @@ the original prices; change it in `tour-system.js` if you change a price.
      `sk_live_` key works there, so a test payment can never unlock a paid plan.
    - `supabase functions deploy payments`, `supabase functions deploy payments-webhook --no-verify-jwt`,
      `supabase functions deploy scheduled --no-verify-jwt`.
-   - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
+   - Set no webhook in ModemPay. Each payment names its own callback address, so the account's one webhook stays free for the course app.
+     ModemPay signs callbacks with the account's newest secret key in that mode: after making a new ModemPay key, run the script again with it.
    - Schedule `scheduled` every 10 minutes, so notices go out soon after they happen (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
-   - For GamHub Dev, `payments-setup.ps1` does the ModemPay part (test keys, `PAYMENTS_MODE`, both uploads, checks). It refuses live
-     keys and the live project. ModemPay allows one webhook per account in test mode: if the course app uses it, leave it and press Enter
-     at the webhook question; payments are then checked when the payer returns.
+   - `payments-setup.ps1` does the ModemPay part: the key, `PAYMENTS_MODE`, the uploads and checks. Without `-Live` it takes only a test
+     key and GamHub Dev; with `-Live` only a live key and the live project.
    - Make one payment in ModemPay's test mode in GamHub Dev first. Only then set up the live project and turn `online_payments` on.
    - Account emails (confirm address, reset password) are sent by Supabase itself: Authentication > Emails > SMTP Settings, with
      Brevo's SMTP login and SMTP key (not the API key). Paste the designs from `supabase/email-templates/` into the templates.
