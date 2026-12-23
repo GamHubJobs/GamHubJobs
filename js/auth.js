@@ -773,27 +773,39 @@ function ghjDeleteAccount() {
    Call on page load. Supabase appends tokens to the URL hash
    when the user clicks the reset link in their email.
    ============================================================ */
-function detectPasswordReset() {
-  const hash   = window.location.hash;
-  const params = new URLSearchParams(hash.replace(/^#/, ''));
-  const type   = params.get('type');
+/* Read now: the Supabase library and the page router both clear the address. */
+const GHJ_LINK = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 
+async function detectPasswordReset(oldSessionShouldEnd) {
+  const token = GHJ_LINK.get('access_token');
+  if (!token) return ghjShowLinkError(GHJ_LINK);
+  const type = GHJ_LINK.get('type');
+
+  /* Say nothing until the sign-in from the link is really there: without it a
+     new password cannot be saved ("Auth session missing"). */
+  let session = null;
+  try {
+    await supabaseClient.auth.initialize?.();
+    session = (await supabaseClient.auth.getSession()).data.session;
+    if (session?.access_token !== token) {
+      session = (await supabaseClient.auth.setSession({
+        access_token: token, refresh_token: GHJ_LINK.get('refresh_token') || '' })).data.session;
+    }
+  } catch (e) { session = null; }
+  window.history.replaceState({}, '', window.location.pathname + window.location.search);
+
+  if (!session) {
+    if (oldSessionShouldEnd) await ghjEndOldSession();
+    return ghjShowLinkError(new URLSearchParams('error_code=otp_expired'));
+  }
+  if (oldSessionShouldEnd) ghjSetSessionOnly(true);   /* still ends when the browser closes */
   if (type === 'recovery') {
-    /* Supabase will have already set the session via onAuthStateChange.
-       We just need to open the reset panel. */
     showAuthModal();
     ghjShowPanel('reset');
-    /* Clean URL */
-    window.history.replaceState({}, '', window.location.pathname);
   }
-
   if (type === 'signup' || type === 'email_change') {
-    /* Email verified — show a brief confirmation */
     toast('✅ Email verified! You are now signed in.', 'success', 5000);
-    window.history.replaceState({}, '', window.location.pathname);
   }
-
-  ghjShowLinkError(params);
 }
 
 /* Supabase sends people back with #error=...&error_code=... when an email link
@@ -869,6 +881,8 @@ function ghjFriendlyError(msg) {
     return 'Too many attempts. Please wait a moment and try again.';
   if (msg.includes('network') || msg.includes('fetch'))
     return 'Network error — please check your connection and try again.';
+  if (msg.includes('session missing'))
+    return 'You are no longer signed in from the email link. Close this window, choose "Log in", then "Forgot password?" to get a new email.';
   if (msg.includes('token') && msg.includes('expired'))
     return 'This link has expired. Please request a new one.';
   if (msg.includes('user not found'))
@@ -913,13 +927,18 @@ function ghjTrackSignIn(user) {
   }
 }
 
+async function ghjEndOldSession() {
+  _ghjUserSignOut = true;
+  try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
+  _ghjUserSignOut = false;
+  ghjSetSessionOnly(false);
+}
+
 async function initAuth() {
-  if (ghjSessionShouldEnd()) {
-    _ghjUserSignOut = true;
-    try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) {}
-    _ghjUserSignOut = false;
-    ghjSetSessionOnly(false);
-  }
+  /* An email link brings a new sign-in that replaces the old one, so signing
+     out here would throw the new one away. */
+  const shouldEnd = ghjSessionShouldEnd();
+  if (shouldEnd && !GHJ_LINK.get('access_token')) await ghjEndOldSession();
 
   /* ── 1. Auth state listener ──────────────────────────────── */
   supabaseClient.auth.onAuthStateChange(function(event, session) {
@@ -983,7 +1002,7 @@ async function initAuth() {
   });
 
   /* ── 3. Detect password-reset or email-verify URL ────────── */
-  detectPasswordReset();
+  detectPasswordReset(shouldEnd);
 }
 
 /* ============================================================

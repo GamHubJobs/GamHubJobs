@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { launch, open, signIn, signedIn, ARTIFACTS, USER } from './helpers.mjs';
+import { launch, open, signIn, signedIn, ARTIFACTS, ORIGIN, USER } from './helpers.mjs';
 
 let browser;
 before(async () => { mkdirSync(ARTIFACTS, { recursive: true }); browser = await launch(); });
@@ -96,14 +96,36 @@ const linkState = (page) => page.evaluate(() => ({
   panel: AUTH_PANELS.find((p) => document.getElementById('ghj-panel-' + p)?.style.display !== 'none'),
   banner: document.getElementById('ghj-login-banner').innerText }));
 
-test('a password reset link asks for the new password', async () => {
+function resetLink() {
   const exp = Math.floor(new Date('2026-12-19T12:00:00Z') / 1000) + 3600;
   const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated' })}.c2ln`;
-  const { ctx, page } = await open(browser, { url: `/post-a-job#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=fake-refresh&token_type=bearer&type=recovery` });
-  await page.waitForFunction(() => currentUser);
-  await page.waitForTimeout(500);
+  return `/post-a-job#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=fake-refresh&token_type=bearer&type=recovery`;
+}
+
+for (const rememberOff of [false, true]) {
+  test(`a password reset link lets the person save a new password${rememberOff ? ', also after "Remember me" was off' : ''}`, async () => {
+    const storageState = { cookies: [], origins: [{ origin: ORIGIN, localStorage: rememberOff ? [{ name: 'ghj_session_only', value: '1' }] : [] }] };
+    const { ctx, page } = await open(browser, { url: resetLink(), storageState });
+    await page.waitForSelector('#ghj-rp-pw', { state: 'visible' });
+    assert.equal((await linkState(page)).url, '/post-a-job');
+    await page.fill('#ghj-rp-pw', 'new-password-1');
+    await page.fill('#ghj-rp-pw-conf', 'new-password-1');
+    await page.click('#ghj-rp-btn');
+    await page.waitForFunction(() => /Password updated/.test(document.getElementById('ghj-reset-banner').innerText));
+    if (rememberOff) assert.match(await page.evaluate(() => document.cookie), /ghj_session_alive=1/, 'still ends with the browser');
+    await ctx.close();
+  });
+}
+
+test('a reset link that Supabase refuses does not ask for a password that cannot be saved', async () => {
+  const refuse = (r, req, u, cors) => u.pathname.startsWith('/auth/v1/')
+    ? r.fulfill({ status: 403, headers: cors, contentType: 'application/json', body: '{"code":403,"error_code":"session_not_found","msg":"Session not found"}' })
+    : r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
+  const { ctx, page } = await open(browser, { url: resetLink(), backend: refuse });
+  await page.waitForSelector('#ghj-auth-overlay.open');
   const s = await linkState(page);
-  assert.deepEqual([s.open, s.panel, s.url], [true, 'reset', '/post-a-job']);
+  assert.equal(s.panel, 'login');
+  assert.match(s.banner, /no longer works/);
   await ctx.close();
 });
 
