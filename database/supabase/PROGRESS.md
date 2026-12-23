@@ -30,7 +30,8 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
 - Tests: repository 9/9, database 50/50, website in Chrome 45/45.
 - Done by the owner on 23 December 2026: signed-in look at the live site; administrator two-step sign-in set up, required and tested (no spare authenticator yet).
 - Emails: the program is installed in GamHub Dev and a real email reached the owner's inbox (23 December 2026). The 10-minute timer
-  (`11_email_schedule.sql`, `email-setup.ps1`) is tested on this computer only; next GamHub Dev, then the live project with approval.
+  (`11_email_schedule.sql`, `email-setup.ps1`) runs in GamHub Dev: a job update request was emailed without starting anything by hand.
+  Next: the live project, with approval.
 - Still to do: emails on the live project; Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
@@ -41,7 +42,7 @@ confirmation and a second confirmation are refused); talent profile with photo, 
 employer, status seen by the applicant; update request; message to talent; strangers refused private files, admin functions, other people's
 records and folders, and HTML uploads; phone layout; two-step sign-in with real codes, then removed and switched off. No request reached the live project.
 In this trial the WhatsApp and email buttons were only checked to be present, except the premium payment link; their messages are covered by `tests/e2e`.
-Not tested yet: real emails (Brevo) and real ModemPay test payments.
+Not tested yet: real ModemPay test payments. Real emails through Brevo were tested later, in GamHub Dev (23 December 2026).
 
 ## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)
 
