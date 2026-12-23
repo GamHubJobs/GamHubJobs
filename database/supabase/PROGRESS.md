@@ -33,6 +33,8 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   (`11_email_schedule.sql`, `email-setup.ps1`) runs in GamHub Dev: a job update request was emailed without starting anything by hand.
   Live since 23 December 2026 (switched on by the owner after backup 2026-12-23_0931): the timer runs every 10 minutes and answers
   without errors. The owner sent one marked test request on the live site; both emails (customer and administrator) reached the inbox.
+- Password reset: links from the email never worked, because the website added `#reset` to the address. Fixed and confirmed by the owner in
+  GamHub Dev with a real email through Brevo (23 December 2026). The live site has the old code until this branch is published.
 - Still to do: Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
