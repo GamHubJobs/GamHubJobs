@@ -49,5 +49,6 @@ ModemPay's **test** keys.
 
 ## Emails in GamHub Dev
 
-With the secrets `BREVO_API_KEY`, `MAIL_FROM` and `MAIL_ONLY_TO` set in GamHub Dev, `database\supabase\dev-email.ps1` uploads the
-email program there and sends the waiting emails once. It refuses the live project. Run it again to send newer ones.
+With the secrets `BREVO_API_KEY`, `MAIL_FROM` and `MAIL_ONLY_TO` set in GamHub Dev, `database\supabase\email-setup.ps1` uploads the
+email program and sets a timer that sends the waiting emails every 10 minutes. The same script with `-Live` does it on the live project
+(without `MAIL_ONLY_TO`, after a fresh backup, and only when EMAILS LIVE is typed). Stop the timer: `select cron.unschedule('ghj-emails');`

@@ -29,7 +29,9 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
 - Project B's test fix is merged into `main` with approval (0503a9b); all GitHub tests on `main` pass.
 - Tests: repository 9/9, database 50/50, website in Chrome 45/45.
 - Done by the owner on 23 December 2026: signed-in look at the live site; administrator two-step sign-in set up, required and tested (no spare authenticator yet).
-- Still to do: Brevo emails; ModemPay test payments; hosting plan.
+- Emails: the program is installed in GamHub Dev and a real email reached the owner's inbox (23 December 2026). The 10-minute timer
+  (`11_email_schedule.sql`, `email-setup.ps1`) is tested on this computer only; next GamHub Dev, then the live project with approval.
+- Still to do: emails on the live project; Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
 
