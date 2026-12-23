@@ -345,7 +345,12 @@ test('approved companies and profiles appear on the public pages; pending ones d
     values ($1, 'fatou-example', 'Fatou <b>Example</b>', 'Accountant', 'A made-up person.', '{Excel}', 5, 'private@example.test', $2, 'approved', now())`, [PEOPLE.seeker.id, JSON.stringify(details)]);
 
   // A shared company link opens straight away, although the list is still loading.
-  const v = await open(browser, { backend: b.handle, url: '/company/river-example' });
+  // Its jobs arrive last here: the page must still show them.
+  const jobsLate = async (r, req, u, cors) => {
+    if (u.pathname === '/rest/v1/jobs') await new Promise((done) => setTimeout(done, 1500));
+    return b.handle(r, req, u, cors);
+  };
+  const v = await open(browser, { backend: jobsLate, url: '/company/river-example' });
   await v.page.waitForSelector('#view-company-profile.active #cop-name:text("River Example Ltd"), #cop-name:visible:text("River Example Ltd")');
   assert.equal(await v.page.locator('#cop-gallery img').count(), 1);
   assert.match(await v.page.textContent('#cop-chips'), /1 Open Position/);

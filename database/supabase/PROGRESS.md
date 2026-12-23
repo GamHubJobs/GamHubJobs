@@ -34,7 +34,10 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   Live since 23 December 2026 (switched on by the owner after backup 2026-12-23_0931): the timer runs every 10 minutes and answers
   without errors. The owner sent one marked test request on the live site; both emails (customer and administrator) reached the inbox.
 - Password reset: links from the email never worked, because the website added `#reset` to the address. Fixed and confirmed by the owner in
-  GamHub Dev with a real email through Brevo (23 December 2026). The live site has the old code until this branch is published.
+  GamHub Dev with a real email through Brevo (23 December 2026). Published the same day; the owner confirmed
+  a real reset on the live site, sent through Brevo.
+- New passwords and two-step sign-in: Supabase wants a code first, so the reset window and the Account page now ask for it. Tested with a
+  stand-in sign-in server, then by the owner with a real authenticator in GamHub Dev (23 December 2026); not published yet.
 - Still to do: Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)

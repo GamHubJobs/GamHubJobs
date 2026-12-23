@@ -746,7 +746,9 @@ function ghjOpenEntityFromRoute(route, opts) {
     if (!known && window.GHJPlatform) {
       const path = location.pathname;
       const retry = () => { if (location.pathname === path) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
-      GHJPlatform.loadDirectory().then(retry, retry);
+      // A company page lists its jobs, so wait for them too (4 seconds at most).
+      const jobs = type === 'company' ? Promise.race([GHJPlatform.loadDatabaseJobs(), new Promise((r) => setTimeout(r, 4000))]) : null;
+      Promise.all([GHJPlatform.loadDirectory(), jobs]).then(retry, retry);
       return;
     }
   }
