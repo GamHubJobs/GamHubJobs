@@ -2,7 +2,7 @@
 // checkout: the ModemPay page for one of my orders. check: asks ModemPay whether it was paid.
 // The browser sends only the order's id; the amount comes from the database.
 import { checkPayment, keyFitsSite, modemPayClient, PaymentError, startCheckout } from '../_shared/payments.ts';
-import { caller, cors, env, json, serviceRpc, SITE_URL } from '../_shared/supabase.ts';
+import { CALLBACK_URL, caller, cors, env, json, serviceRpc, SITE_URL } from '../_shared/supabase.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   const mp = modemPayClient(env('MODEMPAY_SECRET_KEY'));
   try {
     if (body.action === 'checkout') {
-      return json(req, 200, { link: await startCheckout(rpc, mp, String(body.payment_id), user, SITE_URL()) });
+      return json(req, 200, { link: await startCheckout(rpc, mp, String(body.payment_id), user, SITE_URL(), CALLBACK_URL()) });
     }
     if (body.action === 'check') {
       // Only the payer may ask about an order.

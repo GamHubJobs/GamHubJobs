@@ -8,7 +8,7 @@ export type Rpc = (fn: string, args?: Record<string, unknown>) => Promise<unknow
 
 export interface Intent { secret: string; link: string; expiresAt: string }
 export interface ModemPay {
-  create(order: { id: string; amount: number; currency: string; title: string; returnUrl: string }): Promise<Intent>;
+  create(order: { id: string; amount: number; currency: string; title: string; returnUrl: string; callbackUrl: string }): Promise<Intent>;
   find(secret: string): Promise<{ status?: string; id?: string | number; amount?: number | string; currency?: string }>;
 }
 
@@ -38,9 +38,9 @@ export function modemPayClient(key: string, fetchFn: typeof fetch = fetch): Mode
     return body.data ?? body;
   }
   return {
-    async create({ id, amount, currency, title, returnUrl }) {
+    async create({ id, amount, currency, title, returnUrl, callbackUrl }) {
       const made = await call('/payments', { method: 'POST', body: JSON.stringify({ data: { amount, currency,
-        title: `GamHub Jobs: ${title}`, metadata: { order_id: id }, return_url: returnUrl, cancel_url: returnUrl, from_sdk: false } }) });
+        title: `GamHub Jobs: ${title}`, metadata: { order_id: id }, return_url: returnUrl, cancel_url: returnUrl, callback_url: callbackUrl, from_sdk: false } }) });
       const link = URL.canParse(made.payment_link) ? new URL(made.payment_link) : null;
       if (!made.intent_secret || link?.protocol !== 'https:' || !/(^|\.)modempay\.com$/.test(link.hostname)) {
         console.error('[modempay] unexpected answer to a new payment');
@@ -56,7 +56,11 @@ export function modemPayClient(key: string, fetchFn: typeof fetch = fetch): Mode
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-/** True only if ModemPay signed exactly these bytes with our webhook secret (HMAC SHA-512, hex). */
+/** Each payment carries its own callback address, so the account's one webhook stays free for other apps. ModemPay signs callbacks
+    with the SHA-256 of the account's newest secret key (docs.modempay.com, Callback URL, read 23 December 2026). */
+export const callbackSecret = async (key: string): Promise<string> => key ? sha256(key) : '';
+
+/** True only if ModemPay signed exactly these bytes with that secret (HMAC SHA-512, hex). */
 export async function signedByModemPay(secret: string, raw: Uint8Array, signature: string | null): Promise<boolean> {
   if (!secret || typeof signature !== 'string') return false;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
@@ -73,7 +77,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The ModemPay page for one of the signed-in person's orders. While a link still works it is reused,
     so an order is not paid twice; the database lock stops two clicks from opening two payments. */
-export async function startCheckout(rpc: Rpc, mp: ModemPay, paymentId: string, userId: string, siteUrl: string): Promise<string> {
+export async function startCheckout(rpc: Rpc, mp: ModemPay, paymentId: string, userId: string, siteUrl: string, callbackUrl: string): Promise<string> {
   if (!UUID.test(paymentId)) throw new PaymentError(400, 'BAD_ORDER', 'Unknown order.');
   const order = await rpc('payment_checkout_begin', { p_id: paymentId, p_user: userId }) as
     { id: string; amount: number; currency: string; label: string; open: { secret: string; link: string }[] };
@@ -87,7 +91,7 @@ export async function startCheckout(rpc: Rpc, mp: ModemPay, paymentId: string, u
       }
     }
     saved = await mp.create({ id: order.id, amount: order.amount, currency: order.currency, title: order.label,
-      returnUrl: `${siteUrl}/dashboard?tab=payments&payment=${order.id}` });
+      returnUrl: `${siteUrl}/dashboard?tab=payments&payment=${order.id}`, callbackUrl });
     return saved.link;
   } finally {
     await rpc('payment_checkout_end', saved
@@ -113,9 +117,9 @@ export async function checkPayment(rpc: Rpc, mp: ModemPay, paymentId: string): P
 }
 
 /** A message from ModemPay. Answers 2xx only when the work is done, so ModemPay tries again after a failure. */
-export async function handleWebhook(rpc: Rpc, mp: ModemPay, webhookSecret: string, raw: Uint8Array, signature: string | null):
+export async function handleWebhook(rpc: Rpc, mp: ModemPay, secret: string, raw: Uint8Array, signature: string | null):
   Promise<{ status: number; body: Record<string, unknown> }> {
-  if (!await signedByModemPay(webhookSecret, raw, signature)) return { status: 400, body: { error: 'Invalid signature' } };
+  if (!await signedByModemPay(secret, raw, signature)) return { status: 400, body: { error: 'Invalid signature' } };
   let event: any;
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return { status: 400, body: { error: 'Invalid body' } }; }
   const order = String(event?.payload?.metadata?.order_id ?? '');
