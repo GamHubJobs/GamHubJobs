@@ -77,6 +77,8 @@ the original prices; change it in `tour-system.js` if you change a price.
    - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
      `CRON_SECRET` (a long random text), `SITE_URL` (`https://www.gamhubjobs.com`) and `ALLOWED_ORIGINS`
      (`https://www.gamhubjobs.com,https://gamhubjobs.com`).
+   - In GamHub Dev also set `MAIL_ONLY_TO` to the addresses that may get test emails (commas between them). Never set it on the
+     live project. Addresses at example.com are never emailed anywhere.
    - In GamHub Dev also set `PAYMENTS_MODE` to `test`, with an `sk_test_` key. Never set it on the live project: without it, only an
      `sk_live_` key works there, so a test payment can never unlock a paid plan.
    - `supabase functions deploy payments`, `supabase functions deploy payments-webhook --no-verify-jwt`,

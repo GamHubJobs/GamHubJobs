@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   let emails = { sent: 0, failed: 0, skipped: 'BREVO_API_KEY is not set' } as Record<string, unknown>;
   if (env('BREVO_API_KEY')) {
     emails = await sendWaitingEmails(rpc, brevoSender(env('BREVO_API_KEY'),
-      { email: env('MAIL_FROM') || 'no-reply@gamhubjobs.com', name: 'GamHub Jobs' }), SITE_URL());
+      { email: env('MAIL_FROM') || 'no-reply@gamhubjobs.com', name: 'GamHub Jobs' }), SITE_URL(), 50, env('MAIL_ONLY_TO'));
   }
   return new Response(JSON.stringify({ reminders, emails }), { headers: { 'Content-Type': 'application/json' } });
 });

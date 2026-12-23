@@ -17,6 +17,14 @@ export function brevoSender(apiKey: string, from: { email: string; name: string 
   };
 }
 
+/** Never the made-up addresses used in tests. When `onlyTo` is filled (GamHub Dev: the MAIL_ONLY_TO secret), only the addresses in it. */
+export function mayEmail(to: string, onlyTo = ''): boolean {
+  const address = to.trim().toLowerCase();
+  if (/@(.+\.)?example\.(com|org|net)$/.test(address)) return false;
+  const list = onlyTo.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+  return !list.length || list.includes(address);
+}
+
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** GamHub Jobs' look, in the plain table HTML that email apps understand. Everything passed in is escaped. */
@@ -33,7 +41,7 @@ export function brandedHtml({ title, body, button, footer }: { title: string; bo
 }
 
 /** Sends up to `limit` waiting notices. Returns how many were sent and how many failed. */
-export async function sendWaitingEmails(rpc: Rpc, send: Send, siteUrl: string, limit = 50): Promise<{ sent: number; failed: number }> {
+export async function sendWaitingEmails(rpc: Rpc, send: Send, siteUrl: string, limit = 50, onlyTo = ''): Promise<{ sent: number; failed: number }> {
   const rows = (await rpc('emails_to_send', { p_limit: limit }) as { id: string; email: string; title: string; body: string; link: string | null }[]) ?? [];
   let sent = 0; let failed = 0;
   for (const n of rows) {
@@ -43,8 +51,10 @@ export async function sendWaitingEmails(rpc: Rpc, send: Send, siteUrl: string, l
     const html = brandedHtml({ title: n.title, body: n.body || '', button: url ? { label: 'Open GamHub Jobs', url } : undefined,
       footer: `You get this email because you have a GamHub Jobs account. Turn these emails off under My Account: ${siteUrl}/account` });
     let ok = true;
-    try { await send({ to: n.email, subject: n.title.replace(/\s+/g, ' ').slice(0, 150), text, html }); }
-    catch (err) { ok = false; console.error('[email] not sent:', (err as Error).message); }
+    try {
+      if (!mayEmail(n.email, onlyTo)) throw new Error('this address is not emailed (test address, or not in MAIL_ONLY_TO)');
+      await send({ to: n.email, subject: n.title.replace(/\s+/g, ' ').slice(0, 150), text, html });
+    } catch (err) { ok = false; console.error('[email] not sent:', (err as Error).message); }
     await rpc('email_sent', { p_id: n.id, p_ok: ok });
     if (ok) sent++; else failed++;
   }

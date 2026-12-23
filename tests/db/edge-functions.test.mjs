@@ -6,7 +6,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { checkPayment, handleWebhook, keyFitsSite, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
-import { brandedHtml, brevoSender, sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
+import { brandedHtml, brevoSender, mayEmail, sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const USER = '00000000-0000-4000-8000-000000000001', ADMIN = '00000000-0000-4000-8000-000000000004';
@@ -153,6 +153,18 @@ test('a test key never works on the live site, and a live key never works in dev
   assert.equal(keyFitsSite('sk_live_x', 'test'), false);
   assert.equal(keyFitsSite('', 'test'), false);
   assert.equal(keyFitsSite('', ''), false);
+});
+
+test('made-up addresses are never emailed, and GamHub Dev emails only the chosen addresses', async () => {
+  assert.equal(mayEmail('x@example.com'), false);
+  assert.equal(mayEmail('x@mail.Example.com'), false);
+  assert.equal(mayEmail('x@notexample.com'), true);
+  assert.equal(mayEmail('Me@site.test', 'other@site.test, me@site.test'), true);
+  assert.equal(mayEmail('you@site.test', 'other@site.test, me@site.test'), false);
+  const db = await makeDb(); const sent = [];
+  await db.query(`select ghj_private.notify($1, 'info', 'Hello')`, [USER]);
+  assert.deepEqual(await sendWaitingEmails(serviceRpc(db), async (m) => { sent.push(m); }, 'https://x', 50, 'me@site.test'), { sent: 0, failed: 1 });
+  assert.equal(sent.length, 0);
 });
 
 test('emails carry the branded version; typed text cannot become HTML or a link elsewhere', async () => {
