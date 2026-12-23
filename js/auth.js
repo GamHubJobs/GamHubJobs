@@ -547,7 +547,8 @@ async function ghjForgot() {
   ghjSetLoading('ghj-fp-btn', 'ghj-fp-spin', true);
 
   try {
-    const redirectTo = window.location.origin + window.location.pathname + '#reset';
+    /* No '#' here: Supabase adds its own '#access_token=...' to this address. */
+    const redirectTo = window.location.origin + window.location.pathname;
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) throw error;
 
@@ -773,8 +774,9 @@ function ghjDeleteAccount() {
    Call on page load. Supabase appends tokens to the URL hash
    when the user clicks the reset link in their email.
    ============================================================ */
-/* Read now: the Supabase library and the page router both clear the address. */
-const GHJ_LINK = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+/* Read now: the Supabase library and the page router both clear the address.
+   Only the part after the last '#': older reset emails lead to '#reset#access_token=...'. */
+const GHJ_LINK = new URLSearchParams(window.location.hash.split('#').pop());
 
 async function detectPasswordReset(oldSessionShouldEnd) {
   const token = GHJ_LINK.get('access_token');

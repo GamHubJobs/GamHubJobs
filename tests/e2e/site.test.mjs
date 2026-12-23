@@ -96,10 +96,10 @@ const linkState = (page) => page.evaluate(() => ({
   panel: AUTH_PANELS.find((p) => document.getElementById('ghj-panel-' + p)?.style.display !== 'none'),
   banner: document.getElementById('ghj-login-banner').innerText }));
 
-function resetLink() {
+function resetLink(before = '') {
   const exp = Math.floor(new Date('2026-12-19T12:00:00Z') / 1000) + 3600;
   const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated' })}.c2ln`;
-  return `/post-a-job#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=fake-refresh&token_type=bearer&type=recovery`;
+  return `/post-a-job${before}#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=fake-refresh&token_type=bearer&type=recovery`;
 }
 
 for (const rememberOff of [false, true]) {
@@ -116,6 +116,26 @@ for (const rememberOff of [false, true]) {
     await ctx.close();
   });
 }
+
+test('reset emails already sent (address with "#reset#access_token=") work too', async () => {
+  const { ctx, page } = await open(browser, { url: resetLink('#reset') });
+  await page.waitForSelector('#ghj-rp-pw', { state: 'visible' });
+  await page.fill('#ghj-rp-pw', 'new-password-1');
+  await page.fill('#ghj-rp-pw-conf', 'new-password-1');
+  await page.click('#ghj-rp-btn');
+  await page.waitForFunction(() => /Password updated/.test(document.getElementById('ghj-reset-banner').innerText));
+  assert.equal((await linkState(page)).url, '/post-a-job');
+  await ctx.close();
+});
+
+test('the address given to Supabase for the reset email has no "#"', async () => {
+  const { ctx, page } = await open(browser, { url: '/post-a-job' });
+  await page.evaluate(() => { showAuthModal(); ghjShowPanel('forgot'); });
+  await page.fill('#ghj-fp-email', USER.email);
+  const [req] = await Promise.all([page.waitForRequest((r) => r.url().includes('/auth/v1/recover') && r.method() === 'POST'), page.click('#ghj-fp-btn')]);
+  assert.equal(new URL(req.url()).searchParams.get('redirect_to'), ORIGIN + '/post-a-job');
+  await ctx.close();
+});
 
 test('a reset link that Supabase refuses does not ask for a password that cannot be saved', async () => {
   const refuse = (r, req, u, cors) => u.pathname.startsWith('/auth/v1/')
