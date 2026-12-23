@@ -16,9 +16,11 @@
   Run from the repository folder:
     powershell -ExecutionPolicy Bypass -File database\supabase\payments-setup.ps1
     powershell -ExecutionPolicy Bypass -File database\supabase\payments-setup.ps1 -Live
+  To upload newer programs and keep the key that is already there, add -CodeOnly (it asks for no key).
 #>
 param(
   [switch]$Live,
+  [switch]$CodeOnly,
   [string]$LiveRef = 'whrlhlssojgpbcwregmf',
   [string]$DevEnvFile
 )
@@ -70,9 +72,10 @@ if (-not (Get-Command supabase -ErrorAction SilentlyContinue)) { Stop-Payments '
 $name = 'GamHub Dev'; $mode = 'TEST'; $prefix = 'sk_test_'; $wrong = 'sk_live_'; $site = 'http://localhost:5173'; $origins = $site
 if ($Live) { $ref = $LiveRef; $name = 'LIVE GamHub Jobs'; $mode = 'LIVE'; $prefix = 'sk_live_'; $wrong = 'sk_test_'; $site = 'https://www.gamhubjobs.com'; $origins = 'https://www.gamhubjobs.com,https://gamhubjobs.com' }
 $functions = "https://$ref.supabase.co/functions/v1"
-if ($Live) { Write-Host "Project: LIVE GamHub Jobs ($ref). The key you give here takes real money." -ForegroundColor Yellow }
+if ($Live) { Write-Host "Project: LIVE GamHub Jobs ($ref). $(if ($CodeOnly) { 'Programs only, no key.' } else { 'The key you give here takes real money.' })" -ForegroundColor Yellow }
 else { Write-Host "Project: GamHub Dev ($ref). The live project is never touched." -ForegroundColor Cyan }
 
+if (-not $CodeOnly) {
 # 2. The key, hidden.
 $key = Read-Hidden "ModemPay $mode secret key, starts with $prefix (nothing readable shows as you paste)"
 if ($key.StartsWith($wrong)) { $key = $null; Stop-Payments "That key starts with $wrong, but $name takes only a $mode key. Switch Test mode in ModemPay and copy the other key. Nothing was sent." }
@@ -84,6 +87,7 @@ if ($s -eq 401) { Stop-Payments 'ModemPay does not accept that key. Copy it agai
 if ($s -eq 403) { Stop-Payments 'ModemPay says that key may not look at payments. Create a key with the "Accept payments" preset.' }
 if ($s -eq 0 -or $s -ge 500) { Stop-Payments 'ModemPay did not answer. Check the internet connection and try again in a few minutes.' }
 Write-Host '  ok      ModemPay answered and did not refuse the key'
+}
 
 # 4. Sign in, save the secrets, upload.
 Write-Host 'Your browser opens to sign in to Supabase. If it shows a code, type that code here. Never send the code to anyone.'
@@ -92,14 +96,18 @@ $ErrorActionPreference = 'Continue'   # the Supabase tool writes ordinary messag
 if ($LASTEXITCODE -ne 0) { Stop-Payments 'Signing in did not work. Nothing was changed.' }
 $script:signedIn = $true
 
-if ($Live) {
+if ($Live -or $CodeOnly) {
   $names = @(& supabase secrets list --project-ref $ref 2>$null | ForEach-Object { "$_" })
-  if ($LASTEXITCODE -ne 0) { Stop-Payments 'Could not read the list of secret names. Is this the Supabase account that owns GamHub Jobs? Nothing was changed.' }
-  if ($names -match '(^|\W)PAYMENTS_MODE(\W|$)') { Stop-Payments 'PAYMENTS_MODE is set in the live project, where it must not be. Remove it under Edge Functions > Secrets, then run this again.' }
+  if ($LASTEXITCODE -ne 0) { Stop-Payments 'Could not read the list of secret names. Is this the right Supabase account? Nothing was changed.' }
+  if ($CodeOnly -and -not ($names -match '(^|\W)MODEMPAY_SECRET_KEY(\W|$)')) { Stop-Payments 'There is no ModemPay key in this project yet. Run this without -CodeOnly.' }
+  if ($Live -and $names -match '(^|\W)PAYMENTS_MODE(\W|$)') { Stop-Payments 'PAYMENTS_MODE is set in the live project, where it must not be. Remove it under Edge Functions > Secrets, then run this again.' }
+}
+if ($Live) {
   Write-Host ''
-  Write-Host 'This installs real online payments for gamhubjobs.com. Customers see them only after you turn the switch on.' -ForegroundColor Yellow
+  Write-Host $(if ($CodeOnly) { 'This updates the payment and email programs of gamhubjobs.com. The key and the switches stay as they are.' } else { 'This installs real online payments for gamhubjobs.com. Customers see them only after you turn the switch on.' }) -ForegroundColor Yellow
   if ("$(Read-Host 'Type PAYMENTS LIVE and press Enter to go ahead (anything else stops, nothing changed)')".Trim() -cne 'PAYMENTS LIVE') { Stop-Payments 'You chose to stop. Nothing was changed.' }
 }
+if (-not $CodeOnly) {
 $lines = "MODEMPAY_SECRET_KEY=$key`nSITE_URL=$site`nALLOWED_ORIGINS=$origins`n"
 if (-not $Live) { $lines += "PAYMENTS_MODE=test`n" }
 $script:envFile = [System.IO.Path]::GetTempFileName()
@@ -113,6 +121,7 @@ $set = $LASTEXITCODE
 Remove-Item -LiteralPath $script:envFile -Force; $script:envFile = $null
 if ($set -ne 0) { Stop-Payments "Could not save the secrets. Is this the Supabase account that owns $name?" }
 Write-Host "  ok      secrets saved in $name, $mode mode"
+}
 
 Write-Host 'Uploading the payment programs ...'
 & supabase functions deploy payments --use-api --project-ref $ref --workdir $repo
@@ -140,17 +149,21 @@ $note = '{"event":"setup.check","payload":{}}'
 $s = Wait-Status "$functions/payments-webhook" @{ 'x-modem-signature' = ('0' * 128) } $note 400
 if ($s -ne 400) { Stop-Payments "Messages with a false signature should be refused (400), but the answer was $s." }
 Write-Host '  ok      messages with a false signature are refused'
+if (-not $CodeOnly) {
 $mac = New-Object System.Security.Cryptography.HMACSHA512 (, [Text.Encoding]::UTF8.GetBytes($signKey)); $signKey = $null
 $sign = -join ($mac.ComputeHash([Text.Encoding]::UTF8.GetBytes($note)) | ForEach-Object { $_.ToString('x2') }); $mac.Dispose()
 $s = Wait-Status "$functions/payments-webhook" @{ 'x-modem-signature' = $sign } $note 200
 if ($s -ne 200) { Stop-Payments "A message signed with your key should be accepted (200), but the answer was $s." }
 Write-Host '  ok      messages signed with your key are accepted'
+}
 $s = Wait-Status "$functions/scheduled" @{} '{}' 403
 if ($s -ne 403) { Stop-Payments "The email program should refuse strangers (403), but the answer was $s." }
 Write-Host '  ok      the email program is in place and refuses strangers'
 Clear-Access
 Write-Host ''
-if ($Live) {
+if ($CodeOnly) {
+  Write-Host "Done. $name has the newest payment and email programs. The key and the switches were not changed." -ForegroundColor Green
+} elseif ($Live) {
   Write-Host 'Done. The live project is ready for real ModemPay payments. Customers do not see them yet.' -ForegroundColor Green
   Write-Host 'The switch is at /admin > Switches and prices > Online payment with ModemPay.'
 } else {

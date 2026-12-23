@@ -302,7 +302,7 @@
   }
   async function checkOnline(paymentId) {
     const { data, error } = await client().functions.invoke('payments', { body: { action: 'check', payment_id: paymentId } });
-    if (error) throw friendly({ hint: 'CHECK_FAILED', message: 'Could not check the payment yet. Try again in a minute.' });
+    if (error) throw friendly({ hint: 'CHECK_FAILED', message: 'ModemPay is slow to answer. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.' });
     return data;
   }
   /** Opens WhatsApp to arrange payment for an order, quoting its code. The administrator confirms it afterwards. */

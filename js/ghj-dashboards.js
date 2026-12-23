@@ -488,7 +488,7 @@
     say('Checking your payment with ModemPay…');
     try {
       const r = await P().checkOnline(id);
-      say(r.result === 'paid' || r.result === 'already_paid' ? 'Payment confirmed. Thank you!' : r.waiting ? 'ModemPay is still processing it. Check again in a minute.' : 'No payment found yet for this order.', r.result === 'paid' ? 'success' : 'gold');
+      say(r.result === 'paid' || r.result === 'already_paid' ? 'Payment confirmed. Thank you!' : r.waiting ? 'ModemPay is still processing it. Check again in a minute.' : 'No payment found yet for this order. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.', r.result === 'paid' ? 'success' : 'gold');
       if (r.result === 'paid') renderDashboard('payments');
     } catch (err) { say(err.message, 'error'); }
   }

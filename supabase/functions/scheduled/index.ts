@@ -1,7 +1,8 @@
 // POST /functions/v1/scheduled, called every 10 minutes by a Supabase cron job (see PLATFORM.md).
-// Sends waiting notice emails through Brevo and queues renewal reminders. Needs the x-cron-secret header.
+// Sends waiting notice emails through Brevo, queues renewal reminders, and asks ModemPay about orders that are still unpaid here. Needs the x-cron-secret header.
 import { brevoSender, sendWaitingEmails } from '../_shared/email.ts';
-import { env, serviceRpc, SITE_URL } from '../_shared/supabase.ts';
+import { keyFitsSite, modemPayClient, settleWaiting } from '../_shared/payments.ts';
+import { env, ordersToCheck, serviceRpc, SITE_URL } from '../_shared/supabase.ts';
 
 Deno.serve(async (req) => {
   const secret = env('CRON_SECRET');
@@ -13,5 +14,11 @@ Deno.serve(async (req) => {
     emails = await sendWaitingEmails(rpc, brevoSender(env('BREVO_API_KEY'),
       { email: env('MAIL_FROM') || 'no-reply@gamhubjobs.com', name: 'GamHub Jobs' }), SITE_URL(), 50, env('MAIL_ONLY_TO'));
   }
-  return new Response(JSON.stringify({ reminders, emails }), { headers: { 'Content-Type': 'application/json' } });
+  let payments: Record<string, unknown> = { skipped: 'no ModemPay key' };
+  const key = env('MODEMPAY_SECRET_KEY');
+  if (keyFitsSite(key, env('PAYMENTS_MODE'))) {
+    try { payments = await settleWaiting(rpc, modemPayClient(key), await ordersToCheck()); }
+    catch (err) { console.error('[payments] check failed:', (err as Error).message); payments = { error: true }; }   // the emails went out already
+  }
+  return new Response(JSON.stringify({ reminders, emails, payments }), { headers: { 'Content-Type': 'application/json' } });
 });

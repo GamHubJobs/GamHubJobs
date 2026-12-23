@@ -24,10 +24,11 @@ const API = 'https://api.modempay.com/v1';
 export const keyFitsSite = (key: string, mode: string): boolean => key.startsWith(mode === 'test' ? 'sk_test_' : 'sk_live_');
 
 export function modemPayClient(key: string, fetchFn: typeof fetch = fetch): ModemPay {
-  async function call(path: string, init: RequestInit = {}) {
+  // ModemPay sometimes needs more than 10 seconds (seen on 23 December 2026), so it gets 25 to open a payment, and questions are asked twice.
+  async function call(path: string, init: RequestInit = {}, seconds = 25) {
     let res: Response | undefined; let body: any;
     try {
-      res = await fetchFn(API + path, { ...init, signal: AbortSignal.timeout(10_000),
+      res = await fetchFn(API + path, { ...init, signal: AbortSignal.timeout(seconds * 1000),
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } });
       body = await res.json();
     } catch (err) { console.error('[modempay] no answer:', (err as Error).name); }
@@ -50,7 +51,10 @@ export function modemPayClient(key: string, fetchFn: typeof fetch = fetch): Mode
       return { secret: made.intent_secret, link: link.href,
         expiresAt: (Number.isNaN(expires.getTime()) ? new Date(Date.now() + 15 * 60_000) : expires).toISOString() };
     },
-    find: (secret) => call(`/payments/verify?${new URLSearchParams({ intent_secret: secret })}`),
+    find: (secret) => {
+      const ask = () => call(`/payments/verify?${new URLSearchParams({ intent_secret: secret })}`, {}, 12);
+      return ask().catch(ask);
+    },
   };
 }
 
@@ -114,6 +118,14 @@ export async function checkPayment(rpc: Rpc, mp: ModemPay, paymentId: string): P
       p_amount: Number(found.amount), p_currency: found.currency ?? null }) as string;
   }
   return { result, waiting };
+}
+
+/** Asks ModemPay again about orders that opened a payment page and are still unpaid here, in case its message or our question got lost.
+    One that fails does not stop the others; the timer asks again in 10 minutes. */
+export async function settleWaiting(rpc: Rpc, mp: ModemPay, paymentIds: string[]): Promise<{ checked: number; confirmed: number; failed: number }> {
+  const done = await Promise.allSettled(paymentIds.map((id) => checkPayment(rpc, mp, id)));
+  return { checked: done.length, confirmed: done.filter((d) => d.status === 'fulfilled' && d.value.result === 'paid').length,
+    failed: done.filter((d) => d.status === 'rejected').length };
 }
 
 /** A message from ModemPay. Answers 2xx only when the work is done, so ModemPay tries again after a failure. */
