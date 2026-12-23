@@ -41,6 +41,7 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   PR #7, 23 December 2026.
 - "Confirm your address" email with the GamHub Jobs design: confirmed by the owner in GamHub Dev (23 December 2026). The owner saved the design in the live project the same day; no live sign-up was
   tried with it yet.
+- Magic link email with the GamHub Jobs design: works in GamHub Dev (owner, 23 December 2026) and saved in the live project; no live magic link tried yet.
 - `payments-setup.ps1` (ModemPay test setup for GamHub Dev): run by the owner on 23 December 2026, without a webhook.
   First real ModemPay test payment (Standard Listing, D2,500): the site confirmed it and showed 5 job credits. An order left
   unpaid was refused and gave no credits. Automatic confirmation: the course app
