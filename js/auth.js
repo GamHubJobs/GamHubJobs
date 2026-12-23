@@ -568,6 +568,40 @@ async function ghjForgot() {
 /* ============================================================
    PASSWORD RESET — set new password after clicking email link
    ============================================================ */
+/* Supabase only accepts a new password for an account with two-step sign-in once
+   this sign-in was confirmed with a code. `form` is 'rp' (reset window) or
+   'acct' (Account page): the code field of that form is shown when needed. */
+async function ghjFactorsToConfirm() {
+  const { data: aal } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel === 'aal2') return [];
+  const { data } = await supabaseClient.auth.mfa.listFactors();
+  return data?.totp || [];   /* verified ones only */
+}
+async function ghjAskForCode(form) {
+  const factors = await ghjFactorsToConfirm();
+  $id('ghj-' + form + '-code-field').hidden = !factors.length;
+  return factors;
+}
+/* Returns '' when the password may be saved, or what to tell the person. */
+async function ghjConfirmCode(form) {
+  const wasHidden = $id('ghj-' + form + '-code-field').hidden;
+  const factors = await ghjAskForCode(form);
+  if (!factors.length) return '';
+  const input = $id('ghj-' + form + '-code');
+  const code = input.value.replace(/\s/g, '');
+  if (wasHidden || !/^\d{6}$/.test(code)) {
+    input.focus();
+    return 'Your account has two-step sign-in. Type the 6-digit code from your authenticator app, then press the button again.';
+  }
+  for (const f of factors) {   /* a spare authenticator counts too */
+    const { error } = await supabaseClient.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+    if (!error) { input.value = ''; $id('ghj-' + form + '-code-field').hidden = true; return ''; }
+    if (error.code !== 'mfa_verification_failed') throw error;
+  }
+  input.value = ''; input.focus();
+  return 'That code did not work. Type the newest code from your authenticator app.';
+}
+
 async function ghjResetPassword() {
   const pw    = ($id('ghj-rp-pw')?.value    || '');
   const pwc   = ($id('ghj-rp-pw-conf')?.value || '');
@@ -585,6 +619,8 @@ async function ghjResetPassword() {
   ghjSetLoading('ghj-rp-btn', 'ghj-rp-spin', true);
 
   try {
+    const problem = await ghjConfirmCode('rp');
+    if (problem) return ghjSetBanner('ghj-reset-banner', 'error', problem);
     const { error } = await supabaseClient.auth.updateUser({ password: pw });
     if (error) throw error;
 
@@ -734,6 +770,8 @@ async function ghjChangePassword() {
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Updating…'; }
 
   try {
+    const problem = await ghjConfirmCode('acct');
+    if (problem) return ghjSetBanner('ghj-acct-pw-banner', 'error', problem);
     const { error } = await supabaseClient.auth.updateUser({ password: pw });
     if (error) throw error;
     ghjSetBanner('ghj-acct-pw-banner', 'success', '✓ Password updated successfully.');
@@ -804,6 +842,7 @@ async function detectPasswordReset(oldSessionShouldEnd) {
   if (type === 'recovery') {
     showAuthModal();
     ghjShowPanel('reset');
+    ghjAskForCode('rp').catch(() => {});   /* asked again when saving */
   }
   if (type === 'signup' || type === 'email_change') {
     toast('✅ Email verified! You are now signed in.', 'success', 5000);

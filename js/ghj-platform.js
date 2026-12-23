@@ -123,8 +123,11 @@
     };
   }
 
-  /** Approved jobs from the database, added beside the listings in job-listings-data.js (which stay as they are). */
-  async function loadDatabaseJobs() {
+  let databaseJobs = null;
+  /** Approved jobs from the database, added beside the listings in job-listings-data.js (which stay as they are).
+      Loaded once; safe to call from several places. */
+  function loadDatabaseJobs() { databaseJobs = databaseJobs || readDatabaseJobs(); return databaseJobs; }
+  async function readDatabaseJobs() {
     const db = client();
     if (!db || typeof JOB_LISTINGS === 'undefined') return 0;
     try {

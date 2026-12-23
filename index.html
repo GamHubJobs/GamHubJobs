@@ -4871,6 +4871,10 @@
         </div>
         <span class="ghj-field-err" id="ghj-rp-pwc-err"></span>
       </div>
+      <div class="ghj-auth-field" id="ghj-rp-code-field" hidden>
+        <label class="ghj-auth-label" for="ghj-rp-code">Code From Your Authenticator App</label>
+        <input type="text" class="ghj-auth-input" id="ghj-rp-code" placeholder="6 digits" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+      </div>
       <button class="ghj-auth-submit" id="ghj-rp-btn" onclick="ghjResetPassword()">
         <div class="ghj-spin" id="ghj-rp-spin"></div><span>✦ Set New Password</span>
       </button>
@@ -4936,6 +4940,10 @@
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pwc" placeholder="Repeat" autocomplete="new-password">
           <button class="ghj-auth-eye" id="ghj-acct-pwc-eye" type="button" onclick="ghjToggleEye('ghj-acct-pwc','ghj-acct-pwc-eye')" aria-label="Show">👁</button>
         </div>
+      </div>
+      <div class="ghj-auth-field" id="ghj-acct-code-field" hidden>
+        <label class="ghj-auth-label" for="ghj-acct-code">Code From Your Authenticator App</label>
+        <input type="text" class="ghj-auth-input" id="ghj-acct-code" placeholder="6 digits" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
       </div>
       <button class="ghj-auth-submit" id="ghj-acct-pw-btn" onclick="ghjChangePassword()">✦ Update Password</button>
     </div>

@@ -95,3 +95,64 @@ test('an administrator sets up two-step sign-in, tests it, then turns it on; it 
   assert.deepEqual(again.errors, []);
   await again.ctx.close();
 });
+
+test('a new password needs the code when the account has two-step sign-in, and only then', async () => {
+  const b = await makeBackend();
+  const banner = (page, id, text) => page.waitForFunction(([i, x]) => document.getElementById(i).innerText.includes(x), [id, text]);
+
+  // Set up an authenticator.
+  const adm = await open(browser, { backend: b.handle });
+  adm.page.on('dialog', (d) => d.accept());
+  await login(adm.page, PEOPLE.admin);
+  await adm.page.evaluate(() => showView('admin'));
+  await tab(adm.page, 'Switches and prices');
+  await adm.page.click('[data-act=mfa-add]');
+  await adm.page.fill('#ghj-mfa-code', MFA_CODE);
+  await adm.page.click('#ghj-mfa-box button[type=submit]');
+  await adm.page.waitForSelector('#ghj-mfa-card:has-text("This sign-in is confirmed with a code")');
+  await adm.ctx.close();
+
+  // The reset email: the window asks for the code; no code or a wrong one saves nothing.
+  const { ctx, page, errors } = await open(browser, { backend: b.handle, url: b.resetLink(PEOPLE.admin) });
+  await page.waitForSelector('#ghj-rp-code', { state: 'visible' });
+  await page.fill('#ghj-rp-pw', 'new-password-1');
+  await page.fill('#ghj-rp-pw-conf', 'new-password-1');
+  await page.click('#ghj-rp-btn');
+  await banner(page, 'ghj-reset-banner', '6-digit code');
+  await page.fill('#ghj-rp-code', '000000');
+  await page.click('#ghj-rp-btn');
+  await banner(page, 'ghj-reset-banner', 'That code did not work');
+  assert.deepEqual(b.newPasswords, []);
+  await page.fill('#ghj-rp-code', '246 810');
+  await page.click('#ghj-rp-btn');
+  await banner(page, 'ghj-reset-banner', 'Password updated');
+  assert.deepEqual(b.newPasswords, [PEOPLE.admin.id]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+
+  // The Account page, after a sign-in without the code.
+  const acct = await open(browser, { backend: b.handle });
+  await login(acct.page, PEOPLE.admin);
+  await acct.page.evaluate(() => showView('account'));
+  assert.equal(await acct.page.isVisible('#ghj-acct-code'), false);
+  await acct.page.fill('#ghj-acct-pw', 'new-password-2');
+  await acct.page.fill('#ghj-acct-pwc', 'new-password-2');
+  await acct.page.click('#ghj-acct-pw-btn');
+  await acct.page.waitForSelector('#ghj-acct-code', { state: 'visible' });
+  await acct.page.fill('#ghj-acct-code', MFA_CODE);
+  await acct.page.click('#ghj-acct-pw-btn');
+  await banner(acct.page, 'ghj-acct-pw-banner', 'Password updated');
+  assert.equal(b.newPasswords.length, 2);
+  await acct.ctx.close();
+
+  // Somebody without two-step sign-in is never asked.
+  const other = Object.values(PEOPLE).find((p) => p !== PEOPLE.admin);
+  const plain = await open(browser, { backend: b.handle, url: b.resetLink(other) });
+  await plain.page.waitForSelector('#ghj-rp-pw', { state: 'visible' });
+  await plain.page.fill('#ghj-rp-pw', 'new-password-3');
+  await plain.page.fill('#ghj-rp-pw-conf', 'new-password-3');
+  await plain.page.click('#ghj-rp-btn');
+  await banner(plain.page, 'ghj-reset-banner', 'Password updated');
+  assert.equal(await plain.page.isVisible('#ghj-rp-code'), false);
+  await plain.ctx.close();
+});

@@ -43,6 +43,7 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
   // password, aal2 after a code). The code that works here is MFA_CODE.
   const factors = new Map();
   const level = new Map();
+  const newPasswords = [];   // who saved a new password
   const user = (p) => ({ id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z',
     created_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: factors.get(p.id) || [] });
   const session = (p) => {
@@ -185,6 +186,12 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
           return reply(200, session(byId(uid)));
         }
       }
+      if (u.pathname === '/auth/v1/user' && req.method() === 'PUT' && uid && (req.postDataJSON() || {}).password) {
+        if ((factors.get(uid) || []).some((f) => f.status === 'verified') && level.get(uid) !== 'aal2') {
+          return reply(401, { code: 401, error_code: 'insufficient_aal', msg: 'AAL2 session is required to update email or password when MFA is enabled.' });
+        }
+        newPasswords.push(uid);
+      }
       if (u.pathname === '/auth/v1/user') return uid ? reply(200, user(byId(uid))) : reply(401, { msg: 'no user' });
       if (u.pathname === '/auth/v1/logout') return r.fulfill({ status: 204, headers: cors });
       if (u.pathname.startsWith('/rest/v1/rpc/')) {
@@ -215,5 +222,8 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
 
   /** As the server (no row security), for test set-up and checks. */
   const sql = async (query, params) => (await db.query(query, params)).rows;
-  return { db, handle, sql, as, rpc: async (uid, fn, args) => { const [s, b] = await rpc(uid, fn, args); if (s !== 200) throw new Error(JSON.stringify(b)); return b; } };
+  /** Where the link in a password reset email leads for this person: a new sign-in without a code. */
+  const resetLink = (p) => { level.set(p.id, 'aal1'); const s = session(p);
+    return `/#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600&refresh_token=${s.refresh_token}&token_type=bearer&type=recovery`; };
+  return { db, handle, sql, as, newPasswords, resetLink, rpc: async (uid, fn, args) => { const [s, b] = await rpc(uid, fn, args); if (s !== 200) throw new Error(JSON.stringify(b)); return b; } };
 }
