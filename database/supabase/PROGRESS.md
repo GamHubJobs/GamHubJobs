@@ -37,7 +37,9 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   GamHub Dev with a real email through Brevo (23 December 2026). Published the same day; the owner confirmed
   a real reset on the live site, sent through Brevo.
 - New passwords and two-step sign-in: Supabase wants a code first, so the reset window and the Account page now ask for it. Tested with a
-  stand-in sign-in server, then by the owner with a real authenticator in GamHub Dev (23 December 2026); not published yet.
+  stand-in sign-in server, then by the owner with a real authenticator in GamHub Dev (23 December 2026). Live since
+  PR #7, 23 December 2026.
+- "Confirm your address" email with the GamHub Jobs design: confirmed by the owner in GamHub Dev (23 December 2026); the design is not in the live project yet.
 - Still to do: Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
