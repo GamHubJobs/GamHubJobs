@@ -28,7 +28,8 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   through the website; the person's email and phone stay private (at most 10 people a day, one message per person a day).
 - Project B's test fix is merged into `main` with approval (0503a9b); all GitHub tests on `main` pass.
 - Tests: repository 9/9, database 50/50, website in Chrome 45/45.
-- Still to do: the owner's signed-in look at the live site; administrator two-step sign-in; Brevo emails; ModemPay test payments; hosting plan.
+- Done by the owner on 23 December 2026: signed-in look at the live site; administrator two-step sign-in set up, required and tested (no spare authenticator yet).
+- Still to do: Brevo emails; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
 
