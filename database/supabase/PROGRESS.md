@@ -1,12 +1,12 @@
 # GamHub Jobs platform: progress report
 
-Last updated 22 December 2026.
+Last updated 23 December 2026.
 
-## Now: submitting directly on the website (branch `feature/direct-submissions`, local only, not pushed)
+## Now: submitting directly on the website (live since 22–23 December 2026, pull request #5)
 
 Live database: updated by the owner on 22 December 2026 with `live-apply.ps1` (07 to 10), after a fresh backup. Every check ok,
 the same number of accounts and profiles before and after, online payments off. Checked afterwards as a signed-out visitor: private tables and
-functions refuse, and gamhubjobs.com works as before. The website part of this branch is not published yet.
+functions refuse, and gamhubjobs.com works as before. The website part was published by the owner with pull request #5 and checked as a signed-out visitor on computer and phone.
 
 - `10_direct_submissions.sql`: logos and pictures uploaded on the website (public `public-media` bucket), job and company
   attachments, certificates and portfolio files (private bucket), references (JOB-, CO-, TP-), a paid job without a credit
@@ -28,7 +28,7 @@ functions refuse, and gamhubjobs.com works as before. The website part of this b
   through the website; the person's email and phone stay private (at most 10 people a day, one message per person a day).
 - Project B's test fix is merged into `main` with approval (0503a9b); all GitHub tests on `main` pass.
 - Tests: repository 9/9, database 50/50, website in Chrome 45/45.
-- Still to do: the owner's approval to push this branch, a look at the preview, then the owner merges it.
+- Still to do: the owner's signed-in look at the live site; administrator two-step sign-in; Brevo emails; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
 
