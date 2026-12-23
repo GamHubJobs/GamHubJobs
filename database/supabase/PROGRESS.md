@@ -44,7 +44,8 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
 - `payments-setup.ps1` (ModemPay test setup for GamHub Dev): run by the owner on 23 December 2026, without a webhook.
   First real ModemPay test payment (Standard Listing, D2,500): the site confirmed it and showed 5 job credits. An order left
   unpaid was refused and gave no credits. Automatic confirmation: the course app
-  uses the account's only test webhook, so each payment now carries its own callback address instead. Tested with stand-ins, not with ModemPay yet.
+  uses the account's only test webhook, so each payment now carries its own callback address instead. Confirmed with ModemPay in GamHub Dev on
+  23 December 2026: its signed message arrived and the D5,000 order is paid. Not installed in the live project yet.
 - An unpaid order said "Pending review"; it now says "Waiting for payment". Live since PR #8.
 - Supabase retires the `service_role` key in early 2027: the Edge Functions now prefer the new secret key. `payments-setup.ps1` uploads them;
   the live email program still needs that upload.
