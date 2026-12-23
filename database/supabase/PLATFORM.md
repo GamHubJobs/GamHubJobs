@@ -85,6 +85,9 @@ the original prices; change it in `tour-system.js` if you change a price.
      `supabase functions deploy scheduled --no-verify-jwt`.
    - In ModemPay, set the webhook address to `https://<project>.supabase.co/functions/v1/payments-webhook`.
    - Schedule `scheduled` every 10 minutes, so notices go out soon after they happen (Supabase Cron, or any scheduler) with the header `x-cron-secret`.
+   - For GamHub Dev, `payments-setup.ps1` does the ModemPay part (test keys, `PAYMENTS_MODE`, both uploads, checks). It refuses live
+     keys and the live project. ModemPay allows one webhook per account in test mode: if the course app uses it, leave it and press Enter
+     at the webhook question; payments are then checked when the payer returns.
    - Make one payment in ModemPay's test mode in GamHub Dev first. Only then set up the live project and turn `online_payments` on.
    - Account emails (confirm address, reset password) are sent by Supabase itself: Authentication > Emails > SMTP Settings, with
      Brevo's SMTP login and SMTP key (not the API key). Paste the designs from `supabase/email-templates/` into the templates.

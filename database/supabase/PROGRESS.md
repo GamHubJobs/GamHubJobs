@@ -37,7 +37,16 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   GamHub Dev with a real email through Brevo (23 December 2026). Published the same day; the owner confirmed
   a real reset on the live site, sent through Brevo.
 - New passwords and two-step sign-in: Supabase wants a code first, so the reset window and the Account page now ask for it. Tested with a
-  stand-in sign-in server, then by the owner with a real authenticator in GamHub Dev (23 December 2026); not published yet.
+  stand-in sign-in server, then by the owner with a real authenticator in GamHub Dev (23 December 2026). Live since
+  PR #7, 23 December 2026.
+- "Confirm your address" email with the GamHub Jobs design: confirmed by the owner in GamHub Dev (23 December 2026). The owner saved the design in the live project the same day; no live sign-up was
+  tried with it yet.
+- `payments-setup.ps1` (ModemPay test setup for GamHub Dev): run by the owner on 23 December 2026, without a webhook.
+  First real ModemPay test payment (Standard Listing, D2,500): the site confirmed it and showed 5 job credits. An order left
+  unpaid was refused and gave no credits. Still to try: the webhook (after 27 December, because the course app may use the only test webhook).
+- An unpaid order said "Pending review"; it now says "Waiting for payment". Not published yet.
+- To do before early 2027: Supabase is retiring the `service_role` key that the Edge Functions read (`SUPABASE_SERVICE_ROLE_KEY`); move them to
+  `SUPABASE_SECRET_KEYS`, or the live emails stop.
 - Still to do: Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)

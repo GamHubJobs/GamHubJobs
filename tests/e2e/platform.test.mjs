@@ -129,11 +129,17 @@ test('the free job is used once; more posts are paid by WhatsApp arrangement, co
   const forged = await emp.page.evaluate((id) => supabaseClient.rpc('admin_confirm_payment', { p_id: id, p_reference: 'FAKE' }).then((r) => r.error && r.error.hint), order.id);
   assert.equal(forged, 'ADMIN_ONLY');
 
+  // An unpaid order says so, for the employer and in the admin list.
+  await emp.page.evaluate(() => showView('dashboard'));
+  await tab(emp.page, '#ghj-dash-root', 'Payments');
+  await emp.page.waitForSelector('#ghj-dash-panel .ghj-pf-table .ghj-pf-badge:text-is("Waiting for payment")');
+
   // Admin confirms it with the payment reference; 5 credits appear.
   const adm = await open(browser, { backend: b.handle });
   await login(adm.page, PEOPLE.admin);
   await adm.page.evaluate(() => showView('admin'));
   await tab(adm.page, '#ghj-admin-root', 'Payments');
+  await adm.page.waitForSelector('.ghj-pf-admin-card .ghj-pf-badge:text-is("Waiting for payment")');
   answer(adm.page, ['WAVE-TEST-0001']);
   await adm.page.click('.ghj-pf-admin-card button:has-text("Confirm payment")');
   await until(async () => (await b.sql('select status from public.payments where id = $1', [order.id]))[0].status === 'paid', 'payment confirmed');

@@ -38,6 +38,7 @@
   const IMAGES = 'image/png,image/jpeg,image/webp';
   const DOCS = '.pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
   const progressBox = (id) => '<div class="ghj-up-progress" id="' + id + '" hidden><div class="ghj-up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><p aria-live="polite"></p></div>';
+  const payStatus = (s) => s === 'pending' ? 'awaiting_payment' : s;   /* an unpaid order waits for money, not for review */
   const badge = (s) => '<span class="ghj-pf-badge ghj-pf-' + esc(s) + '">' + esc(STATUS_LABEL[s] || words(s)) + '</span>';
   const SIGNED_OUT = '<div class="ghj-profile-card ghj-pf-center"><h2>Please sign in</h2><p>Your dashboard shows your applications, CVs, jobs and payments.</p>' +
     '<button class="btn btn-gold" data-act="signin">Sign in</button></div>';
@@ -442,7 +443,7 @@
           '</span><strong>' + money(p.price, p.currency) + '</strong><small>' + (p.job_posts ? p.job_posts + ' job posts · ' : '') + p.days + ' days' + (p.featured ? ' · featured' : '') + '</small>' +
           '<button class="btn btn-outline btn-sm" data-act="buy" data-type="' + esc(p.listing_type) + '" data-plan="' + esc(p.plan) + '">Choose</button></div>').join('') + '</div></div>' +
         '<div class="ghj-profile-card"><h3>Payment history</h3>' + (mine.payments.length ? '<table class="ghj-pf-table"><thead><tr><th>Order</th><th>Item</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>' +
-          mine.payments.map((p) => '<tr><td>' + esc(p.code) + '<br><small>' + day(p.created_at) + '</small></td><td>' + esc(p.label || p.plan) + '</td><td>' + money(p.amount, p.currency) + '</td><td>' + badge(p.status) + '</td><td>' +
+          mine.payments.map((p) => '<tr><td>' + esc(p.code) + '<br><small>' + day(p.created_at) + '</small></td><td>' + esc(p.label || p.plan) + '</td><td>' + money(p.amount, p.currency) + '</td><td>' + badge(payStatus(p.status)) + '</td><td>' +
             (p.status === 'pending' ? (settings.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(p.id) + '">Pay online</button>' : '') +
               '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify({ id: p.id, code: p.code, label: p.label, listing_type: p.listing_type, amount: p.amount, currency: p.currency })) + '">WhatsApp</button>' +
               (p.provider === 'modempay' ? '<button class="btn btn-ghost btn-sm" data-act="check-payment" data-id="' + esc(p.id) + '">I have paid</button>' : '') +
@@ -603,7 +604,7 @@
     const status = el.dataset.status || '', search = el.dataset.search || '';
     adminRows = await P().call('admin_list', { p_kind: kind, p_status: status || null, p_search: search || null, p_limit: 200, p_offset: 0 });
     const filters = ADMIN_FILTERS[kind] || [];
-    el.innerHTML = '<form class="ghj-pf-inline" data-form="admin-filter">' + (filters.length ? '<select name="status" class="ghj-auth-input"><option value="">All</option>' + filters.map((f) => '<option value="' + f + '"' + (f === status ? ' selected' : '') + '>' + esc(STATUS_LABEL[f] || words(f)) + '</option>').join('') + '</select>' : '') +
+    el.innerHTML = '<form class="ghj-pf-inline" data-form="admin-filter">' + (filters.length ? '<select name="status" class="ghj-auth-input"><option value="">All</option>' + filters.map((f) => '<option value="' + f + '"' + (f === status ? ' selected' : '') + '>' + esc(STATUS_LABEL[kind === 'payments' ? payStatus(f) : f] || words(f)) + '</option>').join('') + '</select>' : '') +
       '<input class="ghj-auth-input" name="search" value="' + esc(search) + '" placeholder="Search"><button class="btn btn-outline btn-sm" type="submit">Filter</button><button class="btn btn-ghost btn-sm" type="button" data-act="admin-csv">Download CSV</button></form>' +
       (adminRows.length ? adminRows.map((r, i) => adminCard(kind, r, i)).join('') : '<p class="ghj-pf-muted">Nothing here.</p>');
   }
@@ -639,7 +640,7 @@
       actions = act(r.disabled_at ? 'Restore' : 'Suspend', r.disabled_at ? 'restore' : 'suspend', i) + act(r.role === 'admin' ? 'Remove admin' : 'Make admin', r.role === 'admin' ? 'demote' : 'promote', i) +
         act('Give or take credits', 'credits', i) + act(r.account_type === 'employer' ? 'Set as job seeker' : 'Set as employer', 'toggle-type', i);
     } else if (kind === 'payments') {
-      body = head(r.code + ' · ' + money(r.amount, r.currency), esc(r.email || '') + ' · ' + esc(r.listing_type || 'old record') + ' ' + esc(r.plan || '') + ' · ' + esc(r.provider) + (r.reference ? ' · ref ' + esc(r.reference) : '') + ' · ' + day(r.created_at), r.status) +
+      body = head(r.code + ' · ' + money(r.amount, r.currency), esc(r.email || '') + ' · ' + esc(r.listing_type || 'old record') + ' ' + esc(r.plan || '') + ' · ' + esc(r.provider) + (r.reference ? ' · ref ' + esc(r.reference) : '') + ' · ' + day(r.created_at), payStatus(r.status)) +
         (r.jobs_waiting ? '<p class="ghj-pf-note">' + r.jobs_waiting + ' job(s) wait for this payment; confirming it sends them to review.</p>' : '') +
         (r.problem ? '<p class="ghj-pf-note">' + esc(r.problem) + '</p>' : '') + (r.refunded_amount ? '<p>Refunded ' + money(r.refunded_amount, r.currency) + '</p>' : '');
       if (r.status === 'pending') actions = act('Confirm payment', 'confirm', i, 'btn-gold') + act('Cancel order', 'cancel', i);
