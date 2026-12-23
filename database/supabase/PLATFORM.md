@@ -105,8 +105,10 @@ a sign-in confirmed with a code (Supabase's own rule).
 closed. Your Supabase account (supabase.com) is separate, so you can always get back in:
 1. In Supabase, open the GamHub project > **SQL Editor** > New query, and run:
    `update public.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';`
-2. `/admin` opens again without a code. Remove the lost authenticator on the card, set up a new one, and turn the
-   requirement back on.
+2. `/admin` opens again without a code. The page cannot remove the lost authenticator, because that needs a code from it.
+   In the same SQL Editor, put the administrator's email in this line and run it (it removes only that account's authenticators):
+   `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'ADMIN-EMAIL-HERE');`
+3. Sign out and in again, set up a new authenticator on the card, and turn the requirement back on.
 
 Tested in Chrome against the platform SQL (tests/e2e/admin-mfa.test.mjs): locked switch before set-up, a wrong code refused,
 set-up does not switch it on, a new sign-in must give a code before any admin tab shows, the only authenticator cannot be
