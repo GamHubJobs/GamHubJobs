@@ -31,8 +31,9 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
 - Done by the owner on 23 December 2026: signed-in look at the live site; administrator two-step sign-in set up, required and tested (no spare authenticator yet).
 - Emails: the program is installed in GamHub Dev and a real email reached the owner's inbox (23 December 2026). The 10-minute timer
   (`11_email_schedule.sql`, `email-setup.ps1`) runs in GamHub Dev: a job update request was emailed without starting anything by hand.
-  Next: the live project, with approval.
-- Still to do: emails on the live project; Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
+  Live since 23 December 2026 (switched on by the owner after backup 2026-12-23_0931): the timer runs every 10 minutes and answers
+  without errors. Still to check: one real email from the live site.
+- Still to do: Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
 
