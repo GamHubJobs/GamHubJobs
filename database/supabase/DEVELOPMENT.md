@@ -46,3 +46,9 @@ A **development project** is a second, empty Supabase project used only for tryi
 
 Edge Functions and their secrets for the development project come later, only for testing online payments, and only with
 ModemPay's **test** keys.
+
+## Emails in GamHub Dev
+
+With the secrets `BREVO_API_KEY`, `MAIL_FROM` and `MAIL_ONLY_TO` set in GamHub Dev, `database\supabase\email-setup.ps1` uploads the
+email program and sets a timer that sends the waiting emails every 10 minutes. The same script with `-Live` does it on the live project
+(without `MAIL_ONLY_TO`, after a fresh backup, and only when EMAILS LIVE is typed). Stop the timer: `select cron.unschedule('ghj-emails');`

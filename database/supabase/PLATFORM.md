@@ -77,6 +77,8 @@ the original prices; change it in `tour-system.js` if you change a price.
    - In Supabase > Edge Functions > Secrets, set `MODEMPAY_SECRET_KEY`, `MODEMPAY_WEBHOOK_SECRET`, `BREVO_API_KEY`, `MAIL_FROM`,
      `CRON_SECRET` (a long random text), `SITE_URL` (`https://www.gamhubjobs.com`) and `ALLOWED_ORIGINS`
      (`https://www.gamhubjobs.com,https://gamhubjobs.com`).
+   - In GamHub Dev also set `MAIL_ONLY_TO` to the addresses that may get test emails (commas between them). Never set it on the
+     live project. Addresses at example.com are never emailed anywhere.
    - In GamHub Dev also set `PAYMENTS_MODE` to `test`, with an `sk_test_` key. Never set it on the live project: without it, only an
      `sk_live_` key works there, so a test payment can never unlock a paid plan.
    - `supabase functions deploy payments`, `supabase functions deploy payments-webhook --no-verify-jwt`,
@@ -105,8 +107,10 @@ a sign-in confirmed with a code (Supabase's own rule).
 closed. Your Supabase account (supabase.com) is separate, so you can always get back in:
 1. In Supabase, open the GamHub project > **SQL Editor** > New query, and run:
    `update public.app_settings set value = 'false'::jsonb where key = 'admin_mfa_required';`
-2. `/admin` opens again without a code. Remove the lost authenticator on the card, set up a new one, and turn the
-   requirement back on.
+2. `/admin` opens again without a code. The page cannot remove the lost authenticator, because that needs a code from it.
+   In the same SQL Editor, put the administrator's email in this line and run it (it removes only that account's authenticators):
+   `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'ADMIN-EMAIL-HERE');`
+3. Sign out and in again, set up a new authenticator on the card, and turn the requirement back on.
 
 Tested in Chrome against the platform SQL (tests/e2e/admin-mfa.test.mjs): locked switch before set-up, a wrong code refused,
 set-up does not switch it on, a new sign-in must give a code before any admin tab shows, the only authenticator cannot be

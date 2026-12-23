@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { launch, open, signIn, signedIn, ARTIFACTS, USER } from './helpers.mjs';
+import { launch, open, signIn, signedIn, ARTIFACTS, ORIGIN, USER } from './helpers.mjs';
 
 let browser;
 before(async () => { mkdirSync(ARTIFACTS, { recursive: true }); browser = await launch(); });
@@ -87,6 +87,81 @@ test('wrong password keeps the typed email and shows the error', async () => {
   await signIn(page, { password: 'wrong' });
   await page.waitForFunction(() => /Incorrect email or password/.test(document.getElementById('ghj-login-banner').textContent));
   assert.equal(await page.inputValue('#ghj-li-email'), USER.email);
+  await ctx.close();
+});
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const linkState = (page) => page.evaluate(() => ({
+  open: !!document.querySelector('#ghj-auth-overlay.open'), signedIn: !!currentUser, url: location.pathname + location.hash,
+  panel: AUTH_PANELS.find((p) => document.getElementById('ghj-panel-' + p)?.style.display !== 'none'),
+  banner: document.getElementById('ghj-login-banner').innerText }));
+
+function resetLink(before = '') {
+  const exp = Math.floor(new Date('2026-12-19T12:00:00Z') / 1000) + 3600;
+  const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated' })}.c2ln`;
+  return `/post-a-job${before}#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=fake-refresh&token_type=bearer&type=recovery`;
+}
+
+for (const rememberOff of [false, true]) {
+  test(`a password reset link lets the person save a new password${rememberOff ? ', also after "Remember me" was off' : ''}`, async () => {
+    const storageState = { cookies: [], origins: [{ origin: ORIGIN, localStorage: rememberOff ? [{ name: 'ghj_session_only', value: '1' }] : [] }] };
+    const { ctx, page } = await open(browser, { url: resetLink(), storageState });
+    await page.waitForSelector('#ghj-rp-pw', { state: 'visible' });
+    assert.equal((await linkState(page)).url, '/post-a-job');
+    await page.fill('#ghj-rp-pw', 'new-password-1');
+    await page.fill('#ghj-rp-pw-conf', 'new-password-1');
+    await page.click('#ghj-rp-btn');
+    await page.waitForFunction(() => /Password updated/.test(document.getElementById('ghj-reset-banner').innerText));
+    if (rememberOff) assert.match(await page.evaluate(() => document.cookie), /ghj_session_alive=1/, 'still ends with the browser');
+    await ctx.close();
+  });
+}
+
+test('reset emails already sent (address with "#reset#access_token=") work too', async () => {
+  const { ctx, page } = await open(browser, { url: resetLink('#reset') });
+  await page.waitForSelector('#ghj-rp-pw', { state: 'visible' });
+  await page.fill('#ghj-rp-pw', 'new-password-1');
+  await page.fill('#ghj-rp-pw-conf', 'new-password-1');
+  await page.click('#ghj-rp-btn');
+  await page.waitForFunction(() => /Password updated/.test(document.getElementById('ghj-reset-banner').innerText));
+  assert.equal((await linkState(page)).url, '/post-a-job');
+  await ctx.close();
+});
+
+test('the address given to Supabase for the reset email has no "#"', async () => {
+  const { ctx, page } = await open(browser, { url: '/post-a-job' });
+  await page.evaluate(() => { showAuthModal(); ghjShowPanel('forgot'); });
+  await page.fill('#ghj-fp-email', USER.email);
+  const [req] = await Promise.all([page.waitForRequest((r) => r.url().includes('/auth/v1/recover') && r.method() === 'POST'), page.click('#ghj-fp-btn')]);
+  assert.equal(new URL(req.url()).searchParams.get('redirect_to'), ORIGIN + '/post-a-job');
+  await ctx.close();
+});
+
+test('a reset link that Supabase refuses does not ask for a password that cannot be saved', async () => {
+  const refuse = (r, req, u, cors) => u.pathname.startsWith('/auth/v1/')
+    ? r.fulfill({ status: 403, headers: cors, contentType: 'application/json', body: '{"code":403,"error_code":"session_not_found","msg":"Session not found"}' })
+    : r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
+  const { ctx, page } = await open(browser, { url: resetLink(), backend: refuse });
+  await page.waitForSelector('#ghj-auth-overlay.open');
+  const s = await linkState(page);
+  assert.equal(s.panel, 'login');
+  assert.match(s.banner, /no longer works/);
+  await ctx.close();
+});
+
+test('an email link that no longer works says so and offers a way on', async () => {
+  const expired = '/post-a-job#error=access_denied&error_code=otp_expired&error_description=Call+this+number';
+  const { ctx, page } = await open(browser, { url: expired });
+  await page.waitForSelector('#ghj-auth-overlay.open');
+  const s = await linkState(page);
+  assert.deepEqual([s.panel, s.signedIn, s.url], ['login', false, '/post-a-job']);
+  assert.match(s.banner, /no longer works/);
+  assert.doesNotMatch(await page.innerText('body'), /Call this number/, 'text from the address is not shown');
+  await signIn(page);
+  await signedIn(page);
+  const again = await open(browser, { url: expired, context: ctx });
+  await again.page.getByText('you are already signed in').first().waitFor();
+  assert.equal((await linkState(again.page)).open, false);
   await ctx.close();
 });
 
