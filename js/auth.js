@@ -792,6 +792,32 @@ function detectPasswordReset() {
     toast('✅ Email verified! You are now signed in.', 'success', 5000);
     window.history.replaceState({}, '', window.location.pathname);
   }
+
+  ghjShowLinkError(params);
+}
+
+/* Supabase sends people back with #error=...&error_code=... when an email link
+   no longer works (or Google sign-in was cancelled). Say so: without this the
+   page looks as if nothing happened. The text from the address is never shown,
+   because anyone can write a link. */
+async function ghjShowLinkError(params) {
+  if (!params.get('error_code') && !params.get('error_description')) return;
+  const expired = params.get('error_code') === 'otp_expired';
+  window.history.replaceState({}, '', window.location.pathname + window.location.search);
+
+  let session = null;
+  try { session = (await supabaseClient.auth.getSession()).data.session; } catch (e) {}
+  if (session) {
+    toast(expired ? 'That email link no longer works, but you are already signed in.'
+      : 'That did not work. You are still signed in.', 'warning', 9000);
+    return;
+  }
+  showAuthModal();
+  ghjSetBanner('ghj-login-banner', 'error', expired
+    ? 'This email link no longer works: it was already used, a newer email replaced it, or it is too old. ' +
+      'To reset your password, choose "Forgot password?" and use only the newest email. ' +
+      'If you were confirming your address, try logging in first.'
+    : 'Signing in was not completed. Please try again.');
 }
 
 /* ============================================================

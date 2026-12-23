@@ -90,6 +90,39 @@ test('wrong password keeps the typed email and shows the error', async () => {
   await ctx.close();
 });
 
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const linkState = (page) => page.evaluate(() => ({
+  open: !!document.querySelector('#ghj-auth-overlay.open'), signedIn: !!currentUser, url: location.pathname + location.hash,
+  panel: AUTH_PANELS.find((p) => document.getElementById('ghj-panel-' + p)?.style.display !== 'none'),
+  banner: document.getElementById('ghj-login-banner').innerText }));
+
+test('a password reset link asks for the new password', async () => {
+  const exp = Math.floor(new Date('2026-12-19T12:00:00Z') / 1000) + 3600;
+  const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, exp, role: 'authenticated' })}.c2ln`;
+  const { ctx, page } = await open(browser, { url: `/post-a-job#access_token=${token}&expires_at=${exp}&expires_in=3600&refresh_token=fake-refresh&token_type=bearer&type=recovery` });
+  await page.waitForFunction(() => currentUser);
+  await page.waitForTimeout(500);
+  const s = await linkState(page);
+  assert.deepEqual([s.open, s.panel, s.url], [true, 'reset', '/post-a-job']);
+  await ctx.close();
+});
+
+test('an email link that no longer works says so and offers a way on', async () => {
+  const expired = '/post-a-job#error=access_denied&error_code=otp_expired&error_description=Call+this+number';
+  const { ctx, page } = await open(browser, { url: expired });
+  await page.waitForSelector('#ghj-auth-overlay.open');
+  const s = await linkState(page);
+  assert.deepEqual([s.panel, s.signedIn, s.url], ['login', false, '/post-a-job']);
+  assert.match(s.banner, /no longer works/);
+  assert.doesNotMatch(await page.innerText('body'), /Call this number/, 'text from the address is not shown');
+  await signIn(page);
+  await signedIn(page);
+  const again = await open(browser, { url: expired, context: ctx });
+  await again.page.getByText('you are already signed in').first().waitFor();
+  assert.equal((await linkState(again.page)).open, false);
+  await ctx.close();
+});
+
 test('Enter on "Forgot password?" opens that panel instead of logging in', async () => {
   const { ctx, page, calls } = await open(browser);
   await page.evaluate(() => showAuthModal());
