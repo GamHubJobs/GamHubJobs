@@ -46,3 +46,8 @@ A **development project** is a second, empty Supabase project used only for tryi
 
 Edge Functions and their secrets for the development project come later, only for testing online payments, and only with
 ModemPay's **test** keys.
+
+## Emails in GamHub Dev
+
+With the secrets `BREVO_API_KEY`, `MAIL_FROM` and `MAIL_ONLY_TO` set in GamHub Dev, `database\supabase\dev-email.ps1` uploads the
+email program there and sends the waiting emails once. It refuses the live project. Run it again to send newer ones.
