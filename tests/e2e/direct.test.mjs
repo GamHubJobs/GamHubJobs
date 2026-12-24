@@ -161,15 +161,17 @@ test('signed out: the direct button asks to sign in first; a refusal keeps every
   await v.page.click('#submit-job-direct-btn');
   await v.page.waitForSelector('#ghj-auth-overlay.open');
   assert.equal((await b.sql(`select count(*)::int n from public.jobs where title = 'Signed Out Job'`))[0].n, 0);
+
+  // Direct posting switched off by an administrator: a clear message, the form untouched. Switched off before
+  // signing in, because the page sends the waiting job by itself a moment after the sign-in.
+  await b.sql(`update public.app_settings set value = 'false' where key = 'platform_submissions'`);
+  await v.page.evaluate(() => GHJPlatform.settings(true));
+  await v.page.setInputFiles('#pj-logo-picker-input', PNG);
   await v.page.fill('#ghj-li-email', PEOPLE.employer.email);
   await v.page.fill('#ghj-li-pw', PASSWORD);
   await v.page.click('#ghj-li-btn');
   await v.page.waitForFunction(() => currentUser && !document.querySelector('#ghj-auth-overlay.open'));
-
-  // Direct posting switched off by an administrator: a clear message, the form untouched.
-  await b.sql(`update public.app_settings set value = 'false' where key = 'platform_submissions'`);
-  await v.page.evaluate(() => GHJPlatform.settings(true));
-  await v.page.setInputFiles('#pj-logo-picker-input', PNG);
+  await v.page.waitForSelector('#pj-direct-error:has-text("paused")'); // the waiting job was tried again by itself
   await v.page.click('#submit-job-direct-btn');
   await v.page.waitForSelector('#pj-direct-error:has-text("paused")');
   assert.equal(await v.page.inputValue('#pj-title'), 'Signed Out Job');
