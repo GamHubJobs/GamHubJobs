@@ -25,7 +25,7 @@ function session(now) {
 
 /** Opens a page. `calls` records Supabase requests, `opened` window.open and mailto links. */
 /** `backend` (optional, see platform-backend.mjs) answers the Supabase requests instead of the sign-in-only stand-in. */
-export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', mobile = false, storageState, context, theme, backend } = {}) {
+export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', mobile = false, storageState, context, theme, backend, consent = true } = {}) {
   const ctx = context || await browser.newContext({
     viewport: mobile ? { width: 375, height: 740 } : { width: 1280, height: 900 },
     isMobile: mobile, hasTouch: mobile, storageState, serviceWorkers: 'block',
@@ -36,18 +36,18 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
   page.on('pageerror', (e) => errors.push(e.message));
   await page.clock.setFixedTime(at);
   await page.exposeFunction('__opened', (u) => { opened.push(u); });
-  await page.addInitScript((theme) => {
+  await page.addInitScript(({ theme, consent }) => {
     window.open = (u) => { window.__opened(String(u)); return null; };
     const click = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { return this.href.startsWith('mailto:') ? window.__opened(this.href) : click.call(this); };
-    localStorage.setItem('folio_cookie_consent', '1');
+    if (consent) localStorage.setItem('folio_cookie_consent', '1');
     if (theme) localStorage.setItem('ghj_theme', theme);
     document.addEventListener('DOMContentLoaded', () => {
       const s = document.createElement('style');
-      s.textContent = '.ghj-tour-popover,.ghj-tour-ring,#tour-overlay,#wa-channel-overlay,#cookie-banner,#ghj-boot,.ghj-boot{display:none!important}html,body{overflow:auto!important}';
+      s.textContent = (consent ? '#cookie-banner,' : '') + '.ghj-tour-popover,.ghj-tour-ring,#tour-overlay,#wa-channel-overlay,#ghj-boot,.ghj-boot{display:none!important}html,body{overflow:auto!important}';
       document.head.appendChild(s);
     });
-  }, theme);
+  }, { theme, consent });
   await page.route('**/*', async (r) => {
     const req = r.request(); const u = new URL(req.url());
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -81,6 +81,25 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
   await page.waitForFunction(() => typeof JOB_LISTINGS !== 'undefined' && typeof ghjSignIn === 'function');
   await page.waitForTimeout(500);
   return { ctx, page, calls, errors, opened };
+}
+
+/** Goes to the step of a long form that holds `selector`, the way a person does: Continue forwards, the step's name backwards. */
+export async function reach(page, selector) {
+  await page.waitForFunction((s) => document.querySelector(s)?.closest('[data-steps]'), selector);
+  for (let i = 0; i < 6; i++) {
+    const move = await page.evaluate((s) => {
+      const steps = [...document.querySelector(s).closest('[data-steps]').querySelectorAll('.step')];
+      return steps.findIndex((x) => x.contains(document.querySelector(s))) - steps.findIndex((x) => !x.hidden);
+    }, selector);
+    if (move === 0) return;
+    const form = page.locator('[data-steps]').filter({ visible: true });
+    if (move > 0) await form.locator('[data-next]').click();
+    else await form.locator('.steps-bar button').nth(await page.evaluate((s) => {
+      const steps = [...document.querySelector(s).closest('[data-steps]').querySelectorAll('.step')];
+      return steps.findIndex((x) => x.contains(document.querySelector(s)));
+    }, selector)).click();
+  }
+  throw new Error('could not reach the step with ' + selector);
 }
 
 export async function signIn(page, { password = USER.password, remember = true } = {}) {

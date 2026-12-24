@@ -6,9 +6,12 @@
   "scripts": {
     "build": "node build.mjs",
     "build:dev": "node build.mjs --dev",
-    "serve:dev": "node scripts/serve-dev.mjs"
+    "serve:dev": "node scripts/serve-dev.mjs",
+    "typecheck": "tsc -p ui"
   },
   "devDependencies": {
-    "esbuild": "^0.28.1"
+    "esbuild": "^0.28.2",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2"
   }
 }

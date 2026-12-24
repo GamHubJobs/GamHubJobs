@@ -177,7 +177,7 @@ const GHJTour = (() => {
       targetId: 'landing-career-card',
       /* The card itself fades in on scroll (motion.js), so target its
          always-opaque action row instead. */
-      resolve: () => document.querySelector('#features .bento-career .bento-actions'),
+      resolve: () => document.getElementById('landing-career-card'),
       role: 'seeker',
       text: 'Not sure what to do next? The <em>Career Guide</em> card takes you to career paths, roadmaps, a skills-gap check against your CV, and the Career Match Quiz',
       side: 'top',
@@ -188,7 +188,7 @@ const GHJTour = (() => {
     {
       id: 'landing-post-job-card',
       targetId: 'landing-post-job-btn',
-      resolve: () => document.querySelector('#features .bento-card button[onclick*="showView(\'employer\')"]'),
+      resolve: () => document.getElementById('landing-post-job-btn'),
       role: 'employer',
       text: 'Employers — tap <em>Post a Job →</em> to advertise a vacancy on GamHub Jobs. Free basic listing, reviewed within 24 hours',
       side: 'top',

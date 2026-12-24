@@ -2,7 +2,21 @@
 
 Last updated 24 December 2026.
 
-## Now: submitting directly on the website (live since 22–23 December 2026, pull request #5)
+## Now: new look (branch `feature/frontend-modernisation`, not published yet)
+
+No database, server function, permission, payment or email code changed; page addresses are the same.
+
+- **How it is built.** The working site stays. New parts are small TypeScript modules in `ui/` (Preact, about 5 KB), downloaded only on the page that needs them;
+  without them the plain page still works. `css/ui.css` is the design system and loads last. Fonts are served from the site itself.
+- **Homepage, navigation, footer, phone tab bar:** new. Every figure comes from the open jobs.
+- **Job search:** filters with live counts, sorting, a shareable address, a filter sheet on phones. "Latest" now follows the posting date; before, jobs sent through the website were listed last.
+- **Forms (job, company, talent):** steps with Continue and Back; each step is checked, and a mistake opens the step it is in.
+- **Dashboards:** side menu, "Next steps" for users, "Waiting for you" for administrators, real figures only.
+- **Lighter:** career tools and the tour download only when opened; no stock photos from other sites.
+- **Accessibility:** the axe checker (WCAG A and AA) finds nothing on 13 public pages and the dashboards, dark and light.
+- **Tests:** `tests/e2e/ui.test.mjs` is new; the older browser tests now go through the form steps and still check the same results.
+
+## Earlier: submitting directly on the website (live since 22–23 December 2026, pull request #5)
 
 Live database: updated by the owner on 22 December 2026 with `live-apply.ps1` (07 to 10), after a fresh backup. Every check ok,
 the same number of accounts and profiles before and after, online payments off. Checked afterwards as a signed-out visitor: private tables and

@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { launch, open, ARTIFACTS } from './helpers.mjs';
+import { launch, open, ARTIFACTS, reach } from './helpers.mjs';
 import { makeBackend, PEOPLE, PASSWORD } from './platform-backend.mjs';
 
 let browser;
@@ -32,11 +32,15 @@ function answer(page, replies) {
 }
 async function fillJob(page, title = 'Test Accountant') {
   await page.evaluate(() => showView('employer'));
-  await page.fill('#pj-title', title);
+  await reach(page, '#pj-company');
   await page.fill('#pj-company', 'Example Ltd');
   await page.fill('#pj-email', 'hr@example.test');
+  await reach(page, '#pj-title');
+  await page.fill('#pj-title', title);
   await page.selectOption('#pj-location', { index: 1 });
+  await reach(page, '#pj-description');
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
+  await reach(page, '#submit-job-btn');
 }
 const tab = (page, root, name) => page.click(`${root} .ghj-pf-tab:has-text("${name}")`);
 const PDF = { name: 'my-cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% made-up test CV\n%%EOF\n') };
@@ -283,6 +287,7 @@ test('plan cards show the prices the database charges, and a plan taken off sale
   const emp = await open(browser, { backend: b.handle });
   await emp.page.evaluate(() => showView('employer'));
   const card = (plan) => `#view-employer .plan-card[data-plan=${plan}]`;
+  await fillJob(emp.page);
   await emp.page.waitForSelector(`${card('premium30')} .plan-price:text("GMD 3,000")`);
   assert.equal(await emp.page.isVisible(card('premium60')), false);
   assert.match(await emp.page.textContent(`#view-add-company .plan-card[data-plan=premium30] .plan-price`), /GMD 2,500/, 'other plans unchanged');

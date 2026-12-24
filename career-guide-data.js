@@ -15,7 +15,7 @@
 const CG_CAREERS = {
   swdev: {
     name: 'Software Developer',
-    icon: '💻',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>',
     description: 'You enjoy solving problems logically and building things that work. Software development lets you turn ideas into real, usable products — from websites to mobile apps to business systems.',
     strengths: ['Logical thinking', 'Problem-solving', 'Attention to detail', 'Independent focus'],
     skillsToLearn: ['JavaScript or Python', 'Git & version control', 'Databases (SQL)', 'Problem decomposition'],
@@ -26,7 +26,7 @@ const CG_CAREERS = {
   },
   data: {
     name: 'Data Analyst',
-    icon: '📊',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
     description: 'You like finding patterns in numbers and turning raw information into decisions. Data analysts help organisations understand what is really happening and what to do next.',
     strengths: ['Analytical thinking', 'Attention to detail', 'Structured reasoning', 'Curiosity'],
     skillsToLearn: ['Excel & spreadsheets', 'SQL', 'Data visualisation', 'Basic statistics'],
@@ -37,7 +37,7 @@ const CG_CAREERS = {
   },
   uiux: {
     name: 'UI/UX Designer',
-    icon: '🎨',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>',
     description: 'You care about how things look and, more importantly, how they feel to use. UI/UX design blends creativity with problem-solving to make digital products intuitive and enjoyable.',
     strengths: ['Visual creativity', 'Empathy for users', 'Attention to detail', 'Communication'],
     skillsToLearn: ['Figma', 'User research basics', 'Wireframing & prototyping', 'Design systems'],
@@ -48,7 +48,7 @@ const CG_CAREERS = {
   },
   graphic: {
     name: 'Graphic Designer',
-    icon: '🖌️',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
     description: 'You express ideas visually and enjoy the process of creating something from a blank page. Graphic design turns concepts into logos, adverts, layouts, and brand identities.',
     strengths: ['Visual creativity', 'Original thinking', 'Attention to detail', 'Storytelling'],
     skillsToLearn: ['Adobe Photoshop/Illustrator or Canva Pro', 'Typography basics', 'Branding fundamentals'],
@@ -59,7 +59,7 @@ const CG_CAREERS = {
   },
   marketing: {
     name: 'Digital Marketer',
-    icon: '📣',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>',
     description: 'You enjoy telling a story that gets people to act. Digital marketing mixes creativity with strategy — content, ads, and social media — to grow a brand and reach customers.',
     strengths: ['Creative communication', 'Persuasion', 'Adaptability', 'Trend awareness'],
     skillsToLearn: ['Social media strategy', 'Google/Meta Ads basics', 'Content writing', 'Basic analytics'],
@@ -70,7 +70,7 @@ const CG_CAREERS = {
   },
   accounting: {
     name: 'Accountant',
-    icon: '🧮',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>',
     description: 'You are precise, structured, and comfortable with numbers. Accounting is about keeping organisations financially healthy — budgets, records, and compliance all rely on people like you.',
     strengths: ['Precision', 'Reliability', 'Structured thinking', 'Integrity'],
     skillsToLearn: ['Bookkeeping fundamentals', 'Excel for finance', 'Financial reporting standards'],
@@ -81,7 +81,7 @@ const CG_CAREERS = {
   },
   teaching: {
     name: 'Teacher',
-    icon: '📚',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>',
     description: 'You enjoy helping others understand and grow. Teaching lets you shape how the next generation thinks, using patience, clarity, and encouragement.',
     strengths: ['Patience', 'Clear communication', 'Mentorship', 'Empathy'],
     skillsToLearn: ['Lesson planning', 'Classroom management', 'Subject-matter depth'],
@@ -92,7 +92,7 @@ const CG_CAREERS = {
   },
   nursing: {
     name: 'Nurse',
-    icon: '🏥',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>',
     description: 'You stay calm under pressure and genuinely care for people\u2019s wellbeing. Nursing is hands-on, people-centred work that makes a direct difference every single day.',
     strengths: ['Compassion', 'Composure under pressure', 'Reliability', 'Attention to detail'],
     skillsToLearn: ['Clinical training/certification', 'Patient communication', 'Emergency response basics'],
@@ -103,7 +103,7 @@ const CG_CAREERS = {
   },
   entrepreneur: {
     name: 'Entrepreneur',
-    icon: '🚀',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg>',
     description: 'You are drawn to independence, risk, and building something of your own. Entrepreneurship rewards resourcefulness and a willingness to figure things out as you go.',
     strengths: ['Initiative', 'Risk tolerance', 'Resourcefulness', 'Vision'],
     skillsToLearn: ['Business planning', 'Basic bookkeeping', 'Sales & negotiation', 'Digital marketing basics'],
@@ -114,7 +114,7 @@ const CG_CAREERS = {
   },
   sales: {
     name: 'Sales Professional',
-    icon: '🤝',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>',
     description: 'You are persuasive, confident, and energised by hitting targets. Sales rewards people who can build relationships quickly and close the deal.',
     strengths: ['Persuasion', 'Confidence', 'Resilience', 'Relationship-building'],
     skillsToLearn: ['Negotiation techniques', 'CRM tools', 'Product storytelling'],
@@ -125,7 +125,7 @@ const CG_CAREERS = {
   },
   support: {
     name: 'Customer Support',
-    icon: '🎧',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>',
     description: 'You genuinely enjoy solving people\u2019s problems and leaving them better off after talking to you. Customer support is the frontline of trust between a company and its customers.',
     strengths: ['Patience', 'Composure', 'Clear communication', 'Problem-solving'],
     skillsToLearn: ['Help-desk tools', 'De-escalation techniques', 'Written communication'],
@@ -136,7 +136,7 @@ const CG_CAREERS = {
   },
   hr: {
     name: 'Human Resources',
-    icon: '🧑\u200d💼',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>',
     description: 'You understand people and enjoy building systems that help them do their best work. HR sits at the intersection of business strategy and human wellbeing.',
     strengths: ['People skills', 'Organisation', 'Discretion', 'Fairness'],
     skillsToLearn: ['Recruitment fundamentals', 'Labour law basics', 'Conflict resolution'],
@@ -147,7 +147,7 @@ const CG_CAREERS = {
   },
   pm: {
     name: 'Project Manager',
-    icon: '🗂️',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
     description: 'You like keeping people, timelines, and moving parts organised toward a shared goal. Project management turns plans into results.',
     strengths: ['Organisation', 'Leadership', 'Communication', 'Calm under pressure'],
     skillsToLearn: ['Project planning tools', 'Agile/Scrum basics', 'Budgeting & scheduling'],
@@ -158,7 +158,7 @@ const CG_CAREERS = {
   },
   civil: {
     name: 'Civil Engineer',
-    icon: '🏗️',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/></svg>',
     description: 'You think in structures and systems and like seeing physical results from your work. Civil engineering shapes the roads, buildings, and infrastructure people rely on every day.',
     strengths: ['Spatial reasoning', 'Precision', 'Practical problem-solving', 'Persistence'],
     skillsToLearn: ['AutoCAD', 'Structural fundamentals', 'Site management basics'],
@@ -169,7 +169,7 @@ const CG_CAREERS = {
   },
   mechanical: {
     name: 'Mechanical Engineer/Technician',
-    icon: '⚙️',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 10.27 7 3.34"/><path d="m11 13.73-4 6.93"/><path d="M12 22v-2"/><path d="M12 2v2"/><path d="M14 12h8"/><path d="m17 20.66-1-1.73"/><path d="m17 3.34-1 1.73"/><path d="M2 12h2"/><path d="m20.66 17-1.73-1"/><path d="m20.66 7-1.73 1"/><path d="m3.34 17 1.73-1"/><path d="m3.34 7 1.73 1"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8"/></svg>',
     description: 'You enjoy understanding how machines work and fixing what\u2019s broken. Mechanical work is hands-on, practical, and always in demand.',
     strengths: ['Practical problem-solving', 'Mechanical aptitude', 'Patience', 'Precision'],
     skillsToLearn: ['Engine/machine diagnostics', 'Technical drawing', 'Safety procedures'],
@@ -180,7 +180,7 @@ const CG_CAREERS = {
   },
   electrician: {
     name: 'Electrician',
-    icon: '🔌',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5"/><path d="M15 8V2"/><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"/><path d="M9 8V2"/></svg>',
     description: 'You like working with your hands on tangible, high-stakes problems. Electrical work is skilled, practical, and essential to every home and business.',
     strengths: ['Practical skill', 'Precision', 'Safety-consciousness', 'Independence'],
     skillsToLearn: ['Electrical wiring fundamentals', 'Safety certification', 'Circuit diagnostics'],
@@ -191,7 +191,7 @@ const CG_CAREERS = {
   },
   hospitality: {
     name: 'Hospitality Professional',
-    icon: '🛎️',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1Z"/><path d="M20 16a8 8 0 1 0-16 0"/><path d="M12 4v4"/><path d="M10 4h4"/></svg>',
     description: 'You enjoy making people feel welcome and looked after. Hospitality rewards warmth, flexibility, and a genuine interest in giving people a good experience.',
     strengths: ['Warmth', 'Flexibility', 'Composure under pressure', 'Attention to detail'],
     skillsToLearn: ['Guest service standards', 'Basic hotel/restaurant operations', 'Conflict resolution'],
@@ -202,7 +202,7 @@ const CG_CAREERS = {
   },
   logistics: {
     name: 'Logistics Coordinator',
-    icon: '📦',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>',
     description: 'You like keeping things moving efficiently behind the scenes. Logistics is about making sure goods, people, and information get where they need to go, on time.',
     strengths: ['Organisation', 'Efficiency', 'Problem-solving', 'Attention to detail'],
     skillsToLearn: ['Supply chain basics', 'Inventory management tools', 'Route/scheduling planning'],
@@ -213,7 +213,7 @@ const CG_CAREERS = {
   },
   admin: {
     name: 'Administrative Officer',
-    icon: '🗃️',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
     description: 'You keep things running smoothly and like knowing exactly where everything stands. Administrative work is the backbone that keeps an organisation functioning.',
     strengths: ['Organisation', 'Reliability', 'Discretion', 'Multitasking'],
     skillsToLearn: ['Office software (Word/Excel)', 'Records management', 'Scheduling & coordination'],
@@ -224,7 +224,7 @@ const CG_CAREERS = {
   },
   social: {
     name: 'Social Worker',
-    icon: '🤲',
+    icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95"/><path d="m2 15 6 6"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91"/></svg>',
     description: 'You are driven to help people and communities facing difficulty. Social work channels empathy into real, structured support for people who need it.',
     strengths: ['Empathy', 'Resilience', 'Active listening', 'Advocacy'],
     skillsToLearn: ['Case management basics', 'Community outreach', 'Counselling fundamentals'],

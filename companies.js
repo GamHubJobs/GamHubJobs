@@ -55,7 +55,7 @@ function getCompanies() {
   }));
 
   // Featured (paid) companies surface first, same principle as the
-  // "★ Featured" tag createJobCard() shows for job.plan === 'premium'.
+  // "Featured" tag createJobCard() shows for job.plan === 'premium'.
   return merged.sort((a, b) => {
     if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
     return a.name.localeCompare(b.name);
@@ -138,7 +138,7 @@ function createCompanyCard(company) {
   card.className = 'co-card';
 
   const logoHTML = company.logo
-    ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy">'
+    ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy" data-company="' + escHtml(company.name) + '" onerror="coLogoFailed(this, 56)">'
     : getCompanyLogoHTML(company.name, 56, 'js-logo');
 
   const jobCount = company.jobs.length;
@@ -147,7 +147,7 @@ function createCompanyCard(company) {
     : '<span class="co-badge co-badge-closed">No Open Positions</span>';
 
   card.innerHTML =
-    (company.featured ? '<span class="js-featured-tag">★ Featured</span>' : '') +
+    (company.featured ? '<span class="js-featured-tag">Featured</span>' : '') +
     '<div class="co-card-head">' +
       logoHTML +
       '<div class="co-card-title-wrap">' +
@@ -159,7 +159,7 @@ function createCompanyCard(company) {
     (company.description ? '<p class="co-card-desc">' + escHtml(company.description) + '</p>' : '') +
     '<div class="co-card-footer">' +
       badgeHTML +
-      '<button class="btn btn-outline btn-sm co-card-btn">View Company →</button>' +
+      '<button class="btn btn-outline btn-sm co-card-btn">View company</button>' +
     '</div>';
 
   card.style.cursor = 'pointer';
@@ -193,7 +193,7 @@ function openCompanyProfile(companyId, opts) {
   trackCompanyProfileOpened(company.name);
 
   document.getElementById('cop-logo').innerHTML = company.logo
-    ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy">'
+    ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy" data-company="' + escHtml(company.name) + '" onerror="coLogoFailed(this, 64)">'
     : getCompanyLogoHTML(company.name, 64, 'js-logo');
   document.getElementById('cop-name').textContent = company.name;
   document.getElementById('cop-tagline').textContent = company.industry
@@ -201,7 +201,7 @@ function openCompanyProfile(companyId, opts) {
     : (company.location || '');
 
   const chips = [];
-  if (company.featured) chips.push('<span class="jd-chip" style="background:linear-gradient(135deg,var(--gold-fill),var(--gold-fill2));color:#111827;border:none;font-weight:800">★ Featured</span>');
+  if (company.featured) chips.push('<span class="jd-chip" style="background:linear-gradient(135deg,var(--gold-fill),var(--gold-fill2));color:#111827;border:none;font-weight:800">Featured</span>');
   if (company.industry) chips.push('<span class="jd-chip">' + escHtml(company.industry) + '</span>');
   if (company.location) chips.push('<span class="jd-chip">' + CO_ICON.pin + ' ' + escHtml(company.location) + '</span>');
   chips.push('<span class="jd-chip">' + company.jobs.length + ' Open Position' + (company.jobs.length === 1 ? '' : 's') + '</span>');
@@ -272,7 +272,7 @@ function openCompanyProfile(companyId, opts) {
   // Benefits — optional, admin-curated array of strings.
   const benefits = Array.isArray(company.benefits) ? company.benefits.filter(Boolean) : [];
   document.getElementById('cop-benefits').innerHTML = benefits.map(b =>
-    '<div class="jd-list-item"><span class="jd-list-bullet">✦</span><span>' + escHtml(b) + '</span></div>'
+    '<div class="jd-list-item"><span class="jd-list-bullet"></span><span>' + escHtml(b) + '</span></div>'
   ).join('');
 
   // Culture — optional, free text.
@@ -1095,7 +1095,7 @@ async function acQaGenerate() {
 
   if (typeof updateCharCount === 'function') updateCharCount('ac-description', 'ac-desc-count', 1000);
   if (typeof toast === 'function') {
-    toast('Company description generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Company description generated. Edit it to make it your own.', 'gold', 4000);
   }
 }
 
@@ -1140,3 +1140,6 @@ function trackCompanyListed(companyName, plan) {
    URL pointing at the canonical /company/<id> path instead of
    stripping it after opening.
    ============================================================ */
+
+/* A logo on the company's own website can disappear: show the initials instead of a broken picture. */
+function coLogoFailed(img, size) { img.outerHTML = getCompanyLogoHTML(img.dataset.company, size, 'js-logo'); }

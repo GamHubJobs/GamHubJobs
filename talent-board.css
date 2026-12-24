@@ -178,7 +178,6 @@
 /* Availability badge */
 .tb-avail-badge {
   font-size: 10px; font-weight: 800;
-  letter-spacing: 0.06em; text-transform: uppercase;
   padding: 4px 10px;
   border-radius: var(--radius);
   white-space: nowrap;
@@ -390,7 +389,6 @@
 .tb-modal-section:last-child { border-bottom: none; }
 .tb-modal-section-title {
   font-size: 12px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.08em;
   color: var(--muted); margin: 0 0 12px;
 }
 .tb-detail-grid {
@@ -398,7 +396,6 @@
 }
 .tb-detail-label {
   font-size: 10px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--muted); margin-bottom: 3px;
 }
 .tb-detail-val { font-size: 13px; color: var(--text); font-weight: 500; }
@@ -539,7 +536,6 @@
 .tb-form-section-label {
   font-family: var(--font-mono, monospace);
   font-size: 10px; font-weight: 700;
-  letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--gold); margin-bottom: 16px;
   display: flex; align-items: center; gap: 10px;
 }
@@ -602,7 +598,6 @@
 
 .tb-plan-badge-featured {
   font-size: 10px; font-weight: 800;
-  letter-spacing: 0.06em; text-transform: uppercase;
   padding: 3px 10px; border-radius: var(--radius);
   background: rgba(200,155,60,0.12);
   border: 1px solid rgba(200,155,60,0.35);

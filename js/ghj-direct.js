@@ -170,7 +170,7 @@
     if (!wrap) return;
     if (wrap._url) { URL.revokeObjectURL(wrap._url); wrap._url = null; }
     if (file) { wrap._url = URL.createObjectURL(file); wrap.innerHTML = '<img src="' + wrap._url + '" alt="" style="width:32px;height:32px;border-radius:6px;object-fit:cover">'; }
-    else wrap.innerHTML = '<div class="job-card-logo-placeholder" style="width:32px;height:32px;font-size:13px">🏢</div>';
+    else wrap.innerHTML = '<div class="job-card-logo-placeholder" style="width:32px;height:32px;font-size:13px"></div>';
   }
 
   const JOB_FIELDS = [[/TITLE/, 'pj-title'], [/EMAIL/, 'pj-email'], [/DEADLINE/, 'pj-deadline'], [/LOCATION/, 'pj-location'],

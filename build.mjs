@@ -6,9 +6,9 @@
 //
 // Run: npm run build   ->  output in ./dist
 
-import { build, transformSync } from 'esbuild';
+import { build, transform, transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -59,6 +59,42 @@ const JS_FILES = [
   'motion.js',        // must stay last — wraps globals defined by the files above
 ];
 
+// Parts most visits never use. They keep their place in index.html's <script> order, but the build puts each group in
+// its own file, downloaded the first time one of its `stubs` is called (see lazyStubs). `now` answers a stub at once.
+const LAZY = {
+  career: {
+    files: ['career-guide-data.js', 'career-guide.js', 'ghj-progress.js', 'interview-prep-data.js', 'interview-prep.js',
+      'interview-answer-methods.js', 'career-paths-data.js', 'career-hub.js'],
+    stubs: ['chInit', 'cgInit', 'chSetTab', 'ipInit', 'ipOpenForJob', 'cgShareResults'],
+    now: { ipPracticeButtonLabel: "'Practice interview'" },
+  },
+  tour: { files: ['tour-system.js'], stubs: [] },
+};
+const LAZY_FILES = new Set(Object.values(LAZY).flatMap((g) => g.files));
+
+function lazyStubs(names) {
+  const { career } = LAZY;
+  const logos = readdirSync(path.join(ROOT, 'assets/logos')).map((f) => f.replace(/\.\w+$/, ''));
+  return `const GHJ_LOGOS = ${JSON.stringify(logos)};
+const GHJ_CHUNKS = ${JSON.stringify(names)};
+const _ghjChunks = {};
+function ghjLoadChunk(name) {
+  return _ghjChunks[name] || (_ghjChunks[name] = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = GHJ_CHUNKS[name]; s.onload = ok;
+    s.onerror = () => { delete _ghjChunks[name]; s.remove(); toast('That part of the site did not load. Check your connection and try again.', 'error', 6000); fail(new Error('chunk ' + name)); };
+    document.head.appendChild(s);
+  }));
+}
+${career.stubs.map((n) => `function ${n}() { const a = arguments; return ghjLoadChunk('career').then(() => window.${n}.apply(window, a), () => {}); }`).join('\n')}
+${Object.entries(career.now).map(([n, v]) => `function ${n}() { return ${v}; }`).join('\n')}
+// The guided tour never starts by itself: it is loaded when someone asks for it.
+window.GHJTour = { triggerView() {}, dismissAll() {}, isActive: () => false,
+  restart(v) { ghjLoadChunk('tour').then(() => GHJTour.restart(v), () => {}); },
+  restartAll(r) { ghjLoadChunk('tour').then(() => GHJTour.restartAll(r), () => {}); } };
+`;
+}
+
 const CSS_FILES = [
   'styles.css',
   'companies.css',
@@ -75,7 +111,8 @@ const CSS_FILES = [
   'css/auth.css',
   'update-request.css',
   'css/platform.css',
-  'motion.css',       // must stay last — refines the styles above
+  'motion.css',       // refines the styles above
+  'css/ui.css',       // must stay last — the design system (2026)
 ];
 
 // Third-party CDN tags stay exactly as-is — they're not ours to hide, and
@@ -127,11 +164,37 @@ function readDevTarget() {
 }
 let DEV_TARGET = null; // set at the start of main(), before anything is deleted
 
+async function minify(code, loader) {
+  return (await transform(code, { loader, minify: true, legalComments: 'none', target: ['es2019'] })).code;
+}
+function writeHashed(prefix, code, ext) {
+  const name = `${prefix}.${hash8(code)}.min.${ext}`;
+  mkdirSync(ASSETS_OUT, { recursive: true });
+  writeFileSync(path.join(ASSETS_OUT, name), code);
+  return name;
+}
+
+/* The TypeScript part of the interface (ui/). Small modules, each downloaded by the page that uses it. */
+async function bundleUi() {
+  const result = await build({
+    entryPoints: [path.join(ROOT, 'ui/main.ts')], bundle: true, format: 'esm', splitting: true, minify: true,
+    outdir: path.join(ASSETS_OUT, 'ui'), entryNames: '[name].[hash]', chunkNames: '[name].[hash]',
+    target: ['es2020'], legalComments: 'none', metafile: true, tsconfig: path.join(ROOT, 'ui/tsconfig.json'),
+  });
+  const out = Object.entries(result.metafile.outputs).find(([, o]) => o.entryPoint && o.entryPoint.endsWith('ui/main.ts'));
+  return path.basename(out[0]);
+}
+
 async function bundleJs() {
   // Join with `;\n` boundaries so a missing semicolon at the end of one
   // file can never merge with the next (classic ASI footgun when
   // concatenating independent scripts).
-  let combined = JS_FILES.map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
+  const chunks = {};
+  for (const [name, group] of Object.entries(LAZY)) {
+    const code = await minify(group.files.map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n'), 'js');
+    chunks[name] = '/assets/' + writeHashed(`app.${name}`, code, 'js');
+  }
+  let combined = lazyStubs(chunks) + JS_FILES.filter((f) => !LAZY_FILES.has(f)).map((f) => readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
   if (DEV_TARGET) {
     combined = combined.split(DEV_TARGET.prodUrl).join(DEV_TARGET.url).split(DEV_TARGET.prodKey).join(DEV_TARGET.key);
     if (combined.includes(DEV_TARGET.prodRef)) throw new Error('Development build stopped: the live project is still named in the code.');
@@ -190,7 +253,7 @@ function minifyInlineScripts(html) {
   });
 }
 
-function rewriteHtml(jsName, cssName) {
+function rewriteHtml(jsName, cssName, uiName) {
   let html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
   // Strip the individual first-party <link rel="stylesheet"> tags. Tolerate
@@ -222,7 +285,7 @@ function rewriteHtml(jsName, cssName) {
   // Insert one hashed, deferred bundle in the same slot the scripts used to
   // occupy. Root-relative for the same deep-link reason as the CSS tag above.
   const anchor = KEEP_SCRIPT_TAGS[1]; // supabase CDN tag, which sits right above the script block
-  html = html.replace(anchor, `${anchor}\n<script src="/assets/${jsName}" defer></script>`);
+  html = html.replace(anchor, `${anchor}\n<script src="/assets/${jsName}" defer></script>\n<script type="module" src="/assets/ui/${uiName}"></script>`);
 
   // Strip HTML comments. Several are maintainer notes that name internal
   // files directly (e.g. "used by tour-system.js") — harmless to the app,
@@ -351,8 +414,8 @@ async function main() {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
 
-  const [jsName, cssName] = await Promise.all([bundleJs(), bundleCss()]);
-  rewriteHtml(jsName, cssName);
+  const [jsName, cssName, uiName] = await Promise.all([bundleJs(), bundleCss(), bundleUi()]);
+  rewriteHtml(jsName, cssName, uiName);
 
   // Copy everything else untouched: favicon, vercel.json, and the assets/
   // folder (avatar/logo images referenced by path at runtime).
@@ -370,6 +433,7 @@ async function main() {
   console.log('  dist/index.html');
   console.log(`  dist/assets/${jsName}`);
   console.log(`  dist/assets/${cssName}`);
+  console.log(`  dist/assets/ui/${uiName}`);
   console.log('  dist/sitemap.xml');
   console.log('  dist/robots.txt');
 }

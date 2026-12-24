@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { launch, open, signIn, signedIn, ARTIFACTS, ORIGIN, USER } from './helpers.mjs';
+import { launch, open, signIn, signedIn, ARTIFACTS, ORIGIN, USER, reach } from './helpers.mjs';
 
 let browser;
 before(async () => { mkdirSync(ARTIFACTS, { recursive: true }); browser = await launch(); });
@@ -13,6 +13,7 @@ const LAST_DAY = 'driver-a-reputable-company-bakau'; // deadline 20 Dec 2026
 test('job search shows only open jobs, each with an employer name', async () => {
   const { ctx, page, errors } = await open(browser, { url: '/job-search' });
   await page.waitForSelector('#js-job-grid .js-card');
+  for (const more = page.locator('#js-job-grid button:has-text("Show"):has-text("more")'); await more.count();) await more.click();
   const companies = await page.$$eval('#js-job-grid .js-card-company', (els) => els.map((e) => e.textContent.trim()));
   assert.equal(companies.length, await page.evaluate(() => ghjOpenJobs().length));
   assert.ok(companies.length >= 4);
@@ -223,11 +224,15 @@ test('Remember me on: still signed in after closing the browser', async () => {
 
 async function fillJob(page) {
   await page.evaluate(() => showView('employer'));
-  await page.fill('#pj-title', 'Test Accountant');
+  await reach(page, '#pj-company');
   await page.fill('#pj-company', 'Example Ltd');
   await page.fill('#pj-email', 'hr@example.test');
+  await reach(page, '#pj-title');
+  await page.fill('#pj-title', 'Test Accountant');
   await page.selectOption('#pj-location', { index: 1 });
+  await reach(page, '#pj-description');
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
+  await reach(page, '#submit-job-btn');
 }
 
 test('job submission is honest: nothing saved, WhatsApp opened, link offered', async () => {
@@ -303,11 +308,12 @@ test('account deletion is a request: no false success, no data calls, still sign
 
 test('keyboard users can choose plans and perks, and fields have names', async () => {
   const { ctx, page } = await open(browser);
-  await page.evaluate(() => showView('employer'));
+  await fillJob(page);
   const card = page.locator('#job-plan-cards .plan-card').nth(1);
   await card.focus(); await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelectorAll('#job-plan-cards .plan-card')[1].getAttribute('aria-pressed') === 'true');
   assert.equal(await page.locator('#job-plan-cards .plan-card').first().getAttribute('aria-pressed'), 'false');
+  await reach(page, '#panel-post .perk-chip');
   const perk = page.locator('#panel-post .perk-chip').first();
   await perk.focus(); await page.keyboard.press('Space');
   assert.match(await perk.getAttribute('class'), /selected/);

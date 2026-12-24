@@ -783,7 +783,7 @@ function ipInit() {
   const job = ipFindJob(IP_STATE.jobId);
   if (!job) {
     ipRoot().innerHTML = `<div class="ip-empty ip-empty-lg">
-      <div class="ip-empty-icon" aria-hidden="true">💼</div>
+      <div class="ip-empty-icon" aria-hidden="true"></div>
       <h3>Choose a job to practise for</h3>
       <p>Interview practice is built into every job listing. Open a vacancy and select <strong>Practice Interview</strong> to prepare for that specific position.</p>
       <button type="button" class="btn btn-gold" onclick="showView('job-search')">Browse jobs</button></div>`;
@@ -819,9 +819,9 @@ function ipJobStats(jobId) {
 }
 function ipPracticeButtonLabel(jobId) {
   const st = ipJobStats(jobId);
-  if (st.active) return '🎤 Continue Interview Practice';
-  if (st.sessions) return `🎤 Practice Interview · best ${st.best}%`;
-  return '🎤 Practice Interview';
+  if (st.active) return 'Continue interview practice';
+  if (st.sessions) return `Practice interview · best ${st.best}%`;
+  return 'Practice interview';
 }
 
 /* ============================================================
@@ -1176,7 +1176,7 @@ function ipTimerBarHTML(act, qid) {
   const frac = act.timeLimit > 0 ? left / act.timeLimit : 0;
   const stage = ipTimerStage(left, act.timeLimit);
   return `<div class="ip-timerbar ip-tb-${stage}" id="ip-timerbar">
-      <span class="ip-timerbar-label" aria-hidden="true">⏱ Time for this question</span>
+      <span class="ip-timerbar-label" aria-hidden="true">Time for this question</span>
       <div class="ip-timerbar-track" role="progressbar" id="ip-timerbar-track" aria-label="Time remaining for this question"
         aria-valuemin="0" aria-valuemax="${act.timeLimit}" aria-valuenow="${Math.round(left)}" aria-valuetext="${ipFmtTime(left)} remaining">
         <div class="ip-timerbar-fill" id="ip-timerbar-fill" style="transform:scaleX(${frac.toFixed(4)})"></div>

@@ -369,6 +369,11 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
     return dir + 'assets/logos/' + safeSlg;
   })();
 
+  // The build lists the logo files that exist, so initials appear at once instead of after three failed downloads.
+  if (typeof GHJ_LOGOS !== 'undefined' && !GHJ_LOGOS.includes(safeSlg)) {
+    return `<div class="company-logo-wrap" style="width:${sz}px;height:${sz}px;" aria-hidden="true"><span class="company-logo-initials" style="display:flex">${h(initials)}</span></div>`;
+  }
+
   const formats = [basePath + '.png', basePath + '.jpg', basePath + '.webp'];
 
   return `
@@ -522,6 +527,15 @@ let _ghjRestoringRoute = false;
    they landed on called showView('career-guide'). */
 let _ghjSuppressViewRoute = false;
 
+/* The typefaces people can choose for a CV. Only the CV and letter pages need them. */
+function ghjLoadCvFonts() {
+  if (document.getElementById('ghj-cv-fonts')) return;
+  const l = document.createElement('link');
+  l.id = 'ghj-cv-fonts'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@300;400;500;600&family=Roboto+Slab:wght@300;400;600&family=Pacifico&family=Baloo+2:wght@400;600&family=Orbitron:wght@400;600&display=swap';
+  document.head.appendChild(l);
+}
+
 function showView(id) {
   // Always close the mobile drawer on navigation — guaranteed, even if
   // something later in this function throws, so "Post a Job" (and every
@@ -634,6 +648,9 @@ function showView(id) {
     }
   }
 
+  if (['wizard', 'builder', 'preview', 'coverletter'].includes(id)) ghjLoadCvFonts();
+  document.dispatchEvent(new CustomEvent('ghj:view', { detail: id }));
+
   /* ── fire tour hints for every view ── */
   if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
 
@@ -719,7 +736,22 @@ window.addEventListener('popstate', (e) => {
 document.addEventListener('click', function (e) {
   const a = e.target.closest('a[href="#"]');
   if (a) e.preventDefault();
+
+  // Links to the site's own pages have real addresses, so they can be opened in a new tab,
+  // copied and followed by search engines. A plain click stays inside the app.
+  const go = e.target.closest('a[data-go]');
+  if (!go || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault();
+  document.querySelectorAll('.nav-menu[open]').forEach(m => m.removeAttribute('open'));
+  showView(go.dataset.go);
 }, true);
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('.nav-menu[open]').forEach(m => { if (!m.contains(e.target)) m.removeAttribute('open'); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.nav-menu[open]').forEach(m => { m.removeAttribute('open'); m.querySelector('summary').focus(); });
+});
 
 /* ── Single dispatch point for opening a Job/Company/Talent page
    from a route: initial page load, browser Back/Forward, or a
@@ -820,6 +852,9 @@ function ghjOpenEntityFromRoute(route, opts) {
 const NAV_GROUP_MAP = {
   'smart-search':   'smart-search',
   'coverletter':    'coverletter',
+  'wizard':         'wizard',
+  'builder':        'wizard',
+  'preview':        'wizard',
   'job-search':     'job-search',
   'job-details':    'job-search',
   'talent-board':   'talent-board',
@@ -838,9 +873,12 @@ const NAV_GROUP_MAP = {
 };
 function updateActiveNavLink(id) {
   const activeGroup = NAV_GROUP_MAP[id] || null;
-  document.querySelectorAll('.nav-links a[data-view], #mobile-drawer a[data-view]').forEach(a => {
-    a.classList.toggle('active-nav-link', !!activeGroup && a.dataset.view === activeGroup);
+  document.querySelectorAll('.nav-links a[data-view], #mobile-drawer a[data-view], #tabbar a[data-view]').forEach(a => {
+    const on = a.dataset.view === (activeGroup || id);
+    a.classList.toggle('active-nav-link', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  document.querySelectorAll('.nav-menu').forEach(m => m.classList.toggle('has-active', !!m.querySelector('.active-nav-link')));
 }
 
 /* ── Navbar: collapse links into the menu when they don't fit ──
@@ -1180,27 +1218,27 @@ function saveData(key, val) {
    PROFESSION DATA
    ============================================================ */
 const PROFESSIONS = [
-  { id:'marketing', icon:'📣', label:'Marketing Specialist',      desc:'Experts in brand, digital, and campaign strategy.',  tips:['Highlight campaigns & metrics','Show platforms you use','Include certifications like Google/HubSpot'] },
-  { id:'business',  icon:'💼', label:'Business Consultant',       desc:'Advisors who transform organisations and processes.',  tips:['List consulting engagements','Show measurable impact','Include frameworks used'] },
-  { id:'teacher',   icon:'📚', label:'Teacher / Academic',        desc:'Educators shaping the minds of tomorrow.',            tips:['List subjects & levels taught','Include curriculum experience','Add publications if any'] },
-  { id:'software',  icon:'💻', label:'Software Developer',        desc:'Builders of digital products and systems.',           tips:['Link to GitHub / portfolio','List programming languages','Include notable projects'] },
-  { id:'engineer',  icon:'⚙️',  label:'Engineer',                  desc:'Problem-solvers across mechanical, civil, and more.', tips:['List engineering tools','Include project outcomes','Add professional registration'] },
-  { id:'data',      icon:'📊', label:'Data Analyst',              desc:'Turning raw data into actionable insights.',          tips:['List tools: Excel, SQL, Python','Include data projects','Quantify insights delivered'] },
-  { id:'product',   icon:'🧩', label:'Product Manager',           desc:'Leaders who build products users love.',              tips:['Show product launches','List methodologies: Agile/Scrum','Quantify user growth'] },
-  { id:'uxui',      icon:'🎨', label:'UI/UX Designer',            desc:'Crafters of intuitive user experiences.',             tips:['Link to Figma/Behance portfolio','List design tools','Include case studies'] },
-  { id:'graphic',   icon:'🖼', label:'Graphic Designer',          desc:'Visual storytellers for brands and media.',           tips:['Portfolio link is essential','List design software','Include client projects'] },
-  { id:'writer',    icon:'✍️',  label:'Writer / Journalist',       desc:'Wordsmiths who inform, persuade and entertain.',      tips:['Add published work links','List publications/outlets','Include writing niches'] },
-  { id:'photo',     icon:'📷', label:'Photographer / Videographer',desc:'Visual artists capturing moments and stories.',       tips:['Portfolio/Instagram link key','List equipment & software','Include commercial work'] },
-  { id:'architect', icon:'🏛', label:'Architect / Interior Designer',desc:'Designers of spaces and experiences.',             tips:['Link to project portfolio','List CAD tools','Include notable builds'] },
-  { id:'finance',   icon:'💰', label:'Finance / Accounting',      desc:'Stewards of financial health and compliance.',        tips:['List accounting software','Include certifications (ACCA, CPA)','Show cost-saving impact'] },
-  { id:'scientist', icon:'🔬', label:'Scientist / Researcher',    desc:'Inquirers who advance knowledge.',                    tips:['List research publications','Include lab/field skills','Link to ResearchGate/ORCID'] },
-  { id:'health',    icon:'🏥', label:'Healthcare / Medical',      desc:'Practitioners dedicated to health and wellbeing.',    tips:['Include professional registration','List clinical skills','Show specialisations'] },
-  { id:'legal',     icon:'⚖️',  label:'Legal Professional',        desc:'Advisors, advocates, and legal experts.',            tips:['List bar admission/qualifications','Include practice areas','Add notable cases if possible'] },
-  { id:'hr',        icon:'🤝', label:'HR Specialist',             desc:'People champions building great workplaces.',         tips:['Quantify people managed','Include HR software (Workday, BambooHR)','Show culture initiatives'] },
-  { id:'sales',     icon:'🎯', label:'Sales / Customer Success',  desc:'Revenue drivers and relationship builders.',          tips:['Show revenue targets met','Include CRM tools (Salesforce)','List top deals closed'] },
-  { id:'pm',        icon:'📋', label:'Project Manager',           desc:'Orchestrators who deliver on time and budget.',       tips:['Include PM certifications (PMP, PRINCE2)','Show project budgets managed','List methodologies'] },
-  { id:'student',   icon:'🎓', label:'Student / Graduate',        desc:'Fresh talent entering the professional world.',       tips:['Lead with education section','Include internships & extra-curriculars','Highlight GPA if strong'] },
-  { id:'freelance', icon:'🚀', label:'Freelancer / Self-Employed',desc:'Independent professionals across every field.',       tips:['List major clients','Show range of services','Include testimonials / reviews'] },
+  { id:'marketing', icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>', label:'Marketing Specialist',      desc:'Experts in brand, digital, and campaign strategy.',  tips:['Highlight campaigns & metrics','Show platforms you use','Include certifications like Google/HubSpot'] },
+  { id:'business',  icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>', label:'Business Consultant',       desc:'Advisors who transform organisations and processes.',  tips:['List consulting engagements','Show measurable impact','Include frameworks used'] },
+  { id:'teacher',   icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>', label:'Teacher / Academic',        desc:'Educators shaping the minds of tomorrow.',            tips:['List subjects & levels taught','Include curriculum experience','Add publications if any'] },
+  { id:'software',  icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>', label:'Software Developer',        desc:'Builders of digital products and systems.',           tips:['Link to GitHub / portfolio','List programming languages','Include notable projects'] },
+  { id:'engineer',  icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 10.27 7 3.34"/><path d="m11 13.73-4 6.93"/><path d="M12 22v-2"/><path d="M12 2v2"/><path d="M14 12h8"/><path d="m17 20.66-1-1.73"/><path d="m17 3.34-1 1.73"/><path d="M2 12h2"/><path d="m20.66 17-1.73-1"/><path d="m20.66 7-1.73 1"/><path d="m3.34 17 1.73-1"/><path d="m3.34 7 1.73 1"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="8"/></svg>',  label:'Engineer',                  desc:'Problem-solvers across mechanical, civil, and more.', tips:['List engineering tools','Include project outcomes','Add professional registration'] },
+  { id:'data',      icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>', label:'Data Analyst',              desc:'Turning raw data into actionable insights.',          tips:['List tools: Excel, SQL, Python','Include data projects','Quantify insights delivered'] },
+  { id:'product',   icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/><rect x="14" y="2" width="8" height="8" rx="1"/></svg>', label:'Product Manager',           desc:'Leaders who build products users love.',              tips:['Show product launches','List methodologies: Agile/Scrum','Quantify user growth'] },
+  { id:'uxui',      icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18"/><path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z"/><path d="m3 3 6.586 6.586"/><circle cx="11" cy="11" r="2"/></svg>', label:'UI/UX Designer',            desc:'Crafters of intuitive user experiences.',             tips:['Link to Figma/Behance portfolio','List design tools','Include case studies'] },
+  { id:'graphic',   icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>', label:'Graphic Designer',          desc:'Visual storytellers for brands and media.',           tips:['Portfolio link is essential','List design software','Include client projects'] },
+  { id:'writer',    icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8"/><path d="m15 5 4 4"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>',  label:'Writer / Journalist',       desc:'Wordsmiths who inform, persuade and entertain.',      tips:['Add published work links','List publications/outlets','Include writing niches'] },
+  { id:'photo',     icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>', label:'Photographer / Videographer',desc:'Visual artists capturing moments and stories.',       tips:['Portfolio/Instagram link key','List equipment & software','Include commercial work'] },
+  { id:'architect', icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>', label:'Architect / Interior Designer',desc:'Designers of spaces and experiences.',             tips:['Link to project portfolio','List CAD tools','Include notable builds'] },
+  { id:'finance',   icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>', label:'Finance / Accounting',      desc:'Stewards of financial health and compliance.',        tips:['List accounting software','Include certifications (ACCA, CPA)','Show cost-saving impact'] },
+  { id:'scientist', icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>', label:'Scientist / Researcher',    desc:'Inquirers who advance knowledge.',                    tips:['List research publications','Include lab/field skills','Link to ResearchGate/ORCID'] },
+  { id:'health',    icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>', label:'Healthcare / Medical',      desc:'Practitioners dedicated to health and wellbeing.',    tips:['Include professional registration','List clinical skills','Show specialisations'] },
+  { id:'legal',     icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>',  label:'Legal Professional',        desc:'Advisors, advocates, and legal experts.',            tips:['List bar admission/qualifications','Include practice areas','Add notable cases if possible'] },
+  { id:'hr',        icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>', label:'HR Specialist',             desc:'People champions building great workplaces.',         tips:['Quantify people managed','Include HR software (Workday, BambooHR)','Show culture initiatives'] },
+  { id:'sales',     icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>', label:'Sales / Customer Success',  desc:'Revenue drivers and relationship builders.',          tips:['Show revenue targets met','Include CRM tools (Salesforce)','List top deals closed'] },
+  { id:'pm',        icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>', label:'Project Manager',           desc:'Orchestrators who deliver on time and budget.',       tips:['Include PM certifications (PMP, PRINCE2)','Show project budgets managed','List methodologies'] },
+  { id:'student',   icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>', label:'Student / Graduate',        desc:'Fresh talent entering the professional world.',       tips:['Lead with education section','Include internships & extra-curriculars','Highlight GPA if strong'] },
+  { id:'freelance', icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg>', label:'Freelancer / Self-Employed',desc:'Independent professionals across every field.',       tips:['List major clients','Show range of services','Include testimonials / reviews'] },
 ];
 
 /* ============================================================
@@ -1285,7 +1323,7 @@ function showProfessionHint(id) {
   const hint = document.getElementById('profession-hint');
   if (!p) { hint.classList.remove('visible'); return; }
   hint.innerHTML = `
-    <h4>${h(p.icon)} ${h(p.label)}</h4>
+    <h4>${p.icon} ${h(p.label)}</h4>
     <p>${h(p.desc)}</p>
     <ul>${p.tips.map(t => `<li>${h(t)}</li>`).join('')}</ul>
   `;
@@ -1405,13 +1443,13 @@ function getTip(section) {
 
 function setupBuilderContext() {
   const wiz = loadData('wizard') || {};
-  const prof = PROFESSIONS.find(p => p.id === wiz.profession) || { icon:'💼', label:'Professional' };
+  const prof = PROFESSIONS.find(p => p.id === wiz.profession) || { icon:GHJ_UI_ICON.briefcase, label:'Professional' };
   const pal  = PALETTES.find(p => p.id === wiz.palette) || { name:'Default' };
   const fnt  = FONTS.find(f => f.id === wiz.font) || { label:'Default' };
 
   document.getElementById('builder-badges').innerHTML = `
     <div class="context-badge"><span class="cb-icon">${prof.icon}</span>${h(prof.label)}</div>
-    <div class="context-badge"><span class="cb-icon">🎨</span>${h(pal.name)}</div>
+    <div class="context-badge">${h(pal.name)}</div>
     <div class="context-badge"><span class="cb-icon">Aa</span>${h(fnt.label)}</div>
   `;
 
@@ -1419,9 +1457,9 @@ function setupBuilderContext() {
   const achLabel = achievLabels[wiz.profession] || 'Projects & Achievements';
   document.getElementById('achievements-title').textContent = achLabel;
 
-  document.getElementById('tip-personal').innerHTML = `<strong>💡 Tip:</strong> ${h(getTip('personal'))}`;
-  document.getElementById('tip-skills').innerHTML   = `<strong>💡 Tip:</strong> ${h(getTip('skills'))}`;
-  document.getElementById('tip-edu').innerHTML      = `<strong>💡 Tip:</strong> ${h(getTip('edu'))}`;
+  document.getElementById('tip-personal').innerHTML = `<strong>Tip:</strong> ${h(getTip('personal'))}`;
+  document.getElementById('tip-skills').innerHTML   = `<strong>Tip:</strong> ${h(getTip('skills'))}`;
+  document.getElementById('tip-edu').innerHTML      = `<strong>Tip:</strong> ${h(getTip('edu'))}`;
 
   const steps = ['Personal','Skills','Experience','Education','Projects','Contact'];
   document.getElementById('builder-progress').innerHTML = steps.map((s,i) => `
@@ -1468,7 +1506,7 @@ function handleProfilePhotoUpload(event) {
         const dataUrl = cropPhotoToSquareDataUrl(img);
         setProfilePhoto(dataUrl);
         autoSave();
-        toast('Profile photo updated ✦', 'gold', 2500);
+        toast('Profile photo updated', 'gold', 2500);
       } catch (err) {
         console.error('[Photo]', err);
         toast('Could not process that image. Please try another file.', 'error');
@@ -1834,7 +1872,7 @@ function addExperience(d={}) {
       <textarea class="form-control exp-desc" rows="3"
         placeholder="Describe your role, responsibilities, and key achievements...">${h(d.desc||'')}</textarea>
       <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
-        onclick="openDescHelper(this)">✦Tap to Answer questions to generate description</button>
+        onclick="openDescHelper(this)">Answer a few questions to write this for me</button>
     </div>
   `;
   list.appendChild(div);
@@ -1875,7 +1913,7 @@ function addAchievement(d={}) {
       <textarea class="form-control ach-desc" rows="3"
         placeholder="Describe the work and its impact...">${h(d.desc||'')}</textarea>
       <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
-        onclick="openAchHelper(this)">✦Tap to Answer questions to generate description</button>
+        onclick="openAchHelper(this)">Answer a few questions to write this for me</button>
     </div>
     <div class="form-group"><label>Link (optional)</label><input type="text" class="form-control ach-link" value="${h(d.link||'')}" placeholder="https://"></div>
     <div class="form-group"><label>Secondary Link (optional)</label><input type="text" class="form-control ach-link2" value="${h(d.link2||'')}" placeholder="https://"></div>
@@ -2017,7 +2055,7 @@ function generateCV() {
     try {
       const wiz = loadData('wizard') || {};
       trackCVGenerated(wiz.profession);
-      toast('CV generated! ✦', 'gold');
+      toast('CV generated', 'gold');
       showView('preview');
     } catch (err) {
       console.error('[generateCV] failed:', err);
@@ -2490,7 +2528,7 @@ function executePDFDownload(type, libraryFailed) {
           .save()
           .then(() => {
             shell.remove();
-            toast(filename + ' downloaded ✦', 'gold', 4000);
+            toast(filename + ' downloaded', 'gold', 4000);
           })
           .catch((err) => {
             shell.remove();
@@ -2712,13 +2750,13 @@ function updateJobPreview() {
 if (logoWrap) {
   logoWrap.innerHTML = getCompanyLogoHTML(company || 'Company', 32, 'job-card-logo');
 }
-  document.getElementById('prev-location').textContent = `📍 ${loc || 'Location'}`;
-  document.getElementById('prev-type').textContent     = `💼 ${type}`;
+  document.getElementById('prev-location').textContent = `${loc || 'Location'}`;
+  document.getElementById('prev-type').textContent     = `${type}`;
   document.getElementById('prev-desc').textContent     = desc.slice(0, 160) || 'Your job description will appear here…';
 
   const salaryEl = document.getElementById('prev-salary');
   if (salary) {
-    salaryEl.textContent = `💵 ${salary}`;
+    salaryEl.textContent = `${salary}`;
     salaryEl.style.display = '';
   } else {
     salaryEl.style.display = 'none';
@@ -2851,7 +2889,8 @@ function pjRestoreDraft() {
     // them from the draft — there's nothing else that could have.
     if (Array.isArray(d.perks) && d.perks.length) {
       document.querySelectorAll('.perk-chip').forEach(chip => {
-        chip.classList.toggle('selected', d.perks.includes(chip.textContent.trim()));
+        // Drafts saved before December 2026 had an emoji in front of each perk.
+        chip.classList.toggle('selected', d.perks.some(p => String(p).endsWith(chip.textContent.trim())));
       });
     }
     if (d.plan) {
@@ -3307,7 +3346,7 @@ async function checkAdminAccess() {
       document.getElementById('admin-login').style.display = 'none';
       document.getElementById('admin-panel').classList.add('active');
       renderAdminPanel();
-      toast('Admin access granted ✦', 'gold');
+      toast('Admin access granted', 'gold');
     } else {
       if (statusEl) statusEl.innerHTML =
         '<span style="color:#EF4444">Access denied.</span> This page is for GamHub Jobs administrators.';
@@ -3579,98 +3618,79 @@ function applyNowEmail(jobId) {
   }, 800);
 }
 
+/* The date a job closes, as a small calendar tile. Real deadlines only: no deadline, no tile. */
+function ghjDeadlineInfo(job) {
+  const at = Date.parse((job.deadline || '') + ' 23:59:59');
+  if (!job.deadline || Number.isNaN(at)) return null;
+  const d = new Date(at);
+  const midnight = new Date(); midnight.setHours(23, 59, 59, 0);
+  const days = Math.round((at - midnight) / 86400000);
+  return {
+    days, day: d.getDate(), month: d.toLocaleString('en-GB', { month: 'short' }), at,
+    label: days < 0 ? 'Closed' : days === 0 ? 'Closes today' : days === 1 ? '1 day left' : days + ' days left',
+    tone: days < 0 ? 'closed' : days <= 3 ? 'soon' : 'open',
+  };
+}
+function ghjDeadlineTile(job) {
+  const d = ghjDeadlineInfo(job);
+  if (!d) return '';
+  return `<div class="due due-${d.tone}"><span class="due-month">${d.month}</span><span class="due-day">${d.day}</span><span class="due-left">${d.label}</span></div>`;
+}
+
 function createJobCard(job, idx) {
-  const card = document.createElement('div');
+  const card = document.createElement('article');
   card.className = 'js-card';
   card.dataset.idx = String(idx);
 
-  const initials = job.company.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const logoHTML = job.logo
-    ? `<img class="js-logo ghj-lightbox-trigger" src="${escHtml(job.logo)}" alt="${escHtml(job.company)} logo" loading="lazy">`
-    : getCompanyLogoHTML(job.company, 56, 'js-logo');
-
-  const typeClass = {
-    'Remote':     'remote',
-    'Part-Time':  'part',
-    'Internship': 'intern',
-    'Contract':   'contract',
-  }[job.type] || '';
-
-  const descId     = `js-desc-${idx}`;
-  const vmBtnId    = `js-vmbtn-${idx}`;
-  const shareBtnId = `js-sharebtn-${idx}`;
+    ? `<img class="js-logo" src="${escHtml(job.logo)}" alt="" loading="lazy">`
+    : getCompanyLogoHTML(job.company, 48, 'js-logo');
   const dropId     = `js-drop-${idx}`;
-
+  const shareBtnId = `js-sharebtn-${idx}`;
   const isFeatured = job.plan === 'premium' || job.plan === 'featured';
   const posted     = timeAgo(job.created_at);
+  const saved      = !!(window.GHJDashboards && GHJDashboards.isSaved && GHJDashboards.isSaved(job.id));
 
   card.innerHTML = `
-    ${isFeatured ? '<span class="js-featured-tag">★ Featured</span>' : ''}
-    <div class="js-card-head">
-      ${logoHTML}
-      <div class="js-card-title-wrap">
-        <h3 class="js-card-title">${escHtml(job.title)}</h3>
-        <p class="js-card-company">${escHtml(job.company)}</p>
-      </div>
-      ${job.salary ? `<div class="js-card-salary">${escHtml(job.salary)}</div>` : ''}
+    ${logoHTML}
+    <div class="js-card-main">
+      <h3 class="js-card-title"><a href="${escHtml(new URL(getJobUrl(job), location.origin).pathname)}">${escHtml(job.title)}</a></h3>
+      <p class="js-card-company">${escHtml(job.company)}</p>
+      <p class="js-card-meta">
+        ${isFeatured ? '<span class="js-featured-tag">Featured</span>' : ''}
+        <span>${escHtml(String(job.location || '').replace(/, Gambia$/, ''))}</span>
+        <span>${escHtml(job.type)}</span>
+        <span>${escHtml(job.category)}</span>
+        ${posted ? `<span>${posted}</span>` : ''}
+      </p>
+      <p class="js-card-desc">${escHtml(job.description)}</p>
+      ${job.salary ? `<p class="js-card-salary">${escHtml(job.salary)}</p>` : ''}
     </div>
-    <div class="js-card-badges">
-      <span class="js-badge js-badge-type ${typeClass}">${escHtml(job.type)}</span>
-      <span class="js-badge js-badge-cat">${escHtml(job.category)}</span>
-      <span class="js-badge js-badge-loc">${escHtml(job.location)}</span>
-      ${posted ? `<span class="js-badge js-badge-posted">${posted}</span>` : ''}
-    </div>
-    <p class="js-card-desc" id="${descId}" aria-expanded="false">${escHtml(job.description)}</p>
+    ${ghjDeadlineTile(job)}
     <div class="js-card-actions">
-      <button class="js-btn-view" id="${vmBtnId}" aria-controls="${descId}" aria-expanded="false">View Details →</button>
-      <button class="js-btn-apply" aria-label="Apply for ${escHtml(job.title)} at ${escHtml(job.company)}">Apply Now →</button>
+      <button type="button" class="js-btn-apply" aria-label="Apply for ${escHtml(job.title)} at ${escHtml(job.company)}">Apply now</button>
+      <button type="button" class="js-btn-save" data-act="save-job" data-ref="${escHtml(job.id)}" data-title="${escHtml(job.title)}" aria-pressed="${saved}" aria-label="Save ${escHtml(job.title)}">${saved ? 'Saved' : 'Save job'}</button>
       <div class="js-share-wrap">
-        <button class="js-btn-share" id="${shareBtnId}" aria-haspopup="true" aria-expanded="false" aria-controls="${dropId}">
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="13" cy="2.5" r="1.75" stroke="currentColor" stroke-width="1.4"/>
-            <circle cx="13" cy="13.5" r="1.75" stroke="currentColor" stroke-width="1.4"/>
-            <circle cx="3"  cy="8"   r="1.75" stroke="currentColor" stroke-width="1.4"/>
-            <line x1="4.7" y1="7.1" x2="11.3" y2="3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            <line x1="4.7" y1="8.9" x2="11.3" y2="12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-          Share
-        </button>
+        <button type="button" class="js-btn-share" id="${shareBtnId}" aria-haspopup="true" aria-expanded="false" aria-controls="${dropId}">Share</button>
         <div class="js-share-dropdown" id="${dropId}" role="menu" aria-labelledby="${shareBtnId}">
-          <div class="js-share-dropdown-title">Share this job</div>
-          <button class="js-share-item priority" role="menuitem" data-action="whatsapp">
-            <span class="js-share-item-icon">💬</span>
-            <span class="js-share-item-label">WhatsApp</span>
-          </button>
-          <button class="js-share-item" role="menuitem" data-action="copy">
-            <span class="js-share-item-icon">🔗</span>
-            <span class="js-share-item-label">Copy Link</span>
-          </button>
-          <button class="js-share-item" role="menuitem" data-action="email">
-            <span class="js-share-item-icon">✉️</span>
-            <span class="js-share-item-label">Email a Friend</span>
-          </button>
-          <div class="js-share-divider"></div>
-          <button class="js-share-item" role="menuitem" data-action="linkedin">
-            <span class="js-share-item-icon">🔵</span>
-            <span class="js-share-item-label">LinkedIn</span>
-          </button>
-          <button class="js-share-item" role="menuitem" data-action="twitter">
-            <span class="js-share-item-icon">🐦</span>
-            <span class="js-share-item-label">X / Twitter</span>
-          </button>
+          <button type="button" class="js-share-item priority" role="menuitem" data-action="whatsapp"><span class="js-share-item-label">WhatsApp</span></button>
+          <button type="button" class="js-share-item" role="menuitem" data-action="copy"><span class="js-share-item-label">Copy link</span></button>
+          <button type="button" class="js-share-item" role="menuitem" data-action="email"><span class="js-share-item-label">Email a friend</span></button>
+          <button type="button" class="js-share-item" role="menuitem" data-action="linkedin"><span class="js-share-item-label">LinkedIn</span></button>
+          <button type="button" class="js-share-item" role="menuitem" data-action="twitter"><span class="js-share-item-label">X (Twitter)</span></button>
         </div>
       </div>
     </div>
   `;
 
-  card.style.cursor = 'pointer';
-  card.addEventListener('click', () => openJobPage(job));
-
-  const vmBtn = card.querySelector(`#${vmBtnId}`);
-  vmBtn.addEventListener('click', e => { e.stopPropagation(); openJobPage(job); });
-
-  const applyBtn = card.querySelector('.js-btn-apply');
-  applyBtn.addEventListener('click', e => { e.stopPropagation(); applyNowEmail(job.id); });
+  card.addEventListener('click', e => {
+    if (e.target.closest('button, .js-share-dropdown')) return;
+    // A new tab was asked for: let the browser follow the real link.
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    openJobPage(job);
+  });
+  card.querySelector('.js-btn-apply').addEventListener('click', () => applyNowEmail(job.id));
 
   const shareBtn = card.querySelector(`#${shareBtnId}`);
   const drop     = card.querySelector(`#${dropId}`);
@@ -3878,7 +3898,7 @@ function openJobModal(job) {
   const typeClass = { 'Remote':'remote','Part-Time':'part','Internship':'intern','Contract':'contract' }[job.type] || '';
   let chips = '';
   if (job.type)     chips += `<span class="jd-chip jd-chip-type ${typeClass}">${GHJ_UI_ICON.briefcase} ${escHtml(job.type)}</span>`;
-  if (job.deadline) chips += `<span class="jd-chip jd-chip-deadline">⏰ Deadline: ${escHtml(job.deadline)}</span>`;
+  if (job.deadline) chips += `<span class="jd-chip jd-chip-deadline">Deadline: ${escHtml(job.deadline)}</span>`;
   if (job.salary)   chips += `<span class="jd-chip jd-chip-salary">${GHJ_UI_ICON.cash} ${escHtml(job.salary)}</span>`;
   document.getElementById('jd-chips-row').innerHTML = chips;
 
@@ -3930,7 +3950,7 @@ function openJobModal(job) {
 
   const applyBtnEl = document.createElement('button');
   applyBtnEl.className = 'jd-apply-btn jd-apply-btn-primary';
-  applyBtnEl.textContent = 'Apply Now →';
+  applyBtnEl.textContent = 'Apply now';
   applyBtnEl.addEventListener('click', () => applyNowEmail(job.id));
   applyActionsEl.appendChild(applyBtnEl);
 
@@ -3939,7 +3959,7 @@ function openJobModal(job) {
     const practiceBtn = document.createElement('button');
     practiceBtn.className = 'jd-apply-btn jd-apply-btn-ghost jd-practice-btn';
     practiceBtn.id = 'jd-practice-btn';
-    practiceBtn.textContent = (typeof ipPracticeButtonLabel === 'function') ? ipPracticeButtonLabel(job.id) : '🎤 Practice Interview';
+    practiceBtn.textContent = (typeof ipPracticeButtonLabel === 'function') ? ipPracticeButtonLabel(job.id) : 'Practice interview';
     practiceBtn.setAttribute('aria-label', 'Practice an interview for ' + job.title + (job.company ? ' at ' + job.company : ''));
     practiceBtn.addEventListener('click', () => ipOpenForJob(job.id));
     applyActionsEl.appendChild(practiceBtn);
@@ -3947,7 +3967,7 @@ function openJobModal(job) {
 
   const backBtn = document.createElement('button');
   backBtn.className = 'jd-apply-btn jd-apply-btn-ghost';
-  backBtn.textContent = '← Back to Jobs';
+  backBtn.textContent = 'Back to jobs';
   backBtn.addEventListener('click', closeJobModal);
   applyActionsEl.appendChild(backBtn);
 
@@ -4052,7 +4072,7 @@ function openJobPage(job, opts) {
     applyBtn.textContent='Applications closed';
     applyBtn.disabled=true;
   } else {
-    applyBtn.textContent='Apply Now →';
+    applyBtn.textContent='Apply now';
     applyBtn.addEventListener('click',()=>applyNowEmail(job.id));
   }
   ae.appendChild(applyBtn);
@@ -4066,7 +4086,7 @@ function openJobPage(job, opts) {
     const pb=document.createElement('button');
     pb.className='jd-apply-btn jd-apply-btn-ghost jd-practice-btn';
     pb.id='jd-page-practice-btn';
-    pb.textContent=(typeof ipPracticeButtonLabel==='function')?ipPracticeButtonLabel(job.id):'🎤 Practice Interview';
+    pb.textContent=(typeof ipPracticeButtonLabel==='function')?ipPracticeButtonLabel(job.id):'Practice interview';
     pb.setAttribute('aria-label','Practice an interview for '+job.title+(job.company?' at '+job.company:''));
     pb.addEventListener('click',()=>ipOpenForJob(job.id));
     ae.appendChild(pb);
@@ -4971,6 +4991,14 @@ function acceptCookies() {
   if (typeof gtag === 'function') {
     gtag('consent', 'update', { analytics_storage: 'granted' });
   }
+  ghjHideCookieBanner();
+}
+/* Refusing is remembered too: analytics stays off (see the consent script in index.html). */
+function declineCookies() {
+  localStorage.setItem(COOKIE_CONSENT_KEY, 'declined-' + Date.now());
+  ghjHideCookieBanner();
+}
+function ghjHideCookieBanner() {
   document.body.classList.remove('cookie-visible');
   const banner = document.getElementById('cookie-banner');
   if (banner) {
@@ -4989,8 +5017,10 @@ const WAC_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb7G5Zp8vd1XBVtBlt13';
 let _wacTimer = null;
 
 function initWACOverlay() {
-  if (sessionStorage.getItem(WAC_SESSION_KEY)) return;
+  // Shown once per device, and never on top of someone who is filling in a form.
+  if (localStorage.getItem(WAC_SESSION_KEY) || sessionStorage.getItem(WAC_SESSION_KEY)) return;
   _wacTimer = setTimeout(function() {
+    if (!['landing', 'job-search', 'companies', 'career-guide'].includes(currentView)) { initWACOverlay(); return; }
     var overlay = document.getElementById('wa-channel-overlay');
     if (!overlay) return;
     overlay.style.display = 'flex';
@@ -5007,7 +5037,9 @@ function wacJoin() {
 }
 
 function wacDismiss() {
-  sessionStorage.setItem(WAC_SESSION_KEY, '1');
+  var _wacOpen = document.getElementById('wa-channel-overlay');
+  if (!_wacOpen || !_wacOpen.classList.contains('visible')) return;
+  localStorage.setItem(WAC_SESSION_KEY, '1');
   if (_wacTimer) { clearTimeout(_wacTimer); _wacTimer = null; }
   var overlay = document.getElementById('wa-channel-overlay');
   if (!overlay) return;
