@@ -1,7 +1,7 @@
 // The platform migrations (07, 08, 09) on an in-memory PostgreSQL, laid over the live schema and the
 // fixes already run in production (01, 02, 05). Every call runs as the browser role Supabase would use,
 // with row security on, so a passing test means the rule holds for a real visitor. Never connects to Supabase.
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -16,7 +16,10 @@ const SEEKER = id(1), EMPLOYER = id(2), OTHER_EMPLOYER = id(3), ADMIN = id(4), S
 
 // Built once; every test gets its own fresh copy.
 let built;
-const makeDb = async () => (await (built ??= buildDb())).clone();
+const copies = [];
+const makeDb = async () => { const copy = await (await (built ??= buildDb())).clone(); copies.push(copy); return copy; };
+// An open copy keeps the test program running for ever.
+after(async () => { for (const db of [...copies, await built]) if (db && !db.closed) await db.close(); });
 async function buildDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));

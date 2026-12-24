@@ -1,6 +1,6 @@
 // Direct submissions (10_direct_submissions.sql) on an in-memory PostgreSQL, over the live schema and 01–09.
 // Every call runs as the browser role Supabase would use, with row security on. Never connects to Supabase.
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -16,7 +16,10 @@ const mediaUrl = (path) => `${HOST}/storage/v1/object/public/public-media/${path
 
 // Built once; every test gets its own fresh copy.
 let built;
-const makeDb = async () => (await (built ??= buildDb())).clone();
+const copies = [];
+const makeDb = async () => { const copy = await (await (built ??= buildDb())).clone(); copies.push(copy); return copy; };
+// An open copy keeps the test program running for ever.
+after(async () => { for (const db of [...copies, await built]) if (db && !db.closed) await db.close(); });
 async function buildDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
