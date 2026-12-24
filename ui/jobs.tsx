@@ -85,6 +85,7 @@ function Explorer() {
     field('js-keyword').oninput = () => set({ q: field('js-keyword').value.trim() });
     window.initJobSearchView = () => { setJobs(ghjOpenJobs()); setAll(fromAddress()); setShown(PAGE); };
     onJobs(() => setJobs(ghjOpenJobs()));
+    setJobs(ghjOpenJobs()); // Jobs can arrive between the first drawing and this moment.
   }, []);
 
   useEffect(() => {

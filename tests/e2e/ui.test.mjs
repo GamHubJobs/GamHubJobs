@@ -208,3 +208,25 @@ for (const theme of ['dark', 'light']) {
     assert.deepEqual(found, []);
   });
 }
+
+test('a job that arrives just before the job search starts listening is still shown', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => {
+    const add = document.addEventListener;
+    window.__late = 0; // The homepage and the job search each start listening; the last one is the job search.
+    document.addEventListener = function (type, ...rest) {
+      if (type === 'ghj:jobs') {
+        const n = ++window.__late;
+        JOB_LISTINGS.push({ ...JOB_LISTINGS[0], id: `late-${n}`, title: `Late Arrival ${n}`, postedDate: '2026-12-19', deadline: '2027-01-30' });
+        document.dispatchEvent(new CustomEvent('ghj:jobs'));
+      }
+      return add.call(this, type, ...rest);
+    };
+  });
+  const { page } = await open(browser, { url: '/job-search', context: ctx });
+  await page.waitForFunction(() => window.__late && document.querySelector('#js-job-grid .js-card'));
+  await page.waitForTimeout(500);
+  const last = await page.evaluate(() => window.__late);
+  await page.waitForSelector(`#js-job-grid :text("Late Arrival ${last}")`, { timeout: 5000 });
+  await ctx.close();
+});
