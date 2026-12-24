@@ -166,7 +166,7 @@ test('guided tour: only on request, its hints follow the steps of a form, and Sk
   await page.waitForFunction(() => GHJTour.isActive());
   await page.evaluate(() => GHJTour.finish());
   await page.waitForFunction(() => !GHJTour.isActive());
-  await page.fill('#pj-title', 'Clerk'); await page.selectOption('#pj-location', { index: 1 }); await page.fill('#pj-deadline', '2027-01-15');
+  await page.fill('#pj-title', 'Clerk'); await page.selectOption('#pj-category', 'Finance'); await page.selectOption('#pj-location', { index: 1 }); await page.fill('#pj-deadline', '2027-01-15');
   await reach(page, '#pj-description');
   await hint('employer-ai-description');
   await page.fill('#pj-description', 'Keeps the records of the office in order. '.repeat(4));

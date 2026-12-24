@@ -94,6 +94,7 @@ function sanitizeJobPayload(payload) {
     salary:       sanitizeText(payload.salary,        80),
     experience:   sanitizeText(payload.experience,    80),
     industry:     sanitizeText(payload.industry,      80),
+    category:     sanitizeText(payload.category,      80),
     website:      sanitizeUrl(payload.website),
     apply_url:    sanitizeUrl(payload.apply_url),
     logo_url:     sanitizeUrl(payload.logo_url),
@@ -2772,6 +2773,7 @@ function pjSaveDraft() {
       email:        document.getElementById('pj-email')?.value         || '',
       website:      document.getElementById('pj-website')?.value       || '',
       title:        document.getElementById('pj-title')?.value         || '',
+      category:     document.getElementById('pj-category')?.value      || '',
       location:     document.getElementById('pj-location')?.value      || '',
       deadline:     document.getElementById('pj-deadline')?.value      || '',
       job_type:     document.querySelector('input[name="jobtype"]:checked')?.value || '',
@@ -2815,6 +2817,7 @@ function pjRestoreDraft() {
     setVal('pj-email',        d.email);
     setVal('pj-website',      d.website);
     setVal('pj-title',        d.title);
+    setVal('pj-category',     d.category);
     setVal('pj-location',     d.location);
     setVal('pj-deadline',     d.deadline);
     setVal('pj-salary',       d.salary);
@@ -2885,6 +2888,7 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
       '• Website: ' + (jobPayload.website || '—') + '\n\n' +
       '📋 *JOB DETAILS*\n' +
       '• Title: ' + (jobPayload.title || '—') + '\n' +
+      '• Field: ' + (jobPayload.category || '—') + '\n' +
       '• Location: ' + (jobPayload.location || '—') + '\n' +
       '• Type: ' + (jobPayload.type || '—') + '\n' +
       '• Salary: ' + (jobPayload.salary || 'Not specified') + '\n' +
@@ -2926,6 +2930,7 @@ function ghjCollectJobFormData() {
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
   const company     = document.getElementById('pj-company')?.value.trim()      || '';
   const email       = document.getElementById('pj-email')?.value.trim()        || '';
+  const category    = document.getElementById('pj-category')?.value            || '';
   const location    = document.getElementById('pj-location')?.value            || '';
   const deadline    = document.getElementById('pj-deadline')?.value            || '';
   const description = document.getElementById('pj-description')?.value.trim()  || '';
@@ -2933,6 +2938,7 @@ function ghjCollectJobFormData() {
   if (!title)                         return ghjInvalid('pj-title',       'Please enter a job title');
   if (!company)                       return ghjInvalid('pj-company',     'Please enter your company name');
   if (!email || !email.includes('@')) return ghjInvalid('pj-email',       'Please enter a valid contact email');
+  if (!category)                      return ghjInvalid('pj-category',    'Please choose the job field');
   if (!location)                      return ghjInvalid('pj-location',    'Please select a location');
   if (!deadline)                      return ghjInvalid('pj-deadline',    'Please set an application deadline');
   if (description.length < 100)       return ghjInvalid('pj-description', 'Description must be at least 100 characters (' + description.length + ' so far)');
@@ -2954,7 +2960,7 @@ function ghjCollectJobFormData() {
     title, company, email, location, deadline,
     description, requirements,
     type:     jobType,
-    salary, experience, industry,
+    salary, experience, industry, category,
     website,  apply_url: applyUrl,
     logo_url: '',
     perks:    JSON.stringify(perks),
@@ -3024,6 +3030,7 @@ function ghjBuildJobEmail(jobPayload, plan) {
     '',
     'JOB INFORMATION',
     '- Job Title: ' + v(jobPayload.title),
+    '- Job Field: ' + v(jobPayload.category),
     '- Employment Type: ' + v(jobPayload.type),
     '- Job Location: ' + v(jobPayload.location),
     '- Salary / Compensation: ' + v(jobPayload.salary, 'Not specified'),
@@ -3160,6 +3167,7 @@ function ghjSubmitJobViaGmail() {
 
 function resetPostForm() {
   document.getElementById('pj-title').value       = '';
+  document.getElementById('pj-category').value    = '';
   document.getElementById('pj-company').value     = '';
   document.getElementById('pj-email').value       = '';
   document.getElementById('pj-location').value    = '';

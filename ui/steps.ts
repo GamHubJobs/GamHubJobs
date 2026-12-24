@@ -13,7 +13,7 @@ const email = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const FORMS: Form[] = [
   { form: 'post-job-form', name: 'post_job', reset: ['resetPostForm'], steps: [
     { title: 'Company', from: '#pj-company', need: [['pj-company', 'Enter the company name'], ['pj-email', 'Enter a valid email address', email]] },
-    { title: 'Job', from: '#pj-title', need: [['pj-title', 'Enter the job title'], ['pj-location', 'Choose a location'], ['pj-deadline', 'Choose the last day to apply']] },
+    { title: 'Job', from: '#pj-title', need: [['pj-title', 'Enter the job title'], ['pj-category', 'Choose the job field'], ['pj-location', 'Choose a location'], ['pj-deadline', 'Choose the last day to apply']] },
     { title: 'Description', from: '#pj-description', need: [['pj-description', 'Write at least 100 characters about the job', (v) => v.length >= 100]] },
     { title: 'Plan and submit', from: '#job-plan-cards' }] },
   { form: 'add-company-form', name: 'add_company', reset: ['resetCompanyForm'], steps: [

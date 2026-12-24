@@ -229,6 +229,7 @@ async function fillJob(page) {
   await page.fill('#pj-email', 'hr@example.test');
   await reach(page, '#pj-title');
   await page.fill('#pj-title', 'Test Accountant');
+  await page.selectOption('#pj-category', 'Finance');
   await page.selectOption('#pj-location', { index: 1 });
   await reach(page, '#pj-description');
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));

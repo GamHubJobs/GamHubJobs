@@ -600,9 +600,16 @@
     }
   }
 
+  /** The job fields offered on the posting form; an older job's own field stays available. */
+  function fieldChoice(now) {
+    const all = Array.from(document.querySelectorAll('#pj-category option')).map((o) => o.value).filter(Boolean);
+    if (now && !all.includes(now)) all.unshift(now);
+    return '<label class="ghj-auth-label" for="ghj-in-category">Job field</label><select id="ghj-in-category" name="category" class="ghj-auth-input" required><option value="">Choose the job field</option>' +
+      all.map((f) => '<option' + (f === now ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>';
+  }
   function editJobDialog(j) {
     const m = modal('<h2>Edit job</h2><p class="ghj-pf-muted">' + (j.status === 'live' ? 'The live listing keeps its current text until our team approves your changes.' : 'Saving sends it for review again.') + '</p><form class="ghj-pf-form">' +
-      field('title', 'Job title', j.title, true) + field('location', 'Location', j.location) + field('type', 'Job type', j.type) + field('deadline', 'Closing date', j.deadline, false, 'date') +
+      field('title', 'Job title', j.title, true) + fieldChoice(j.category) + field('location', 'Location', j.location) + field('type', 'Job type', j.type) + field('deadline', 'Closing date', j.deadline, false, 'date') +
       field('salary', 'Salary', j.salary) + field('email', 'Contact email', j.email, true) + field('apply_url', 'Application link (https://…, optional)', j.apply_url) +
       area('description', 'Description', j.description) + area('requirements', 'Requirements', j.requirements) +
       '<label class="ghj-auth-label" for="ghj-in-application_mode">How people apply</label><select id="ghj-in-application_mode" name="application_mode" class="ghj-auth-input">' + [['both', 'On GamHub Jobs, and by the link or email'], ['platform', 'Only on GamHub Jobs'], ['external', 'Only by the link or email']]
@@ -713,7 +720,7 @@
       body = head(r.title, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.company) + ' · ' + esc(planName(r.plan)) + ' · ' + esc(r.owner_email || 'no account') + ' · ' + day(r.submitted_at) + ' · ' + r.applications + ' applications', r.pending_change ? 'change_pending' : r.status) +
         (r.logo_url ? '<div class="ghj-pf-thumbs">' + pic(r.logo_url, 'Logo') + '<a href="' + esc(r.logo_url) + '" target="_blank" rel="noopener noreferrer">Open logo full size</a></div>' : '') + fileButtons(r.attachments) +
         (r.status === 'awaiting_payment' ? '<p class="ghj-pf-note">Waiting for payment. Confirm the payment under Payments; the job then comes back here for review.</p>' : '') +
-        (r.review_note ? '<p class="ghj-pf-note">' + esc(r.review_note) + '</p>' : '') + '<details><summary>Details</summary><p>' + esc([r.location, r.type, r.salary, r.experience, r.industry, r.deadline ? 'Closes ' + r.deadline : '', r.email, r.website].filter(Boolean).join(' · ')) + '</p>' +
+        (r.review_note ? '<p class="ghj-pf-note">' + esc(r.review_note) + '</p>' : '') + '<details><summary>Details</summary><p>' + esc([r.location, r.type, r.salary, r.experience, r.category, r.industry !== r.category && r.industry, r.deadline ? 'Closes ' + r.deadline : '', r.email, r.website].filter(Boolean).join(' · ')) + '</p>' +
         '<p class="ghj-pf-letter">' + esc(r.description || '') + '</p><p class="ghj-pf-letter">' + esc(r.requirements || '') + '</p>' + (r.perks ? '<p>Perks: ' + esc(r.perks) + '</p>' : '') +
         (r.apply_url ? '<p>Link: ' + esc(r.apply_url) + '</p>' : '') + '</details>' + change;
       if (r.pending_change) actions = act('Approve changes', 'approve', i, 'btn-gold') + act('Reject changes', 'reject', i);

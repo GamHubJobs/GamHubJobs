@@ -86,7 +86,7 @@
   function jobFromForm(p) {
     return { title: p.title, company: p.company, email: p.email, location: p.location, deadline: isoDeadline(p.deadline),
       description: p.description, requirements: p.requirements, type: p.type, salary: p.salary, experience: p.experience,
-      industry: p.industry, category: p.industry, website: p.website || null, apply_url: p.apply_url || null, perks: perksText(p.perks),
+      industry: p.industry, category: p.category || p.industry, website: p.website || null, apply_url: p.apply_url || null, perks: perksText(p.perks),
       plan: p.plan || 'free', application_mode: 'both' };
   }
   function companyFromForm(p, media) {

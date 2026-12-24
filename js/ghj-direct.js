@@ -201,7 +201,7 @@
   }
 
   const JOB_FIELDS = [[/TITLE/, 'pj-title'], [/EMAIL/, 'pj-email'], [/DEADLINE/, 'pj-deadline'], [/LOCATION/, 'pj-location'],
-    [/DESCRIPTION/, 'pj-description'], [/REQUIREMENTS/, 'pj-requirements'], [/SALARY/, 'pj-salary'], [/COMPANY/, 'pj-company']];
+    [/DESCRIPTION/, 'pj-description'], [/REQUIREMENTS/, 'pj-requirements'], [/SALARY/, 'pj-salary'], [/COMPANY/, 'pj-company'], [/CATEGORY/, 'pj-category']];
 
   async function submitJobDirect() {
     if (jobRunning) return;

@@ -124,7 +124,7 @@ test('from posting to a confirmed payment: revenue only after confirmation, once
   await page.waitForSelector('#post-job-form[data-steps]');
   await page.fill('#pj-company', 'Example Ltd'); await page.fill('#pj-email', 'hr@example.test');
   await reach(page, '#pj-title');
-  await page.fill('#pj-title', 'Bookkeeper'); await page.selectOption('#pj-location', { index: 1 }); await page.fill('#pj-deadline', '2027-01-15');
+  await page.fill('#pj-title', 'Bookkeeper'); await page.selectOption('#pj-category', 'Finance'); await page.selectOption('#pj-location', { index: 1 }); await page.fill('#pj-deadline', '2027-01-15');
   await reach(page, '#pj-description');
   await page.fill('#pj-description', 'Keeps the records of the office in order. '.repeat(4));
   await reach(page, '#job-plan-cards');
