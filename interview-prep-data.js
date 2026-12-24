@@ -75,7 +75,7 @@ const IP_TRAITS = [
 
 const IP_GUIDES = [
   {
-    id: 'common', icon: '💬', title: 'How to answer common interview questions', tag: 'Foundations',
+    id: 'common', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>', title: 'How to answer common interview questions', tag: 'Foundations',
     summary: 'Most interviews reuse a small set of questions. Preparing a structured answer for each removes most of the stress.',
     points: [
       'Research the employer: its services, recent news, mission and the job advert. Note 3 facts you can mention.',
@@ -88,7 +88,7 @@ const IP_GUIDES = [
     donts: ['Memorise word-for-word scripts', 'Criticise previous employers', 'Give one-word answers'],
   },
   {
-    id: 'star', icon: '⭐', title: 'The STAR technique', tag: 'Technique',
+    id: 'star', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></svg>', title: 'The STAR technique', tag: 'Technique',
     summary: 'STAR (Situation, Task, Action, Result) gives behavioural and competency answers a clear, convincing structure.',
     points: [
       'Situation — set the scene briefly: where you were and what was happening (1–2 sentences).',
@@ -102,7 +102,7 @@ const IP_GUIDES = [
     example: 'S: Our branch had long queues at month-end. T: I was asked to reduce waiting time. A: I tracked peak hours for two weeks, proposed opening one extra counter at those times and created a quick-service line for simple transactions. R: Average waiting time fell noticeably and customer complaints dropped that quarter.',
   },
   {
-    id: 'introduce', icon: '👋', title: 'Introducing yourself professionally', tag: 'Foundations',
+    id: 'introduce', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>', title: 'Introducing yourself professionally', tag: 'Foundations',
     summary: '“Tell me about yourself” sets the tone of the interview. Use a 60–90 second Present → Past → Future structure.',
     points: [
       'Present: your current role or studies and the core of what you do.',
@@ -115,7 +115,7 @@ const IP_GUIDES = [
     donts: ['Start with your birthplace and family history', 'Recite your CV', 'Go over two minutes'],
   },
   {
-    id: 'strengths', icon: '⚖️', title: 'Discussing strengths and weaknesses', tag: 'Foundations',
+    id: 'strengths', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>', title: 'Discussing strengths and weaknesses', tag: 'Foundations',
     summary: 'Interviewers test self-awareness. Strengths need evidence; weaknesses need a genuine improvement plan.',
     points: [
       'Choose 2–3 strengths that the job advert clearly values, and prepare an example for each.',
@@ -127,7 +127,7 @@ const IP_GUIDES = [
     donts: ['Say you have no weaknesses', 'Name a weakness that disqualifies you', 'Over-explain'],
   },
   {
-    id: 'salary', icon: '💼', title: 'Handling salary expectation questions', tag: 'Negotiation',
+    id: 'salary', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>', title: 'Handling salary expectation questions', tag: 'Negotiation',
     summary: 'Salary questions are a normal part of recruitment. Prepare a researched range and discuss it calmly.',
     points: [
       'Research before the interview: talk to people in similar roles, check job adverts that list pay, and consider the employer type (public sector, NGO, private, international).',
@@ -140,7 +140,7 @@ const IP_GUIDES = [
     donts: ['Accept the first number out of desperation without thinking', 'Lie about your current salary', 'Make pay your main motivation'],
   },
   {
-    id: 'difficult', icon: '🧩', title: 'Handling difficult interview questions', tag: 'Technique',
+    id: 'difficult', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg>', title: 'Handling difficult interview questions', tag: 'Technique',
     summary: 'Gaps in your CV, failures, being fired or tricky scenarios — the goal is honesty, brevity and a forward-looking close.',
     points: [
       'Pause before answering. It is fine to say: “That’s a good question — let me think for a moment.”',
@@ -153,7 +153,7 @@ const IP_GUIDES = [
     donts: ['Make up answers', 'Become defensive', 'Overshare personal details'],
   },
   {
-    id: 'etiquette', icon: '🤝', title: 'Professional interview etiquette', tag: 'Etiquette',
+    id: 'etiquette', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>', title: 'Professional interview etiquette', tag: 'Etiquette',
     summary: 'First impressions start before you speak. Small professional habits make a big difference.',
     points: [
       'Arrive 10–15 minutes early. Plan transport and traffic, and keep the contact number of the person you are meeting.',
@@ -167,7 +167,7 @@ const IP_GUIDES = [
     donts: ['Arrive late without notice', 'Check your phone', 'Speak negatively about anyone'],
   },
   {
-    id: 'ask', icon: '❓', title: 'Questions to ask employers', tag: 'Foundations',
+    id: 'ask', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg>', title: 'Questions to ask employers', tag: 'Foundations',
     summary: 'Asking good questions shows genuine interest and helps you decide if the job is right for you.',
     points: [
       'What would success look like in this role after three or six months?',
@@ -180,7 +180,7 @@ const IP_GUIDES = [
     donts: ['Say you have no questions', 'Lead with leave and pay', 'Ask what is already on their website'],
   },
   {
-    id: 'mistakes', icon: '⚠️', title: 'Common interview mistakes and how to avoid them', tag: 'Technique',
+    id: 'mistakes', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>', title: 'Common interview mistakes and how to avoid them', tag: 'Technique',
     summary: 'Most rejections come from avoidable mistakes rather than lack of ability.',
     points: [
       'Not researching the employer → spend 30 minutes on their website, social media and the job advert.',
@@ -194,7 +194,7 @@ const IP_GUIDES = [
     donts: ['“Wing it”', 'Exaggerate or invent experience'],
   },
   {
-    id: 'prepost', icon: '🗓️', title: 'Pre-interview and post-interview preparation', tag: 'Planning',
+    id: 'prepost', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>', title: 'Pre-interview and post-interview preparation', tag: 'Planning',
     summary: 'A simple checklist before and after the interview keeps you calm and helps you stand out.',
     points: [
       'Day before: re-read the job advert and your CV, prepare your stories, plan transport, prepare clothes and documents.',

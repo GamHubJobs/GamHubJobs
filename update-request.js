@@ -217,7 +217,7 @@ window.ghjUpdReceiveGenerated = function (text) {
   }
 
   if (typeof toast === 'function') {
-    toast('Updated version generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Updated version generated. Edit it to make it your own.', 'gold', 4000);
   }
 };
 
@@ -390,7 +390,7 @@ function ghjUpdSubmit(type) {
     window.open(waUrl, '_blank', 'noopener,noreferrer');
 
     if (typeof toast === 'function') {
-      toast('Update request sent ✦ We\'ll review it shortly.', 'success', 5000);
+      toast('Update request sent. We\'ll review it shortly.', 'success', 5000);
     }
 
     const ns = GHJ_UPD_NS[type];

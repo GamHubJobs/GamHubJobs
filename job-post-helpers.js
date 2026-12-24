@@ -165,7 +165,7 @@ async function jdQaGenerate() {
   if (typeof updateCharCount === 'function') updateCharCount('pj-description', 'pj-desc-count', 2000);
 
   if (typeof toast === 'function') {
-    toast('Job description generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Job description generated. Edit it to make it your own.', 'gold', 4000);
   }
 }
 
@@ -288,6 +288,6 @@ async function jrQaGenerate() {
   if (typeof updateCharCount === 'function') updateCharCount('pj-requirements', 'pj-req-count', 1000);
 
   if (typeof toast === 'function') {
-    toast('Requirements generated ✦ Edit them to make them your own.', 'gold', 4000);
+    toast('Requirements generated. Edit them to make them your own.', 'gold', 4000);
   }
 }

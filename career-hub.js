@@ -173,7 +173,7 @@ function chSetGoal(id) {
   GHJProgress.update('career', d => { d.target = cur === id ? '' : id; });
   CH_STATE.roadmapId = id; CH_STATE.gapId = id;
   chRender();
-  chToast(cur === id ? 'Career goal removed' : 'Saved as your career goal ✦', 'success');
+  chToast(cur === id ? 'Career goal removed' : 'Saved as your career goal', 'success');
   chTrack('ch_set_goal', { career: id });
 }
 
@@ -573,7 +573,7 @@ function chGrowListHTML() {
           return `<label class="ip-check"><input type="checkbox" ${on ? 'checked' : ''} onchange="chToggleGrowCheck('${key}', this.checked)"> <span>${chEsc(c)}</span></label>`;
         }).join('')}</div>` : ''}
         <div class="ip-guide-actions">
-          ${g.tool ? `<button type="button" class="btn btn-gold btn-sm" onclick="showView('${g.tool.view}')">${chEsc(g.tool.label)} →</button>` : ''}
+          ${g.tool ? `<button type="button" class="btn btn-gold btn-sm" onclick="showView('${g.tool.view}')">${chEsc(g.tool.label)}</button>` : ''}
           <button type="button" class="btn btn-ghost btn-sm" onclick="chMarkGrow('${g.id}', ${!isDone})">${isDone ? 'Mark as not completed' : '✓ Mark as completed'}</button>
         </div>
       </div>

@@ -69,7 +69,7 @@ const CP_STAGES = [
 
 const CP_CAREERS = {
   it: {
-    name: 'Information Technology', role: 'IT Support · Systems · Software', icon: '💻', industry: 'IT & Tech',
+    name: 'Information Technology', role: 'IT Support · Systems · Software', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /><path d="M20.054 15.987H3.946" /></svg>', industry: 'IT & Tech',
     quiz: ['swdev', 'support'], interviewCat: 'technical',
     jobKeywords: ['it ', 'ict', 'software', 'developer', 'network', 'systems', 'technical support', 'web', 'database'],
     overview: 'IT professionals keep organisations’ computers, networks and software running, build new digital services and protect data. Roles range from IT support and network administration to software development and cybersecurity.',
@@ -110,7 +110,7 @@ const CP_CAREERS = {
   },
 
   finance: {
-    name: 'Finance & Accounting', role: 'Accounts · Audit · Financial Reporting', icon: '🧮', industry: 'Finance',
+    name: 'Finance & Accounting', role: 'Accounts · Audit · Financial Reporting', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2" /><line x1="8" x2="16" y1="6" y2="6" /><line x1="16" x2="16" y1="14" y2="18" /><path d="M16 10h.01" /><path d="M12 10h.01" /><path d="M8 10h.01" /><path d="M12 14h.01" /><path d="M8 14h.01" /><path d="M12 18h.01" /><path d="M8 18h.01" /></svg>', industry: 'Finance',
     quiz: ['accounting'], interviewCat: 'technical',
     jobKeywords: ['account', 'finance', 'audit', 'bookkeep', 'payroll', 'tax', 'financial'],
     overview: 'Finance and accounting professionals record transactions, prepare financial statements, manage budgets and ensure money is used correctly. Every type of organisation — businesses, NGOs, government and banks — needs them.',
@@ -151,7 +151,7 @@ const CP_CAREERS = {
   },
 
   business: {
-    name: 'Business Administration', role: 'Administration · Operations · Customer Service', icon: '🗂️', industry: 'Administration',
+    name: 'Business Administration', role: 'Administration · Operations · Customer Service', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>', industry: 'Administration',
     quiz: ['admin', 'support', 'logistics', 'hospitality'], interviewCat: 'general',
     jobKeywords: ['admin', 'administrative', 'office', 'operations', 'secretary', 'receptionist', 'customer service', 'executive assistant', 'logistics'],
     overview: 'Business administration professionals keep organisations running smoothly — managing offices, records, schedules, customers and operations. It is one of the broadest entry points into the world of work and a strong base for management careers.',
@@ -191,7 +191,7 @@ const CP_CAREERS = {
   },
 
   banking: {
-    name: 'Banking & Insurance', role: 'Retail Banking · Credit · Insurance', icon: '🏦', industry: 'Finance',
+    name: 'Banking & Insurance', role: 'Retail Banking · Credit · Insurance', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18v-7" /><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /><path d="M14 18v-7" /><path d="M18 18v-7" /><path d="M3 22h18" /><path d="M6 18v-7" /></svg>', industry: 'Finance',
     quiz: ['sales', 'accounting'], interviewCat: 'industry',
     jobKeywords: ['bank', 'teller', 'credit', 'loan', 'insurance', 'microfinance', 'relationship officer', 'compliance', 'mobile money'],
     overview: 'Banking and insurance professionals serve customers, assess credit and risk, process transactions and ensure regulatory compliance. Roles include tellers, customer service, credit officers, relationship managers, compliance and insurance underwriting.',
@@ -231,7 +231,7 @@ const CP_CAREERS = {
   },
 
   engineering: {
-    name: 'Engineering', role: 'Civil · Electrical · Mechanical', icon: '🏗️', industry: 'Engineering',
+    name: 'Engineering', role: 'Civil · Electrical · Mechanical', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" /><path d="M14 6a6 6 0 0 1 6 6v3" /><path d="M4 15v-3a6 6 0 0 1 6-6" /><rect x="2" y="15" width="20" height="4" rx="1" /></svg>', industry: 'Engineering',
     quiz: ['civil', 'mechanical', 'electrician'], interviewCat: 'technical',
     jobKeywords: ['engineer', 'technician', 'electrical', 'civil', 'mechanical', 'construction', 'site', 'maintenance'],
     overview: 'Engineers and technicians design, build and maintain infrastructure, machines and electrical systems — roads, buildings, power, water and equipment. Safety, precision and practical problem-solving are central.',
@@ -272,7 +272,7 @@ const CP_CAREERS = {
   },
 
   healthcare: {
-    name: 'Healthcare', role: 'Nursing · Public Health · Clinical Support', icon: '🩺', industry: 'Healthcare',
+    name: 'Healthcare', role: 'Nursing · Public Health · Clinical Support', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v2" /><path d="M5 2v2" /><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /><path d="M8 15a6 6 0 0 0 12 0v-3" /><circle cx="20" cy="10" r="2" /></svg>', industry: 'Healthcare',
     quiz: ['nursing', 'social'], interviewCat: 'industry',
     jobKeywords: ['nurse', 'health', 'medical', 'clinic', 'pharmac', 'midwi', 'laboratory', 'public health', 'hospital'],
     overview: 'Healthcare professionals prevent, diagnose and treat illness and care for patients and communities. Careers include nursing, midwifery, pharmacy, laboratory science, public health and health administration.',
@@ -312,7 +312,7 @@ const CP_CAREERS = {
   },
 
   education: {
-    name: 'Education', role: 'Teaching · Training · Education Management', icon: '📚', industry: 'Education',
+    name: 'Education', role: 'Teaching · Training · Education Management', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg>', industry: 'Education',
     quiz: ['teaching', 'social'], interviewCat: 'industry',
     jobKeywords: ['teacher', 'lecturer', 'tutor', 'education', 'school', 'trainer', 'instructor'],
     overview: 'Education professionals help people learn — in schools, colleges, training centres and organisations. Careers include classroom teaching, lecturing, corporate training, curriculum development and school leadership.',
@@ -352,7 +352,7 @@ const CP_CAREERS = {
   },
 
   marketing: {
-    name: 'Marketing & Communications', role: 'Digital Marketing · PR · Sales', icon: '📣', industry: 'Marketing & Communications',
+    name: 'Marketing & Communications', role: 'Digital Marketing · PR · Sales', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /><path d="M8 6v8" /></svg>', industry: 'Marketing & Communications',
     quiz: ['marketing', 'sales'], interviewCat: 'general',
     jobKeywords: ['marketing', 'communication', 'brand', 'social media', 'digital', 'public relations', 'sales', 'content'],
     overview: 'Marketing and communications professionals help organisations reach and persuade audiences — through brand building, digital campaigns, public relations, content and sales.',
@@ -392,7 +392,7 @@ const CP_CAREERS = {
   },
 
   entrepreneurship: {
-    name: 'Entrepreneurship', role: 'Start & Grow a Business', icon: '🚀', industry: 'Business',
+    name: 'Entrepreneurship', role: 'Start & Grow a Business', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg>', industry: 'Business',
     quiz: ['entrepreneur'], interviewCat: 'general',
     jobKeywords: ['business development', 'entrepreneur', 'enterprise', 'startup', 'sme'],
     overview: 'Entrepreneurs identify opportunities and build businesses that solve problems and create jobs — from small trading and service businesses to tech startups and social enterprises.',
@@ -432,7 +432,7 @@ const CP_CAREERS = {
   },
 
   agriculture: {
-    name: 'Agriculture & Agribusiness', role: 'Farming · Agribusiness · Extension', icon: '🌾', industry: 'Agriculture',
+    name: 'Agriculture & Agribusiness', role: 'Farming · Agribusiness · Extension', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22 16 8" /><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4" /><path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /><path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /><path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /></svg>', industry: 'Agriculture',
     quiz: ['entrepreneur'], interviewCat: 'industry',
     jobKeywords: ['agric', 'farm', 'extension', 'food', 'livestock', 'horticulture', 'fisheries'],
     overview: 'Agriculture professionals grow food, raise livestock, process and market produce, and support farmers through research and extension services. Agribusiness links farms to markets and creates many enterprise opportunities.',
@@ -472,7 +472,7 @@ const CP_CAREERS = {
   },
 
   creative: {
-    name: 'Creative Industries', role: 'Graphic & UI/UX Design · Media · Content', icon: '🎨', industry: 'Design',
+    name: 'Creative Industries', role: 'Graphic & UI/UX Design · Media · Content', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>', industry: 'Design',
     quiz: ['graphic', 'uiux'], interviewCat: 'general',
     jobKeywords: ['design', 'graphic', 'creative', 'video', 'photograph', 'media', 'ui/ux', 'content'],
     overview: 'Creative professionals communicate ideas visually and through media — graphic design, UI/UX, photography, video, animation and content creation. A strong portfolio matters more than almost anything else.',
@@ -511,7 +511,7 @@ const CP_CAREERS = {
   },
 
   data: {
-    name: 'Data & Analytics', role: 'Data Analysis · M&E · Business Intelligence', icon: '📊', industry: 'IT & Tech',
+    name: 'Data & Analytics', role: 'Data Analysis · M&E · Business Intelligence', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>', industry: 'IT & Tech',
     quiz: ['data'], interviewCat: 'technical',
     jobKeywords: ['data', 'analyst', 'statistic', 'monitoring and evaluation', 'm&e', 'research', 'business intelligence'],
     overview: 'Data professionals collect, clean, analyse and visualise data so organisations can make better decisions. Roles include data analyst, M&E officer, research assistant and business intelligence analyst.',
@@ -551,7 +551,7 @@ const CP_CAREERS = {
   },
 
   hr: {
-    name: 'Human Resources', role: 'Recruitment · People Operations · Training', icon: '🤝', industry: 'HR',
+    name: 'Human Resources', role: 'Recruitment · People Operations · Training', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></svg>', industry: 'HR',
     quiz: ['hr'], interviewCat: 'competency',
     jobKeywords: ['human resource', 'hr ', 'recruit', 'talent', 'people', 'payroll', 'training officer'],
     overview: 'HR professionals help organisations attract, develop and support their people — recruitment, onboarding, employee relations, training, payroll and HR policy.',
@@ -591,7 +591,7 @@ const CP_CAREERS = {
   },
 
   pm: {
-    name: 'Project Management', role: 'Projects · Programmes · Development Sector', icon: '📋', industry: 'Operations',
+    name: 'Project Management', role: 'Projects · Programmes · Development Sector', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" /></svg>', industry: 'Operations',
     quiz: ['pm', 'logistics'], interviewCat: 'leadership',
     jobKeywords: ['project', 'programme', 'program', 'coordinator', 'officer', 'm&e'],
     overview: 'Project managers plan and deliver projects on time, within budget and to quality — in construction, IT, NGOs, government and business. Coordination, communication and organisation are at the core.',
@@ -640,54 +640,54 @@ const CP_QUIZ_MAP = (function () {
 
 /* ── Professional development resources (Grow tab) ── */
 const CP_GROW = [
-  { id: 'cv', icon: '📄', title: 'CV and resume development', tag: 'Job search',
+  { id: 'cv', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>', title: 'CV and resume development', tag: 'Job search',
     summary: 'A clear, honest, tailored CV is the first filter in every recruitment.',
     points: ['Use a clean one- or two-page layout with standard headings recruiters and ATS systems recognise.', 'Lead with a 3–4 line professional summary tailored to the job.', 'Under each role, list achievements with results — not just duties.', 'Match the keywords in the job advert where they genuinely apply to you.', 'Proofread carefully and save as PDF with a professional file name.'],
     checklist: ['Tailored summary', 'Achievements with results', 'Keywords from the advert', 'Proofread twice', 'Saved as PDF'],
     tool: { label: 'Open the CV Builder', view: 'wizard' } },
-  { id: 'cover', icon: '✉️', title: 'Cover letter writing', tag: 'Job search',
+  { id: 'cover', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></svg>', title: 'Cover letter writing', tag: 'Job search',
     summary: 'A short, specific cover letter explains why you, why this job and why now.',
     points: ['Address a named person where possible.', 'Open with the role and one strong reason you are a fit.', 'Give one or two evidence-based examples matching the job’s key requirements.', 'Show what you know about the employer.', 'Close with enthusiasm and availability for an interview. Keep it to one page.'],
     checklist: ['Named recipient', 'Role stated in the first line', 'Two matching examples', 'Employer-specific point', 'One page'],
     tool: { label: 'Open Cover Letter Builder', view: 'coverletter' } },
-  { id: 'communication', icon: '🗣️', title: 'Professional communication', tag: 'Workplace',
+  { id: 'communication', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></svg>', title: 'Professional communication', tag: 'Workplace',
     summary: 'Clear, polite, purposeful communication builds trust quickly.',
     points: ['Put the main point or request in the first two lines of an email.', 'Use a clear subject line and a professional sign-off.', 'Reply within a working day, even if only to acknowledge.', 'On WhatsApp or phone, keep the same professionalism as email.', 'Summarise agreements after meetings in writing.'],
     checklist: ['Clear subject lines', 'Main point first', 'Timely replies', 'Written follow-ups'] },
-  { id: 'etiquette', icon: '🤝', title: 'Workplace etiquette', tag: 'Workplace',
+  { id: 'etiquette', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></svg>', title: 'Workplace etiquette', tag: 'Workplace',
     summary: 'Respect, reliability and discretion are noticed from day one.',
     points: ['Arrive on time and tell your manager early if you will be late or absent.', 'Respect hierarchy and cultural norms while being approachable.', 'Keep confidential information confidential.', 'Avoid office gossip; address problems directly and respectfully.', 'Dress appropriately for your workplace.'],
     checklist: ['Punctual', 'Inform early if absent', 'Respect confidentiality', 'No gossip'] },
-  { id: 'networking', icon: '🌐', title: 'Networking and relationship building', tag: 'Career growth',
+  { id: 'networking', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg>', title: 'Networking and relationship building', tag: 'Career growth',
     summary: 'Many opportunities come through people who know your work and character.',
     points: ['Keep in touch with lecturers, former supervisors and colleagues.', 'Attend career fairs, professional association events and trainings.', 'Build a complete LinkedIn profile and share useful work.', 'Offer help before asking for favours.', 'When asking for advice, be specific and respectful of people’s time.'],
     checklist: ['Updated LinkedIn profile', 'Contacted 3 people this month', 'Attended one event', 'Thanked someone who helped you'] },
-  { id: 'productivity', icon: '⏱️', title: 'Workplace productivity', tag: 'Workplace',
+  { id: 'productivity', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></svg>', title: 'Workplace productivity', tag: 'Workplace',
     summary: 'Simple systems help you deliver reliably without burning out.',
     points: ['Write a short daily task list and choose your top three priorities.', 'Break big tasks into small steps with deadlines.', 'Group similar tasks (emails, calls) together.', 'Reduce distractions during focused work.', 'Review your week every Friday: done, pending, next.'],
     checklist: ['Daily top-3 list', 'Weekly review', 'Focused work blocks'] },
-  { id: 'advancement', icon: '📈', title: 'Career advancement', tag: 'Career growth',
+  { id: 'advancement', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7h6v6" /><path d="m22 7-8.5 8.5-5-5L2 17" /></svg>', title: 'Career advancement', tag: 'Career growth',
     summary: 'Promotion follows visible results, growing skills and trust.',
     points: ['Agree clear goals with your manager and track your results.', 'Ask for feedback regularly and act on it.', 'Volunteer for stretch assignments.', 'Pursue a recognised qualification relevant to your path.', 'Prepare evidence before performance reviews and promotion conversations.'],
     checklist: ['Goals agreed with manager', 'Monthly feedback', 'Qualification plan', 'Achievement log'] },
-  { id: 'branding', icon: '✨', title: 'Personal branding', tag: 'Career growth',
+  { id: 'branding', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg>', title: 'Personal branding', tag: 'Career growth',
     summary: 'Your personal brand is what people say about your work when you are not in the room.',
     points: ['Decide the two or three things you want to be known for.', 'Keep your CV, LinkedIn and online profiles consistent.', 'Share useful insights or work samples, not just opinions.', 'Use a professional photo and email address.', 'Check what is publicly visible on your social media.'],
     checklist: ['Clear focus areas', 'Consistent profiles', 'Professional email and photo', 'Social media reviewed'] },
-  { id: 'portfolio', icon: '🗂️', title: 'Professional portfolio development', tag: 'Job search',
+  { id: 'portfolio', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>', title: 'Professional portfolio development', tag: 'Job search',
     summary: 'A portfolio proves your skills — essential for creative, tech, writing and many other roles.',
     points: ['Choose 3–6 of your best, most relevant pieces.', 'For each piece, explain the problem, your role, the approach and the result.', 'Include real or realistic projects; label practice projects honestly.', 'Keep it easy to open on a phone.', 'Respect confidentiality — remove sensitive client information.'],
     checklist: ['3–6 best pieces', 'Problem → role → result for each', 'Mobile-friendly', 'Confidential info removed'],
     tool: { label: 'Portfolio description helper', view: 'portfolio-desc-helper' } },
-  { id: 'remote', icon: '🏠', title: 'Remote work readiness', tag: 'Future of work',
+  { id: 'remote', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>', title: 'Remote work readiness', tag: 'Future of work',
     summary: 'Remote work rewards self-management, communication and reliable tools.',
     points: ['Have a reliable device, a backup internet option and a quiet workspace.', 'Be very clear and proactive in written communication.', 'Learn common collaboration tools (Google Workspace, Microsoft Teams, Slack, Trello).', 'Manage time zones and set visible working hours.', 'Be cautious of scams: genuine employers do not ask you to pay to get a job.'],
     checklist: ['Reliable device and backup internet', 'Workspace set up', 'Collaboration tools practised', 'Scam awareness'] },
-  { id: 'freelance', icon: '💼', title: 'Freelancing and entrepreneurship', tag: 'Future of work',
+  { id: 'freelance', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /><rect width="20" height="14" x="2" y="6" rx="2" /></svg>', title: 'Freelancing and entrepreneurship', tag: 'Future of work',
     summary: 'Freelancing and small businesses can be a full career or an extra income stream.',
     points: ['Start with a clear service and a target customer.', 'Price based on time, value and market rates you have researched.', 'Use simple written agreements and request deposits for larger jobs.', 'Keep records of income and expenses; register and pay taxes as required.', 'Collect testimonials and build repeat clients.'],
     checklist: ['Defined service', 'Pricing researched', 'Written agreements', 'Simple records'] },
-  { id: 'problem', icon: '🧩', title: 'Workplace problem-solving', tag: 'Workplace',
+  { id: 'problem', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" /></svg>', title: 'Workplace problem-solving', tag: 'Workplace',
     summary: 'Employers value people who bring solutions, not just problems.',
     points: ['Define the problem clearly and gather facts before acting.', 'Find the root cause — ask “why?” several times.', 'Consider two or three options and their risks.', 'Recommend one option to your manager with your reasoning.', 'After acting, check the result and share what you learned.'],
     checklist: ['Problem defined', 'Root cause found', 'Options compared', 'Result checked'] },
@@ -697,16 +697,16 @@ const CP_GROW = [
    General guidance only (see policy above). Live counts are computed
    from GamHub Jobs' own listings at runtime. */
 const CP_LOCAL = [
-  { title: 'Sectors that commonly employ', icon: '🏢',
+  { title: 'Sectors that commonly employ', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4" /><path d="M10 8h4" /><path d="M14 21v-3a2 2 0 0 0-4 0v3" /><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></svg>',
     points: ['Public service and government agencies', 'Banking, microfinance, insurance and mobile money', 'Telecommunications and ICT', 'Tourism and hospitality', 'Education and health (public and private)', 'NGOs and international development programmes', 'Agriculture, fisheries and agribusiness', 'Construction, energy and utilities', 'Retail, trade and small businesses'] },
-  { title: 'Common entry-level pathways', icon: '🚪',
+  { title: 'Common entry-level pathways', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 21H2" /><path d="M10 3H7a2 2 0 0 0-2 2v16" /><path d="M14 12h.01" /><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z" /><path d="M22 21h-3" /></svg>',
     points: ['Internships, industrial attachments and national service placements', 'Graduate trainee programmes at banks and larger companies', 'Volunteering with NGOs, then moving into project roles', 'Customer service, sales and administration roles as a first job', 'Vocational and technical routes (electrical, mechanical, ICT, hospitality)'] },
-  { title: 'Finding internships and graduate opportunities', icon: '🎓',
+  { title: 'Finding internships and graduate opportunities', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /><path d="M22 10v6" /><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></svg>',
     points: ['Ask your institution’s careers or attachment office about partner organisations', 'Follow employers’ websites and official social media pages', 'Apply speculatively with a tailored CV and short letter', 'Use GamHub Jobs filters for Internship roles', 'Confirm any opportunity is genuine — never pay to get an internship or job'] },
-  { title: 'Skills employers frequently ask for', icon: '🧠',
+  { title: 'Skills employers frequently ask for', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V5" /><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /><path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294" /><path d="M17.996 5.125a4 4 0 0 1 2.526 5.77" /><path d="M18 18a4 4 0 0 0 2-7.465" /><path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517" /><path d="M6 18a4 4 0 0 1-2-7.465" /><path d="M6.004 5.125a4 4 0 0 0-2.526 5.77" /></svg>',
     points: ['Strong written and spoken English (plus local languages where relevant)', 'Microsoft Office — especially Excel', 'Customer service and communication', 'Reliability, integrity and professionalism', 'Digital skills: email, online tools, social media', 'Sector-specific technical skills and certificates'] },
-  { title: 'Digital and remote opportunities', icon: '🌍',
+  { title: 'Digital and remote opportunities', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54" /><path d="M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17" /><path d="M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05" /><circle cx="12" cy="12" r="10" /></svg>',
     points: ['Freelance design, writing, web development, virtual assistance and data work for local and international clients', 'Online learning to build internationally recognised certificates', 'A strong portfolio and reliable internet are the key requirements', 'Beware of scams: unrealistic pay, upfront fees or requests for personal financial details are warning signs'] },
-  { title: 'Entrepreneurship and self-employment', icon: '🚀',
+  { title: 'Entrepreneurship and self-employment', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg>',
     points: ['Many livelihoods come from small businesses and trades', 'National business-support agencies, chambers of commerce, incubators and NGOs offer trainings and programmes — check current offers directly', 'Start small, test demand, keep records and register your business to access finance and larger customers', 'Digital tools (WhatsApp Business, mobile money, social media) lower the cost of starting'] },
 ];

@@ -338,15 +338,15 @@ function ssCreateJobCard(job, result) {
         <p>${ssEsc(job.company)}</p>
       </div>
       <button class="ss-bookmark-btn ${isBookmarked ? 'active' : ''}"
-        aria-label="Save job"
+        aria-label="Save job" aria-pressed="${!!isBookmarked}"
         onclick="event.stopPropagation();ssToggleBookmark('${job.id}', this)">
-        ${isBookmarked ? '★' : '☆'}
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></svg>
       </button>
     </div>
     <div class="ss-job-card-meta">
-      <span>📍 ${ssEsc(job.location)}</span>
-      <span>💼 ${ssEsc(job.type)}</span>
-      ${job.salary ? `<span>💰 ${ssEsc(job.salary)}</span>` : ''}
+      <span>${ssEsc(job.location)}</span>
+      <span>${ssEsc(job.type)}</span>
+      ${job.salary ? `<span>${ssEsc(job.salary)}</span>` : ''}
     </div>
     ${result.matchedSkills.length ? `
       <div class="ss-skill-row">
@@ -359,8 +359,8 @@ function ssCreateJobCard(job, result) {
         ${result.missingSkills.map(s => `<span class="ss-tag ss-tag-missing">${ssEsc(s)}</span>`).join('')}
       </div>` : ''}
     <div class="ss-job-card-actions">
-      <button class="js-btn-view" onclick="event.stopPropagation();ssOpenJobDetails('${job.id}')">View Details →</button>
-      <button class="js-btn-apply" onclick="event.stopPropagation();applyNowEmail('${job.id}')">Apply Now →</button>
+      <button class="js-btn-view" onclick="event.stopPropagation();ssOpenJobDetails('${job.id}')">View details</button>
+      <button class="js-btn-apply" onclick="event.stopPropagation();applyNowEmail('${job.id}')">Apply now</button>
     </div>
   `;
 
@@ -431,7 +431,7 @@ function ssToggleBookmark(jobId, btnEl) {
 
   if (btnEl) {
     btnEl.classList.toggle('active');
-    btnEl.textContent = btnEl.classList.contains('active') ? '★' : '☆';
+    btnEl.setAttribute('aria-pressed', btnEl.classList.contains('active'));
   }
   ssUpdateBookmarkCount();
   ssRenderBookmarksList();
@@ -453,7 +453,7 @@ function ssRenderBookmarksList() {
   const wrap = document.getElementById('ss-bookmarks-list');
   if (!wrap) return;
   if (!ids.length) {
-    wrap.innerHTML = '<p class="ss-bookmarks-empty">No saved jobs yet. Tap the ☆ on any job card to save it.</p>';
+    wrap.innerHTML = '<p class="ss-bookmarks-empty">No saved jobs yet. Use the bookmark on any job card to save it.</p>';
     return;
   }
   const jobs = (typeof JOB_LISTINGS !== 'undefined' ? ids.map(id => JOB_LISTINGS.find(j => j.id === id)).filter(Boolean) : []);

@@ -177,7 +177,7 @@ function ghjSetBanner(id, type, msg) {
   const el = $id(id);
   if (!el) return;
   el.className = 'ghj-auth-banner ' + (msg ? type + ' show' : '');
-  const icon = { error: '❌', success: '✅', info: 'ℹ️' }[type] || '';
+  const icon = '';
   el.innerHTML = msg
     ? `<span class="ghj-banner-icon">${icon}</span><span>${msg}</span>`
     : '';
@@ -348,7 +348,7 @@ function ghjToggleEye(inputId, btnId) {
   if (!inp || !btn) return;
   const show = inp.type === 'password';
   inp.type = show ? 'text' : 'password';
-  btn.textContent = show ? '🙈' : '👁';
+  btn.textContent = show ? 'Hide' : 'Show';
   btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 }
 
@@ -767,7 +767,7 @@ async function ghjChangePassword() {
   }
 
   const btn = $id('ghj-acct-pw-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Updating…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Updating…'; }
 
   try {
     const problem = await ghjConfirmCode('acct');
@@ -780,7 +780,7 @@ async function ghjChangePassword() {
   } catch (err) {
     ghjSetBanner('ghj-acct-pw-banner', 'error', ghjFriendlyError(err.message));
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✦ Update Password'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Update password'; }
   }
 }
 
@@ -845,7 +845,7 @@ async function detectPasswordReset(oldSessionShouldEnd) {
     ghjAskForCode('rp').catch(() => {});   /* asked again when saving */
   }
   if (type === 'signup' || type === 'email_change') {
-    toast('✅ Email verified! You are now signed in.', 'success', 5000);
+    toast('Email verified! You are now signed in.', 'success', 5000);
   }
 }
 
@@ -1026,7 +1026,7 @@ async function initAuth() {
       /* Background progress syncs (ghj-progress.js) update user_metadata
          silently — only toast for updates the user made themselves. */
       if (!(window._ghjSilentUserUpdateUntil && Date.now() < window._ghjSilentUserUpdateUntil)) {
-        toast('Account updated ✦', 'success', 3000);
+        toast('Account updated', 'success', 3000);
       }
     }
   });

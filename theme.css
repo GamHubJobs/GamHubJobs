@@ -243,8 +243,7 @@ body,
       ellipse at 70% 50%,
       rgba(154, 107, 31, 0.07) 0%,
       transparent 60%
-    ),
-    url('https://duws858oznvmq.cloudfront.net/how_to_switch_jobs_in_it_sector_ffa31ad420.webp');
+    );
   background-size: cover, cover, cover;
   background-position: center, center, center 30%;
   background-repeat: no-repeat, no-repeat, no-repeat;
@@ -258,8 +257,7 @@ body,
       rgba(248, 249, 251, 0.95) 0%,
       rgba(248, 249, 251, 0.88) 50%,
       rgba(248, 249, 251, 0.95) 100%
-    ),
-    url('https://news.westbranch.org/wp-content/uploads/2023/01/Job-Tips-for-Student-Workers.jpg');
+    );
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
@@ -277,8 +275,7 @@ body,
       ellipse at 50% 60%,
       rgba(154, 107, 31, 0.14) 0%,
       transparent 70%
-    ),
-    url('https://www.dice.com/binaries/medium/content/gallery/dice/insights/2020/07/shutterstock_1662148657.jpg');
+    );
   background-size: cover, cover, cover;
   background-position: center, center, center 40%;
   background-repeat: no-repeat;
@@ -295,8 +292,7 @@ body,
       ellipse at 100% 50%,
       rgba(154, 107, 31, 0.1) 0%,
       transparent 50%
-    ),
-    url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1400&q=75&auto=format&fit=crop');
+    );
   background-size: cover, cover, cover;
   background-position: center, center, center 30%;
   background-repeat: no-repeat;
@@ -314,8 +310,7 @@ body,
       ellipse at 0% 50%,
       rgba(154, 107, 31, 0.08) 0%,
       transparent 55%
-    ),
-    url('https://images.unsplash.com/photo-1521791136064-7986c2920216?w=1600&q=75&auto=format&fit=crop');
+    );
   background-size: cover, cover, cover;
   background-position: center, center, center 35%;
   background-repeat: no-repeat;
@@ -327,8 +322,7 @@ body,
       135deg,
       rgba(255, 255, 255, 0.96) 0%,
       rgba(248, 249, 251, 0.94) 100%
-    ),
-    url('https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1200&q=70&auto=format&fit=crop');
+    );
   background-size: cover, cover;
   background-position: center, center 40%;
   background-repeat: no-repeat;

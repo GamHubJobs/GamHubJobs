@@ -169,8 +169,6 @@
 .cg-overall-score-label {
   font-size: 12px;
   color: var(--text2);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   margin-top: 6px;
 }
 
@@ -189,8 +187,6 @@
 .cg-top-label {
   font-size: 12px;
   color: var(--text2);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 .cg-top-name {
   font-size: 24px;
@@ -231,8 +227,6 @@
 .cg-detail-block { margin-bottom: 18px; }
 .cg-detail-block h4 {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text2);
   margin-bottom: 10px;
 }

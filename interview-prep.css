@@ -73,7 +73,7 @@
 /* ── Setup panel & chips ── */
 .ip-setup { border-top: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .ip-setup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.ip-setup-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); min-width: 92px; }
+.ip-setup-label { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 92px; }
 .ip-setup-note { font-size: 13px; color: var(--text2); margin: 0; }
 .ip-setup .btn { align-self: flex-start; }
 .ip-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -138,7 +138,7 @@
 .ip-check input { margin-top: 3px; accent-color: var(--gold); width: 16px; height: 16px; }
 
 .ip-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
-.ip-two-col h5, .ip-panel h5, .ip-checklist h5 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; color: var(--muted); }
+.ip-two-col h5, .ip-panel h5, .ip-checklist h5 { font-size: 12px; margin: 0 0 8px; color: var(--muted); }
 .ip-two-col ul, .ip-panel ul { margin: 0; padding-left: 18px; }
 .ip-two-col li, .ip-panel li { font-size: 13.5px; line-height: 1.55; margin-bottom: 4px; }
 .ip-do h5 { color: var(--success); }
@@ -226,12 +226,12 @@
 .ip-progress-fill { height: 100%; background: var(--gold-fill); border-radius: 999px; transition: width .3s; }
 .ip-progress-label { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .ip-question-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 22px 22px 16px; margin-bottom: 14px; }
-.ip-interviewer { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin-bottom: 8px; }
+.ip-interviewer { font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
 .ip-question { font: 700 20px/1.4 var(--font-display); margin: 0 0 12px; color: var(--text); }
 .ip-hint summary, .ip-model summary, .ip-followup summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gold); padding: 4px 0; }
 .ip-hint p { font-size: 13.5px; color: var(--text2); line-height: 1.6; margin: 6px 0; }
 .ip-answer-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 18px 22px; margin-bottom: 14px; }
-.ip-answer-label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 8px; }
+.ip-answer-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
 .ip-answer { width: 100%; min-height: 200px; resize: vertical; font: 15px/1.6 var(--font-body); }
 .ip-answer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
 .ip-answer-actions { display: flex; gap: 8px; }
@@ -241,7 +241,7 @@
 .ip-feedback { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 20px 22px; margin-bottom: 20px; scroll-margin-top: 120px; }
 .ip-feedback-head, .ip-summary-head { display: flex; gap: 18px; align-items: center; margin-bottom: 16px; }
 .ip-feedback-head p { margin: 4px 0 0; }
-.ip-feedback-band { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ip-band); }
+.ip-feedback-band { font-size: 12px; font-weight: 700; color: var(--ip-band); }
 .ip-feedback-title { font: 700 18px var(--font-display); color: var(--text); }
 .ip-ring { width: 84px; height: 84px; flex-shrink: 0; transform: rotate(-90deg); }
 .ip-ring-bg { fill: none; stroke: rgba(156,163,175,0.2); stroke-width: 7; }
@@ -334,7 +334,7 @@
    ============================================================ */
 .iam-wrap { margin: 18px 0 14px; }
 .iam-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
-.iam-tabs-label { grid-column: 1 / -1; font: 700 12px var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.iam-tabs-label { grid-column: 1 / -1; font: 700 12px var(--font-body); color: var(--muted); }
 .iam-tab {
   display: flex; align-items: flex-start; gap: 10px; text-align: left;
   background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius);

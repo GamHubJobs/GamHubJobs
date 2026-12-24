@@ -209,7 +209,7 @@ function showUnlockModal(type, onUnlock) {
 
   const typeConfig = {
     cv: {
-      icon: '📄',
+      icon: '',
       title: 'Unlock Your Free CV Download',
       subtitle: 'Share GamHub Jobs with friends on WhatsApp to unlock your free CV PDF.',
       benefit: 'Your CV PDF — Free',
@@ -217,7 +217,7 @@ function showUnlockModal(type, onUnlock) {
       proceedLabel: 'Download My CV PDF →',
     },
     coverletter: {
-      icon: '✉️',
+      icon: '',
       title: 'Unlock Your Free Cover Letter',
       subtitle: 'Share GamHub Jobs with your network to unlock your free Cover Letter PDF.',
       benefit: 'Your Cover Letter PDF — Free',
@@ -225,7 +225,7 @@ function showUnlockModal(type, onUnlock) {
       proceedLabel: 'Download My Cover Letter →',
     },
     talent: {
-      icon: '🌟',
+      icon: '',
       title: 'Post Your Profile',
       subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to publish your talent profile.',
       benefit: 'Talent Profile — Visible to employers',
@@ -233,7 +233,7 @@ function showUnlockModal(type, onUnlock) {
       proceedLabel: 'Post My Profile →',
     },
     'update-talent': {
-      icon: '✏️',
+      icon: '',
       title: 'Unlock Your Profile Update Request',
       subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your profile update request.',
       benefit: 'Profile Update — Reviewed by our team',
@@ -263,7 +263,7 @@ function showUnlockModal(type, onUnlock) {
       <p  class="ghj-unlock-sub">${cfg.subtitle}</p>
 
       <div class="ghj-unlock-benefit">
-        <span class="ghj-unlock-benefit-label">🎁 ${cfg.benefit}</span>
+        <span class="ghj-unlock-benefit-label">${cfg.benefit}</span>
         <span class="ghj-unlock-benefit-sub">${cfg.benefitSub}</span>
       </div>
 
@@ -316,11 +316,11 @@ function showUnlockModal(type, onUnlock) {
       </button>
 
       <div class="ghj-unlock-complete" id="ghj-unlock-complete" style="display:none">
-        <div class="ghj-unlock-complete-icon">🎉</div>
+        <div class="ghj-unlock-complete-icon"></div>
         <h3>Unlocked! You're amazing.</h3>
         <p>Thank you for sharing GamHub Jobs with The Gambia!</p>
         <button class="ghj-unlock-proceed-btn" id="ghj-unlock-proceed-btn">
-          ✦ ${cfg.proceedLabel}
+          ${cfg.proceedLabel}
         </button>
       </div>
     </div>
@@ -356,7 +356,7 @@ function handleUnlockShare(type, onUnlock) {
   } else {
     const remaining = SHARE_UNLOCK_GOAL - newCount;
     toast(
-      `${newCount}/${SHARE_UNLOCK_GOAL} shares done — ${remaining} more to unlock ✦`,
+      `${newCount}/${SHARE_UNLOCK_GOAL} shares done — ${remaining} more to unlock`,
       'gold', 3000
     );
   }
@@ -382,7 +382,7 @@ function updateUnlockUI(count) {
     const remaining = SHARE_UNLOCK_GOAL - count;
     hintEl.textContent = remaining > 0
       ? `${remaining} more share${remaining === 1 ? '' : 's'} to unlock`
-      : '🔓 Unlocked!';
+      : 'Unlocked';
   }
 
   document.querySelectorAll('.ghj-unlock-pip').forEach((pip, i) => {
@@ -416,7 +416,7 @@ function triggerUnlockSuccess(type, onUnlock) {
   if (completeEl) completeEl.style.display = '';
   if (modal)      modal.classList.add('unlocked');
 
-  toast('🎉 Unlocked! Thank you for sharing GamHub Jobs!', 'success', 5000);
+  toast('Unlocked. Thank you for sharing GamHub Jobs!', 'success', 5000);
 
   if (proceedBtn) {
     // Remove any stale listeners

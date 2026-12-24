@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { launch, open, ARTIFACTS } from './helpers.mjs';
+import { launch, open, ARTIFACTS, reach } from './helpers.mjs';
 import { makeBackend, PEOPLE, PASSWORD } from './platform-backend.mjs';
 
 let browser;
@@ -32,11 +32,15 @@ function answer(page, replies) {
 }
 async function fillJob(page, title = 'Direct Accountant') {
   await page.evaluate(() => showView('employer'));
-  await page.fill('#pj-title', title);
+  await reach(page, '#pj-company');
   await page.fill('#pj-company', 'Example Ltd');
   await page.fill('#pj-email', 'hr@example.test');
+  await reach(page, '#pj-title');
+  await page.fill('#pj-title', title);
   await page.selectOption('#pj-location', { index: 1 });
+  await reach(page, '#pj-description');
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
+  await reach(page, '#submit-job-btn');
 }
 // The smallest real files of each type (checked by their first bytes, as the page does).
 const PNG = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000' +
@@ -52,6 +56,7 @@ test('a company submits a job directly: logo and file uploaded, a reference show
   await fillJob(emp.page);
 
   // Wrong files are refused beside the picker, before anything is sent.
+  await reach(emp.page, '#pj-logo-picker');
   await emp.page.setInputFiles('#pj-logo-picker-input', FAKE);
   await emp.page.waitForSelector('#pj-logo-picker .ghj-up-error:has-text("PNG, JPG or WebP")');
   await emp.page.setInputFiles('#pj-logo-picker-input', BIG);
@@ -64,6 +69,7 @@ test('a company submits a job directly: logo and file uploaded, a reference show
   await emp.page.waitForSelector('#prev-logo-wrap img'); // the live preview shows the logo
   await emp.page.waitForSelector('#pj-files-picker .ghj-up-list:has-text("job-description.pdf")');
   await emp.page.screenshot({ path: `${ARTIFACTS}/direct-job-form.png`, fullPage: false });
+  await reach(emp.page, '#submit-job-direct-btn');
 
   // Two quick clicks: one job.
   await emp.page.click('#submit-job-direct-btn');
@@ -155,15 +161,17 @@ test('signed out: the direct button asks to sign in first; a refusal keeps every
   await v.page.click('#submit-job-direct-btn');
   await v.page.waitForSelector('#ghj-auth-overlay.open');
   assert.equal((await b.sql(`select count(*)::int n from public.jobs where title = 'Signed Out Job'`))[0].n, 0);
+
+  // Direct posting switched off by an administrator: a clear message, the form untouched. Switched off before
+  // signing in, because the page sends the waiting job by itself a moment after the sign-in.
+  await b.sql(`update public.app_settings set value = 'false' where key = 'platform_submissions'`);
+  await v.page.evaluate(() => GHJPlatform.settings(true));
+  await v.page.setInputFiles('#pj-logo-picker-input', PNG);
   await v.page.fill('#ghj-li-email', PEOPLE.employer.email);
   await v.page.fill('#ghj-li-pw', PASSWORD);
   await v.page.click('#ghj-li-btn');
   await v.page.waitForFunction(() => currentUser && !document.querySelector('#ghj-auth-overlay.open'));
-
-  // Direct posting switched off by an administrator: a clear message, the form untouched.
-  await b.sql(`update public.app_settings set value = 'false' where key = 'platform_submissions'`);
-  await v.page.evaluate(() => GHJPlatform.settings(true));
-  await v.page.setInputFiles('#pj-logo-picker-input', PNG);
+  await v.page.waitForSelector('#pj-direct-error:has-text("paused")'); // the waiting job was tried again by itself
   await v.page.click('#submit-job-direct-btn');
   await v.page.waitForSelector('#pj-direct-error:has-text("paused")');
   assert.equal(await v.page.inputValue('#pj-title'), 'Signed Out Job');
@@ -176,7 +184,9 @@ test('signed out: the direct button asks to sign in first; a refusal keeps every
   await v.page.evaluate(() => GHJPlatform.settings(true));
   await v.page.evaluate(() => { const d = document.getElementById('pj-deadline'); d.removeAttribute('min'); d.value = '2001-01-01'; });
   await v.page.click('#submit-job-direct-btn');
-  await v.page.waitForSelector('#pj-direct-error:has-text("closing date")');
+  // The page moves back to the step with the closing date and says what is wrong beside it.
+  await v.page.waitForSelector('#pj-deadline[aria-invalid=true]');
+  await v.page.waitForSelector('#post-job-form .step:not([hidden]) :text("closing date has already passed")');
   assert.equal((await b.sql(`select count(*)::int n from storage.objects`))[0].n, 0, 'nothing left in storage');
   assert.equal((await b.sql(`select count(*)::int n from public.jobs`))[0].n, 0);
 });
@@ -192,6 +202,7 @@ test('a company profile is submitted directly with its logo and pictures, and it
   await emp.page.setInputFiles('#ac-logo-picker-input', PNG);
   await emp.page.setInputFiles('#ac-pictures-picker-input', [{ ...PNG, name: 'office.png' }, { ...PNG, name: 'team.png' }]);
   await emp.page.setInputFiles('#ac-files-picker-input', { ...PDF, name: 'registration.pdf' });
+  await reach(emp.page, '#submit-company-direct-btn');
   await emp.page.click('#submit-company-direct-btn');
   await emp.page.waitForSelector('#ac-direct-success.show');
   assert.match(await emp.page.textContent('#ac-direct-ref'), /^CO-[0-9A-F]{8}$/);
@@ -206,7 +217,7 @@ test('a company profile is submitted directly with its logo and pictures, and it
 test('on a phone: the direct button comes first, the page does not scroll sideways, and WhatsApp and Email are still offered', async () => {
   const b = await makeBackend();
   const m = await open(browser, { backend: b.handle, mobile: true, url: '/post-a-job' });
-  await m.page.waitForSelector('#submit-job-direct-btn');
+  await m.page.waitForSelector('#post-job-form[data-steps] #pj-company');
   const order = await m.page.evaluate(() => [...document.querySelectorAll('#post-job-form .pj-submit-option button')].map((x) => x.id));
   assert.deepEqual(order, ['submit-job-direct-btn', 'submit-job-btn', 'submit-job-gmail-btn']);
   assert.equal(await m.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -216,14 +227,17 @@ test('on a phone: the direct button comes first, the page does not scroll sidewa
 
 async function fillTalent(page) {
   await page.evaluate(() => { sessionStorage.setItem('ghj_share_unlock_used', '1'); tbShowPostForm(); });
-  await page.waitForSelector('#submit-talent-direct-btn');
+  await page.waitForSelector('#tp-page-form[data-steps] #tpp-name');
   await page.waitForTimeout(200); // the form restores a draft on the next frames
   await page.fill('#tpp-name', 'Fatou Example');
   await page.fill('#tpp-title', 'Accountant');
   await page.selectOption('#tpp-category', { index: 1 });
   await page.selectOption('#tpp-experience', '5–10 years');
-  await page.fill('#tpp-email', 'fatou@example.test');
+  await reach(page, '#tpp-summary');
   await page.fill('#tpp-summary', 'A made-up professional summary used only by the automated tests. '.repeat(3));
+  await reach(page, '#tpp-email');
+  await page.fill('#tpp-email', 'fatou@example.test');
+  await reach(page, '#submit-talent-direct-btn');
 }
 
 test('a talent profile is submitted directly with a photo, a CV and a certificate; the admin sees it; WhatsApp is not needed', async () => {
@@ -321,6 +335,7 @@ for (const type of ['company', 'talent']) {
     await login(m.page, PEOPLE.employer);
     for (const [view, direct, wa] of [[`update-${type}`, `#upd-${type === 'company' ? 'co' : 'tal'}-direct-btn`, `[onclick="ghjUpdSubmit('${type}')"]`], ['talent-post', '#submit-talent-direct-btn', '#tp-submit-btn']]) {
       await m.page.evaluate((v) => showView(v), view);
+      if (view === 'talent-post') await fillTalent(m.page);
       const a = await m.page.locator(direct).boundingBox();
       const w = await m.page.locator(wa).boundingBox();
       assert.ok(a.y < w.y, `${view}: direct first`);

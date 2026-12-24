@@ -1,8 +1,22 @@
 # GamHub Jobs platform: progress report
 
-Last updated 23 December 2026.
+Last updated 24 December 2026.
 
-## Now: submitting directly on the website (live since 22–23 December 2026, pull request #5)
+## Now: new look (branch `feature/frontend-modernisation`, not published yet)
+
+No database, server function, permission, payment or email code changed; page addresses are the same.
+
+- **How it is built.** The working site stays. New parts are small TypeScript modules in `ui/` (Preact, about 5 KB), downloaded only on the page that needs them;
+  without them the plain page still works. `css/ui.css` is the design system and loads last. Fonts are served from the site itself.
+- **Homepage, navigation, footer, phone tab bar:** new. Every figure comes from the open jobs.
+- **Job search:** filters with live counts, sorting, a shareable address, a filter sheet on phones. "Latest" now follows the posting date; before, jobs sent through the website were listed last.
+- **Forms (job, company, talent):** steps with Continue and Back; each step is checked, and a mistake opens the step it is in.
+- **Dashboards:** side menu, "Next steps" for users, "Waiting for you" for administrators, real figures only.
+- **Lighter:** career tools and the tour download only when opened; no stock photos from other sites.
+- **Accessibility:** the axe checker (WCAG A and AA) finds nothing on 13 public pages and the dashboards, dark and light.
+- **Tests:** `tests/e2e/ui.test.mjs` is new; the older browser tests now go through the form steps and still check the same results.
+
+## Earlier: submitting directly on the website (live since 22–23 December 2026, pull request #5)
 
 Live database: updated by the owner on 22 December 2026 with `live-apply.ps1` (07 to 10), after a fresh backup. Every check ok,
 the same number of accounts and profiles before and after, online payments off. Checked afterwards as a signed-out visitor: private tables and
@@ -48,12 +62,14 @@ functions refuse, and gamhubjobs.com works as before. The website part was publi
   uses the account's only test webhook, so each payment now carries its own callback address instead. Confirmed with ModemPay in GamHub Dev on
   23 December 2026: its signed message arrived and the D5,000 order is paid. Installed in the live project the same day.
 - First real payment on the live site (D10, 23 December 2026): paid at 23:33 UTC. ModemPay took over 10 seconds to answer, so the site did not confirm it at
-  once; ModemPay's second message at 23:43 did, with 5 credits, by itself. Fix ready, not live yet: longer waits, a second question, the 10-minute
+  once; ModemPay's second message at 23:43 did, with 5 credits, by itself. Fixed and live since 24 December 2026 (PR #10): longer waits, a second question, the 10-minute
   timer checks unpaid orders, and a message that says not to pay twice.
 - An unpaid order said "Pending review"; it now says "Waiting for payment". Live since PR #8.
-- Supabase retires the `service_role` key in early 2027: the Edge Functions now prefer the new secret key. `payments-setup.ps1` uploads them;
-  the live email program still needs that upload.
-- Still to do: Supabase's own account emails through Brevo; ModemPay test payments; hosting plan.
+- Supabase retires the `service_role` key in early 2027: the Edge Functions now prefer the new secret key. Installed in both
+  projects; the live timer ran with the new programs at 01:10 UTC on 24 December 2026 without errors.
+- Online payments are ON for the live site since 23 December 2026 (owner's decision). The leaked ModemPay key was revoked by the owner.
+- Still to do: ModemPay's extra verification by 31 December 2026; a real refund has not been tried; the owner keeps Vercel's free plan for now,
+  knowing its terms allow only personal or non-commercial use.
 
 ### Trial on GamHub Dev, 2026-12-22 (made-up accounts, real Supabase, real Chrome)
 
@@ -63,7 +79,7 @@ confirmation and a second confirmation are refused); talent profile with photo, 
 employer, status seen by the applicant; update request; message to talent; strangers refused private files, admin functions, other people's
 records and folders, and HTML uploads; phone layout; two-step sign-in with real codes, then removed and switched off. No request reached the live project.
 In this trial the WhatsApp and email buttons were only checked to be present, except the premium payment link; their messages are covered by `tests/e2e`.
-Not tested yet: real ModemPay test payments. Real emails through Brevo were tested later, in GamHub Dev (23 December 2026).
+ModemPay was tested later, first in test mode and then with real money (23 December 2026). Real emails through Brevo were tested later, in GamHub Dev (23 December 2026).
 
 ## Earlier: the platform (branch `feature/platform-supabase-clean`, merged as pull request #4)
 
@@ -77,10 +93,9 @@ Not tested yet: real ModemPay test payments. Real emails through Brevo were test
 
 ## Needs your explicit approval or decision
 
-- Replacing the ModemPay keys that were shared in chat, setting Edge Function secrets, turning on online payments.
 - Resetting the database password, only if you do not know it (its effects are in PLATFORM.md).
 - Whether to merge `506df2e` (a Project B change) at all; it is kept out of the clean branch.
-- Vercel's Hobby plan is for non-commercial use only; the site takes payments. Pro plan or another host is your decision.
+- Vercel's Hobby plan is for non-commercial use only; the site takes payments. The owner decided on 23 December 2026 to stay on it for now.
 
 ## Known limits
 

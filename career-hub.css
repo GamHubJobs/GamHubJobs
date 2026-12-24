@@ -66,7 +66,7 @@
 
 /* Roadmap */
 .ch-toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-.ch-select-label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ch-select-label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .ch-select-label .form-control { min-width: 260px; text-transform: none; letter-spacing: normal; font-weight: 500; }
 .ch-stepper { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; counter-reset: none; }
 .ch-stepper-item a { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; padding: 8px 4px; border-radius: var(--radius); color: var(--text2); text-align: center; }
@@ -85,7 +85,7 @@
 .ch-stage-name { font-weight: 700; color: var(--text); font-size: 15px; }
 .ch-stage-pct { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); width: 140px; }
 .ch-stage-body { padding: 0 16px 16px; }
-.ch-stage-body h5, .ch-h5 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 8px; }
+.ch-stage-body h5, .ch-h5 { font-size: 12px; color: var(--muted); margin: 16px 0 8px; }
 .ch-stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
 .ch-stage-grid h5 { margin-top: 8px; }
 
@@ -116,7 +116,7 @@
 /* Local insights */
 .ch-block { margin-bottom: 26px; }
 .ch-block-label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text2); margin-bottom: 12px; flex-wrap: wrap; }
-.ch-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 4px 10px; border-radius: 999px; background: rgba(156,163,175,0.15); color: var(--text2); }
+.ch-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(156,163,175,0.15); color: var(--text2); }
 .ch-badge-verified { background: rgba(34,197,94,0.14); color: var(--success); }
 .ch-local-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .ch-local-grid .ip-panel { margin-bottom: 0; }

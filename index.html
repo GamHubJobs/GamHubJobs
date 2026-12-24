@@ -29,8 +29,7 @@
     try { saved = localStorage.getItem('ghj_last_view'); seen = localStorage.getItem('ghj_intro_seen'); } catch(e) {}
     var mode = null;
     var plainHome = p === '/' && !location.hash && !/[?&](job|company|profile)=/.test(location.search) && (!saved || saved === 'landing');
-    if (plainHome) { if (!seen && !reduce) mode = 'intro'; }
-    else mode = 'route';
+    if (!plainHome) mode = 'route'; // the homepage shows at once, with no intro
     if (!mode) return;
     if (mode === 'intro') { try { localStorage.setItem('ghj_intro_seen', '1'); } catch(e) {} }
     d.setAttribute('data-ghj-boot', mode);
@@ -75,9 +74,8 @@
 </script>
 
 <!-- Google Fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@300;400;500;600&family=Roboto+Slab:wght@300;400;600&family=Pacifico&family=Baloo+2:wght@400;600&family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/inter-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jakarta-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
 
 <!-- Supabase JS v2 — for authentication -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
@@ -102,6 +100,7 @@
 <link rel="stylesheet" href="/update-request.css">
 <link rel="stylesheet" href="/css/platform.css">
 <link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/css/ui.css">
 
 <!-- Vercel Web Analytics -->
 <script>
@@ -127,7 +126,7 @@
      every visit. ── */
   var _ghjConsentKey = 'folio_cookie_consent'; // must match COOKIE_CONSENT_KEY in script.js
   var _ghjHadConsent = false;
-  try { _ghjHadConsent = !!localStorage.getItem(_ghjConsentKey); } catch (e) {}
+  try { var _ghjC = localStorage.getItem(_ghjConsentKey); _ghjHadConsent = !!_ghjC && _ghjC.indexOf('declined') !== 0; } catch (e) {}
 
   gtag('consent', 'default', {
     analytics_storage: _ghjHadConsent ? 'granted' : 'denied',
@@ -225,19 +224,23 @@
 <!-- ============================================================
      STICKY NAVBAR
      ============================================================ -->
-<nav id="navbar">
-  <div class="nav-logo">
-    <div class="nav-logo-icon">✦</div>
-    GamHub Jobs
-  </div>
+<a class="skip-link" href="#main" onclick="var v=document.querySelector('.view.active');if(v){v.tabIndex=-1;v.focus()}return false">Skip to content</a>
+<nav id="navbar" aria-label="Main">
+  <a class="nav-logo" href="/" data-go="landing"><span class="nav-logo-icon" aria-hidden="true">✦</span>GamHub Jobs</a>
   <div class="nav-links">
-    <a href="#" data-view="smart-search" onclick="showView('smart-search')">Smart AI Search</a>
-    <a href="#" data-view="coverletter" onclick="showView('coverletter')">Cover Letter</a>
-    <a href="#" data-view="job-search" onclick="showView('job-search')">Job Search</a>
-    <a href="#" data-view="career-guide" onclick="showView('career-guide')">Career Guide</a>
-    <a href="#" data-view="companies" onclick="showView('companies')">Companies</a>
-    <a href="#" data-view="talent-board" onclick="showView('talent-board')">Talent Board</a>
-    <a href="#" data-view="employer" onclick="showView('employer')">Post a Job</a>
+    <a href="/job-search" data-view="job-search" data-go="job-search">Jobs</a>
+    <a href="/companies" data-view="companies" data-go="companies">Companies</a>
+    <a href="/talent-board" data-view="talent-board" data-go="talent-board">Talent</a>
+    <a href="/career-guide" data-view="career-guide" data-go="career-guide">Career guide</a>
+    <details class="nav-menu">
+      <summary>CV and tools <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="nav-menu-panel">
+        <a href="/cv-builder" data-view="wizard" data-go="wizard"><strong>CV builder</strong><span>Make a CV and download it</span></a>
+        <a href="/cover-letter" data-view="coverletter" data-go="coverletter"><strong>Cover letter</strong><span>Write one from your CV</span></a>
+        <a href="/smart-ai-search" data-view="smart-search" data-go="smart-search"><strong>Job matching</strong><span>See which jobs fit your skills</span></a>
+      </div>
+    </details>
+    <a href="/post-a-job" data-view="employer" data-go="employer">Post a job</a>
   </div>
   <div class="nav-actions">
     <div class="nav-user-pill" id="nav-user-pill">
@@ -247,7 +250,7 @@
     </div>
     <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="showAuthModal()" style="display:none">Log in</button>
     <button class="btn btn-ghost btn-sm" id="nav-account-btn" onclick="ghjShowAccount()" style="display:none" title="My Account"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Account</button>
-    <button class="btn btn-gold btn-sm" id="nav-build-cv-btn" onclick="showView('wizard')">Build CV</button>
+    <button class="btn btn-gold btn-sm" id="nav-build-cv-btn" onclick="showView('wizard')">Build a CV</button>
   </div>
   <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()"
     aria-label="Switch to light mode" aria-pressed="false" title="Switch to light mode">
@@ -273,13 +276,14 @@
   </div>
   <a href="#" id="drawer-account-btn" onclick="ghjShowAccount();closeMobileNav()" style="display:none"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My Account</a>
   
-  <a href="#" data-view="smart-search" onclick="showView('smart-search');closeMobileNav()"> Smart AI Search</a>
-  <a href="#" data-view="coverletter" onclick="showView('coverletter');closeMobileNav()">Cover Letter</a>
-  <a href="#" data-view="job-search" onclick="showView('job-search');closeMobileNav()"> Job Search</a>
-  <a href="#" data-view="career-guide" onclick="showView('career-guide');closeMobileNav()">Career Guide</a>
-  <a href="#" data-view="companies" onclick="showView('companies');closeMobileNav()"> Companies</a>
-  <a href="#" data-view="talent-board" onclick="showView('talent-board');closeMobileNav()">Talent Board</a>
-  <a href="#" data-view="employer" onclick="showView('employer');closeMobileNav()">Post a Job</a>
+  <a href="/job-search" data-view="job-search" data-go="job-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg> Find jobs</a>
+  <a href="/companies" data-view="companies" data-go="companies"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg> Companies</a>
+  <a href="/talent-board" data-view="talent-board" data-go="talent-board"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg> Talent</a>
+  <a href="/career-guide" data-view="career-guide" data-go="career-guide"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg> Career guide</a>
+  <a href="/cv-builder" data-view="wizard" data-go="wizard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> CV builder</a>
+  <a href="/cover-letter" data-view="coverletter" data-go="coverletter"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg> Cover letter</a>
+  <a href="/smart-ai-search" data-view="smart-search" data-go="smart-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg> Job matching</a>
+  <a href="/post-a-job" data-view="employer" data-go="employer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Post a job</a>
   <a href="#" id="drawer-tour-link" onclick="closeMobileNav();GHJTour.restart();return false">Guided tour of this page</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
@@ -295,12 +299,12 @@
   </a>
   <div class="drawer-actions">
     <button class="btn btn-gold btn-full" onclick="showView('wizard');closeMobileNav()">
-      ✦ Build My CV
+      Build a CV
     </button>
     <button class="btn btn-outline btn-full" id="drawer-download-btn"
       onclick="downloadPDF();closeMobileNav()"
       style="display:none">
-      ⬇ Download CV PDF
+      Download CV (PDF)
     </button>
     <button class="btn btn-ghost btn-full" id="drawer-login-btn"
       onclick="showAuthModal();closeMobileNav()">
@@ -313,163 +317,88 @@
      ============================================================ -->
 <div id="view-landing" class="view active">
 
-  <!-- Hero -->
-  <section class="hero">
-    <div class="hero-orbs">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="orb orb-3"></div>
-    </div>
-    <div class="hero-inner">
-      <div class="hero-eyebrow">Gambia's #1 Career Platform</div>
-      <h1 class="hero-title">
-        <span class="line">
-          <span class="word">Build CVs,</span>
-        </span>
-        <span class="line">
-          <span class="word"><em>Find Jobs</em></span>
-        </span>
-        <span class="line">
-          <span class="word">&amp; Hire</span>
-          <span class="word"> Talent</span>
-        </span>
-      </h1>
-      <p class="hero-sub">Create professional CVs, write cover letters, search jobs across The Gambia, and connect with top employers — all in one place. Free to start.</p>
-      <div class="hero-ctas">
-        <button class="btn btn-gold btn-lg" onclick="showView('wizard')">Build My CV Free →</button>
-        <button class="btn btn-outline btn-lg" onclick="showView('job-search')">Browse Jobs →</button>
+  <section class="home-hero">
+    <div class="home-wrap home-hero-grid">
+      <div class="home-hero-main hero-inner">
+        <h1 class="hero-title">Find your next job in&nbsp;The&nbsp;Gambia</h1>
+        <p class="hero-sub">Search open positions, build a CV and apply. Employers can post a job for free, and every listing is checked before it goes live.</p>
+        <form class="home-search" id="home-search" role="search" action="/job-search">
+          <div class="home-search-field">
+            <label for="home-q">Job title, skill or company</label>
+            <input type="search" id="home-q" name="q" autocomplete="off" placeholder="For example, accountant">
+          </div>
+          <div class="home-search-field">
+            <label for="home-loc">Location</label>
+            <select id="home-loc" name="loc"><option value="">Anywhere</option></select>
+          </div>
+          <button type="submit" class="btn btn-gold">Search jobs</button>
+        </form>
+        <div class="hero-ctas home-links">
+          <a class="btn btn-gold btn-text" href="/cv-builder" data-go="wizard">Build a CV</a>
+          <a class="btn btn-outline btn-text" href="/job-search" data-go="job-search">See every open job</a>
+        </div>
       </div>
-      <div class="hero-stats">
-        <div class="stat">
-          <span class="stat-num" data-target="3" data-suffix=" min">3 min</span>
-          <span class="stat-label">Average build time</span>
-        </div>
-        <div class="stat">
-          <span class="stat-num" data-target="21" data-suffix="+">21+</span>
-          <span class="stat-label">Professions supported</span>
-        </div>
-        <div class="stat">
-          <span class="stat-num" data-target="12" data-suffix="+">12+</span>
-          <span class="stat-label">Jobs listed</span>
-        </div>
-        <div class="stat">
-          <span class="stat-num" data-target="100" data-suffix="% free">Free</span>
-          <span class="stat-label">to start, always</span>
-        </div>
+      <div class="home-board" aria-labelledby="home-board-title">
+        <div class="home-board-head"><h2 id="home-board-title">Closing soon</h2><a href="/job-search" data-go="job-search" id="home-count">All jobs</a></div>
+        <ol class="home-board-list" id="home-closing" aria-busy="true"><li class="row-skel"></li><li class="row-skel"></li><li class="row-skel"></li><li class="row-skel"></li><li class="row-skel"></li></ol>
       </div>
     </div>
   </section>
 
-  <!-- Bento Features -->
-  <section class="section-bento" id="features">
-    <div class="section-header">
-      <div class="section-label">Everything You Need</div>
-      <h2>Built for job seekers<br>and employers in The Gambia</h2>
-    </div>
-    <div class="bento-grid">
-      <div class="bento-card col-5 featured">
-        <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg></div>
-        <h3>CV Design Wizard</h3>
-        <p>Choose your profession, colour palette, and typography in three guided steps. Your CV's visual identity is crafted before you type a word.</p>
+  <section class="home-section home-wrap" id="features">
+    <div class="home-split">
+      <div>
+        <h2>Browse by field</h2>
+        <ul class="home-cats" id="home-cats"></ul>
       </div>
-      <div class="bento-card col-7">
-        <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></div>
-        <h3>Professional CV Builder</h3>
-        <p>6-step builder with profession-specific tips at every stage. From personal info to achievements, we guide you through each section with context-aware prompts.</p>
-      </div>
-      <div class="bento-card col-4">
-        <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
-        <h3>Cover Letter Generator</h3>
-        <p>Write a tailored cover letter in minutes using your CV data. Five tone options, AI-assisted writing, and PDF download.</p>
-      </div>
-      <div class="bento-card col-4">
-        <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
-        <h3>Job Search</h3>
-        <p>Browse verified job listings across every industry in The Gambia. Filter by type, category, and location.</p>
-      </div>
-      <div class="bento-card col-6 bento-wide bento-career" style="cursor:pointer" onclick="showView('career-guide')">
-        <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
-        <h3>Career Guide</h3>
-        <p>Not sure which career fits you? Explore 14 career paths, follow a step-by-step roadmap, see how your CV matches the skills employers ask for, or take the 20-question Career Match Quiz.</p>
-        <div class="bento-actions">
-          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();showView('career-guide')">Explore careers →</button>
-          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();showView('career-guide');if(typeof chSetTab==='function')chSetTab('quiz')">Take the quiz</button>
-        </div>
-      </div>
-      <div class="bento-card col-6 featured" style="cursor:pointer" onclick="showView('employer')">
-        <div class="bento-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></div>
-        <h3>Employer Job Portal</h3>
-        <p>Businesses can post jobs directly on GamHub Jobs — free basic listing, reviewed within 24 hours, and then live on the job board for Gambian professionals to see.</p>
-        <div style="margin-top:16px">
-          <button class="btn btn-gold btn-sm" onclick="showView('employer')">Post a Job →</button>
-        </div>
+      <div>
+        <h2>Hiring now</h2>
+        <ul class="home-companies" id="home-companies"></ul>
+        <a class="home-more" href="/companies" data-go="companies">All companies</a>
       </div>
     </div>
   </section>
 
-  <!-- How It Works -->
-  <section class="section-how" id="how">
-    <div class="section-header">
-      <div class="section-label">Process</div>
-      <h2>From signup<br>to hired</h2>
-    </div>
-    <div class="how-steps">
-      <div class="how-step">
-        <div class="how-step-num">W1 — WIZARD</div>
-        <h3>Choose Profession</h3>
-        <p>Pick from 21 professions. We tailor every step to your field.</p>
-      </div>
-      <div class="how-step">
-        <div class="how-step-num">W2 — WIZARD</div>
-        <h3>Choose Colors</h3>
-        <p>Select a palette that fits your style and industry.</p>
-      </div>
-      <div class="how-step">
-        <div class="how-step-num">W3 — WIZARD</div>
-        <h3>Choose Fonts</h3>
-        <p>Pick typography that sets the right professional tone.</p>
-      </div>
-      <div class="how-step" style="background: rgba(200,155,60,0.06); border-color: rgba(200,155,60,0.25);">
-        <div class="how-step-num" style="color: var(--gold2)">01–06 — BUILDER</div>
-        <h3>Build Your CV</h3>
-        <p>Fill in Personal, Skills, Experience, Education, Achievements, and Contact.</p>
-      </div>
-      <div class="how-step" style="background: rgba(100,200,100,0.04); border-color: rgba(100,200,100,0.2);">
-        <div class="how-step-num" style="color: #22C55E">✦ — APPLY</div>
-        <h3>Search &amp; Apply to Jobs</h3>
-        <p>Browse listings, write a cover letter, and apply to jobs across The Gambia — all from one platform.</p>
+  <section class="home-section home-band">
+    <div class="home-wrap">
+      <h2>Get ready to apply</h2>
+      <div class="home-tools">
+        <a class="home-tool" href="/cv-builder" data-go="wizard"><h3>CV builder</h3><p>Pick your profession, fill in six short sections and download a PDF. Your draft stays on your device.</p><span>Start a CV</span></a>
+        <a class="home-tool" href="/cover-letter" data-go="coverletter"><h3>Cover letters</h3><p>Turn the details in your CV into a letter for one specific job, in the tone you choose.</p><span>Write a letter</span></a>
+        <a class="home-tool" href="/smart-ai-search" data-go="smart-search"><h3>Job matching</h3><p>Describe your skills and see which open jobs fit you best, with the reasons why.</p><span>Find my matches</span></a>
+        <a class="home-tool" id="landing-career-card" href="/career-guide" data-go="career-guide"><h3>Career guide</h3><p>Explore career paths and their roadmaps, or answer 20 questions to see what suits you.</p><span>Explore careers</span></a>
       </div>
     </div>
   </section>
 
-  
+  <section class="home-section home-wrap home-employers" id="how">
+    <div>
+      <h2>Hiring? Post your job today</h2>
+      <p>A basic listing is free. You can follow your job and its applicants from your dashboard.</p>
+      <a class="btn btn-gold btn-lg" id="landing-post-job-btn" href="/post-a-job" data-go="employer">Post a job</a>
+      <a class="btn btn-ghost btn-lg" href="/talent-board" data-go="talent-board">Browse talent</a>
+    </div>
+    <ol class="home-steps">
+      <li><h3>Describe the job</h3><p>The form takes a few minutes and saves as you type.</p></li>
+      <li><h3>We check it</h3><p>Our team reviews free listings within 24 hours.</p></li>
+      <li><h3>Candidates apply</h3><p>They reach you directly, or through GamHub Jobs if you choose.</p></li>
+    </ol>
+  </section>
 
-  <!-- CTA Banner -->
-  <div class="section-cta">
-    <div class="cta-orb"></div>
-    <h2>Ready to build, apply<br><em>&amp; get hired in The Gambia?</em></h2>
-    <p>Build your career, find a job, or hire talent on GamHub Jobs.</p>
-    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
-      <button class="btn btn-gold btn-lg" onclick="showView('wizard')">Build My CV Free</button>
-      <button class="btn btn-outline btn-lg" onclick="showView('job-search')">Browse Jobs →</button>
+  <footer class="site-footer">
+    <div class="home-wrap site-footer-grid">
+      <div class="site-footer-brand">
+        <div class="nav-logo"><span class="nav-logo-icon" aria-hidden="true">✦</span>GamHub Jobs</div>
+        <p>Jobs, companies and talent in The Gambia.</p>
+      </div>
+      <nav aria-label="Job seekers"><h3>Job seekers</h3>
+        <a href="/job-search" data-go="job-search">Find jobs</a><a href="/companies" data-go="companies">Companies</a><a href="/cv-builder" data-go="wizard">CV builder</a><a href="/career-guide" data-go="career-guide">Career guide</a></nav>
+      <nav aria-label="Employers"><h3>Employers</h3>
+        <a href="/post-a-job" data-go="employer">Post a job</a><a href="/talent-board" data-go="talent-board">Browse talent</a><a href="#" onclick="showView('add-company')">List your company</a></nav>
+      <nav aria-label="About"><h3>GamHub Jobs</h3>
+        <a href="mailto:gamhubjobs@gmail.com">Contact</a><a href="#" id="footer-tour-link" onclick="GHJTour.restartAll()">Take a tour</a><a href="#" onclick="openDeveloper()">Meet the developer</a><a href="#" onclick="showView('privacy')">Privacy</a><a href="#" onclick="showView('terms')">Terms</a></nav>
     </div>
-  </div>
-
-  <!-- Footer -->
-  <footer>
-    <div class="nav-logo">
-      <div class="nav-logo-icon">✦</div>
-      GamHub Jobs
-    </div>
-    <div class="footer-links">
-      <a href="#" onclick="showView('privacy');return false">Privacy</a>
-      <a href="#" onclick="showView('terms');return false">Terms</a>
-      <a href="https://www.gamhubjobs.com" target="_blank" rel="noopener">GamHubJobs</a>
-      <a href="#" onclick="openDeveloper();return false">Meet the Developer</a>
-      <a href="#" id="footer-tour-link" onclick="GHJTour.restartAll();return false">Take the guided tour</a>
-      <a href="mailto:gamhubjobs@gmail.com">Contact</a>
-    </div>
-    <div class="footer-copy">© 2026 GamHub Jobs · Made for The Gambia 🇬🇲</div>
+    <div class="home-wrap footer-copy">© 2026 GamHub Jobs. Made in The Gambia.</div>
   </footer>
 
 </div><!-- /view-landing -->
@@ -538,7 +467,7 @@
   <div class="wizard-nav">
     <button class="btn btn-ghost" id="wizard-prev-btn" onclick="wizardPrev()" style="visibility:hidden">← Back</button>
     <div style="font-size:13px;color:var(--muted)">Step <span id="wizard-step-label">1</span> of 3</div>
-    <button class="btn btn-gold" id="wizard-next-btn" onclick="wizardNext()">Continue →</button>
+    <button class="btn btn-gold" id="wizard-next-btn" onclick="wizardNext()">Continue</button>
   </div>
 
 </div><!-- /view-wizard -->
@@ -550,7 +479,7 @@
 
   <div class="builder-header">
     <div class="builder-header-row1">
-      <div class="builder-logo">✦ GamHub Jobs — CV Builder</div>
+      <div class="builder-logo">GamHub Jobs — CV Builder</div>
       <div class="builder-autosave">
         <div class="autosave-dot" id="autosave-dot"></div>
         <span id="autosave-label">Auto saving...</span>
@@ -573,7 +502,7 @@
         <div class="photo-upload-row">
           <div class="photo-preview-wrap" id="photo-preview-wrap" onclick="document.getElementById('b-photo-input').click()" title="Click to upload">
             <img id="photo-preview-img" class="photo-preview-img" alt="Profile photo preview">
-            <span class="photo-preview-placeholder" id="photo-preview-placeholder">📷</span>
+            <span class="photo-preview-placeholder" id="photo-preview-placeholder"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           </div>
           <div class="photo-upload-actions">
             <div class="photo-upload-title">Profile Photo</div>
@@ -591,25 +520,25 @@
       </div>
 
       <div class="form-group">
-        <label>Full Name *</label>
+        <label for="b-fullname">Full Name *</label>
         <input type="text" class="form-control" id="b-fullname" placeholder="e.g. Fatou Jallow">
       </div>
       <div class="form-group">
-        <label>Professional Title *</label>
+        <label for="b-title">Professional Title *</label>
         <input type="text" class="form-control" id="b-title" placeholder="e.g. Senior Marketing Manager">
       </div>
       <div class="form-group">
-        <label>City / Country</label>
+        <label for="b-location">City / Country</label>
         <input type="text" class="form-control" id="b-location" placeholder="e.g. Banjul, The Gambia">
       </div>
 
       <!-- ── UPDATED: Summary helper button now lives BELOW the textarea ── -->
       <div class="form-group">
-        <label>Professional Summary</label>
+        <label for="b-summary">Professional Summary</label>
         <textarea class="form-control" id="b-summary" rows="4" placeholder="Write a 2-3 sentence overview of your professional background and key strengths..."></textarea>
         <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
           onclick="openSummaryHelper()">
-          ✦Tap Here To Answer questions to generate summary
+          Answer a few questions to write the summary
         </button>
       </div>
     </div>
@@ -663,9 +592,9 @@
     <div class="builder-step" id="builder-step-6">
       <h2 class="builder-step-title">Contact &amp; More</h2>
       <p class="builder-step-desc">Final details to make you reachable and stand out.</p>
-      <div class="form-group"><label>Email *</label><input type="email" class="form-control" id="b-email" placeholder="e.g. fatou@example.com"></div>
-      <div class="form-group"><label>Phone</label><input type="text" class="form-control" id="b-phone" placeholder="e.g. +220 XXX XXXX"></div>
-      <div class="form-group"><label>LinkedIn URL</label><input type="text" class="form-control" id="b-linkedin" placeholder="e.g. linkedin.com/in/yourname"></div>
+      <div class="form-group"><label for="b-email">Email *</label><input type="email" class="form-control" id="b-email" placeholder="e.g. fatou@example.com"></div>
+      <div class="form-group"><label for="b-phone">Phone</label><input type="text" class="form-control" id="b-phone" placeholder="e.g. +220 XXX XXXX"></div>
+      <div class="form-group"><label for="b-linkedin">LinkedIn URL</label><input type="text" class="form-control" id="b-linkedin" placeholder="e.g. linkedin.com/in/yourname"></div>
       <div class="divider"></div>
 
       <!-- LANGUAGES -->
@@ -690,7 +619,7 @@
       </label>
       <div class="divider"></div>
 
-      <button class="btn btn-gold btn-lg btn-full" id="generate-cv-btn" onclick="generateCV()">✦ Generate My CV</button>
+      <button class="btn btn-gold btn-lg btn-full" id="generate-cv-btn" onclick="generateCV()">Generate My CV</button>
     </div>
 
   </div><!-- /builder-body -->
@@ -698,7 +627,7 @@
   <div class="builder-nav">
     <button class="btn btn-ghost" id="builder-prev-btn" onclick="builderPrev()">← Previous</button>
     <div style="font-size:13px;color:var(--muted)">Step <span id="builder-step-label">1</span> of 6</div>
-    <button class="btn btn-gold" id="builder-next-btn" onclick="builderNext()">Next →</button>
+    <button class="btn btn-gold" id="builder-next-btn" onclick="builderNext()">Next</button>
   </div>
 
 </div><!-- /view-builder -->
@@ -709,16 +638,16 @@
 <div id="view-preview" class="view">
 
   <div class="preview-topbar">
-    <div class="preview-topbar-title">✦ CV</div>
+    <div class="preview-topbar-title">CV</div>
 
     <div class="preview-topbar-group">
       <!-- id="preview-download-btn" is used by tour-system.js to target this button -->
       <button class="btn btn-gold btn-sm" id="preview-download-btn" onclick="downloadPDF()" title="Download CV as PDF">
-        ⬇ Download CV
+        Download CV
       </button>
       <button class="btn btn-outline btn-sm" onclick="downloadBundle()"
         title="CV + Cover Letter — Free" style="white-space:nowrap">
-        ⬇ Bundle
+        Bundle
       </button>
     </div>
 
@@ -736,11 +665,11 @@
     <div class="preview-topbar-divider"></div>
 
     <div class="preview-topbar-group">
-      <button class="btn btn-ghost btn-sm" onclick="showView('builder')">✏ Edit</button>
-      <button class="btn btn-ghost btn-sm" onclick="showView('coverletter')">✉ Cover Letter</button>
+      <button class="btn btn-ghost btn-sm" onclick="showView('builder')">Edit</button>
+      <button class="btn btn-ghost btn-sm" onclick="showView('coverletter')">Cover Letter</button>
       <!-- id="cust-gear-btn-target" used by tour-system.js -->
       <button class="btn btn-ghost btn-sm cust-gear-btn" id="cust-gear-btn-target" onclick="toggleCustomizer()" title="Customise — change theme, share" aria-label="Customise CV">
-        <span class="cust-gear-icon">⚙</span>
+        <span class="cust-gear-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></span>
         <span class="cust-gear-label">Customise</span>
       </button>
     </div>
@@ -771,12 +700,12 @@
       </div>
       <div class="customizer-section-title">Actions</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">⬇ CV PDF</button>
-        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">⬇ Cover Letter</button>
-        <button class="btn btn-ghost btn-full btn-sm" onclick="downloadBundle()">⬇ Bundle (Both)</button>
-        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">100% free — unlocked by sharing ✦</p>
-        <button class="btn btn-ghost btn-full btn-sm" onclick="showView('builder')">✏ Edit Content</button>
-        <button class="btn btn-ghost btn-full btn-sm" onclick="showView('wizard')">🎨 Change Design</button>
+        <button class="btn btn-gold btn-full btn-sm" onclick="downloadPDF()">CV PDF</button>
+        <button class="btn btn-outline btn-full btn-sm" onclick="downloadCoverLetter()">Cover Letter</button>
+        <button class="btn btn-ghost btn-full btn-sm" onclick="downloadBundle()">Bundle (Both)</button>
+        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">100% free — unlocked by sharing </p>
+        <button class="btn btn-ghost btn-full btn-sm" onclick="showView('builder')">Edit Content</button>
+        <button class="btn btn-ghost btn-full btn-sm" onclick="showView('wizard')">Change Design</button>
       </div>
     </div>
   </div>
@@ -791,11 +720,10 @@
   <div class="js-topbar">
     <div class="js-topbar-inner">
       <div class="js-topbar-left">
-        <h2 class="js-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Job Search</h2>
+        <h2 class="js-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Find a job</h2>
         <p class="js-topbar-sub">Find your next opportunity in The Gambia</p>
       </div>
       <div class="js-topbar-right">
-        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
         <button class="btn btn-gold btn-sm" onclick="showView('employer')">Post a Job</button>
       </div>
     </div>
@@ -995,9 +923,8 @@
     <h2 class="co-hero-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg> Companies</h2>
     <p class="co-hero-sub">Discover companies operating in The Gambia, explore what they're building, and find your next opportunity.</p>
     <div class="co-hero-actions">
-      <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
-      <button class="btn btn-gold btn-sm" id="co-list-company-btn" onclick="showView('add-company')">+ List Your Company</button>
-      <button class="btn btn-outline btn-sm" id="co-update-company-btn" onclick="showView('update-company')">Update Your Company</button>
+      <button class="btn btn-gold btn-sm" id="co-list-company-btn" onclick="showView('add-company')">List your company</button>
+      <button class="btn btn-outline btn-sm" id="co-update-company-btn" onclick="showView('update-company')">Update your company</button>
     </div>
   </div>
 
@@ -1017,7 +944,7 @@
         </div>
       </div>
       <div class="co-filter-row">
-        <select class="js-select" id="co-industry" onchange="filterCompanies()">
+        <select class="js-select" id="co-industry" aria-label="Industry" onchange="filterCompanies()">
           <option value="">All Industries</option>
           <option value="IT & Tech">IT &amp; Tech</option>
           <option value="Marketing">Marketing</option>
@@ -1034,7 +961,7 @@
           <option value="Government">Government</option>
           <option value="Retail">Retail</option>
         </select>
-        <select class="js-select" id="co-location" onchange="filterCompanies()">
+        <select class="js-select" id="co-location" aria-label="Location" onchange="filterCompanies()">
           <option value="">All Locations</option>
           <option>Banjul, Gambia</option>
           <option>Serekunda, Gambia</option>
@@ -1180,11 +1107,11 @@
       <div class="section-label" style="margin-bottom:20px">Company Details</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Company Name *</label>
+          <label for="ac-name">Company Name *</label>
           <input type="text" class="form-control" id="ac-name" placeholder="e.g. Trust Bank Gambia">
         </div>
         <div class="form-group">
-          <label>Industry</label>
+          <label for="ac-industry">Industry</label>
           <select class="form-control" id="ac-industry">
             <option value="">Select industry</option>
             <option>Banking &amp; Finance</option>
@@ -1205,7 +1132,7 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Location *</label>
+          <label for="ac-location">Location *</label>
           <select class="form-control" id="ac-location">
             <option value="">Select location</option>
             <option>Banjul</option>
@@ -1224,17 +1151,17 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Company Email *</label>
+          <label for="ac-email">Company Email *</label>
           <input type="email" class="form-control" id="ac-email" placeholder="hr@yourcompany.gm">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Company Website</label>
+          <label for="ac-website">Company Website</label>
           <input type="text" class="form-control" id="ac-website" placeholder="https://yourcompany.gm">
         </div>
         <div class="form-group">
-          <label>Social Media Link <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <label for="ac-social">Social Media Link <span style="color:var(--muted);font-weight:400">(optional)</span></label>
           <input type="text" class="form-control" id="ac-social" placeholder="e.g. LinkedIn or Facebook page URL">
         </div>
       </div>
@@ -1271,7 +1198,7 @@
 
       <div class="section-label" style="margin-bottom:20px">About the Company</div>
       <div class="form-group form-group-counted">
-        <label>Company Description <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <label for="ac-description">Company Description <span style="color:var(--muted);font-weight:400">(optional)</span></label>
         <textarea class="form-control" id="ac-description" rows="6"
           placeholder="Tell job seekers what your company does, your mission, and what makes it a great place to work..."
           oninput="updateCharCount('ac-description','ac-desc-count',1000)"></textarea>
@@ -1279,12 +1206,12 @@
         <button type="button" class="btn btn-outline btn-sm" id="ac-desc-qa-btn"
           style="margin-top:10px;width:100%;text-align:left"
           onclick="acOpenQA()">
-          ✨ Tap here to answer questions to generate company description
+          Answer a few questions to write the company description
         </button>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Company Size <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <label for="ac-size">Company Size <span style="color:var(--muted);font-weight:400">(optional)</span></label>
           <select class="form-control" id="ac-size">
             <option value="">Select size</option>
             <option>1–10 employees</option>
@@ -1295,7 +1222,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Founded Year <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <label for="ac-founded">Founded Year <span style="color:var(--muted);font-weight:400">(optional)</span></label>
           <input type="text" class="form-control" id="ac-founded" placeholder="e.g. 2019">
         </div>
       </div>
@@ -1322,7 +1249,7 @@
         <div class="plan-card" data-plan="premium30" data-label="Standard Company Listing – 6 Months" data-price="2500"
           onclick="selectPlanCard(this,'company')">
           <div class="plan-card-header">
-            <span class="plan-name">⭐ Standard Listing</span>
+            <span class="plan-name">Standard Listing</span>
             <span class="plan-price">GMD 2,500</span>
           </div>
           <div class="plan-badge-row">
@@ -1341,7 +1268,7 @@
         <div class="plan-card" data-plan="premium60" data-label="Premium Company Listing – 12 Months" data-price="5000"
           onclick="selectPlanCard(this,'company')">
           <div class="plan-card-header">
-            <span class="plan-name">⭐ Premium Listing</span>
+            <span class="plan-name">Premium Listing</span>
             <span class="plan-price">GMD 5,000</span>
           </div>
           <div class="plan-badge-row">
@@ -1448,7 +1375,7 @@
       <div class="section-label" style="margin-bottom:20px">Which company is this?</div>
 
         <div class="form-group">
-          <label>Company Name *</label>
+          <label for="upd-co-idf-name">Company Name *</label>
           <input type="text" class="form-control" id="upd-co-idf-name" placeholder="e.g. Trust Bank Gambia">
         </div>
 
@@ -1470,14 +1397,14 @@
         <div class="ghj-upd-field-block" id="upd-co-block-name" style="display:none">
           <div class="ghj-upd-field-title">Company Name</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-name">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-co-field-name" placeholder="e.g. Trust Bank Gambia">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-co-block-industry" style="display:none">
           <div class="ghj-upd-field-title">Industry</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-industry">Enter the updated version:</label>
             <select class="form-control" id="upd-co-field-industry">
               <option value="">Select…</option><option value="Banking &amp; Finance">Banking &amp; Finance</option><option value="NGO / Development">NGO / Development</option><option value="Technology &amp; ICT">Technology &amp; ICT</option><option value="Healthcare">Healthcare</option><option value="Education">Education</option><option value="Government">Government</option><option value="Hospitality &amp; Tourism">Hospitality &amp; Tourism</option><option value="Media &amp; Communications">Media &amp; Communications</option><option value="Construction &amp; Engineering">Construction &amp; Engineering</option><option value="Agriculture">Agriculture</option><option value="Retail &amp; FMCG">Retail &amp; FMCG</option><option value="Transport &amp; Logistics">Transport &amp; Logistics</option><option value="Other">Other</option>
             </select>
@@ -1486,7 +1413,7 @@
         <div class="ghj-upd-field-block" id="upd-co-block-location" style="display:none">
           <div class="ghj-upd-field-title">Location</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-location">Enter the updated version:</label>
             <select class="form-control" id="upd-co-field-location">
               <option value="">Select…</option><option value="Banjul">Banjul</option><option value="Serrekunda">Serrekunda</option><option value="Bakau">Bakau</option><option value="Fajara">Fajara</option><option value="Kololi">Kololi</option><option value="Kairaba Avenue">Kairaba Avenue</option><option value="Brikama">Brikama</option><option value="Kanifing">Kanifing</option><option value="Lamin">Lamin</option><option value="Basse">Basse</option><option value="Remote / Online">Remote / Online</option><option value="Multiple Locations">Multiple Locations</option><option value="The Gambia (Nationwide)">The Gambia (Nationwide)</option>
             </select>
@@ -1495,37 +1422,37 @@
         <div class="ghj-upd-field-block" id="upd-co-block-description" style="display:none">
           <div class="ghj-upd-field-title">Company Description</div>
           <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-description">Enter the updated version:</label>
             <textarea class="form-control" id="upd-co-field-description" rows="5" placeholder="" oninput="updateCharCount('upd-co-field-description','upd-co-count-description',1000)"></textarea>
             <span class="char-counter" id="upd-co-count-description">0 / 1000</span>
-            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('company','description')">✨ Tap here to answer questions to generate company description</button>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('company','description')">Answer a few questions to write the company description</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-co-block-website" style="display:none">
           <div class="ghj-upd-field-title">Company Website</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-website">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-co-field-website" placeholder="https://yourcompany.gm">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-co-block-email" style="display:none">
           <div class="ghj-upd-field-title">Company Email</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-email">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-co-field-email" placeholder="hr@yourcompany.gm">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-co-block-social" style="display:none">
           <div class="ghj-upd-field-title">Social Media Link</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-social">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-co-field-social" placeholder="e.g. LinkedIn or Facebook page URL">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-co-block-size" style="display:none">
           <div class="ghj-upd-field-title">Company Size</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-size">Enter the updated version:</label>
             <select class="form-control" id="upd-co-field-size">
               <option value="">Select…</option><option value="1–10 employees">1–10 employees</option><option value="11–50 employees">11–50 employees</option><option value="51–200 employees">51–200 employees</option><option value="201–500 employees">201–500 employees</option><option value="500+ employees">500+ employees</option>
             </select>
@@ -1534,7 +1461,7 @@
         <div class="ghj-upd-field-block" id="upd-co-block-founded" style="display:none">
           <div class="ghj-upd-field-title">Founded Year</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-co-field-founded">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-co-field-founded" placeholder="e.g. 2019">
           </div>
         </div>
@@ -1575,7 +1502,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✨ Company Description Assistant</h2>
+        <h2 class="tb-topbar-title">Company Description Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft your company description for you</p>
       </div>
       <div class="tb-topbar-right">
@@ -1612,7 +1539,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="acCloseQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="acQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="acQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -1643,7 +1570,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="acCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="acQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="acQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="acQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -1657,12 +1584,11 @@
   <div class="ss-topbar">
     <div class="ss-topbar-inner">
       <div class="ss-topbar-left">
-        <h2 class="ss-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg> Smart AI Job Search</h2>
+        <h2 class="ss-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg> Job matching</h2>
         <p class="ss-topbar-sub">Tell us what you're looking for — our matching engine ranks every job for you</p>
       </div>
       <div class="ss-topbar-right">
-        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
-        <button class="btn btn-outline btn-sm" onclick="ssToggleBookmarksPanel()">⭐ Saved (<span id="ss-bookmark-count">0</span>)</button>
+        <button class="btn btn-outline btn-sm" onclick="ssToggleBookmarksPanel()">Saved (<span id="ss-bookmark-count">0</span>)</button>
       </div>
     </div>
   </div>
@@ -1676,12 +1602,12 @@
       </div>
 
       <div class="form-group">
-        <label>Job Title</label>
+        <label for="ss-title">Job Title</label>
         <input type="text" class="form-control" id="ss-title" placeholder="e.g. Marketing Manager">
       </div>
 
       <div class="form-group">
-        <label>Industry / Category</label>
+        <label for="ss-industry">Industry / Category</label>
         <select class="form-control" id="ss-industry">
           <option value="">Any Industry</option>
           <option>IT & Tech</option>
@@ -1702,7 +1628,7 @@
       </div>
 
       <div class="form-group">
-        <label>Location</label>
+        <label for="ss-location">Location</label>
         <select class="form-control" id="ss-location">
           <option value="">Any Location</option>
           <option>Banjul</option>
@@ -1720,7 +1646,7 @@
       </div>
 
       <div class="form-group">
-        <label>Experience Level</label>
+        <label for="ss-experience">Experience Level</label>
         <select class="form-control" id="ss-experience">
           <option value="">Any Level</option>
           <option value="0">Entry Level (0–1 yrs)</option>
@@ -1735,11 +1661,11 @@
         <label>Employment Type</label>
         <div class="type-pills" id="ss-type-pills">
           <label class="type-pill selected"><input type="radio" name="ss-type" value="" checked onchange="ssSelectPill(this)">Any</label>
-          <label class="type-pill"><input type="radio" name="ss-type" value="Full-Time" onchange="ssSelectPill(this)">💼 Full-Time</label>
-          <label class="type-pill"><input type="radio" name="ss-type" value="Part-Time" onchange="ssSelectPill(this)">⏰ Part-Time</label>
-          <label class="type-pill"><input type="radio" name="ss-type" value="Remote" onchange="ssSelectPill(this)">🌍 Remote</label>
-          <label class="type-pill"><input type="radio" name="ss-type" value="Contract" onchange="ssSelectPill(this)">📋 Contract</label>
-          <label class="type-pill"><input type="radio" name="ss-type" value="Internship" onchange="ssSelectPill(this)">🎓 Internship</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Full-Time" onchange="ssSelectPill(this)">Full-Time</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Part-Time" onchange="ssSelectPill(this)">Part-Time</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Remote" onchange="ssSelectPill(this)">Remote</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Contract" onchange="ssSelectPill(this)">Contract</label>
+          <label class="type-pill"><input type="radio" name="ss-type" value="Internship" onchange="ssSelectPill(this)">Internship</label>
         </div>
       </div>
 
@@ -1747,27 +1673,27 @@
         <label>Work Mode</label>
         <div class="type-pills" id="ss-workmode-pills">
           <label class="type-pill selected"><input type="radio" name="ss-workmode" value="" checked onchange="ssSelectWorkmodePill(this)">Any</label>
-          <label class="type-pill"><input type="radio" name="ss-workmode" value="Onsite" onchange="ssSelectWorkmodePill(this)">🏢 Onsite</label>
-          <label class="type-pill"><input type="radio" name="ss-workmode" value="Remote" onchange="ssSelectWorkmodePill(this)">🌍 Remote</label>
+          <label class="type-pill"><input type="radio" name="ss-workmode" value="Onsite" onchange="ssSelectWorkmodePill(this)">Onsite</label>
+          <label class="type-pill"><input type="radio" name="ss-workmode" value="Remote" onchange="ssSelectWorkmodePill(this)">Remote</label>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Skills <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
+        <label for="ss-skills">Skills <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
         <input type="text" class="form-control" id="ss-skills" placeholder="e.g. Excel, Figma, React">
       </div>
 
       <div class="form-group">
-        <label>Keywords</label>
+        <label for="ss-keywords">Keywords</label>
         <input type="text" class="form-control" id="ss-keywords" placeholder="e.g. leadership, budget, campaigns">
       </div>
 
       <div class="form-group">
-        <label>Salary Expectation <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <label for="ss-salary">Salary Expectation <span style="color:var(--muted);font-weight:400">(optional)</span></label>
         <input type="text" class="form-control" id="ss-salary" placeholder="e.g. GMD 20,000/month">
       </div>
 
-      <button class="btn btn-gold btn-full" onclick="ssRunSearchFromForm()">✦ Find My Matches</button>
+      <button class="btn btn-gold btn-full" onclick="ssRunSearchFromForm()">Find My Matches</button>
 
       <div class="ss-recent" id="ss-recent-wrap" style="display:none">
         <div class="ss-recent-title">Recent Searches</div>
@@ -1792,29 +1718,29 @@
 
         <section class="ss-section" id="ss-section-best">
           <div class="ss-section-head">
-            <h3>🏆 Best Matches</h3>
+            <h3>Best Matches</h3>
             <span class="ss-section-count" id="ss-best-count"></span>
           </div>
           <div class="ss-job-grid" id="ss-best-grid"></div>
         </section>
 
         <section class="ss-section" id="ss-section-skills">
-          <div class="ss-section-head"><h3>📈 Skills To Improve</h3></div>
+          <div class="ss-section-head"><h3>Skills To Improve</h3></div>
           <div class="ss-skills-improve" id="ss-skills-improve"></div>
         </section>
 
         <section class="ss-section" id="ss-section-career">
-          <div class="ss-section-head"><h3>🛤 Career Path Suggestions</h3></div>
+          <div class="ss-section-head"><h3>Career Path Suggestions</h3></div>
           <div class="ss-career-path" id="ss-career-path"></div>
         </section>
 
         <section class="ss-section" id="ss-section-recommended">
-          <div class="ss-section-head"><h3>✨ Recommended For You</h3></div>
+          <div class="ss-section-head"><h3>Recommended For You</h3></div>
           <div class="ss-job-grid" id="ss-recommended-grid"></div>
         </section>
 
         <section class="ss-section" id="ss-section-related">
-          <div class="ss-section-head"><h3>🔎 Jobs You May Also Like</h3></div>
+          <div class="ss-section-head"><h3>Jobs You May Also Like</h3></div>
           <div class="ss-job-grid" id="ss-related-grid"></div>
         </section>
 
@@ -1832,7 +1758,7 @@
   <div class="ss-bookmarks-overlay" id="ss-bookmarks-overlay" onclick="ssToggleBookmarksPanel()"></div>
   <div class="ss-bookmarks-panel" id="ss-bookmarks-panel">
     <div class="ss-bookmarks-head">
-      <h3>⭐ Saved Jobs</h3>
+      <h3>Saved Jobs</h3>
       <button class="btn btn-ghost btn-sm" onclick="ssToggleBookmarksPanel()">✕</button>
     </div>
     <div class="ss-bookmarks-list" id="ss-bookmarks-list"></div>
@@ -1846,9 +1772,8 @@
 <div id="view-employer" class="view">
 
   <div class="employer-topbar">
-    <h2>Employer Portal <span class="employer-topbar-badge"></span></h2>
+    <div><h1>Post a job</h1><p class="page-sub">Reach job seekers across The Gambia. A basic listing is free.</p></div>
     <div style="display:flex;gap:10px;align-items:center;">
-      <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
     </div>
   </div>
 
@@ -1856,12 +1781,8 @@
 
     
 
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:40px">
-      <div class="portal-tabs" style="margin-bottom:0">
-        <button class="portal-tab active" onclick="switchPortalTab('post', this)">📝 Post a Job</button>
-        
-      </div>
-      <button class="btn btn-outline btn-sm" id="ep-update-job-btn" onclick="showView('update-job')">Update a Job</button>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
+      <button class="btn btn-ghost btn-sm" id="ep-update-job-btn" onclick="showView('update-job')">Change a job you already posted</button>
     </div>
 
     <!-- TAB 1: Post a Job -->
@@ -1887,17 +1808,15 @@
 
           <!-- Post form -->
           <div class="post-job-form" id="post-job-form">
-            <h3>Post a Job</h3>
-            <p class="form-subtitle">Reach Gambian professionals. Free basic listing, no credit card required.</p>
 
             <div class="section-label" style="margin-bottom:20px">Company Details</div>
             <div class="form-row">
               <div class="form-group">
-                <label>Company Name *</label>
+                <label for="pj-company">Company Name *</label>
                 <input type="text" class="form-control" id="pj-company" placeholder="e.g. Trust Bank Gambia" oninput="updateJobPreview()">
               </div>
               <div class="form-group">
-                <label>Industry</label>
+                <label for="pj-industry">Industry</label>
                 <select class="form-control" id="pj-industry">
                   <option value="">Select industry</option>
                   <option>Banking &amp; Finance</option>
@@ -1918,11 +1837,11 @@
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Company Email *</label>
+                <label for="pj-email">Company Email *</label>
                 <input type="email" class="form-control" id="pj-email" placeholder="hr@yourcompany.gm">
               </div>
               <div class="form-group">
-                <label>Company Website</label>
+                <label for="pj-website">Company Website</label>
                 <input type="text" class="form-control" id="pj-website" placeholder="https://yourcompany.gm">
               </div>
             </div>
@@ -1949,12 +1868,12 @@
 
             <div class="section-label" style="margin-bottom:20px">Job Details</div>
             <div class="form-group">
-              <label>Job Title *</label>
+              <label for="pj-title">Job Title *</label>
               <input type="text" class="form-control" id="pj-title" placeholder="e.g. Marketing Manager" oninput="updateJobPreview()">
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Location *</label>
+                <label for="pj-location">Location *</label>
                 <select class="form-control" id="pj-location" onchange="updateJobPreview()">
                   <option value="">Select location</option>
                   <option>Banjul</option>
@@ -1973,7 +1892,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Application Deadline *</label>
+                <label for="pj-deadline">Application Deadline *</label>
                 <input type="date" class="form-control" id="pj-deadline">
               </div>
             </div>
@@ -1981,21 +1900,21 @@
             <div class="form-group">
               <label>Job Type *</label>
               <div class="type-pills" id="type-pills">
-                <label class="type-pill selected"><input type="radio" name="jobtype" value="Full Time" checked onchange="selectPill(this)">💼 Full Time</label>
-                <label class="type-pill"><input type="radio" name="jobtype" value="Part Time" onchange="selectPill(this)">⏰ Part Time</label>
-                <label class="type-pill"><input type="radio" name="jobtype" value="Contract" onchange="selectPill(this)">📋 Contract</label>
-                <label class="type-pill"><input type="radio" name="jobtype" value="Freelance" onchange="selectPill(this)">🚀 Freelance</label>
-                <label class="type-pill"><input type="radio" name="jobtype" value="Internship" onchange="selectPill(this)">🎓 Internship</label>
+                <label class="type-pill selected"><input type="radio" name="jobtype" value="Full Time" checked onchange="selectPill(this)">Full Time</label>
+                <label class="type-pill"><input type="radio" name="jobtype" value="Part Time" onchange="selectPill(this)">Part Time</label>
+                <label class="type-pill"><input type="radio" name="jobtype" value="Contract" onchange="selectPill(this)">Contract</label>
+                <label class="type-pill"><input type="radio" name="jobtype" value="Freelance" onchange="selectPill(this)">Freelance</label>
+                <label class="type-pill"><input type="radio" name="jobtype" value="Internship" onchange="selectPill(this)">Internship</label>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label>Salary / Compensation <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+                <label for="pj-salary">Salary / Compensation <span style="color:var(--muted);font-weight:400">(optional)</span></label>
                 <input type="text" class="form-control" id="pj-salary" placeholder="e.g. GMD 25,000/month" oninput="updateJobPreview()">
               </div>
               <div class="form-group">
-                <label>Experience Required</label>
+                <label for="pj-experience">Experience Required</label>
                 <select class="form-control" id="pj-experience">
                   <option value="">Any level</option>
                   <option>Entry Level (0–1 yrs)</option>
@@ -2008,7 +1927,7 @@
             </div>
 
             <div class="form-group form-group-counted">
-              <label>Job Description * <span style="color:var(--muted);font-weight:400">(min 100 characters)</span></label>
+              <label for="pj-description">Job Description * <span style="color:var(--muted);font-weight:400">(min 100 characters)</span></label>
               <textarea class="form-control" id="pj-description" rows="7"
                 placeholder="Describe the role, responsibilities, what a typical day looks like, and what makes this opportunity exciting..."
                 oninput="updateJobPreview();updateCharCount('pj-description','pj-desc-count',2000)"></textarea>
@@ -2016,12 +1935,12 @@
               <button type="button" class="btn btn-outline btn-sm"
                 style="margin-top:10px;width:100%;text-align:left"
                 onclick="jdOpenQA()">
-                ✨ Tap here to answer questions to generate job description
+                Answer a few questions to write the job description
               </button>
             </div>
 
             <div class="form-group form-group-counted">
-              <label>Requirements <span style="color:var(--muted);font-weight:400">(qualifications, skills, experience)</span></label>
+              <label for="pj-requirements">Requirements <span style="color:var(--muted);font-weight:400">(qualifications, skills, experience)</span></label>
               <textarea class="form-control" id="pj-requirements" rows="5"
                 placeholder="List the qualifications, technical skills, and experience needed for this role..."
                 oninput="updateCharCount('pj-requirements','pj-req-count',1000)"></textarea>
@@ -2029,28 +1948,28 @@
               <button type="button" class="btn btn-outline btn-sm"
                 style="margin-top:10px;width:100%;text-align:left"
                 onclick="jrOpenQA()">
-                ✨ Tap here to answer questions to generate requirements
+                Answer a few questions to write the requirements
               </button>
             </div>
 
             <div class="form-group">
               <label>Perks &amp; Benefits <span style="color:var(--muted);font-weight:400">(select all that apply)</span></label>
               <div class="perks-grid" id="perks-grid">
-                <span class="perk-chip" onclick="togglePerk(this)">🏥 Health Insurance</span>
-                <span class="perk-chip" onclick="togglePerk(this)">🚗 Transport Allowance</span>
-                <span class="perk-chip" onclick="togglePerk(this)">🍱 Meal Allowance</span>
-                <span class="perk-chip" onclick="togglePerk(this)">📱 Phone Allowance</span>
-                <span class="perk-chip" onclick="togglePerk(this)">🎓 Training &amp; Dev</span>
-                <span class="perk-chip" onclick="togglePerk(this)">🏖 Annual Leave</span>
-                <span class="perk-chip" onclick="togglePerk(this)">💰 Pension Scheme</span>
-                <span class="perk-chip" onclick="togglePerk(this)">🏠 Housing Allowance</span>
-                <span class="perk-chip" onclick="togglePerk(this)">🌍 International Travel</span>
-                <span class="perk-chip" onclick="togglePerk(this)">📈 Performance Bonus</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Health Insurance</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Transport Allowance</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Meal Allowance</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Phone Allowance</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Training &amp; Dev</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Annual Leave</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Pension Scheme</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Housing Allowance</span>
+                <span class="perk-chip" onclick="togglePerk(this)">International Travel</span>
+                <span class="perk-chip" onclick="togglePerk(this)">Performance Bonus</span>
               </div>
             </div>
 
             <div class="form-group">
-              <label>How to Apply</label>
+              <label for="pj-apply-url">How to Apply</label>
               <input type="text" class="form-control" id="pj-apply-url"
                 placeholder="e.g. Email cv@yourcompany.gm or https://yourcompany.gm/careers">
             </div>
@@ -2076,7 +1995,7 @@
               <div class="plan-card" data-plan="premium30" data-label="Standard Listing – 5 job posts" data-price="2500"
                 onclick="selectPlanCard(this,'job')">
                 <div class="plan-card-header">
-                  <span class="plan-name">⭐ Standard Listing</span>
+                  <span class="plan-name">Standard Listing</span>
                   <span class="plan-price">GMD 2,500</span>
                 </div>
                 <div class="plan-badge-row">
@@ -2094,7 +2013,7 @@
               <div class="plan-card" data-plan="premium60" data-label="Premium Listing – 10 job posts" data-price="5000"
                 onclick="selectPlanCard(this,'job')">
                 <div class="plan-card-header">
-                  <span class="plan-name">⭐ Premium Listing</span>
+                  <span class="plan-name">Premium Listing</span>
                   <span class="plan-price">GMD 5,000</span>
                 </div>
                 <div class="plan-badge-row">
@@ -2173,32 +2092,32 @@
         <!-- id="post-job-sidebar" used by tour-system.js -->
         <div class="post-job-sidebar" id="post-job-sidebar">
           <div class="sidebar-card">
-            <h4>👁 Live Preview</h4>
+            <h4>Live Preview</h4>
             <div class="job-preview-card">
-              <div style="font-size:10px;color:var(--muted);letter-spacing:0.08em;margin-bottom:8px">HOW YOUR JOB WILL APPEAR</div>
+              <div style="font-size:10px;color:var(--muted);letter-spacing:0.08em;margin-bottom:8px">How your job will appear</div>
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-                <div id="prev-logo-wrap"><div class="job-card-logo-placeholder" style="width:32px;height:32px;font-size:13px">🏢</div></div>
+                <div id="prev-logo-wrap"><div class="job-card-logo-placeholder" style="width:32px;height:32px;font-size:13px"></div></div>
                 <div>
                   <div class="preview-job-title" id="prev-title" style="margin:0 0 2px">Job Title</div>
                   <div class="preview-job-company" id="prev-company" style="margin:0">Company Name</div>
                 </div>
               </div>
               <div class="preview-job-meta">
-                <span class="preview-meta-item" id="prev-location">📍 Location</span>
-                <span class="preview-meta-item" id="prev-type">💼 Full Time</span>
+                <span class="preview-meta-item" id="prev-location">Location</span>
+                <span class="preview-meta-item" id="prev-type">Full Time</span>
                 <span class="preview-meta-item" id="prev-salary" style="display:none"></span>
               </div>
               <div class="preview-job-desc" id="prev-desc">Your job description will appear here…</div>
             </div>
           </div>
           <div class="sidebar-card">
-            <h4>📊 Why Post Here?</h4>
+            <h4>Why Post Here?</h4>
             <div class="sidebar-stat"><span>Reviewed before going live</span><span class="sidebar-stat-val">Always</span></div>
             <div class="sidebar-stat"><span>Candidates apply</span><span class="sidebar-stat-val">Directly to you</span></div>
             <div class="sidebar-stat"><span>Free listing cost</span><span class="sidebar-stat-val">GMD 0</span></div>
           </div>
           <div class="sidebar-card">
-            <h4>💡 Tips for a Great Listing</h4>
+            <h4>Tips for a Great Listing</h4>
             <p>
               Give a clear salary range if you can, and describe the role in 150 words or more.
               Always include a specific application deadline.
@@ -2216,7 +2135,7 @@
 
 <div id="view-update-job" class="view">
   <div class="co-add-topbar">
-    <h2>📝 Update a Job</h2>
+    <h2>Update a Job</h2>
     <div style="display:flex;gap:10px;align-items:center;">
       <button class="btn btn-ghost btn-sm" onclick="showView('employer')">← Back to Employer Portal</button>
     </div>
@@ -2243,11 +2162,11 @@
       <div class="section-label" style="margin-bottom:20px">Which job listing is this?</div>
 
         <div class="form-group">
-          <label>Job Title *</label>
+          <label for="upd-job-idf-title">Job Title *</label>
           <input type="text" class="form-control" id="upd-job-idf-title" placeholder="e.g. Marketing Manager">
         </div>
         <div class="form-group">
-          <label>Company *</label>
+          <label for="upd-job-idf-company">Company *</label>
           <input type="text" class="form-control" id="upd-job-idf-company" placeholder="e.g. Trust Bank Gambia">
         </div>
 
@@ -2272,21 +2191,21 @@
         <div class="ghj-upd-field-block" id="upd-job-block-title" style="display:none">
           <div class="ghj-upd-field-title">Job Title</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-title">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-job-field-title" placeholder="e.g. Marketing Manager">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-company" style="display:none">
           <div class="ghj-upd-field-title">Company</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-company">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-job-field-company" placeholder="e.g. Trust Bank Gambia">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-location" style="display:none">
           <div class="ghj-upd-field-title">Location</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-location">Enter the updated version:</label>
             <select class="form-control" id="upd-job-field-location">
               <option value="">Select…</option><option value="Banjul">Banjul</option><option value="Serrekunda">Serrekunda</option><option value="Bakau">Bakau</option><option value="Fajara">Fajara</option><option value="Kololi">Kololi</option><option value="Kairaba Avenue">Kairaba Avenue</option><option value="Brikama">Brikama</option><option value="Kanifing">Kanifing</option><option value="Lamin">Lamin</option><option value="Basse">Basse</option><option value="Remote / Online">Remote / Online</option><option value="Multiple Locations">Multiple Locations</option><option value="The Gambia (Nationwide)">The Gambia (Nationwide)</option>
             </select>
@@ -2295,7 +2214,7 @@
         <div class="ghj-upd-field-block" id="upd-job-block-employment_type" style="display:none">
           <div class="ghj-upd-field-title">Employment Type</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-employment_type">Enter the updated version:</label>
             <select class="form-control" id="upd-job-field-employment_type">
               <option value="">Select…</option><option value="Full Time">Full Time</option><option value="Part Time">Part Time</option><option value="Contract">Contract</option><option value="Freelance">Freelance</option><option value="Internship">Internship</option>
             </select>
@@ -2304,14 +2223,14 @@
         <div class="ghj-upd-field-block" id="upd-job-block-salary" style="display:none">
           <div class="ghj-upd-field-title">Salary</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-salary">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-job-field-salary" placeholder="e.g. GMD 25,000/month">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-experience" style="display:none">
           <div class="ghj-upd-field-title">Experience Required</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-experience">Enter the updated version:</label>
             <select class="form-control" id="upd-job-field-experience">
               <option value="">Select…</option><option value="Any level">Any level</option><option value="Entry Level (0–1 yrs)">Entry Level (0–1 yrs)</option><option value="Junior (1–3 yrs)">Junior (1–3 yrs)</option><option value="Mid-Level (3–5 yrs)">Mid-Level (3–5 yrs)</option><option value="Senior (5–8 yrs)">Senior (5–8 yrs)</option><option value="Lead / Manager (8+ yrs)">Lead / Manager (8+ yrs)</option>
             </select>
@@ -2320,19 +2239,19 @@
         <div class="ghj-upd-field-block" id="upd-job-block-description" style="display:none">
           <div class="ghj-upd-field-title">Job Description</div>
           <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-description">Enter the updated version:</label>
             <textarea class="form-control" id="upd-job-field-description" rows="5" placeholder="" oninput="updateCharCount('upd-job-field-description','upd-job-count-description',2000)"></textarea>
             <span class="char-counter" id="upd-job-count-description">0 / 2000</span>
-            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('job','description')">✨ Tap here to answer questions to generate job description</button>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('job','description')">Answer a few questions to write the job description</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-requirements" style="display:none">
           <div class="ghj-upd-field-title">Requirements</div>
           <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-requirements">Enter the updated version:</label>
             <textarea class="form-control" id="upd-job-field-requirements" rows="5" placeholder="" oninput="updateCharCount('upd-job-field-requirements','upd-job-count-requirements',1000)"></textarea>
             <span class="char-counter" id="upd-job-count-requirements">0 / 1000</span>
-            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('job','requirements')">✨ Tap here to answer questions to generate requirements</button>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('job','requirements')">Answer a few questions to write the requirements</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-benefits" style="display:none">
@@ -2340,37 +2259,37 @@
           <div class="form-group" style="margin-bottom:0">
             <label>Select all that apply for the updated version:</label>
             <div class="perks-grid" id="upd-job-field-benefits">
-              <span class="perk-chip" onclick="togglePerk(this)">🏥 Health Insurance</span>
-              <span class="perk-chip" onclick="togglePerk(this)">🚗 Transport Allowance</span>
-              <span class="perk-chip" onclick="togglePerk(this)">🍱 Meal Allowance</span>
-              <span class="perk-chip" onclick="togglePerk(this)">📱 Phone Allowance</span>
-              <span class="perk-chip" onclick="togglePerk(this)">🎓 Training &amp; Dev</span>
-              <span class="perk-chip" onclick="togglePerk(this)">🏖 Annual Leave</span>
-              <span class="perk-chip" onclick="togglePerk(this)">💰 Pension Scheme</span>
-              <span class="perk-chip" onclick="togglePerk(this)">🏠 Housing Allowance</span>
-              <span class="perk-chip" onclick="togglePerk(this)">🌍 International Travel</span>
-              <span class="perk-chip" onclick="togglePerk(this)">📈 Performance Bonus</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Health Insurance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Transport Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Meal Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Phone Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Training &amp; Dev</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Annual Leave</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Pension Scheme</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Housing Allowance</span>
+              <span class="perk-chip" onclick="togglePerk(this)">International Travel</span>
+              <span class="perk-chip" onclick="togglePerk(this)">Performance Bonus</span>
             </div>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-apply_method" style="display:none">
           <div class="ghj-upd-field-title">Application Method</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-apply_method">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-job-field-apply_method" placeholder="e.g. Email cv@yourcompany.gm">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-deadline" style="display:none">
           <div class="ghj-upd-field-title">Application Deadline</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-deadline">Enter the updated version:</label>
             <input type="date" class="form-control" id="upd-job-field-deadline">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-job-block-contact" style="display:none">
           <div class="ghj-upd-field-title">Contact Information</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-job-field-contact">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-job-field-contact" placeholder="e.g. hr@yourcompany.gm">
           </div>
         </div>
@@ -2436,13 +2355,13 @@
 <div id="view-coverletter" class="view">
 
   <div class="cl-topbar">
-    <div class="cl-topbar-title">✉ Cover Letter</div>
+    <div class="cl-topbar-title">Cover Letter</div>
     <div class="cl-autosave">
       <div class="autosave-dot" id="cl-autosave-dot"></div>
       <span id="cl-autosave-label" class="cl-autosave-label-text">Auto saving…</span>
     </div>
-    <button class="btn btn-ghost btn-sm" id="cl-toggle-btn" onclick="toggleCLView()" style="display:none">👁 Preview</button>
-    <button class="btn btn-gold btn-sm" onclick="downloadCoverLetter()" style="flex-shrink:0">⬇ Download</button>
+    <button class="btn btn-ghost btn-sm" id="cl-toggle-btn" onclick="toggleCLView()" style="display:none">Preview</button>
+    <button class="btn btn-gold btn-sm" onclick="downloadCoverLetter()" style="flex-shrink:0">Download</button>
     <button class="btn btn-outline btn-sm" onclick="showView('preview')" style="flex-shrink:0">CV</button>
     <button class="btn btn-ghost btn-sm" onclick="showView('landing')" style="flex-shrink:0">← Home</button>
   </div>
@@ -2460,26 +2379,26 @@
       <div class="cl-section">
         <div class="cl-section-title">Your Details</div>
         <div class="form-group">
-          <label>Full Name *</label>
+          <label for="cl-fullname">Full Name *</label>
           <input type="text" class="form-control" id="cl-fullname" placeholder="e.g. Fatou Jallow" oninput="renderCoverLetter()">
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Professional Title</label>
+            <label for="cl-title">Professional Title</label>
             <input type="text" class="form-control" id="cl-title" placeholder="e.g. Marketing Manager" oninput="renderCoverLetter()">
           </div>
           <div class="form-group">
-            <label>Email</label>
+            <label for="cl-email">Email</label>
             <input type="email" class="form-control" id="cl-email" placeholder="you@email.com" oninput="renderCoverLetter()">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Phone</label>
+            <label for="cl-phone">Phone</label>
             <input type="text" class="form-control" id="cl-phone" placeholder="+220 XXX XXXX" oninput="renderCoverLetter()">
           </div>
           <div class="form-group">
-            <label>Location</label>
+            <label for="cl-location">Location</label>
             <input type="text" class="form-control" id="cl-location" placeholder="Banjul, The Gambia" oninput="renderCoverLetter()">
           </div>
         </div>
@@ -2488,25 +2407,25 @@
       <div class="cl-section">
         <div class="cl-section-title">Job You're Applying For</div>
         <div class="form-group">
-          <label>Job Title *</label>
+          <label for="cl-job-title">Job Title *</label>
           <input type="text" class="form-control" id="cl-job-title" placeholder="e.g. Communications Officer" oninput="renderCoverLetter()">
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Company / Organisation *</label>
+            <label for="cl-company">Company / Organisation *</label>
             <input type="text" class="form-control" id="cl-company" placeholder="e.g. UNICEF Gambia" oninput="renderCoverLetter()">
           </div>
           <div class="form-group">
-            <label>Hiring Manager's Name</label>
+            <label for="cl-hiring-manager">Hiring Manager's Name</label>
             <input type="text" class="form-control" id="cl-hiring-manager" placeholder="e.g. Mr. Omar Ceesay" oninput="renderCoverLetter()">
           </div>
         </div>
         <div class="form-group">
-          <label>Company Address / Department</label>
+          <label for="cl-company-address">Company Address / Department</label>
           <input type="text" class="form-control" id="cl-company-address" placeholder="e.g. Human Resources Department, Banjul" oninput="renderCoverLetter()">
         </div>
         <div class="form-group">
-          <label>Where Did You See This Job?</label>
+          <label for="cl-job-source">Where Did You See This Job?</label>
           <input type="text" class="form-control" id="cl-job-source" placeholder="e.g. GamHubJobs.com, LinkedIn, referral from…" oninput="renderCoverLetter()">
         </div>
       </div>
@@ -2515,27 +2434,21 @@
         <div class="cl-section-title">Letter Tone</div>
         <div class="tone-grid" id="cl-tone-grid">
           <div class="tone-card selected" data-tone="professional" onclick="selectTone(this)">
-            <div class="tone-icon">👔</div>
             <div class="tone-label">Professional</div>
           </div>
           <div class="tone-card" data-tone="confident" onclick="selectTone(this)">
-            <div class="tone-icon">🦁</div>
             <div class="tone-label">Confident</div>
           </div>
           <div class="tone-card" data-tone="warm" onclick="selectTone(this)">
-            <div class="tone-icon">🤝</div>
             <div class="tone-label">Warm</div>
           </div>
           <div class="tone-card" data-tone="concise" onclick="selectTone(this)">
-            <div class="tone-icon">⚡</div>
             <div class="tone-label">Concise</div>
           </div>
           <div class="tone-card" data-tone="creative" onclick="selectTone(this)">
-            <div class="tone-icon">🎨</div>
             <div class="tone-label">Creative</div>
           </div>
           <div class="tone-card" data-tone="formal" onclick="selectTone(this)">
-            <div class="tone-icon">🏛</div>
             <div class="tone-label">Formal</div>
           </div>
         </div>
@@ -2544,42 +2457,42 @@
       <div class="cl-section">
         <div class="cl-section-title">Letter Content</div>
         <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6">
-          Write each paragraph below, or use the <strong style="color:var(--gold)">✦ AI Write</strong> button
+          Write each paragraph below, or use the <strong style="color:var(--gold)">AI Write</strong> button
           to generate it based on your CV and the job you're applying for.
         </p>
         <div class="cl-para-list">
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Opening — Why You're Writing</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('opening')" id="ai-btn-opening">✦ AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('opening')" id="ai-btn-opening">AI Write</button>
             </div>
             <textarea id="cl-para-opening" placeholder="Introduce yourself and state the specific role you are applying for. Mention where you found the listing and a one-line hook about why you're a strong fit…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Why You're the Right Fit</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('skills')" id="ai-btn-skills">✦ AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('skills')" id="ai-btn-skills">AI Write</button>
             </div>
             <textarea id="cl-para-skills" placeholder="Highlight 2-3 key skills or experiences that directly match the role. Be specific — use numbers or outcomes where possible…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Your Key Achievement</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('achievement')" id="ai-btn-achievement">✦ AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('achievement')" id="ai-btn-achievement">AI Write</button>
             </div>
             <textarea id="cl-para-achievement" placeholder="Share one specific achievement or project that proves your value. What problem did you solve? What was the measurable result?…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Why This Organisation</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('company')" id="ai-btn-company">✦ AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('company')" id="ai-btn-company">AI Write</button>
             </div>
             <textarea id="cl-para-company" placeholder="Show genuine interest in this specific organisation. What do you admire about their mission, culture, or impact in The Gambia?…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Closing — Call to Action</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('closing')" id="ai-btn-closing">✦ AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('closing')" id="ai-btn-closing">AI Write</button>
             </div>
             <textarea id="cl-para-closing" placeholder="Thank the reader for their time. Express enthusiasm for an interview. State your availability and how they can reach you…" oninput="renderCoverLetter()"></textarea>
           </div>
@@ -2587,7 +2500,7 @@
         <div style="margin-top:16px">
           <!-- id="ai-write-all-btn" used by tour-system.js -->
           <button class="btn btn-gold btn-full" id="ai-write-all-btn" onclick="aiWriteAll()">
-            ✦ AI Write Entire Letter
+            AI Write Entire Letter
           </button>
           <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px">
             Uses your CV data and job details to generate all 5 paragraphs at once
@@ -2599,7 +2512,7 @@
         <div class="cl-section-title">Sign-off</div>
         <div class="form-row">
           <div class="form-group">
-            <label>Closing Phrase</label>
+            <label for="cl-closing-phrase">Closing Phrase</label>
             <select class="form-control" id="cl-closing-phrase" onchange="renderCoverLetter()">
               <option>Yours sincerely,</option>
               <option>Yours faithfully,</option>
@@ -2610,7 +2523,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Date</label>
+            <label for="cl-date">Date</label>
             <input type="text" class="form-control" id="cl-date" placeholder="e.g. 16 March 2026" oninput="renderCoverLetter()">
           </div>
         </div>
@@ -2629,9 +2542,9 @@
         <button class="cl-tbtn"        style="background:#1a2744" title="Navy Gold" onclick="setCLTheme('clt-navy-gold',this)"></button>
       </div>
       <div class="cl-preview-actions">
-        <button class="btn btn-gold" onclick="downloadCoverLetter()">⬇ Download PDF</button>
-        <button class="btn btn-ghost" onclick="printCoverLetter()">🖨 Print</button>
-        <button class="btn btn-outline" onclick="showView('preview')">View CV →</button>
+        <button class="btn btn-gold" onclick="downloadCoverLetter()">Download PDF</button>
+        <button class="btn btn-ghost" onclick="printCoverLetter()">Print</button>
+        <button class="btn btn-outline" onclick="showView('preview')">View CV</button>
       </div>
       <div class="cl-paper clt-classic" id="cl-paper"></div>
     </div>
@@ -2651,7 +2564,7 @@
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">📅 Last updated: 19 December 2026</div>
+      <div class="legal-last-updated">Last updated: 19 December 2026</div>
       <h1>Privacy Policy</h1>
       <p>GamHub Jobs is committed to protecting your personal information. This policy explains what data we collect, why we collect it, how it is stored, and your rights as a user operating in The Gambia and beyond.</p>
     </div>
@@ -2676,7 +2589,6 @@
       <p><strong>GamHub Jobs</strong> is a career platform designed for professionals in The Gambia. We help job seekers build professional CVs and cover letters, search and apply for jobs, and connect with employers across all industries in The Gambia.</p>
       <p>We operate under Gambian law. Our data infrastructure uses Supabase, with servers located in the European Union (West EU region), subject to GDPR-equivalent data protection standards.</p>
       <div class="legal-contact-card">
-        <div class="legal-contact-icon">✉</div>
         <div>
           <h4>Data Controller</h4>
           <a href="mailto:gamhubjobs@gmail.com">gamhubjobs@gmail.com</a>
@@ -2793,7 +2705,6 @@
       <div class="legal-section-num">Section 10</div>
       <h2>Contact Us</h2>
       <div class="legal-contact-card">
-        <div class="legal-contact-icon">✉</div>
         <div>
           <h4>GamHub Jobs — Privacy Team</h4>
           <a href="mailto:gamhubjobs@gmail.com">gamhubjobs@gmail.com</a>
@@ -2815,7 +2726,7 @@
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">📅 Last updated: 19 December 2026</div>
+      <div class="legal-last-updated">Last updated: 19 December 2026</div>
       <h1>Terms of Service</h1>
       <p>These terms govern your use of GamHub Jobs, including the CV builder, cover letter generator, job search, and employer job posting features. By using GamHub Jobs you agree to these terms.</p>
     </div>
@@ -2930,7 +2841,6 @@
       <div class="legal-section-num">Section 13</div>
       <h2>Contact</h2>
       <div class="legal-contact-card">
-        <div class="legal-contact-icon">✉</div>
         <div>
           <h4>GamHub Jobs — Legal &amp; Support</h4>
           <a href="mailto:gamhubjobs@gmail.com">gamhubjobs@gmail.com</a>
@@ -2948,7 +2858,6 @@
      ============================================================ -->
 <div id="view-not-found" class="view">
   <div class="nf-wrap">
-    <div class="nf-icon">🧭</div>
     <div class="nf-code">404</div>
     <h1>Page not found</h1>
     <p>The page you're looking for doesn't exist, may have moved, or the link might be broken.</p>
@@ -2966,12 +2875,12 @@
 
      Then add these two nav links wherever you want them:
        Navbar:       <a href="#" onclick="showView('talent-board')">Talent Board</a>
-       Mobile drawer:<a href="#" onclick="showView('talent-board');closeMobileNav()">🌟 Talent Board</a>
+       Mobile drawer:<a href="#" onclick="showView('talent-board');closeMobileNav()">Talent Board</a>
 
      Also add this button to the employer portal sidebar card
      (optional shortcut for employers):
        <button class="btn btn-outline btn-full btn-sm"
-         onclick="showView('talent-board')">🌟 Browse Talent →</button>
+         onclick="showView('talent-board')">Browse Talent</button>
      ============================================================ -->
 
 <!-- ============================================================
@@ -2982,16 +2891,15 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">🌟 Talent Board</h2>
+        <h2 class="tb-topbar-title">Talent Board</h2>
         <p class="tb-topbar-sub">Gambian professionals open to new opportunities</p>
       </div>
       <div class="tb-topbar-right">
-        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Home</button>
         <button class="btn btn-gold btn-sm" id="tb-post-btn" onclick="tbShowPostForm()">
-          + Post My Profile
+          Post my profile
         </button>
         <button class="btn btn-outline btn-sm" id="tb-update-profile-btn" onclick="showView('update-talent')">
-          Update My Profile
+          Update my profile
         </button>
       </div>
     </div>
@@ -3002,7 +2910,7 @@
     <div class="tb-search-card">
       <div class="tb-search-row">
         <div class="tb-search-input-wrap">
-          <span class="tb-search-icon">🔍</span>
+          <span class="tb-search-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
           <input
             class="tb-search-input"
             id="tb-keyword"
@@ -3013,7 +2921,7 @@
           >
         </div>
         <div class="tb-search-selects">
-          <select class="tb-select" id="tb-cat" onchange="tbFilterProfiles()">
+          <select class="tb-select" id="tb-cat" aria-label="Profession" onchange="tbFilterProfiles()">
             <option value="">All Professions</option>
             <option>IT &amp; Tech</option>
             <option>Marketing</option>
@@ -3032,7 +2940,7 @@
             <option>Engineering</option>
             <option>Other</option>
           </select>
-          <select class="tb-select" id="tb-avail" onchange="tbFilterProfiles()">
+          <select class="tb-select" id="tb-avail" aria-label="Availability" onchange="tbFilterProfiles()">
             <option value="">Any Availability</option>
             <option value="Immediately">Available Immediately</option>
             <option value="2 Weeks">Available in 2 Weeks</option>
@@ -3050,7 +2958,6 @@
   <div class="tb-list-wrap">
     <div class="tb-profile-grid" id="tb-profile-grid"></div>
     <div class="tb-empty" id="tb-empty" style="display:none">
-      <div class="tb-empty-icon">🎯</div>
       <h3>No profiles match your search</h3>
       <p>Try different keywords or clear your filters.</p>
       <button class="btn btn-gold btn-sm"
@@ -3071,7 +2978,6 @@
     </div>
     <!-- Form fields moved to view-talent-post page — redirecting -->
     <div style="padding:40px 24px;text-align:center">
-      <div style="font-size:48px;margin-bottom:16px">🌟</div>
       <h3 style="margin-bottom:12px">Post Your Profile</h3>
       <p style="color:var(--text2);font-size:14px;margin-bottom:24px;line-height:1.7">
         Fill in your details on our dedicated profile page.
@@ -3085,7 +2991,6 @@
 
       <!-- Success state -->
       <div class="tb-post-success" id="tb-post-success" style="display:none">
-        <div style="font-size:52px;margin-bottom:16px">🎉</div>
         <h3>Profile Posted!</h3>
         <p>Your profile is now visible to employers on the Talent Board. Good luck!</p>
         <button class="btn btn-gold" onclick="tbClosePostForm();tbRenderProfiles(TB_PROFILES)">
@@ -3108,12 +3013,11 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">🌟 Post My Profile</h2>
+        <h2 class="tb-topbar-title">Post My Profile</h2>
         <p class="tb-topbar-sub">Let employers find you on the Talent Board</p>
       </div>
       <div class="tb-topbar-right">
         <button class="btn btn-ghost btn-sm" onclick="showView('talent-board')">← Talent Board</button>
-        <button class="btn btn-ghost btn-sm" onclick="showView('landing')">🏠 Home</button>
       </div>
     </div>
   </div>
@@ -3128,7 +3032,7 @@
         <strong>Send</strong> there. We then review it before it appears on the Talent Board.
       </p>
       <a class="btn btn-gold" id="tp-wa-link" href="#" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
-      <button class="btn btn-outline" onclick="showView('talent-board')">View Talent Board →</button>
+      <button class="btn btn-outline" onclick="showView('talent-board')">View Talent Board</button>
     </div>
 
     <div class="submission-success" id="tp-direct-success" role="status" aria-live="polite" tabindex="-1"></div>
@@ -3142,25 +3046,25 @@
       <div class="tb-form-section-label">Your Details</div>
 
       <div class="form-group">
-        <label>Full Name *</label>
+        <label for="tpp-name">Full Name *</label>
         <input type="text" class="form-control" id="tpp-name" placeholder="e.g. Fatou Jallow">
       </div>
 
       <div class="form-group">
         <label>Profile Photo <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
         <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your profile photo</strong> to that WhatsApp message before sending — no upload link needed.
+          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your profile photo</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label>Professional Title *</label>
+          <label for="tpp-title">Professional Title *</label>
           <input type="text" class="form-control" id="tpp-title"
             placeholder="e.g. Senior Marketing Manager">
         </div>
         <div class="form-group">
-          <label>Profession Category *</label>
+          <label for="tpp-category">Profession Category *</label>
           <select class="form-control" id="tpp-category">
             <option value="">Select category</option>
             <option>IT &amp; Tech</option>
@@ -3185,7 +3089,7 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Years of Experience</label>
+          <label for="tpp-experience">Years of Experience</label>
           <select class="form-control" id="tpp-experience">
             <option value="">Select</option>
             <option>Less than 1 year</option>
@@ -3196,7 +3100,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Location</label>
+          <label for="tpp-location">Location</label>
           <select class="form-control" id="tpp-location">
             <option value="">Select location</option>
             <option>Banjul</option>
@@ -3219,19 +3123,19 @@
         <div class="type-pills" id="tpp-avail-pills">
           <label class="type-pill selected">
             <input type="radio" name="tpp-avail" value="Immediately" checked
-              onchange="tbSelectPill(this)">⚡ Immediately
+              onchange="tbSelectPill(this)">Immediately
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-avail" value="2 Weeks"
-              onchange="tbSelectPill(this)">📅 2 Weeks
+              onchange="tbSelectPill(this)">2 Weeks
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-avail" value="1 Month"
-              onchange="tbSelectPill(this)">🗓 1 Month
+              onchange="tbSelectPill(this)">1 Month
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-avail" value="Open to Offers"
-              onchange="tbSelectPill(this)">🤝 Open to Offers
+              onchange="tbSelectPill(this)">Open to Offers
           </label>
         </div>
       </div>
@@ -3240,7 +3144,7 @@
 
       <!-- Professional Summary with QA helper -->
       <div class="form-group">
-        <label>Professional Summary *
+        <label for="tpp-summary">Professional Summary *
           <span style="color:var(--muted);font-weight:400">(min 80 characters)</span>
         </label>
         <textarea class="form-control" id="tpp-summary" rows="5"
@@ -3253,7 +3157,7 @@
         <button class="btn btn-outline btn-sm"
           style="margin-top:10px;width:100%;text-align:left"
           onclick="tbOpenSummaryHelper()">
-          ✦ Tap here to answer questions to generate summary
+          Answer a few questions to write the summary
         </button>
       </div>
 
@@ -3277,7 +3181,7 @@
       <div class="form-group" style="margin-top:16px">
         <label>Company Logos <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
         <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the companies you've worked for</strong> to that WhatsApp message before sending — no upload link needed.
+          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the companies you've worked for</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
 
@@ -3293,7 +3197,7 @@
       <div class="form-group" style="margin-top:16px">
         <label>Institution Logos <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
         <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the school(s) or institution(s) you attended</strong> to that WhatsApp message before sending — no upload link needed.
+          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the school(s) or institution(s) you attended</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
 
@@ -3312,7 +3216,7 @@
       <div class="form-group" style="margin-top:16px">
         <label>Portfolio Images / Media <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
         <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your portfolio images or media</strong> to that WhatsApp message before sending — no upload link needed.
+          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your portfolio images or media</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
 
@@ -3320,12 +3224,12 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Contact Email *</label>
+          <label for="tpp-email">Contact Email *</label>
           <input type="email" class="form-control" id="tpp-email"
             placeholder="yourname@email.com">
         </div>
         <div class="form-group">
-          <label>Phone <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <label for="tpp-phone">Phone <span style="color:var(--muted);font-weight:400">(optional)</span></label>
           <input type="text" class="form-control" id="tpp-phone"
             placeholder="+220 XXX XXXX">
         </div>
@@ -3333,7 +3237,7 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>LinkedIn / Portfolio URL
+          <label for="tpp-link">LinkedIn / Portfolio URL
             <span style="color:var(--muted);font-weight:400">(optional)</span>
           </label>
           <input type="url" class="form-control" id="tpp-link"
@@ -3344,7 +3248,7 @@
       <div class="form-group">
         <label>CV / Document <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
         <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          📎 After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your CV or document (PDF)</strong> to that WhatsApp message before sending — no upload link needed.
+          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your CV or document (PDF)</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
 
@@ -3355,29 +3259,29 @@
         <div class="type-pills" id="tpp-type-pills">
           <label class="type-pill selected">
             <input type="radio" name="tpp-jobtype" value="Full-Time" checked
-              onchange="tbSelectPill(this)">💼 Full-Time
+              onchange="tbSelectPill(this)">Full-Time
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-jobtype" value="Part-Time"
-              onchange="tbSelectPill(this)">⏰ Part-Time
+              onchange="tbSelectPill(this)">Part-Time
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-jobtype" value="Remote"
-              onchange="tbSelectPill(this)">🌍 Remote
+              onchange="tbSelectPill(this)">Remote
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-jobtype" value="Contract"
-              onchange="tbSelectPill(this)">📋 Contract
+              onchange="tbSelectPill(this)">Contract
           </label>
           <label class="type-pill">
             <input type="radio" name="tpp-jobtype" value="Any"
-              onchange="tbSelectPill(this)">🤝 Any
+              onchange="tbSelectPill(this)">Any
           </label>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Salary Expectation
+        <label for="tpp-salary">Salary Expectation
           <span style="color:var(--muted);font-weight:400">(optional)</span>
         </label>
         <input type="text" class="form-control" id="tpp-salary"
@@ -3445,7 +3349,7 @@
         <div class="plan-card tb-plan-card" data-plan="premium30" data-label="Standard Profile – 30 Days" data-price="500"
           onclick="selectPlanCard(this,'talent')">
           <div class="plan-card-header">
-            <span class="plan-name">⭐ Standard Profile</span>
+            <span class="plan-name">Standard Profile</span>
             <span class="plan-price">GMD 500</span>
           </div>
           <div class="plan-badge-row">
@@ -3463,7 +3367,7 @@
         <div class="plan-card tb-plan-card" data-plan="premium60" data-label="Premium Profile – 60 Days" data-price="900"
           onclick="selectPlanCard(this,'talent')">
           <div class="plan-card-header">
-            <span class="plan-name">⭐ Premium Profile</span>
+            <span class="plan-name">Premium Profile</span>
             <span class="plan-price">GMD 900</span>
           </div>
           <div class="plan-badge-row">
@@ -3520,7 +3424,7 @@
 
 <div id="view-update-talent" class="view">
   <div class="co-add-topbar">
-    <h2>🌟 Update My Profile</h2>
+    <h2>Update My Profile</h2>
     <div style="display:flex;gap:10px;align-items:center;">
       <button class="btn btn-ghost btn-sm" onclick="showView('talent-board')">← Back to Talent Board</button>
     </div>
@@ -3547,7 +3451,7 @@
       <div class="section-label" style="margin-bottom:20px">Which talent profile is this?</div>
 
         <div class="form-group">
-          <label>Full Name on the profile *</label>
+          <label for="upd-tal-idf-name">Full Name on the profile *</label>
           <input type="text" class="form-control" id="upd-tal-idf-name" placeholder="e.g. Fatou Jallow">
         </div>
 
@@ -3574,14 +3478,14 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-title" style="display:none">
           <div class="ghj-upd-field-title">Professional Title</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-title">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-tal-field-title" placeholder="e.g. Senior Marketing Manager">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-category" style="display:none">
           <div class="ghj-upd-field-title">Profession Category</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-category">Enter the updated version:</label>
             <select class="form-control" id="upd-tal-field-category">
               <option value="">Select…</option><option value="IT &amp; Tech">IT &amp; Tech</option><option value="Marketing">Marketing</option><option value="Finance">Finance</option><option value="Design">Design</option><option value="NGO / Development">NGO / Development</option><option value="Healthcare">Healthcare</option><option value="Education">Education</option><option value="Hospitality">Hospitality</option><option value="Agriculture">Agriculture</option><option value="Media">Media</option><option value="Legal">Legal</option><option value="HR">HR</option><option value="Government">Government</option><option value="Sales">Sales</option><option value="Engineering">Engineering</option><option value="Other">Other</option>
             </select>
@@ -3590,7 +3494,7 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-experience" style="display:none">
           <div class="ghj-upd-field-title">Years of Experience</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-experience">Enter the updated version:</label>
             <select class="form-control" id="upd-tal-field-experience">
               <option value="">Select…</option><option value="Less than 1 year">Less than 1 year</option><option value="1–3 years">1–3 years</option><option value="3–5 years">3–5 years</option><option value="5–10 years">5–10 years</option><option value="10+ years">10+ years</option>
             </select>
@@ -3599,7 +3503,7 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-location" style="display:none">
           <div class="ghj-upd-field-title">Location</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-location">Enter the updated version:</label>
             <select class="form-control" id="upd-tal-field-location">
               <option value="">Select…</option><option value="Banjul">Banjul</option><option value="Serrekunda">Serrekunda</option><option value="Bakau">Bakau</option><option value="Fajara">Fajara</option><option value="Kololi">Kololi</option><option value="Kairaba Avenue">Kairaba Avenue</option><option value="Brikama">Brikama</option><option value="Kanifing">Kanifing</option><option value="Lamin">Lamin</option><option value="Basse">Basse</option><option value="Remote / Online">Remote / Online</option><option value="Multiple Locations">Multiple Locations</option><option value="The Gambia (Nationwide)">The Gambia (Nationwide)</option>
             </select>
@@ -3608,7 +3512,7 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-availability" style="display:none">
           <div class="ghj-upd-field-title">Availability</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-availability">Enter the updated version:</label>
             <select class="form-control" id="upd-tal-field-availability">
               <option value="">Select…</option><option value="Immediately">Immediately</option><option value="2 Weeks">2 Weeks</option><option value="1 Month">1 Month</option><option value="Open to Offers">Open to Offers</option>
             </select>
@@ -3617,10 +3521,10 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-summary" style="display:none">
           <div class="ghj-upd-field-title">Professional Summary</div>
           <div class="form-group form-group-counted" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-summary">Enter the updated version:</label>
             <textarea class="form-control" id="upd-tal-field-summary" rows="5" placeholder="" oninput="updateCharCount('upd-tal-field-summary','upd-tal-count-summary',600)"></textarea>
             <span class="char-counter" id="upd-tal-count-summary">0 / 600</span>
-            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('talent','summary')">✨ Tap here to answer questions to generate professional summary</button>
+            <button type="button" class="btn btn-outline btn-sm ghj-upd-ai-btn" onclick="ghjUpdLaunchAiHelper('talent','summary')">Answer a few questions to write the professional summary</button>
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-skills" style="display:none">
@@ -3662,7 +3566,7 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-job_type" style="display:none">
           <div class="ghj-upd-field-title">Job Type Preference</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-job_type">Enter the updated version:</label>
             <select class="form-control" id="upd-tal-field-job_type">
               <option value="">Select…</option><option value="Full-Time">Full-Time</option><option value="Part-Time">Part-Time</option><option value="Remote">Remote</option><option value="Contract">Contract</option><option value="Any">Any</option>
             </select>
@@ -3671,21 +3575,21 @@
         <div class="ghj-upd-field-block" id="upd-tal-block-salary" style="display:none">
           <div class="ghj-upd-field-title">Salary Expectation</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-salary">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-tal-field-salary" placeholder="e.g. GMD 25,000 – 35,000 / month">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-email" style="display:none">
           <div class="ghj-upd-field-title">Email</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-email">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-tal-field-email" placeholder="you@email.com">
           </div>
         </div>
         <div class="ghj-upd-field-block" id="upd-tal-block-phone" style="display:none">
           <div class="ghj-upd-field-title">Phone</div>
           <div class="form-group" style="margin-bottom:0">
-            <label>Enter the updated version:</label>
+            <label for="upd-tal-field-phone">Enter the updated version:</label>
             <input type="text" class="form-control" id="upd-tal-field-phone" placeholder="e.g. +220 xxx xxxx">
           </div>
         </div>
@@ -3723,7 +3627,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✦ Summary Assistant</h2>
+        <h2 class="tb-topbar-title">Summary Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft your professional summary</p>
       </div>
       <div class="tb-topbar-right">
@@ -3773,7 +3677,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbCloseQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="tbQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="tbQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -3802,7 +3706,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbQaGoTo(3)">Next →</button>
+        <button class="btn btn-gold" onclick="tbQaGoTo(3)">Next</button>
       </div>
     </section>
 
@@ -3838,7 +3742,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbQaGoTo(2)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="tbQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -3848,7 +3752,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✦ Work Samples Assistant</h2>
+        <h2 class="tb-topbar-title">Work Samples Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft a short description of your work</p>
       </div>
       <div class="tb-topbar-right">
@@ -3881,7 +3785,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbClosePortfolioQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="tbPfQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="tbPfQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -3907,7 +3811,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbClosePortfolioQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbPfQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbPfQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="tbPfQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -3924,7 +3828,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✦ Project Description Assistant</h2>
+        <h2 class="tb-topbar-title">Project Description Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft this project's description</p>
       </div>
       <div class="tb-topbar-right">
@@ -3962,7 +3866,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbClosePortfolioDescQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="tbPdQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="tbPdQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -3995,7 +3899,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbClosePortfolioDescQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbPdQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbPdQaGoTo(3)">Next →</button>
+        <button class="btn btn-gold" onclick="tbPdQaGoTo(3)">Next</button>
       </div>
     </section>
 
@@ -4036,7 +3940,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbClosePortfolioDescQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbPdQaGoTo(2)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbPdQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="tbPdQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -4054,7 +3958,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✦ Role Description Assistant</h2>
+        <h2 class="tb-topbar-title">Role Description Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft this role's description</p>
       </div>
       <div class="tb-topbar-right">
@@ -4094,7 +3998,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbCloseWorkDescQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="tbWdQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="tbWdQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -4121,7 +4025,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbCloseWorkDescQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbWdQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbWdQaGoTo(3)">Next →</button>
+        <button class="btn btn-gold" onclick="tbWdQaGoTo(3)">Next</button>
       </div>
     </section>
 
@@ -4154,7 +4058,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="tbCloseWorkDescQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="tbWdQaGoTo(2)">← Previous</button>
-        <button class="btn btn-gold" onclick="tbWdQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="tbWdQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -4169,7 +4073,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✨ Job Description Assistant</h2>
+        <h2 class="tb-topbar-title">Job Description Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft the job description for you</p>
       </div>
       <div class="tb-topbar-right">
@@ -4238,7 +4142,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="jdCloseQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="jdQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="jdQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -4260,7 +4164,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="jdCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="jdQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="jdQaGoTo(3)">Next →</button>
+        <button class="btn btn-gold" onclick="jdQaGoTo(3)">Next</button>
       </div>
     </section>
 
@@ -4290,7 +4194,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="jdCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="jdQaGoTo(2)">← Previous</button>
-        <button class="btn btn-gold" onclick="jdQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="jdQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -4304,7 +4208,7 @@
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">✨ Requirements Assistant</h2>
+        <h2 class="tb-topbar-title">Requirements Assistant</h2>
         <p class="tb-topbar-sub">Answer a few questions and we'll draft the requirements for you</p>
       </div>
       <div class="tb-topbar-right">
@@ -4355,7 +4259,7 @@
 
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="jrCloseQA()">Cancel</button>
-        <button class="btn btn-gold" onclick="jrQaGoTo(2)">Next →</button>
+        <button class="btn btn-gold" onclick="jrQaGoTo(2)">Next</button>
       </div>
     </section>
 
@@ -4387,7 +4291,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="jrCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="jrQaGoTo(1)">← Previous</button>
-        <button class="btn btn-gold" onclick="jrQaGoTo(3)">Next →</button>
+        <button class="btn btn-gold" onclick="jrQaGoTo(3)">Next</button>
       </div>
     </section>
 
@@ -4413,7 +4317,7 @@
       <div class="qa-nav-row">
         <button class="btn btn-ghost" onclick="jrCloseQA()">Cancel</button>
         <button class="btn btn-ghost" onclick="jrQaGoTo(2)">← Previous</button>
-        <button class="btn btn-gold" onclick="jrQaGenerate()">✦ Generate</button>
+        <button class="btn btn-gold" onclick="jrQaGenerate()">Generate</button>
       </div>
     </section>
   </main>
@@ -4435,11 +4339,11 @@
   <div class="js-topbar">
     <div class="js-topbar-inner">
       <div class="js-topbar-left">
-        <h2 class="js-topbar-title">🧭 Career Guide</h2>
+        <h2 class="js-topbar-title">Career guide</h2>
         <p class="js-topbar-sub">Explore careers, follow a roadmap, close your skills gaps and grow professionally</p>
       </div>
       <div class="js-topbar-right">
-        <button class="btn btn-ghost btn-sm" onclick="showView('job-search')">Browse jobs →</button>
+        <button class="btn btn-ghost btn-sm" onclick="showView('job-search')">Browse jobs</button>
       </div>
     </div>
   </div>
@@ -4465,16 +4369,15 @@
       </div>
 
       <div class="card cg-intro-card">
-        <div class="cg-intro-icon">🧭</div>
         <h2>Find the career that fits you</h2>
         <p>Answer <span id="cg-question-count">20</span> quick questions about your interests, skills, personality, and goals. Our rule-based engine will match you to careers — no AI, no data leaving your browser, same answers always give the same result.</p>
         <div class="cg-intro-meta">
-          <span class="cg-intro-meta-item">⏱️ ~5 minutes</span>
-          <span class="cg-intro-meta-item">🔒 100% private &amp; offline</span>
-          <span class="cg-intro-meta-item">🎯 20 careers covered</span>
+          <span class="cg-intro-meta-item">~5 minutes</span>
+          <span class="cg-intro-meta-item">100% private &amp; offline</span>
+          <span class="cg-intro-meta-item">20 careers covered</span>
         </div>
         <!-- id="cg-start-btn" used by tour-system.js -->
-        <button class="btn btn-gold btn-lg" id="cg-start-btn" onclick="cgStartAssessment()">Start Assessment →</button>
+        <button class="btn btn-gold btn-lg" id="cg-start-btn" onclick="cgStartAssessment()">Start Assessment</button>
       </div>
     </section>
 
@@ -4491,7 +4394,7 @@
 
         <div class="cg-nav-row">
           <button id="cg-prev-btn" class="btn btn-ghost" onclick="cgPrev()">← Previous</button>
-          <button id="cg-next-btn" class="btn btn-gold" onclick="cgNext()" disabled>Next →</button>
+          <button id="cg-next-btn" class="btn btn-gold" onclick="cgNext()" disabled>Next</button>
         </div>
         <div style="margin-top:14px;text-align:center">
           <button class="btn btn-ghost btn-sm" onclick="cgExitQuiz()">Save &amp; exit</button>
@@ -4529,7 +4432,7 @@
         </div>
 
         <div class="cg-top-actions">
-          <button id="cg-browse-jobs-btn" class="btn btn-gold">Browse matching jobs →</button>
+          <button id="cg-browse-jobs-btn" class="btn btn-gold">Browse matching jobs</button>
           <button class="btn btn-outline" onclick="chOpenFromQuiz()">Explore this career path &amp; roadmap</button>
           <button class="btn btn-outline" onclick="showView('talent-post')">View talent profiles</button>
           <button class="btn btn-ghost" onclick="cgShareResults()">Share results</button>
@@ -4688,14 +4591,20 @@
 <!-- ============================================================
      COOKIE CONSENT BANNER
      ============================================================ -->
-<div id="cookie-banner" style="display:none">
+<nav id="tabbar" aria-label="Quick navigation">
+  <a href="/" data-view="landing" data-go="landing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+  <a href="/job-search" data-view="job-search" data-go="job-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Jobs</span></a>
+  <a href="/post-a-job" data-view="employer" data-go="employer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Post</span></a>
+  <a href="/cv-builder" data-view="wizard" data-go="wizard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>CV</span></a>
+  <a href="/dashboard" data-view="dashboard" data-go="dashboard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Account</span></a>
+</nav>
+<div id="cookie-banner" role="region" aria-label="Cookies" style="display:none">
   <div class="cookie-text">
-    <strong>Before you continue.</strong>
-    GamHub Jobs stores your CV data, design choices, and session in your browser's local storage so your work is saved between visits. We use Supabase for accounts and, once you accept, Google Analytics to see how the site is used. No advertising cookies. No data sold.
+    Your CV and sign-in are kept in this browser. May we also use Google Analytics to see how the site is used? No advertising cookies, and we do not sell data. <a href="#" onclick="showView('privacy')">Privacy policy</a>
   </div>
   <div class="cookie-actions">
-    <button class="btn btn-ghost btn-sm" onclick="showView('privacy')">Privacy Policy</button>
-    <button class="btn btn-gold btn-sm" onclick="acceptCookies()">I Understand</button>
+    <button class="btn btn-ghost btn-sm" onclick="declineCookies()">No thanks</button>
+    <button class="btn btn-gold btn-sm" onclick="acceptCookies()">Allow</button>
   </div>
 </div>
 
@@ -4706,7 +4615,6 @@
 <div id="ghj-auth-overlay" class="ghj-auth-overlay" onclick="ghjOverlayClick(event)" role="dialog" aria-modal="true" aria-label="Sign in to GamHub Jobs">
   <div class="ghj-auth-card" role="document">
     <button class="ghj-auth-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
-    <span class="ghj-auth-icon">✦</span>
     <h2>GamHub Jobs</h2>
 
     <div class="ghj-auth-tabs" role="tablist">
@@ -4738,7 +4646,7 @@
         <label class="ghj-auth-label" for="ghj-li-pw">Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-li-pw" placeholder="Your password" autocomplete="current-password">
-          <button class="ghj-auth-eye" id="ghj-li-eye" type="button" onclick="ghjToggleEye('ghj-li-pw','ghj-li-eye')" aria-label="Show password">👁</button>
+          <button class="ghj-auth-eye" id="ghj-li-eye" type="button" onclick="ghjToggleEye('ghj-li-pw','ghj-li-eye')" aria-label="Show password">Show</button>
         </div>
         <span class="ghj-field-err" id="ghj-li-pw-err"></span>
       </div>
@@ -4753,7 +4661,7 @@
         <div class="ghj-spin" id="ghj-li-spin"></div><span>Log In</span>
       </button>
       <div class="ghj-auth-divider">or</div>
-      <button class="ghj-magic-btn" id="ghj-magic-btn" onclick="ghjSendMagicLink()">✉ Send Magic Link (no password)</button>
+      <button class="ghj-magic-btn" id="ghj-magic-btn" onclick="ghjSendMagicLink()">Send Magic Link (no password)</button>
       <p class="ghj-auth-foot">Free to use · No spam · Your data stays private</p>
     </div>
 
@@ -4810,7 +4718,7 @@
         <label class="ghj-auth-label" for="ghj-su-pw">Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw" placeholder="Min. 8 characters" autocomplete="new-password" oninput="ghjUpdateStrength('ghj-su-pw','ghj-su-strength-bar','ghj-su-strength-label')">
-          <button class="ghj-auth-eye" id="ghj-su-eye" type="button" onclick="ghjToggleEye('ghj-su-pw','ghj-su-eye')" aria-label="Show password">👁</button>
+          <button class="ghj-auth-eye" id="ghj-su-eye" type="button" onclick="ghjToggleEye('ghj-su-pw','ghj-su-eye')" aria-label="Show password">Show</button>
         </div>
         <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-su-strength-bar"></div></div>
         <div class="ghj-pw-strength-label" id="ghj-su-strength-label"></div>
@@ -4820,7 +4728,7 @@
         <label class="ghj-auth-label" for="ghj-su-pw-conf">Confirm Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-su-pw-conf" placeholder="Repeat password" autocomplete="new-password">
-          <button class="ghj-auth-eye" id="ghj-su-conf-eye" type="button" onclick="ghjToggleEye('ghj-su-pw-conf','ghj-su-conf-eye')" aria-label="Show confirm password">👁</button>
+          <button class="ghj-auth-eye" id="ghj-su-conf-eye" type="button" onclick="ghjToggleEye('ghj-su-pw-conf','ghj-su-conf-eye')" aria-label="Show confirm password">Show</button>
         </div>
         <span class="ghj-field-err" id="ghj-su-pwc-err"></span>
       </div>
@@ -4857,7 +4765,7 @@
         <label class="ghj-auth-label" for="ghj-rp-pw">New Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw" placeholder="Min. 8 characters" autocomplete="new-password" oninput="ghjUpdateStrength('ghj-rp-pw','ghj-rp-strength-bar','ghj-rp-strength-label')">
-          <button class="ghj-auth-eye" id="ghj-rp-eye" type="button" onclick="ghjToggleEye('ghj-rp-pw','ghj-rp-eye')" aria-label="Show password">👁</button>
+          <button class="ghj-auth-eye" id="ghj-rp-eye" type="button" onclick="ghjToggleEye('ghj-rp-pw','ghj-rp-eye')" aria-label="Show password">Show</button>
         </div>
         <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-rp-strength-bar"></div></div>
         <div class="ghj-pw-strength-label" id="ghj-rp-strength-label"></div>
@@ -4867,7 +4775,7 @@
         <label class="ghj-auth-label" for="ghj-rp-pw-conf">Confirm New Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-rp-pw-conf" placeholder="Repeat new password" autocomplete="new-password">
-          <button class="ghj-auth-eye" id="ghj-rp-conf-eye" type="button" onclick="ghjToggleEye('ghj-rp-pw-conf','ghj-rp-conf-eye')" aria-label="Show confirm password">👁</button>
+          <button class="ghj-auth-eye" id="ghj-rp-conf-eye" type="button" onclick="ghjToggleEye('ghj-rp-pw-conf','ghj-rp-conf-eye')" aria-label="Show confirm password">Show</button>
         </div>
         <span class="ghj-field-err" id="ghj-rp-pwc-err"></span>
       </div>
@@ -4876,14 +4784,13 @@
         <input type="text" class="ghj-auth-input" id="ghj-rp-code" placeholder="6 digits" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
       </div>
       <button class="ghj-auth-submit" id="ghj-rp-btn" onclick="ghjResetPassword()">
-        <div class="ghj-spin" id="ghj-rp-spin"></div><span>✦ Set New Password</span>
+        <div class="ghj-spin" id="ghj-rp-spin"></div><span>Set New Password</span>
       </button>
     </div>
 
     <!-- EMAIL SENT PANEL -->
     <div id="ghj-panel-sent" style="display:none">
       <div class="ghj-sent-screen">
-        <span class="ghj-sent-icon">📬</span>
         <h3>Check your inbox</h3>
         <p id="ghj-sent-msg">We sent a link to:</p>
         <p><strong id="ghj-sent-email-display" style="color:var(--gold)"></strong></p>
@@ -4929,7 +4836,7 @@
         <label class="ghj-auth-label" for="ghj-acct-pw">New Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pw" placeholder="Min. 8 characters" autocomplete="new-password" oninput="ghjUpdateStrength('ghj-acct-pw','ghj-acct-pw-bar','ghj-acct-pw-lbl')">
-          <button class="ghj-auth-eye" id="ghj-acct-pw-eye" type="button" onclick="ghjToggleEye('ghj-acct-pw','ghj-acct-pw-eye')" aria-label="Show">👁</button>
+          <button class="ghj-auth-eye" id="ghj-acct-pw-eye" type="button" onclick="ghjToggleEye('ghj-acct-pw','ghj-acct-pw-eye')" aria-label="Show">Show</button>
         </div>
         <div class="ghj-pw-strength-bar-wrap"><div class="ghj-pw-strength-bar" id="ghj-acct-pw-bar"></div></div>
         <div class="ghj-pw-strength-label" id="ghj-acct-pw-lbl"></div>
@@ -4938,14 +4845,14 @@
         <label class="ghj-auth-label" for="ghj-acct-pwc">Confirm New Password</label>
         <div class="ghj-auth-input-wrap">
           <input type="password" class="ghj-auth-input has-toggle" id="ghj-acct-pwc" placeholder="Repeat" autocomplete="new-password">
-          <button class="ghj-auth-eye" id="ghj-acct-pwc-eye" type="button" onclick="ghjToggleEye('ghj-acct-pwc','ghj-acct-pwc-eye')" aria-label="Show">👁</button>
+          <button class="ghj-auth-eye" id="ghj-acct-pwc-eye" type="button" onclick="ghjToggleEye('ghj-acct-pwc','ghj-acct-pwc-eye')" aria-label="Show">Show</button>
         </div>
       </div>
       <div class="ghj-auth-field" id="ghj-acct-code-field" hidden>
         <label class="ghj-auth-label" for="ghj-acct-code">Code From Your Authenticator App</label>
         <input type="text" class="ghj-auth-input" id="ghj-acct-code" placeholder="6 digits" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
       </div>
-      <button class="ghj-auth-submit" id="ghj-acct-pw-btn" onclick="ghjChangePassword()">✦ Update Password</button>
+      <button class="ghj-auth-submit" id="ghj-acct-pw-btn" onclick="ghjChangePassword()">Update Password</button>
     </div>
   </div>
   <div class="ghj-acct-section-label" style="margin-top:22px">Session</div>
@@ -4961,8 +4868,8 @@
     <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px">Replay the guided tour</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose the tour that fits you. It starts again on the home page and continues on each page you visit.</div>
     <div class="ghj-acct-tour-actions" role="group" aria-label="Restart the guided tour">
-      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('seeker')">🔎 Job seeker tour</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('employer')">🏢 Employer tour</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('seeker')">Job seeker tour</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('employer')">Employer tour</button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('all')">Show everything</button>
     </div>
   </div>
@@ -4998,7 +4905,7 @@
       Live Channel · Free to Join
     </div>
     <div class="wac-headline">
-      🚀 Get Instant Job Alerts<br><span>Before Anyone Else!</span>
+      Get Instant Job Alerts<br><span>Before Anyone Else!</span>
     </div>
     <p class="wac-sub">
       See new vacancies as soon as we share them.<br>
@@ -5006,15 +4913,15 @@
     </p>
     <ul class="wac-benefits">
       <li>
-        <div class="wac-benefit-icon">✅</div>
+        <div class="wac-benefit-icon"></div>
         <span>Be the <strong>first to see verified jobs</strong> the moment they go live</span>
       </li>
       <li>
-        <div class="wac-benefit-icon">⚡</div>
+        <div class="wac-benefit-icon"></div>
         <span>Receive <strong>real-time alerts</strong> straight to your WhatsApp — no app needed</span>
       </li>
       <li>
-        <div class="wac-benefit-icon">🏆</div>
+        <div class="wac-benefit-icon"></div>
         <span>Stay <strong>ahead of other applicants</strong> and apply while positions are fresh</span>
       </li>
     </ul>
@@ -5027,8 +4934,8 @@
       </svg>
       Join WhatsApp Channel Now
     </a>
-    <p class="wac-proof">🇬🇲 <strong>Free forever</strong> · No spam · Unsubscribe anytime</p>
-    <span class="wac-dismiss-link" onclick="wacDismiss()">No thanks, I'll miss out</span>
+    <p class="wac-proof"><strong>Free forever</strong> · No spam · Unsubscribe anytime</p>
+    <span class="wac-dismiss-link" onclick="wacDismiss()">No thanks</span>
   </div>
 </div>
 
@@ -5113,7 +5020,7 @@
       </div>
 
       <button class="btn btn-gold btn-full" style="margin-top:8px"
-        onclick="qaGoTo(2)">Continue →</button>
+        onclick="qaGoTo(2)">Continue</button>
     </div>
 
     <!-- STEP 2: Strengths (summary mode) -->
@@ -5128,7 +5035,7 @@
       </div>
 
       <div class="form-group">
-        <label>Tone — how do you want employers to feel?</label>
+        <label for="qa-tone">Tone — how do you want employers to feel?</label>
         <select class="form-control" id="qa-tone">
           <option value="confident">Confident and accomplished</option>
           <option value="warm">Approachable and collaborative</option>
@@ -5148,7 +5055,7 @@
       <div style="display:flex;gap:10px;margin-top:8px">
         <button class="btn btn-ghost" onclick="qaGoTo(1)">← Back</button>
         <button class="btn btn-gold" style="flex:1"
-          onclick="qaGenerate()">✦ Generate My Summary</button>
+          onclick="qaGenerate()">Generate My Summary</button>
       </div>
     </div>
 
@@ -5182,7 +5089,7 @@
       <div style="display:flex;gap:10px;margin-top:8px">
         <button class="btn btn-ghost" onclick="closeQAModal()">Cancel</button>
         <button class="btn btn-gold" style="flex:1"
-          onclick="qaGenDesc()">✦ Generate Description</button>
+          onclick="qaGenDesc()">Generate Description</button>
       </div>
     </div>
 
@@ -5230,7 +5137,7 @@
       <div style="display:flex;gap:10px;margin-top:8px">
         <button class="btn btn-ghost" onclick="closeQAModal()">Cancel</button>
         <button class="btn btn-gold" style="flex:1"
-          onclick="qaGenAchievement()">✦ Generate Description</button>
+          onclick="qaGenAchievement()">Generate Description</button>
       </div>
     </div>
 

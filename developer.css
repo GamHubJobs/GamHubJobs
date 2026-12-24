@@ -42,8 +42,7 @@ body.dev-open { overflow: hidden; }
 /* ── Hero ── */
 .dev-hero { text-align: center; padding-bottom: 40px; }
 .dev-eyebrow, .dev-label {
-  font-size: 12px; font-weight: 700; letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--gold);
+  font-size: 12px; font-weight: 700; color: var(--gold);
 }
 .dev-avatar {
   width: 112px; height: 112px; margin: 24px auto 18px;
@@ -89,7 +88,7 @@ body.dev-open { overflow: hidden; }
   font-size: clamp(24px, 4.5vw, 32px); font-weight: 800; line-height: 1.2;
   margin: 10px 0 18px;
 }
-.dev-h2-caps { text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.15; }
+.dev-h2-caps { line-height: 1.15; }
 .dev-copy p { font-size: 16px; line-height: 1.75; color: var(--text2); margin: 0 0 14px; }
 
 .dev-punch {

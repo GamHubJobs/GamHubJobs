@@ -451,7 +451,7 @@ function tbAddPortfolioProject(d, listId) {
       <button type="button" class="btn btn-outline btn-sm"
         style="margin-top:10px;width:100%;text-align:left"
         onclick="tbOpenPortfolioDescHelper(this)">
-        ✦ Tap here to answer questions to generate project description
+        Answer a few questions to generate project description
       </button>
     </div>
     <div class="form-group">
@@ -632,7 +632,7 @@ function tbAddWorkEntry(d, listId) {
       <button type="button" class="btn btn-outline btn-sm"
         style="margin-top:10px;width:100%;text-align:left"
         onclick="tbOpenWorkDescHelper(this)">
-        ✦ Tap here to answer questions to generate role description
+        Answer a few questions to generate role description
       </button>
     </div>
     <div class="form-group">
@@ -1049,11 +1049,11 @@ function tbCreateCard(profile) {
       <div class="tb-card-actions">
         <button class="tb-btn-view"
           onclick="event.stopPropagation();tbOpenProfilePage(TB_PROFILES.find(p=>p.id==='${tbEsc(profile.id)}'))">
-          View Profile →
+          View profile
         </button>
         <button class="tb-btn-contact"
           onclick="event.stopPropagation();tbContactCandidate('${tbEsc(profile.id)}')">
-          Contact →
+          Contact
         </button>
         <div class="js-share-wrap" onclick="event.stopPropagation()">
           <button class="js-btn-share tb-share-btn"
@@ -1076,24 +1076,24 @@ function tbCreateCard(profile) {
             aria-labelledby="tb-sharebtn-${tbEsc(profile.id)}">
             <div class="js-share-dropdown-title">Share this profile</div>
             <button class="js-share-item priority" role="menuitem" data-action="whatsapp" data-id="${tbEsc(profile.id)}">
-              <span class="js-share-item-icon">💬</span>
+              
               <span class="js-share-item-label">WhatsApp</span>
             </button>
             <button class="js-share-item" role="menuitem" data-action="copy" data-id="${tbEsc(profile.id)}">
-              <span class="js-share-item-icon">🔗</span>
+              
               <span class="js-share-item-label">Copy Link</span>
             </button>
             <button class="js-share-item" role="menuitem" data-action="email" data-id="${tbEsc(profile.id)}">
-              <span class="js-share-item-icon">✉️</span>
+              
               <span class="js-share-item-label">Email a Friend</span>
             </button>
             <div class="js-share-divider"></div>
             <button class="js-share-item" role="menuitem" data-action="linkedin" data-id="${tbEsc(profile.id)}">
-              <span class="js-share-item-icon">🔵</span>
+              
               <span class="js-share-item-label">LinkedIn</span>
             </button>
             <button class="js-share-item" role="menuitem" data-action="twitter" data-id="${tbEsc(profile.id)}">
-              <span class="js-share-item-icon">🐦</span>
+              
               <span class="js-share-item-label">X / Twitter</span>
             </button>
           </div>
@@ -1186,7 +1186,7 @@ function tbOpenProfilePage(profile, opts) {
   if (chipsEl) chipsEl.innerHTML = [
     tbIsSample(profile) && '<span class="jd-chip jd-chip-closed">Sample profile — not a real candidate</span>',
     profile.featured     && `<span class="jd-chip" style="background:rgba(200,155,60,0.12);border:1px solid rgba(200,155,60,0.35);color:var(--gold2)">${TB_ICON.star} Featured</span>`,
-    profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">⚡ ${tbEsc(profile.availability)}</span>`,
+    profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">${tbEsc(profile.availability)}</span>`,
     profile.job_type     && `<span class="jd-chip jd-chip-type">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`,
     profile.salary       && `<span class="jd-chip jd-chip-salary">${TB_ICON.cash} ${tbEsc(profile.salary)}</span>`,
   ].filter(Boolean).join('');
@@ -1267,7 +1267,7 @@ function tbOpenProfilePage(profile, opts) {
 
     const contactBtn = document.createElement('button');
     contactBtn.className   = 'jd-apply-btn jd-apply-btn-primary';
-    contactBtn.textContent = profile._db ? '✉ Send a Message →' : '✉ Send Email →';
+    contactBtn.textContent = profile._db ? 'Send a message' : 'Send email';
     contactBtn.addEventListener('click', () => tbContactCandidate(profile.id));
     actionsEl.appendChild(contactBtn);
 
@@ -2002,7 +2002,7 @@ async function tbQaGenerate() {
   tbCharCount('tpp-summary', 'tpp-sum-count', 600);
 
   if (typeof toast === 'function') {
-    toast('Summary generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Summary generated. Edit it to make it your own.', 'gold', 4000);
   }
 }
 
@@ -2092,7 +2092,7 @@ async function tbPfQaGenerate() {
   tbCharCount('tpp-portfolio-notes', 'tpp-portfolio-notes-count', 500);
 
   if (typeof toast === 'function') {
-    toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Description generated. Edit it to make it your own.', 'gold', 4000);
   }
 }
 
@@ -2228,7 +2228,7 @@ async function tbPdQaGenerate() {
   tbPfDescCharCount(ta);
 
   if (typeof toast === 'function') {
-    toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Description generated. Edit it to make it your own.', 'gold', 4000);
   }
   _tbPfDescTarget = null;
 }
@@ -2354,7 +2354,7 @@ async function tbWdQaGenerate() {
   tbWhDescCharCount(ta);
 
   if (typeof toast === 'function') {
-    toast('Description generated ✦ Edit it to make it your own.', 'gold', 4000);
+    toast('Description generated. Edit it to make it your own.', 'gold', 4000);
   }
   _tbWhDescTarget = null;
 }
@@ -2435,7 +2435,7 @@ function tbRenderExperienceSection(workHistory) {
         ${w.description ? `<div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.6">${tbEsc(w.description)}</div>` : ''}
         ${Array.isArray(w.achievements) && w.achievements.length ? `
           <div style="margin-top:8px">
-            ${w.achievements.filter(Boolean).map(a => `<div class="jd-list-item"><span class="jd-list-bullet">✦</span><span>${tbEsc(a)}</span></div>`).join('')}
+            ${w.achievements.filter(Boolean).map(a => `<div class="jd-list-item"><span class="jd-list-bullet"></span><span>${tbEsc(a)}</span></div>`).join('')}
           </div>` : ''}
       </div>
     </div>
@@ -2628,7 +2628,7 @@ function tbRenderPortfolioSection(profile) {
           <h4 class="ghj-pf-featured-title">${tbEsc(featured.title)}</h4>
           ${featured.description ? `<p class="ghj-pf-featured-desc">${tbEsc(featured.description)}</p>` : ''}
           ${tbPortfolioTechRow(featured)}
-          <span class="ghj-pf-card-link" aria-hidden="true">View Project →</span>
+          <span class="ghj-pf-card-link" aria-hidden="true">View project</span>
         </div>
       </div>
     `;
@@ -2642,7 +2642,7 @@ function tbRenderPortfolioSection(profile) {
           ${p.category ? `<div class="ghj-pf-card-cat">${tbEsc(p.category)}</div>` : ''}
           <div class="ghj-pf-card-title">${tbEsc(p.title)}</div>
           ${p.description ? `<div class="ghj-pf-card-desc">${tbEsc(p.description)}</div>` : ''}
-          <span class="ghj-pf-card-link" aria-hidden="true">View Project →</span>
+          <span class="ghj-pf-card-link" aria-hidden="true">View project</span>
         </div>
       </div>
     `).join('');
@@ -2657,9 +2657,9 @@ function tbRenderPortfolioSection(profile) {
  *  URLs that actually exist. */
 function tbRenderProjectDetailHTML(profile, project) {
   const links = [
-    project.liveUrl     && { label: 'Live Demo →',  url: project.liveUrl },
-    project.githubUrl    && { label: 'GitHub →',     url: project.githubUrl },
-    project.caseStudyUrl && { label: 'Case Study →', url: project.caseStudyUrl },
+    project.liveUrl     && { label: 'Live demo',  url: project.liveUrl },
+    project.githubUrl    && { label: 'GitHub',     url: project.githubUrl },
+    project.caseStudyUrl && { label: 'Case study', url: project.caseStudyUrl },
   ].filter(Boolean);
 
   return `
@@ -2678,7 +2678,7 @@ function tbRenderProjectDetailHTML(profile, project) {
     <section class="jd-section jd-section-apply" style="margin-top:24px">
       <h3 class="jd-section-title"><span class="jd-section-icon">${TB_ICON.rocket}</span> Interested in working with this talent?</h3>
       <div class="jd-apply-actions">
-        <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-ghj-pd-contact>Contact Talent →</button>
+        <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-ghj-pd-contact>Contact</button>
       </div>
     </section>
   `;

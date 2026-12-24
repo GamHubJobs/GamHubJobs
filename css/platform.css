@@ -116,7 +116,7 @@ details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin:
 .ghj-direct-error { padding: 12px 14px; border: 1px solid rgba(239,68,68,.4); border-left: 3px solid #EF4444; border-radius: var(--radius); background: rgba(239,68,68,.06); font-size: 13px; line-height: 1.6; color: var(--text2); }
 .ghj-direct-error[hidden] { display: none; }
 .ghj-direct-error strong { color: #EF4444; }
-.pj-submit-or { text-align: center; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.pj-submit-or { text-align: center; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
 .pj-submit-or::before, .pj-submit-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .ghj-direct-ref { font-size: 15px; }
 .ghj-direct-ref strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; color: var(--gold); }

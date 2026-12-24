@@ -96,7 +96,6 @@
 .ghj-auth-label {
   font-size: 11px; font-weight: 600;
   color: var(--text2);
-  text-transform: uppercase; letter-spacing: 0.06em;
 }
 .ghj-auth-input-wrap { position: relative; }
 .ghj-auth-input {
@@ -288,7 +287,6 @@
 
 .ghj-acct-section-label {
   font-size: 10.5px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.07em;
   color: var(--muted); margin-bottom: 10px;
 }
 
