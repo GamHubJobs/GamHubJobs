@@ -376,7 +376,10 @@ function buildSitemap({ open, companyListings }, dbJobs = []) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0', lastmod: today },
+    ...['/job-search', '/companies', '/talent-board', '/post-a-job', '/cv-builder', '/cover-letter', '/smart-ai-search', '/add-company', '/post-my-profile']
+      .map(p => ({ loc: SITE_URL + p, changefreq: 'weekly', priority: '0.7', lastmod: today })),
     { loc: `${SITE_URL}/career-guidance`, changefreq: 'monthly', priority: '0.5', lastmod: today },
+    ...['/privacy', '/terms'].map(p => ({ loc: SITE_URL + p, changefreq: 'yearly', priority: '0.2', lastmod: today })),
     ...open.map(j => ({
       loc: `${SITE_URL}/job/${encodeURIComponent(j.id)}`,
       changefreq: 'weekly',
@@ -403,7 +406,7 @@ function buildSitemap({ open, companyListings }, dbJobs = []) {
 }
 
 function buildRobots() {
-  return `User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /admin\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /admin\nDisallow: /account\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 }
 
 async function main() {

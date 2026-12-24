@@ -39,8 +39,23 @@
   const DOCS = '.pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
   const progressBox = (id) => '<div class="ghj-up-progress" id="' + id + '" hidden><div class="ghj-up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><p aria-live="polite"></p></div>';
   const payStatus = (s) => s === 'pending' ? 'awaiting_payment' : s;   /* an unpaid order waits for money, not for review */
+  const planName = (p) => ({ free: 'Free', premium30: 'Standard', premium60: 'Premium' })[p] || words(p);
+  /** "6 months" for long plans, "30 days" for the others. */
+  const duration = (d) => (d >= 180 ? Math.round(d / 30.4) + ' months' : d + (d === 1 ? ' day' : ' days'));
+  /** An approved listing past its end date is no longer shown to visitors. */
+  const statusOf = (x) => (x.status === 'approved' && x.expires_at && new Date(x.expires_at) <= new Date() ? 'expired' : x.status);
+  const ended = (x, what) => (statusOf(x) === 'expired' ? '<p class="ghj-pf-note">This ' + what + ' ended on ' + day(x.expires_at) + ' and is no longer shown. Choose a plan to show it again. <button class="btn btn-gold btn-sm" data-act="dash-tab" data-tab="payments">See the plans</button></p>' : '');
+  const premiumNote = (what) => '<p class="ghj-pf-note">' + what + ' <button class="btn btn-ghost btn-sm" data-act="dash-tab" data-tab="payments">See the Premium plan</button></p>';
+  /** The page a notice is about. Links come from the database; only our own two pages are followed. */
+  function noticeLink(n) {
+    if (!/^\/(dashboard|admin)([/?]|$)/.test(n.link || '')) return '';
+    if (n.link !== '/dashboard') return n.link;
+    const about = /company/i.test(n.title) ? 'company' : /talent/i.test(n.title) ? 'talent' : 'jobs';
+    return '/dashboard?tab=' + (n.kind === 'application' ? (/^New application/.test(n.title) ? 'jobs' : 'applications') : n.kind === 'service' ? 'company' : n.kind === 'review' ? about : 'notifications');
+  }
+  const noticeTitle = (n) => { const to = noticeLink(n); return to ? '<a href="' + esc(to) + '" data-act="notice"><b>' + esc(n.title) + '</b></a>' : '<b>' + esc(n.title) + '</b>'; };
   const badge = (s) => '<span class="ghj-pf-badge ghj-pf-' + esc(s) + '">' + esc(STATUS_LABEL[s] || words(s)) + '</span>';
-  const SIGNED_OUT = '<div class="ghj-profile-card ghj-pf-center"><h2>Please sign in</h2><p>Your dashboard shows your applications, CVs, jobs and payments.</p>' +
+  const signedOut = (text) => '<div class="ghj-profile-card ghj-pf-center"><h2>Please sign in</h2><p>' + text + '</p>' +
     '<button class="btn btn-gold" data-act="signin">Sign in</button></div>';
 
   async function guarded(btn, work) {
@@ -319,7 +334,7 @@
   const loading = () => (window.GHJFeedback ? '<div role="status" aria-label="Loading">' + GHJFeedback.skeleton.list(3) + '</div>' : '<p class="ghj-pf-muted">Loading…</p>');
   /** A figure that opens the tab it belongs to. */
   const statLink = (n, label, act, tab) => '<button type="button" class="ghj-pf-stat" data-act="' + act + '" data-tab="' + tab + '"><b>' + esc(n) + '</b><span>' + esc(label) + '</span></button>';
-  const todoRow = (act, tab, text, n) => '<li><button type="button" data-act="' + act + '" data-tab="' + tab + '">' + icon(tab) + '<span>' + esc(text) + '</span>' + (n === undefined ? '' : '<b>' + esc(n) + '</b>') + icon('arrow') + '</button></li>';
+  const todoRow = (act, tab, text, n) => '<li><button type="button" data-act="' + act + '" data-tab="' + tab + '" data-view="' + tab + '">' + icon(tab) + '<span>' + esc(text) + '</span>' + (n === undefined ? '' : '<b>' + esc(n) + '</b>') + icon('arrow') + '</button></li>';
   /** Bars of one measure. Every bar carries its number, so the list also reads as a table. */
   const bars = (rows) => {
     const top = Math.max(1, ...rows.map((r) => r[1]));
@@ -336,8 +351,8 @@
     const root = document.getElementById('ghj-dash-root');
     if (!root) return;
     const params = new URLSearchParams(location.search);
-    dashTab = tab || params.get('tab') || dashTab;
-    if (!P().signedIn()) { root.innerHTML = SIGNED_OUT; return; }
+    dashTab = [tab, params.get('tab'), params.has('renew') ? 'payments' : ''].find((k) => DASH_TABS.some((t) => t[0] === k)) || dashTab;
+    if (!P().signedIn()) { root.innerHTML = signedOut('Your dashboard shows your applications, CVs, jobs and payments.'); return; }
     let acct;
     try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card"><p>' + esc(err.message) + '</p></div>'; return; }
     const employer = acct.profile && acct.profile.account_type === 'employer';
@@ -361,12 +376,12 @@
       const [apps, notices, docs, mine] = await Promise.all([P().call('get_my_applications'), P().call('get_my_notifications', { p_limit: 4 }),
         employer ? [] : P().call('list_my_documents'), employer ? P().call('get_my_jobs') : []]);
       const active = apps.filter((a) => !['withdrawn', 'rejected', 'hired'].includes(a.status)).length;
-      const company = acct.company ? STATUS_LABEL[acct.company.status] || acct.company.status : 'Not added';
-      const talent = acct.talent ? STATUS_LABEL[acct.talent.status] || acct.talent.status : 'Not added';
+      const company = acct.company ? STATUS_LABEL[statusOf(acct.company)] || acct.company.status : 'Not added';
+      const talent = acct.talent ? STATUS_LABEL[statusOf(acct.talent)] || acct.talent.status : 'Not added';
       // Only steps this person has not done yet.
       const todo = (employer
         ? [!acct.company && ['company', 'Add your company profile'], !mine.length && ['jobs', 'Post your first job']]
-        : [!acct.talent && ['talent', 'Create a talent profile so employers can find you'], !docs.length && ['documents', 'Upload your CV, ready for applications'], !apps.length && ['saved', 'Look at the jobs you saved']])
+        : [!acct.talent && ['talent', 'Create a talent profile so employers can find you'], !docs.length && ['documents', 'Upload your CV, ready for applications'], !apps.length && ['job-search', 'Find a job and apply', 'view']])
         .concat([!acct.profile.full_name && ['settings', 'Add your name'], acct.unread > 0 && ['notifications', 'Read your new notices']]).filter(Boolean);
       el.innerHTML = '<div class="ghj-pf-stats">' + (employer
         ? statLink(mine.length, 'My jobs', 'dash-tab', 'jobs') + statLink(acct.credits_left, 'Job posting credits', 'dash-tab', 'payments') + statLink(company, 'Company profile', 'dash-tab', 'company')
@@ -376,10 +391,10 @@
         (employer ? '<a class="btn btn-ghost btn-sm" href="/talent-board" data-act="view" data-view="talent-board">Browse talent</a>'
           : '<a class="btn btn-ghost btn-sm" href="/cv-builder" data-act="view" data-view="wizard">CV builder</a><a class="btn btn-ghost btn-sm" href="/cover-letter" data-act="view" data-view="coverletter">Cover letter</a>') + '</div>' +
         '<div class="ghj-pf-cols"><div>' +
-        (todo.length ? '<div class="ghj-profile-card"><h3>Next steps</h3><ul class="ghj-pf-todo">' + todo.map(([k, text]) => todoRow('dash-tab', k, text)).join('') + '</ul></div>' : '') +
+        (todo.length ? '<div class="ghj-profile-card"><h3>Next steps</h3><ul class="ghj-pf-todo">' + todo.map(([k, text, how]) => todoRow(how || 'dash-tab', k, text)).join('') + '</ul></div>' : '') +
         (apps.length ? '<div class="ghj-profile-card"><h3>Latest applications</h3><ul class="ghj-pf-list">' + apps.slice(0, 4).map((x) => '<li><span>' + esc(x.job.title) + '<br><small>' + esc(x.job.company) + ' · ' + day(x.created_at) + '</small></span>' + badge(x.status) + '</li>').join('') + '</ul></div>' : '') +
         (!todo.length && !apps.length ? '<div class="ghj-profile-card"><h3>Next steps</h3><p>You are all set. New activity shows up here.</p></div>' : '') +
-        '</div><div class="ghj-profile-card"><h3>Latest notices</h3>' + (notices.length ? '<ul class="ghj-pf-list ghj-pf-notices">' + notices.map((n) => '<li class="' + (n.read ? '' : 'unread') + '"><span><b>' + esc(n.title) + '</b><br><small>' + day(n.created_at) + '</small></span></li>').join('') + '</ul>'
+        '</div><div class="ghj-profile-card"><h3>Latest notices</h3>' + (notices.length ? '<ul class="ghj-pf-list ghj-pf-notices">' + notices.map((n) => '<li class="' + (n.read ? '' : 'unread') + '"><span>' + noticeTitle(n) + '<br><small>' + day(n.created_at) + '</small></span></li>').join('') + '</ul>'
           : '<p>No notices yet. We tell you here when an application, a review or a payment changes.</p>') + '</div></div>' +
         '<p class="ghj-pf-muted">This dashboard is arranged for ' + (employer ? 'an employer' : 'a job seeker') + '. <button class="btn btn-ghost btn-sm" data-act="account-type" data-type="' + (employer ? 'job_seeker' : 'employer') + '">' +
         (employer ? 'Switch to job seeker' : 'Switch to employer') + '</button></p>';
@@ -390,7 +405,7 @@
         (a.job.location ? ' · ' + esc(a.job.location) : '') + ' · applied ' + day(a.created_at) + (a.document ? ' · CV: ' + esc(a.document.file_name) : '') + '</p></div>' + badge(a.status) + '</div>' +
         '<ol class="ghj-pf-timeline">' + a.history.map((h) => '<li><b>' + esc(STATUS_LABEL[h.status] || h.status) + '</b> · ' + day(h.at) + (h.note ? '<br><span>' + esc(h.note) + '</span>' : '') + '</li>').join('') + '</ol>' +
         (['withdrawn', 'rejected', 'hired'].includes(a.status) ? '' : '<button class="btn btn-ghost btn-sm" data-act="withdraw" data-id="' + esc(a.id) + '">Withdraw</button>') + '</div>').join('')
-        : '<div class="ghj-profile-card ghj-pf-center"><p>No applications yet. Jobs marked "Apply on GamHub Jobs" can be applied for here.</p><a class="btn btn-gold btn-sm" href="/job-search" data-act="view" data-view="job-search">Find jobs</a></div>';
+        : '<div class="ghj-profile-card ghj-pf-center"><p>No applications yet. Applications you send with "Apply on GamHub Jobs" are listed here. Applications sent by email or on an employer\'s own website are not.</p><a class="btn btn-gold btn-sm" href="/job-search" data-act="view" data-view="job-search">Find jobs</a></div>';
     },
     async documents(el) {
       const [docs, saved] = await Promise.all([P().call('list_my_documents'), P().call('list_my_saved_documents')]);
@@ -400,7 +415,7 @@
         '<div class="ghj-pf-row"><label class="btn btn-outline btn-sm ghj-pf-file">Upload a CV<input type="file" accept=".pdf,.docx" data-act="upload-cv" data-kind="cv" hidden></label>' +
         '<label class="btn btn-outline btn-sm ghj-pf-file">Upload a certificate<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="certificate" hidden></label>' +
         '<label class="btn btn-outline btn-sm ghj-pf-file">Upload portfolio work<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="portfolio" hidden></label></div></div>' +
-        '<div class="ghj-profile-card"><h3>Saved CVs and cover letters</h3><p class="ghj-pf-muted">Keep a copy of your CV builder work in your account, to open on any device.</p>' +
+        '<div class="ghj-profile-card"><h3>Saved CVs</h3><p class="ghj-pf-muted">Keep a copy of your CV builder work in your account, to open on any device.</p>' +
         (saved.length ? '<ul class="ghj-pf-list">' + saved.map((d) => '<li><span>' + esc(d.title) + ' <small>' + (d.kind === 'cv' ? 'CV' : 'Cover letter') + ' · ' + day(d.updated_at) + '</small></span><span>' +
           (d.kind === 'cv' ? '<button class="btn btn-ghost btn-sm" data-act="restore-cv" data-id="' + esc(d.id) + '">Open in CV builder</button>' : '') +
           '<button class="btn btn-ghost btn-sm" data-act="delete-saved-doc" data-id="' + esc(d.id) + '">Delete</button></span></li>').join('') + '</ul>' : '<p>Nothing saved yet.</p>') +
@@ -421,7 +436,7 @@
         (drafts.length ? '<div class="ghj-profile-card"><h3>Drafts on this device</h3><p class="ghj-pf-muted">Sent on WhatsApp but not yet in your dashboard.</p><ul class="ghj-pf-list">' +
           drafts.map((d) => '<li><span>' + esc(d.title) + ' <small>' + esc(d.plan_label || d.plan || '') + '</small></span><button class="btn btn-outline btn-sm" data-act="submit-draft" data-local="' + esc(d.id) + '">Submit for review' +
             ((d.plan || 'free') === 'free' && acct.free_job_used ? ' (uses 1 paid post)' : '') + '</button></li>').join('') + '</ul></div>' : '') +
-        (jobs.length ? jobs.map((j) => '<div class="ghj-profile-card" id="job-' + esc(j.id) + '"><div class="ghj-pf-head"><div class="ghj-pf-row" style="margin:0;flex-wrap:nowrap">' + pic(j.logo_url, j.company + ' logo') + '<div><h3>' + esc(j.title) + '</h3><p class="ghj-pf-muted">' + esc(j.company) + ' · ' + esc(j.plan) +
+        (jobs.length ? jobs.map((j) => '<div class="ghj-profile-card" id="job-' + esc(j.id) + '"><div class="ghj-pf-head"><div class="ghj-pf-row" style="margin:0;flex-wrap:nowrap">' + pic(j.logo_url, j.company + ' logo') + '<div><h3>' + esc(j.title) + '</h3><p class="ghj-pf-muted">' + esc(j.company) + ' · ' + esc(planName(j.plan)) + ' listing' +
           (j.reference ? ' · <b>' + esc(j.reference) + '</b>' : '') + ' · submitted ' + day(j.submitted_at) + (j.expires_at ? ' · ends ' + day(j.expires_at) : '') + '</p></div></div>' + badge(j.status) + '</div><div>' +
           (j.status === 'changes_requested' ? '<p class="ghj-pf-note"><b>Corrections requested:</b> ' + esc(j.review_note || '') + ' Use <b>Edit</b> to correct it; it then goes back for review.</p>' : (j.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(j.review_note) + '</p>' : '')) +
           (j.status === 'awaiting_payment' ? '<p class="ghj-pf-note">Saved, and waiting for payment. It goes to review as soon as the payment is confirmed. <button class="btn btn-gold btn-sm" data-act="pay-job" data-plan="' + esc(j.plan) + '">Pay now</button></p>' : '') +
@@ -438,21 +453,24 @@
       const c = acct.company || {};
       const [stats, requests, docs] = await Promise.all([acct.company ? P().call('get_my_company_stats') : null, P().call('get_my_service_requests'), P().call('list_my_documents')]);
       const companyDocs = docs.filter((d) => d.kind === 'company_document');
+      const premium = c.plan === 'premium60';
+      const held = c.held_media ? [c.held_media.logo_url].concat(c.held_media.gallery || []).filter(Boolean) : [];
       el.innerHTML = (acct.company ? '<div class="ghj-pf-stats">' + statTile(stats.jobs.live, 'Live jobs') + statTile(stats.jobs.pending, 'Waiting for review') +
           statTile(stats.applications, 'Applications') + statTile((stats.by_status.hired || 0), 'Hired') + '</div>' : '') +
-        '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Company profile</h3>' + (acct.company ? badge(c.status) : '') + '</div>' +
+        '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Company profile</h3>' + (acct.company ? badge(statusOf(c)) : '') + '</div>' + (acct.company ? ended(c, 'company listing') : '') +
         (c.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(c.review_note) + '</p>' : '') + (c.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
         '<form data-form="company" class="ghj-pf-form">' + field('name', 'Company name', c.name, true) + field('industry', 'Industry', c.industry) + field('location', 'Location', c.location) +
         field('website', 'Website (https://…)', c.website) + field('email', 'Contact email', c.email) + field('phone', 'Phone', c.phone) + field('size', 'Size', c.size) +
         area('description', 'About the company', c.description) +
         (c.logo_url || (c.gallery || []).length ? '<p class="ghj-pf-muted">Current pictures:</p><div class="ghj-pf-thumbs">' + pic(c.logo_url, 'Logo') + (c.gallery || []).map((g) => pic(g, 'Company picture')).join('') + '</div>' : '') +
-        pickerHtml('ghj-co-logo', c.logo_url ? 'Replace the logo (PNG, JPG or WebP, 2 MB)' : 'Logo (PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose logo', false) +
-        pickerHtml('ghj-co-gallery', (c.gallery || []).length ? 'Replace the company pictures (up to 6)' : 'Company pictures (up to 6)', IMAGES, 'Choose pictures', true) +
-        progressBox('ghj-co-progress') +
+        (held.length ? '<p class="ghj-pf-muted">Kept for you, and shown when your Premium plan starts:</p><div class="ghj-pf-thumbs">' + held.map((g) => pic(g, 'Waiting for Premium')).join('') + '</div>' : '') +
+        (premium ? pickerHtml('ghj-co-logo', c.logo_url ? 'Replace the logo (PNG, JPG or WebP, 2 MB)' : 'Logo (PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose logo', false) +
+          pickerHtml('ghj-co-gallery', (c.gallery || []).length ? 'Replace the company pictures (up to 6)' : 'Company pictures (up to 6)', IMAGES, 'Choose pictures', true) +
+          progressBox('ghj-co-progress') : premiumNote('A logo, company pictures and supporting documents come with the Premium plan.')) +
         '<button class="btn btn-gold btn-sm" type="submit">' + (acct.company ? 'Save changes' : 'Create company profile') + '</button></form>' +
-        '<h4>Supporting documents</h4><p class="ghj-pf-muted">Only you and the GamHub Jobs team can open them.</p>' + fileButtons(companyDocs) +
-        '<label class="btn btn-outline btn-sm ghj-pf-file">Upload a company document<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="company_document" hidden></label>' +
-        (acct.company ? '<p class="ghj-pf-muted">Plan: ' + esc(c.plan) + (c.expires_at ? ' · listed until ' + day(c.expires_at) : '') + '</p>' : '') + '</div>' +
+        (premium || companyDocs.length ? '<h4>Supporting documents</h4><p class="ghj-pf-muted">Only you and the GamHub Jobs team can open them.</p>' + fileButtons(companyDocs) : '') +
+        (premium ? '<label class="btn btn-outline btn-sm ghj-pf-file">Upload a company document<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="company_document" hidden></label>' : '') +
+        (acct.company ? '<p class="ghj-pf-muted">Plan: ' + esc(planName(c.plan)) + (c.expires_at ? ' · listed until ' + day(c.expires_at) : '') + '</p>' : '') + '</div>' +
         (acct.company && stats.per_job.length ? '<div class="ghj-profile-card"><h3>Recruitment statistics</h3><table class="ghj-pf-table"><thead><tr><th>Job</th><th>Applications</th><th>Hired</th></tr></thead><tbody>' +
           stats.per_job.map((r) => '<tr><td>' + esc(r.title) + '</td><td>' + r.applications + '</td><td>' + r.hired + '</td></tr>').join('') + '</tbody></table>' +
           '<button class="btn btn-ghost btn-sm" data-act="stats-csv">Download CSV</button></div>' : '') +
@@ -460,15 +478,16 @@
         (requests.length ? '<ul class="ghj-pf-list">' + requests.map((r) => '<li><span><strong>' + esc(REQUEST_LABEL[r.service] || words(r.service)) + '</strong> ' + esc(r.reference || '') + ': ' + esc(r.message.slice(0, 80)) + ' <small>' + day(r.created_at) + '</small>' + (r.admin_note ? '<br><small>Note from GamHub Jobs: ' + esc(r.admin_note) + '</small>' : '') + '</span>' + badge(r.status) + '</li>').join('') + '</ul>' : '') +
         '<form data-form="service" class="ghj-pf-form">' + area('message', 'What would you like?', '') + '<button class="btn btn-outline btn-sm" type="submit">Send request</button></form></div>';
       el._stats = stats;
-      if (window.GHJDirect) {
+      el._logo = el._gallery = null;
+      if (window.GHJDirect && premium) {
         el._logo = window.GHJDirect.picker(el.querySelector('#ghj-co-logo'), { kind: 'picture', max: 1 });
         el._gallery = window.GHJDirect.picker(el.querySelector('#ghj-co-gallery'), { kind: 'picture', max: 6 });
       }
     },
     async talent(el, acct) {
       const t = acct.talent || {};
-      el.innerHTML = '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(t.status) : '') + '</div>' +
-        (acct.talent ? '<p class="ghj-pf-muted">Shown on the talent board: ' + (t.visibility === 'public' ? 'yes' : 'no') + ' · plan ' + esc(t.plan) + (t.expires_at ? ' until ' + day(t.expires_at) : '') +
+      el.innerHTML = '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(statusOf(t)) : '') + '</div>' + (acct.talent ? ended(t, 'profile') : '') +
+        (acct.talent ? '<p class="ghj-pf-muted">Shown on the talent board: ' + (t.visibility === 'public' && statusOf(t) === 'approved' ? 'yes' : 'no') + ' · ' + esc(planName(t.plan)) + ' plan' + (t.expires_at ? ' until ' + day(t.expires_at) : '') +
           ' <button class="btn btn-ghost btn-sm" data-act="talent-visibility" data-on="' + (t.visibility !== 'public') + '">' + (t.visibility === 'public' ? 'Hide my profile' : 'Show my profile') + '</button></p>' : '') +
         (t.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(t.review_note) + '</p>' : '') + (t.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
         '<form data-form="talent" class="ghj-pf-form">' + field('full_name', 'Full name', t.full_name, true) + field('headline', 'Headline, for example "Registered nurse"', t.headline) +
@@ -476,27 +495,29 @@
         field('skills', 'Skills, separated by commas', (t.skills || []).join(', ')) + field('email', 'Contact email (not shown publicly)', t.email) + field('phone', 'Phone (not shown publicly)', t.phone) +
         area('bio', 'About you', t.bio) +
         (t.photo_url ? '<p class="ghj-pf-muted">Current photo:</p><div class="ghj-pf-thumbs">' + pic(t.photo_url, 'Profile photo') + '</div>' : '') +
-        pickerHtml('ghj-tp-photo', t.photo_url ? 'Replace the profile photo (PNG, JPG or WebP, 2 MB)' : 'Profile photo (optional; PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose photo', false) +
-        progressBox('ghj-tp-progress') +
+        (t.held_media && t.held_media.photo_url ? '<p class="ghj-pf-muted">Kept for you, and shown when your Premium plan starts:</p><div class="ghj-pf-thumbs">' + pic(t.held_media.photo_url, 'Waiting for Premium') + '</div>' : '') +
+        (t.plan === 'premium60' ? pickerHtml('ghj-tp-photo', t.photo_url ? 'Replace the profile photo (PNG, JPG or WebP, 2 MB)' : 'Profile photo (optional; PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose photo', false) +
+          progressBox('ghj-tp-progress') : premiumNote('A profile photo comes with the Premium plan.')) +
         '<button class="btn btn-gold btn-sm" type="submit">' + (acct.talent ? 'Save changes' : 'Create talent profile') + '</button></form>' +
         '<p class="ghj-pf-muted">Certificates and portfolio files are under <a href="#" data-act="dash-tab" data-tab="documents">CVs and documents</a>; you can add them to an application.</p>' +
-        '<p class="ghj-pf-muted">The full talent form with portfolio and history is on <a href="/talent-board" data-act="view" data-view="talent-post">Post your profile</a>; it saves here too.</p></div>';
-      if (window.GHJDirect) el._photo = window.GHJDirect.picker(el.querySelector('#ghj-tp-photo'), { kind: 'picture', max: 1 });
+        '<p class="ghj-pf-muted">The full talent form with portfolio and history is on <a href="/post-my-profile" data-act="view" data-view="talent-post">Post your profile</a>; it saves here too.</p></div>';
+      el._photo = null;
+      if (window.GHJDirect && t.plan === 'premium60') el._photo = window.GHJDirect.picker(el.querySelector('#ghj-tp-photo'), { kind: 'picture', max: 1 });
     },
     async payments(el) {
       const [mine, settings, plans] = await Promise.all([P().call('get_my_payments'), P().settings(true), loadPlans()]);
       const subs = mine.subscriptions || {};
       el.innerHTML = '<div class="ghj-pf-stats">' + statTile(mine.credits.reduce((n, c) => n + (c.left || 0), 0), 'Job posting credits left') +
-        (subs.company ? statTile(subs.company.plan + (subs.company.expires_at ? ' to ' + day(subs.company.expires_at) : ''), 'Company plan') : '') +
-        (subs.talent ? statTile(subs.talent.plan + (subs.talent.expires_at ? ' to ' + day(subs.talent.expires_at) : ''), 'Talent plan') : '') + '</div>' +
-        '<div class="ghj-profile-card"><h3>Buy a plan</h3><p class="ghj-pf-muted">Prices are set by GamHub Jobs. ' + (settings.online_payments ? 'Pay online with ModemPay, or arrange payment on WhatsApp.' : 'Payment is arranged on WhatsApp; your plan starts when our team confirms it.') + '</p>' +
+        (subs.company ? statTile(planName(subs.company.plan) + (subs.company.expires_at ? ' to ' + day(subs.company.expires_at) : ''), 'Company plan') : '') +
+        (subs.talent ? statTile(planName(subs.talent.plan) + (subs.talent.expires_at ? ' to ' + day(subs.talent.expires_at) : ''), 'Talent plan') : '') + '</div>' +
+        '<div class="ghj-profile-card"><h3>Buy a plan</h3><p class="ghj-pf-muted">Prices are set by GamHub Jobs. ' + (settings.online_payments && settings.manual_payments ? 'Pay online with ModemPay, or arrange payment on WhatsApp.' : settings.online_payments ? 'Pay online with ModemPay.' : settings.manual_payments ? 'Payment is arranged on WhatsApp; your plan starts when our team confirms it.' : 'Payments are paused at the moment.') + ' Paying for the plan you already have adds its days to the days you have left.</p>' +
         '<div class="ghj-pf-plans">' + plans.filter((p) => p.price > 0).map((p) => '<div class="ghj-pf-plan"><b>' + esc(p.label) + '</b><span>' + esc({ job: 'Job posts', company: 'Company listing', talent: 'Talent profile' }[p.listing_type]) +
-          '</span><strong>' + money(p.price, p.currency) + '</strong><small>' + (p.job_posts ? p.job_posts + ' job posts · ' : '') + p.days + ' days' + (p.featured ? ' · featured' : '') + '</small>' +
+          '</span><strong>' + money(p.price, p.currency) + '</strong><small>' + (p.job_posts ? p.job_posts + ' job posts · ' : '') + duration(p.days) + (p.featured ? ' · featured' : '') + '</small>' +
           '<button class="btn btn-outline btn-sm" data-act="buy" data-type="' + esc(p.listing_type) + '" data-plan="' + esc(p.plan) + '">Choose</button></div>').join('') + '</div></div>' +
         '<div class="ghj-profile-card"><h3>Payment history</h3>' + (mine.payments.length ? '<table class="ghj-pf-table"><thead><tr><th>Order</th><th>Item</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>' +
           mine.payments.map((p) => '<tr><td>' + esc(p.code) + '<br><small>' + day(p.created_at) + '</small></td><td>' + esc(p.label || p.plan) + '</td><td>' + money(p.amount, p.currency) + '</td><td>' + badge(payStatus(p.status)) + '</td><td>' +
             (p.status === 'pending' ? (settings.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(p.id) + '">Pay online</button>' : '') +
-              '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify({ id: p.id, code: p.code, label: p.label, listing_type: p.listing_type, amount: p.amount, currency: p.currency })) + '">WhatsApp</button>' +
+              (settings.manual_payments ? '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify({ id: p.id, code: p.code, label: p.label, listing_type: p.listing_type, amount: p.amount, currency: p.currency })) + '">WhatsApp</button>' : '') +
               (p.provider === 'modempay' ? '<button class="btn btn-ghost btn-sm" data-act="check-payment" data-id="' + esc(p.id) + '">I have paid</button>' : '') +
               '<button class="btn btn-ghost btn-sm" data-act="cancel-order" data-id="' + esc(p.id) + '">Cancel</button>' : '') +
             (['paid', 'refunded', 'partially_refunded'].includes(p.status) ? '<button class="btn btn-ghost btn-sm" data-act="receipt" data-id="' + esc(p.id) + '">Receipt</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
@@ -509,7 +530,7 @@
     async notifications(el) {
       const list = await P().call('get_my_notifications', { p_limit: 50 });
       el.innerHTML = '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Notices</h3><button class="btn btn-ghost btn-sm" data-act="read-all">Mark all as read</button></div>' +
-        (list.length ? '<ul class="ghj-pf-list ghj-pf-notices">' + list.map((n) => '<li class="' + (n.read ? '' : 'unread') + '"><span><b>' + esc(n.title) + '</b>' + (n.body ? '<br>' + esc(n.body) : '') + '</span><small>' + day(n.created_at) + '</small></li>').join('') + '</ul>'
+        (list.length ? '<ul class="ghj-pf-list ghj-pf-notices">' + list.map((n) => '<li class="' + (n.read ? '' : 'unread') + '"><span>' + noticeTitle(n) + (n.body ? '<br>' + esc(n.body) : '') + '</span><small>' + day(n.created_at) + '</small></li>').join('') + '</ul>'
           : '<p>No notices yet.</p>') + '</div>';
     },
     async settings(el, acct) {
@@ -531,9 +552,19 @@
   let plansCache = null;
   async function loadPlans() {
     if (plansCache) return plansCache;
-    const { data } = await supabaseClient.from('plans').select('listing_type,plan,label,price,currency,days,job_posts,featured').order('listing_type').order('price');
-    plansCache = data || [];
+    const { data } = await supabaseClient.from('plans').select('listing_type,plan,label,price,currency,days,job_posts,featured,active').order('listing_type').order('price');
+    plansCache = (data || []).filter((p) => p.active !== false);   // administrators are sent the ones off sale too
     return plansCache;
+  }
+
+  /** An order was made: pay online, arrange it on WhatsApp, or later. Only the ways that are switched on. */
+  async function payDialog(order, next) {
+    const s = await P().settings();
+    modal('<h2>' + esc(order.label) + '</h2><p><strong>' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '</p><p>' + esc(next) + '</p>' +
+      (s.online_payments || s.manual_payments ? '' : '<p>Payments are paused at the moment. Your order is kept under Payments in your dashboard.</p>') +
+      '<div class="ghj-pf-row">' + (s.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(order.id) + '">Pay online (ModemPay)</button>' : '') +
+      (s.manual_payments ? '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify(order)) + '">Arrange payment on WhatsApp</button>' : '') +
+      '<button class="btn btn-ghost btn-sm" data-act="close-modal">Later</button></div>');
   }
 
   async function checkPayment(id) {
@@ -596,8 +627,8 @@
   async function renderAdmin(tab) {
     const root = document.getElementById('ghj-admin-root');
     if (!root) return;
-    adminTab = tab || new URLSearchParams(location.search).get('tab') || adminTab;
-    if (!P().signedIn()) { root.innerHTML = SIGNED_OUT; return; }
+    adminTab = [tab, new URLSearchParams(location.search).get('tab')].find((k) => ADMIN_TABS.some((t) => t[0] === k)) || adminTab;
+    if (!P().signedIn()) { root.innerHTML = signedOut('This page is for the GamHub Jobs team.'); return; }
     let acct;
     try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; return; }
     if (!acct.profile.is_admin) { root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2>Administrators only</h2><p>This page is for the GamHub Jobs team.</p></div>'; return; }
@@ -675,7 +706,7 @@
     const change = r.pending_change ? '<details open><summary>Changes waiting for review</summary><pre class="ghj-pf-pre">' + esc(JSON.stringify(r.pending_change, null, 2)) + '</pre></details>' : '';
     let body = '', actions = '';
     if (kind === 'jobs') {
-      body = head(r.title, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.company) + ' · ' + esc(r.plan) + ' · ' + esc(r.owner_email || 'no account') + ' · ' + day(r.submitted_at) + ' · ' + r.applications + ' applications', r.pending_change ? 'change_pending' : r.status) +
+      body = head(r.title, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.company) + ' · ' + esc(planName(r.plan)) + ' · ' + esc(r.owner_email || 'no account') + ' · ' + day(r.submitted_at) + ' · ' + r.applications + ' applications', r.pending_change ? 'change_pending' : r.status) +
         (r.logo_url ? '<div class="ghj-pf-thumbs">' + pic(r.logo_url, 'Logo') + '<a href="' + esc(r.logo_url) + '" target="_blank" rel="noopener noreferrer">Open logo full size</a></div>' : '') + fileButtons(r.attachments) +
         (r.status === 'awaiting_payment' ? '<p class="ghj-pf-note">Waiting for payment. Confirm the payment under Payments; the job then comes back here for review.</p>' : '') +
         (r.review_note ? '<p class="ghj-pf-note">' + esc(r.review_note) + '</p>' : '') + '<details><summary>Details</summary><p>' + esc([r.location, r.type, r.salary, r.experience, r.industry, r.deadline ? 'Closes ' + r.deadline : '', r.email, r.website].filter(Boolean).join(' · ')) + '</p>' +
@@ -689,7 +720,8 @@
       actions += act('Applicants', 'job-applicants', i);
     } else if (kind === 'companies' || kind === 'talent') {
       const name = kind === 'companies' ? r.name : r.full_name;
-      body = head(name, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.owner_email) + ' · plan ' + esc(r.plan) + (r.expires_at ? ' until ' + day(r.expires_at) : '') + ' · ' + day(r.created_at), r.pending_change ? 'change_pending' : r.status) +
+      body = head(name, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.owner_email) + ' · ' + esc(planName(r.plan)) + ' plan' + (r.expires_at ? ' until ' + day(r.expires_at) : '') + ' · ' + day(r.created_at), r.pending_change ? 'change_pending' : statusOf(r)) +
+        (r.held_media ? '<p class="ghj-pf-note">Pictures were sent and are kept until the Premium plan starts.</p><div class="ghj-pf-thumbs">' + [r.held_media.logo_url, r.held_media.photo_url].concat(r.held_media.gallery || []).filter(Boolean).map((g) => pic(g, 'Waiting for Premium')).join('') + '</div>' : '') +
         ((r.logo_url || r.photo_url || (r.gallery || []).length) ? '<div class="ghj-pf-thumbs">' + pic(r.logo_url || r.photo_url, kind === 'companies' ? 'Logo' : 'Photo') + (r.gallery || []).map((g) => pic(g, 'Company picture')).join('') + '</div>' : '') +
         fileButtons(r.documents) +
         '<details><summary>Details</summary><p class="ghj-pf-letter">' + esc(kind === 'companies' ? [r.industry, r.location, r.website, r.email, r.phone, r.description].filter(Boolean).join('\n') :
@@ -700,13 +732,13 @@
       actions = act(r.disabled_at ? 'Restore' : 'Suspend', r.disabled_at ? 'restore' : 'suspend', i) + act(r.role === 'admin' ? 'Remove admin' : 'Make admin', r.role === 'admin' ? 'demote' : 'promote', i) +
         act('Give or take credits', 'credits', i) + act(r.account_type === 'employer' ? 'Set as job seeker' : 'Set as employer', 'toggle-type', i);
     } else if (kind === 'payments') {
-      body = head(r.code + ' · ' + money(r.amount, r.currency), esc(r.email || '') + ' · ' + esc(r.listing_type || 'old record') + ' ' + esc(r.plan || '') + ' · ' + esc(r.provider) + (r.reference ? ' · ref ' + esc(r.reference) : '') + ' · ' + day(r.created_at), payStatus(r.status)) +
+      body = head(r.code + ' · ' + money(r.amount, r.currency), esc(r.email || '') + ' · ' + esc(r.listing_type || 'old record') + ' ' + esc(planName(r.plan || '')) + ' · ' + esc(r.provider) + (r.reference ? ' · ref ' + esc(r.reference) : '') + ' · ' + day(r.created_at), payStatus(r.status)) +
         (r.jobs_waiting ? '<p class="ghj-pf-note">' + r.jobs_waiting + ' job(s) wait for this payment; confirming it sends them to review.</p>' : '') +
         (r.problem ? '<p class="ghj-pf-note">' + esc(r.problem) + '</p>' : '') + (r.refunded_amount ? '<p>Refunded ' + money(r.refunded_amount, r.currency) + '</p>' : '');
       if (r.status === 'pending') actions = act('Confirm payment', 'confirm', i, 'btn-gold') + act('Cancel order', 'cancel', i);
       if (['paid', 'partially_refunded'].includes(r.status)) actions = act('Record refund', 'refund', i) + act('Receipt', 'receipt', i);
     } else if (kind === 'credits') {
-      body = head(r.email, (r.total - r.used) + ' of ' + r.total + ' left · ' + esc(r.plan || '') + (r.note ? ' · ' + esc(r.note) : '') + (r.expires_at ? ' · until ' + day(r.expires_at) : ''), null);
+      body = head(r.email, (r.total - r.used) + ' of ' + r.total + ' left · ' + esc(planName(r.plan || '')) + (r.note ? ' · ' + esc(r.note) : '') + (r.expires_at ? ' · until ' + day(r.expires_at) : ''), null);
     } else if (kind === 'applications') {
       body = head(r.job_title, (r.job_reference ? esc(r.job_reference) + ' · ' : '') + esc(r.company) + ' · ' + esc(r.applicant_email) + ' · ' + day(r.created_at) + (r.supporting_files ? ' · ' + r.supporting_files + ' supporting file(s)' : ''), r.status);
     } else if (kind === 'reports') {
@@ -736,9 +768,17 @@
       case 'reject': { const note = ask('Why is it rejected? The owner will see this note.'); if (note === null) return; return run('admin_review', { p_kind: kindOf, p_id: r.id, p_approve: false, p_note: note }, 'Rejected. The owner has been told.'); }
       case 'request-changes': { const note = ask('What should the owner correct? They will see this note and can edit the job.'); if (note === null) return; return run('admin_request_changes', { p_id: r.id, p_note: note }, 'Corrections requested. The owner has been told.'); }
       case 'subscription': {
-        const plan = ask('Plan: free, premium30 or premium60', r.plan); if (plan === null) return;
-        const until = ask('Listed until (YYYY-MM-DD)', (r.expires_at || '').slice(0, 10)); if (until === null) return;
-        return run('admin_set_subscription', { p_kind: kindOf, p_id: r.id, p_plan: plan, p_expires_at: until ? until + 'T23:59:59Z' : null });
+        const m = modal('<h2>Set the plan of ' + esc(r.name || r.full_name) + '</h2><p class="ghj-pf-muted">Use this for a plan agreed outside the website. A paid order is confirmed under Payments instead.</p><form>' +
+          '<label class="ghj-auth-label" for="ghj-in-plan">Plan</label><select id="ghj-in-plan" name="plan" class="ghj-auth-input">' + ['free', 'premium30', 'premium60'].map((p) => '<option value="' + p + '"' + (p === r.plan ? ' selected' : '') + '>' + planName(p) + '</option>').join('') + '</select>' +
+          '<label class="ghj-auth-label" for="ghj-in-until">Listed until (empty: no end date)</label><input id="ghj-in-until" name="until" type="date" class="ghj-auth-input" value="' + esc((r.expires_at || '').slice(0, 10)) + '">' +
+          '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Save</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
+        m.querySelector('form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const plan = e.target.plan.value, until = e.target.until.value;
+          closeModal();
+          await run('admin_set_subscription', { p_kind: kindOf, p_id: r.id, p_plan: plan, p_expires_at: until ? until + 'T23:59:59Z' : null }, 'Plan saved.');
+        });
+        return;
       }
       case 'job-applicants': { const card = btn.closest('.ghj-pf-admin-card'); return guarded(btn, () => showApplicants(r.id, card)); }
       case 'suspend': if (!window.confirm('Suspend ' + r.email + '? They will not be able to change anything.')) return; return run('admin_set_user', { p_user: r.id, p_role: null, p_account_type: null, p_disabled: true });
@@ -768,9 +808,9 @@
     return undefined;
   }
 
-  const SWITCHES = { platform_submissions: 'Save job, company and talent submissions to the database', whatsapp_submissions: 'Offer the WhatsApp message after a submission (the existing workflow)',
-    platform_applications: 'Allow "Apply on GamHub Jobs" on jobs that accept it', online_payments: 'Online payment with ModemPay (only after the Edge Functions and new keys are set up)',
-    manual_payments: 'Payment by arrangement on WhatsApp, confirmed by an administrator', email_notices: 'Send notices by email as well (needs the Brevo key)',
+  const SWITCHES = { platform_submissions: 'Save job, company and talent submissions to the database', whatsapp_submissions: 'Offer WhatsApp as another way to send a submission',
+    platform_applications: 'Allow "Apply on GamHub Jobs" on jobs that accept it', online_payments: 'Online payment with ModemPay',
+    manual_payments: 'Payment by arrangement on WhatsApp, confirmed by an administrator', email_notices: 'Send notices by email as well',
     admin_mfa_required: 'Administrators must confirm sign-in with an authenticator app' };
   /* Two-step sign-in for administrators. Setting it up and testing it never turns the requirement on; the switch below
      stays locked until this sign-in has been confirmed with a code (the database checks the same). */
@@ -867,6 +907,9 @@
     const reload = () => renderDashboard(dashTab);
     switch (a) {
       case 'dash-tab': history.replaceState(null, '', '/dashboard?tab=' + t.dataset.tab); return renderDashboard(t.dataset.tab);
+      case 'notice': { const to = new URL(t.getAttribute('href'), location.origin); const admin = to.pathname.startsWith('/admin'); history.replaceState(null, '', to.pathname + to.search);
+        if (currentView !== (admin ? 'admin' : 'dashboard')) return showView(admin ? 'admin' : 'dashboard');
+        return admin ? renderAdmin() : renderDashboard(); }
       case 'admin-tab': history.replaceState(null, '', '/admin?tab=' + t.dataset.tab); return renderAdmin(t.dataset.tab);
       case 'apply': return applyDialog(t.dataset.job, t.dataset.title);
       case 'save-job': return toggleSave(t);
@@ -912,18 +955,14 @@
       case 'account-type': return guarded(t, async () => { await P().call('update_my_account', { p: { account_type: t.dataset.type } }); renderDashboard(); });
       case 'buy': return guarded(t, async () => {
         const order = await P().createOrder(t.dataset.type, t.dataset.plan);
-        const s = await P().settings();
-        if (s.online_payments && window.confirm(order.label + ': ' + money(order.amount, order.currency) + '. Pay online now with ModemPay?\n(Cancel to arrange payment on WhatsApp instead.)')) return P().payOnline(order.id);
-        P().payOnWhatsApp(order); say('Order ' + order.code + ' created. Our team starts your plan when the payment is confirmed.'); reload();
+        await payDialog(order, 'Your plan starts when the payment is confirmed. The order is kept under Payments, so you can also pay later.'); reload();
       });
       case 'pay-job': return guarded(t, async () => {
         const order = await P().createOrder('job', t.dataset.plan);
-        const s = await P().settings();
-        if (s.online_payments && window.confirm(order.label + ': ' + money(order.amount, order.currency) + '. Pay online now with ModemPay?\n(Cancel to arrange payment on WhatsApp instead.)')) return P().payOnline(order.id);
-        P().payOnWhatsApp(order); say('Order ' + order.code + ': our team releases your job for review when the payment is confirmed.');
+        await payDialog(order, 'Your job goes to review when the payment is confirmed. The order is kept under Payments, so you can also pay later.');
       });
       case 'pay-online': return guarded(t, () => P().payOnline(id));
-      case 'pay-whatsapp': P().payOnWhatsApp(JSON.parse(t.dataset.order)); return undefined;
+      case 'pay-whatsapp': P().payOnWhatsApp(JSON.parse(t.dataset.order)); say('WhatsApp is open: press Send there. Your plan starts when our team confirms the payment.'); return undefined;
       case 'check-payment': return checkPayment(id);
       case 'cancel-order': return guarded(t, async () => { await P().call('cancel_my_payment', { p_id: id }); reload(); });
       case 'receipt': return guarded(t, async () => printReceipt(await P().call('get_receipt', { p_id: id })));
@@ -956,7 +995,7 @@
     if (t.dataset && t.dataset.act === 'admin-switch') {
       if (t.dataset.key === 'admin_mfa_required' && t.checked &&
         !window.confirm('From now on every administrator sign-in will ask for a code from the authenticator app. Have you set up a spare authenticator, or noted how to switch this off in Supabase?')) { t.checked = false; return; }
-      const saved = await guarded(null, async () => { await P().call('admin_set_setting', { p_key: t.dataset.key, p_value: t.checked }); await P().settings(true); say('Switch saved.', 'success'); return true; });
+      const saved = await guarded(null, async () => { await P().call('admin_set_setting', { p_key: t.dataset.key, p_value: t.checked }); await P().settings(true); applyWhatsAppSwitch(); say('Switch saved.', 'success'); return true; });
       if (!saved) t.checked = !t.checked;
       if (t.dataset.key === 'admin_mfa_required') renderAdmin('settings');
     }
@@ -1021,7 +1060,7 @@
   async function applyPlanPrices() {
     const db = typeof supabaseClient !== 'undefined' && supabaseClient;
     if (!db || !db.from) return;
-    const { data, error } = await db.from('plans').select('listing_type,plan,price,currency,active');
+    const { data, error } = await db.from('plans').select('listing_type,plan,price,currency,days,job_posts,active');
     if (error || !Array.isArray(data) || !data.length) return;
     document.querySelectorAll('.plan-card[data-plan]').forEach((card) => {
       const type = (/selectPlanCard\(this,\s*'(\w+)'\)/.exec(card.getAttribute('onclick') || '') || [])[1];
@@ -1031,12 +1070,29 @@
       if (plan.price !== undefined) card.dataset.price = String(plan.price);
       const label = card.querySelector('.plan-price');
       if (label && plan.price !== undefined) { label.textContent = money(plan.price, plan.currency); label.classList.toggle('free', plan.price === 0); }
+      const put = (sel, text) => { const el = card.querySelector(sel); if (el) el.textContent = text; };
+      const posts = plan.job_posts + (plan.job_posts === 1 ? ' job post' : ' job posts');
+      if (plan.days) { put('[data-plan-days]', 'Listed for ' + duration(plan.days)); put('[data-plan-badge="days"]', duration(plan.days)); }
+      // The free job plan is a rule of its own (one free post for each account), not a number in the table.
+      if (plan.job_posts > 0) { put('[data-plan-posts]', posts); put('[data-plan-badge="posts"]', posts); }
       const offSale = !plan.active && plan.plan !== 'free';
       card.style.display = offSale ? 'none' : '';
       if (offSale && card.classList.contains('selected')) {
         const free = card.parentElement && card.parentElement.querySelector('.plan-card[data-plan="free"]');
         if (free) free.click();
       }
+    });
+  }
+
+  /** The "Offer WhatsApp" switch: with it off, the WhatsApp buttons on the posting and update forms are not shown. */
+  async function applyWhatsAppSwitch() {
+    const on = (await P().settings()).whatsapp_submissions !== false;
+    document.querySelectorAll('#submit-job-btn, #submit-company-btn, #tp-submit-btn, [onclick^="ghjUpdSubmit("]').forEach((b) => {
+      const box = b.closest('.pj-submit-option'), group = box && box.closest('.pj-submit-options');
+      if (!box) return;
+      box.style.display = on ? '' : 'none';
+      const or = group && group.querySelector('.pj-submit-or');
+      if (or) or.style.display = [...group.querySelectorAll('.pj-submit-or ~ .pj-submit-option')].some((x) => x.style.display !== 'none') ? '' : 'none';
     });
   }
 
@@ -1085,6 +1141,7 @@
     if (currentView === 'admin') renderAdmin();
 
     applyPlanPrices().catch(() => {});
+    applyWhatsAppSwitch().catch(() => {});
     P().loadDirectory().then((any) => {
       if (!any) return;
       if (currentView === 'companies' && typeof filterCompanies === 'function') filterCompanies();
@@ -1107,5 +1164,10 @@
 
   const isSaved = (ref) => (savedRefs || []).includes(String(ref)) || localSaved().some((s) => s.ref === String(ref));
 
-  window.GHJDashboards = { isSaved, renderDashboard, renderAdmin, recordSubmission, contactTalent };
+  /** Apply from a job card: the same form as on the job page. */
+  async function apply(job) {
+    if (!(await P().settings()).platform_applications) { say('Applications on GamHub Jobs are paused at the moment. Please try again later.'); return; }
+    applyDialog(job._db.id, job.title);
+  }
+  window.GHJDashboards = { isSaved, apply, renderDashboard, renderAdmin, recordSubmission, contactTalent };
 })();

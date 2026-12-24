@@ -44,7 +44,7 @@
 })();
 </script>
 <title>GamHub Jobs — Gambia's #1 Career Platform</title>
-<meta name="description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
+<meta name="description" content="Find jobs in The Gambia, apply with your CV and follow your applications. Employers post jobs, list their company and find people on the Talent Board. Free to start.">
 
 <!-- SEO: canonical + Open Graph / Twitter defaults.
      seo-manager.js (GHJSEO) rewrites these per view/job/company at
@@ -55,22 +55,22 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GamHub Jobs">
 <meta property="og:title" content="GamHub Jobs — Gambia's #1 Career Platform">
-<meta property="og:description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
+<meta property="og:description" content="Find jobs in The Gambia, apply with your CV and follow your applications. Employers post jobs, list their company and find people on the Talent Board. Free to start.">
 <meta property="og:url" content="https://www.gamhubjobs.com/">
-<meta property="og:image" content="https://www.gamhubjobs.com/favicon.png">
+<meta property="og:image" content="https://www.gamhubjobs.com/assets/social-card.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GamHub Jobs — Gambia's #1 Career Platform">
-<meta name="twitter:description" content="GamHub Jobs — Build professional CVs, search jobs, write cover letters and post job listings in The Gambia. Free to start.">
-<meta name="twitter:image" content="https://www.gamhubjobs.com/favicon.png">
+<meta name="twitter:description" content="Find jobs in The Gambia, apply with your CV and follow your applications. Employers post jobs, list their company and find people on the Talent Board. Free to start.">
+<meta name="twitter:image" content="https://www.gamhubjobs.com/assets/social-card.png">
 <meta name="robots" content="index, follow">
 
 <!-- SEO: static structured data for the site itself. Job/company
      structured data is injected dynamically by seo-manager.js. -->
 <script type="application/ld+json">
-{"@context":"https://schema.org/","@type":"WebSite","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","potentialAction":{"@type":"SearchAction","target":"https://www.gamhubjobs.com/?job={search_term_string}","query-input":"required name=search_term_string"}}
+{"@context":"https://schema.org/","@type":"WebSite","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","potentialAction":{"@type":"SearchAction","target":"https://www.gamhubjobs.com/job-search?q={search_term_string}","query-input":"required name=search_term_string"}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org/","@type":"Organization","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","logo":"https://www.gamhubjobs.com/favicon.png","description":"Gambia's career platform — CV builder, job search, cover letter generator and job postings for the Gambian market."}
+{"@context":"https://schema.org/","@type":"Organization","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","logo":"https://www.gamhubjobs.com/favicon.png","description":"Gambia's career platform: job search and applications, CV and cover letter builder, company pages, a talent board and job posting."}
 </script>
 
 <!-- Google Fonts -->
@@ -787,60 +787,6 @@
     </div>
   </div>
 
-  <!-- Job Detail Modal -->
-  <div class="jd-backdrop" id="jd-backdrop" role="dialog" aria-modal="true" aria-labelledby="jd-title" style="display:none">
-    <div class="jd-modal" id="jd-modal">
-      <div class="jd-modal-head">
-        <div class="jd-modal-head-left">
-          <div class="jd-modal-logo-wrap" id="jd-logo-wrap"></div>
-          <div>
-            <h2 class="jd-modal-title" id="jd-title"></h2>
-            <p class="jd-modal-company" id="jd-company"></p>
-          </div>
-        </div>
-        <button class="jd-close" id="jd-close" aria-label="Close job details">✕</button>
-      </div>
-      <div class="jd-chips-row" id="jd-chips-row"></div>
-      <div class="jd-modal-body" id="jd-modal-body">
-        <section class="jd-section" id="jd-sec-company">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></span> Company Details</h3>
-          <div class="jd-detail-grid" id="jd-company-grid"></div>
-        </section>
-        <section class="jd-section" id="jd-sec-details">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span> Job Details</h3>
-          <div class="jd-detail-grid" id="jd-details-grid"></div>
-        </section>
-        <section class="jd-section" id="jd-sec-desc">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span> About the Role</h3>
-          <p class="jd-body-text" id="jd-description"></p>
-        </section>
-        <section class="jd-section" id="jd-sec-req">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span> Requirements</h3>
-          <div class="jd-list-text" id="jd-requirements"></div>
-        </section>
-        <section class="jd-section" id="jd-sec-perks">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="4" x="3" y="8" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span> Perks &amp; Benefits</h3>
-          <div class="jd-list-text" id="jd-perks"></div>
-        </section>
-        <section class="jd-section" id="jd-sec-documents" style="display:none">
-          <h3 class="jd-section-title">
-            <span class="jd-section-icon">
-              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
-                <path d="M4 1.5h5.5L12.5 4.5V14a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-                <path d="M9.5 1.5V4.5h3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-              </svg>
-            </span> Job Documents
-          </h3>
-          <div class="jdoc-list" id="jd-documents-actions"></div>
-        </section>
-        <section class="jd-section jd-section-apply" id="jd-sec-apply">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span> How to Apply</h3>
-          <p class="jd-body-text" id="jd-apply-info"></p>
-          <div class="jd-apply-actions" id="jd-apply-actions"></div>
-        </section>
-      </div>
-    </div>
-  </div>
 
 </div><!-- /view-job-search -->
 
@@ -1167,7 +1113,7 @@
       </div>
 
 <div class="form-group">
-  <label for="ac-logo-picker-input">Company Logo <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Company Listing · PNG, JPG or WebP, up to 2 MB)</span></label>
+  <label for="ac-logo-picker-input">Company Logo <span style="color:var(--muted);font-weight:400">(Premium listing · PNG, JPG or WebP, up to 2 MB)</span></label>
   <div class="ghj-up" id="ac-logo-picker" data-pick-text="Choose logo">
     <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose logo</span><input type="file" id="ac-logo-picker-input" class="ghj-up-input" accept="image/png,image/jpeg,image/webp"></label>
     <ul class="ghj-up-list" hidden></ul>
@@ -1176,7 +1122,7 @@
   <p class="ghj-up-hint">Uploaded with your company when you choose <strong>Submit directly on GamHub Jobs</strong>. If you send it by WhatsApp or email instead, attach it to that message before sending.</p>
 </div>
 <div class="form-group">
-  <label for="ac-pictures-picker-input">Company Pictures <span style="color:var(--muted);font-weight:400">(optional, Premium Company Listing · up to 6, 2 MB each)</span></label>
+  <label for="ac-pictures-picker-input">Company Pictures <span style="color:var(--muted);font-weight:400">(Premium listing · optional, up to 6, 2 MB each)</span></label>
   <div class="ghj-up" id="ac-pictures-picker" data-pick-text="Choose pictures">
     <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose pictures</span><input type="file" id="ac-pictures-picker-input" class="ghj-up-input" accept="image/png,image/jpeg,image/webp" multiple></label>
     <ul class="ghj-up-list" hidden></ul>
@@ -1185,7 +1131,7 @@
   <p class="ghj-up-hint">Your office, team or work. Shown on your company page after review.</p>
 </div>
 <div class="form-group">
-  <label for="ac-files-picker-input">Supporting Documents <span style="color:var(--muted);font-weight:400">(optional · up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
+  <label for="ac-files-picker-input">Supporting Documents <span style="color:var(--muted);font-weight:400">(Premium listing · optional, up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
   <div class="ghj-up" id="ac-files-picker" data-pick-text="Choose files">
     <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose files</span><input type="file" id="ac-files-picker-input" class="ghj-up-input" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple></label>
     <ul class="ghj-up-list" hidden></ul>
@@ -1238,8 +1184,8 @@
             <span class="plan-price free">GMD 0</span>
           </div>
           <ul class="plan-features">
-            <li>Listed for 1 Month</li>
-            <li>No Job Posts</li>
+            <li><span data-plan-days>Listed for 30 days</span></li>
+            <li>No job posts included (every account has 1 free job post)</li>
             <li>Basic company profile on Companies platform</li>
             <li>Company info &amp; description displayed</li>
             <li>Reviewed within 24 hours</li>
@@ -1253,12 +1199,12 @@
             <span class="plan-price">GMD 2,500</span>
           </div>
           <div class="plan-badge-row">
-            <span class="job-plan-badge premium">6 Months</span>
+            <span class="job-plan-badge premium" data-plan-badge="days">6 months</span>
           </div>
           <ul class="plan-features">
             <li>Featured company profile</li>
-            <li>5 Job Posts</li>
-            <li>Company listed for 6 Months</li>
+            <li><span data-plan-posts>5 job posts</span></li>
+            <li><span data-plan-days>Listed for 6 months</span></li>
             <li>Standard badge on company card</li>
             <li>Higher visibility in Companies directory</li>
             <li>Reviewed within 24 hours</li>
@@ -1272,17 +1218,17 @@
             <span class="plan-price">GMD 5,000</span>
           </div>
           <div class="plan-badge-row">
-            <span class="job-plan-badge premium">12 Months</span>
+            <span class="job-plan-badge premium" data-plan-badge="days">12 months</span>
           </div>
           <ul class="plan-features">
             <li>Featured company profile</li>
-            <li>10 Job Posts</li>
-            <li>Company listed for 12 Months</li>
+            <li><span data-plan-posts>10 job posts</span></li>
+            <li><span data-plan-days>Listed for 12 months</span></li>
+            <li>Logo, company pictures and documents</li>
             <li>Premium badge on company card</li>
             <li>Highest visibility in Companies directory</li>
             <li>Reviewed within 24 hours</li>
             <li>Featured on GamHub Jobs social media platforms</li>
-            <li>Document Upload(s)</li>
           </ul>
         </div>
       </div>
@@ -1298,7 +1244,7 @@
                     <span class="submit-text" id="submit-company-direct-label">Submit directly on GamHub Jobs</span>
                   </div>
                 </button>
-                <p class="pj-submit-caption"><strong>Recommended.</strong> Your company profile, logo, pictures and documents are saved to your dashboard with a reference number. You need to be signed in.</p>
+                <p class="pj-submit-caption"><strong>Recommended.</strong> Your company profile (and, with Premium, your logo, pictures and documents) is saved to your dashboard with a reference number. You need to be signed in.</p>
                 <div class="ghj-up-progress" id="ac-direct-progress" hidden><div class="ghj-up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><p aria-live="polite"></p></div>
                 <div class="ghj-direct-error" id="ac-direct-error" role="alert" hidden></div>
               </div>
@@ -1313,7 +1259,7 @@
               <span class="submit-text" id="submit-company-btn-label">Submit via WhatsApp</span>
             </div>
           </button>
-          <p class="pj-submit-caption">Submits your listing and opens WhatsApp with your company details pre-filled.</p>
+          <p class="pj-submit-caption">Opens WhatsApp with your company details pre-filled. We receive it when you press <strong>Send</strong>.</p>
         </div>
 
         <div class="pj-submit-option">
@@ -1328,7 +1274,7 @@
 
         <div class="pj-gmail-status" id="ac-email-status" role="status" aria-live="polite" hidden>
           <p class="pj-gmail-lead">Your email app should now be open with the email ready. Your company listing is not submitted yet.</p>
-          <p>Review the email, attach your company logo if you have one, then press <strong>Send</strong>. Opening your email app does not submit your company &mdash; we only receive it once the email is sent.</p>
+          <p>Review the email (with the Premium plan, attach your logo), then press <strong>Send</strong>. Opening your email app does not submit your company &mdash; we only receive it once the email is sent.</p>
           <p id="ac-email-long-note" hidden>Your listing is long, so the email may be shortened. The complete text was copied to your clipboard &mdash; paste it into the email body.</p>
           <p class="pj-gmail-fallbacks">
             <a id="ac-email-mailto" href="#">Open email app again</a>
@@ -1360,8 +1306,8 @@
     <div class="submission-success" id="upd-co-direct-success" role="status" aria-live="polite" tabindex="-1"></div>
     <div class="submission-success" id="upd-co-success">
       <div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
-      <h3>Update Request Sent!</h3>
-      <p>We've opened WhatsApp with your company update request. Send the message and our team will action it shortly.</p>
+      <h3>One last step: press Send in WhatsApp</h3>
+      <p>We've prepared a WhatsApp message with your company update request. We only receive it when you press <strong>Send</strong> there.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         <button class="btn btn-gold" onclick="ghjUpdResetForm('company')">Submit Another Update</button>
       </div>
@@ -1370,7 +1316,7 @@
     <!-- Update Request form -->
     <div class="post-job-form" id="upd-co-form">
       <h3>Update Your Company</h3>
-      <p class="form-subtitle">This sends an update request to our team on WhatsApp — it doesn't change your listing directly.</p>
+      <p class="form-subtitle">This sends an update request to our team; it doesn't change your listing directly. If your company is in your dashboard, you can also edit it there.</p>
 
       <div class="section-label" style="margin-bottom:20px">Which company is this?</div>
 
@@ -1846,7 +1792,7 @@
               </div>
             </div>
             <div class="form-group">
-  <label for="pj-logo-picker-input">Company Logo <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Job Listing · PNG, JPG or WebP, up to 2 MB)</span></label>
+  <label for="pj-logo-picker-input">Company Logo <span style="color:var(--muted);font-weight:400">(Premium listing · PNG, JPG or WebP, up to 2 MB)</span></label>
   <div class="ghj-up" id="pj-logo-picker" data-pick-text="Choose logo">
     <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose logo</span><input type="file" id="pj-logo-picker-input" class="ghj-up-input" accept="image/png,image/jpeg,image/webp"></label>
     <ul class="ghj-up-list" hidden></ul>
@@ -1855,7 +1801,7 @@
   <p class="ghj-up-hint">Uploaded with your job when you choose <strong>Submit directly on GamHub Jobs</strong>. If you send it by WhatsApp or email instead, attach it to that message before sending.</p>
 </div>
 <div class="form-group">
-  <label for="pj-files-picker-input">Supporting Documents <span style="color:var(--muted);font-weight:400">(optional, Premium Job Listing · up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
+  <label for="pj-files-picker-input">Supporting Documents <span style="color:var(--muted);font-weight:400">(Premium listing · optional, up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
   <div class="ghj-up" id="pj-files-picker" data-pick-text="Choose files">
     <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose files</span><input type="file" id="pj-files-picker-input" class="ghj-up-input" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple></label>
     <ul class="ghj-up-list" hidden></ul>
@@ -1985,8 +1931,8 @@
                   <span class="plan-price free">GMD 0</span>
                 </div>
                 <ul class="plan-features">
-                  <li>1 job post</li>
-                  <li>Listed for 7 days</li>
+                  <li><span data-plan-posts>1 job post</span></li>
+                  <li><span data-plan-days>Listed for 7 days</span></li>
                   <li>Basic job card on board</li>
                   <li>Reviewed within 24 hours</li>
                 </ul>
@@ -1999,10 +1945,10 @@
                   <span class="plan-price">GMD 2,500</span>
                 </div>
                 <div class="plan-badge-row">
-                  <span class="job-plan-badge premium">5 job posts</span>
+                  <span class="job-plan-badge premium" data-plan-badge="posts">5 job posts</span>
                 </div>
                 <ul class="plan-features">
-                  <li>Job displayed for 30 days</li>
+                  <li><span data-plan-days>Listed for 30 days</span></li>
                   <li>Standard badge on the listing</li>
                   <li>Higher visibility than free listings</li>
                   <li>Reviewed within 24 hours</li>
@@ -2017,16 +1963,16 @@
                   <span class="plan-price">GMD 5,000</span>
                 </div>
                 <div class="plan-badge-row">
-                  <span class="job-plan-badge premium">10 job posts</span>
+                  <span class="job-plan-badge premium" data-plan-badge="posts">10 job posts</span>
                 </div>
                 <ul class="plan-features">
-                  <li>Job displayed for 30 days</li>
+                  <li><span data-plan-days>Listed for 30 days</span></li>
                   <li>Premium badge on the listing</li>
                   <li>Highest visibility on the job board</li>
                   <li>Reviewed within 24 hours</li>
                   <li>Direct application link</li>
                   <li>Featured on GamHub Jobs social media platforms</li>
-                  <li>Document Upload(s)</li>
+                  <li>Company logo and documents</li>
                 </ul>
               </div>
             </div>
@@ -2042,7 +1988,7 @@
                     <span class="submit-text" id="submit-direct-label">Submit directly on GamHub Jobs</span>
                   </div>
                 </button>
-                <p class="pj-submit-caption"><strong>Recommended.</strong> Your job, logo and files are saved to your dashboard with a reference number, and you can follow the review there. You need to be signed in.</p>
+                <p class="pj-submit-caption"><strong>Recommended.</strong> Your job (and, with Premium, your logo and files) is saved to your dashboard with a reference number, and you can follow the review there. You need to be signed in.</p>
                 <div class="ghj-up-progress" id="pj-direct-progress" hidden><div class="ghj-up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><p aria-live="polite"></p></div>
                 <div class="ghj-direct-error" id="pj-direct-error" role="alert" hidden></div>
               </div>
@@ -2057,7 +2003,7 @@
                     <span class="submit-text" id="submit-btn-label">Submit via WhatsApp</span>
                   </div>
                 </button>
-                <p class="pj-submit-caption">Submits your listing and opens WhatsApp with your job details pre-filled.</p>
+                <p class="pj-submit-caption">Opens WhatsApp with your job details pre-filled. We receive it when you press <strong>Send</strong>.</p>
               </div>
 
               <div class="pj-submit-option">
@@ -2072,7 +2018,7 @@
 
               <div class="pj-gmail-status" id="pj-gmail-status" role="status" aria-live="polite" hidden>
                 <p class="pj-gmail-lead" id="pj-gmail-lead">Your email app should now be open with the email ready. Your listing is not submitted yet.</p>
-                <p>Review the email, attach your company logo if you have one, then press <strong>Send</strong>. Opening your email app does not submit your job &mdash; we only receive it once the email is sent.</p>
+                <p>Review the email (with the Premium plan, attach your logo), then press <strong>Send</strong>. Opening your email app does not submit your job &mdash; we only receive it once the email is sent.</p>
                 <p id="pj-gmail-long-note" hidden>Your listing is long, so the email may be shortened. The complete text was copied to your clipboard &mdash; paste it into the email body.</p>
                 <p class="pj-gmail-fallbacks">
                   <a id="pj-gmail-mailto" href="#">Open email app again</a>
@@ -2147,8 +2093,8 @@
     <div class="submission-success" id="upd-job-direct-success" role="status" aria-live="polite" tabindex="-1"></div>
     <div class="submission-success" id="upd-job-success">
       <div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
-      <h3>Update Request Sent!</h3>
-      <p>We've opened WhatsApp with your job update request. Send the message and our team will action it shortly.</p>
+      <h3>One last step: press Send in WhatsApp</h3>
+      <p>We've prepared a WhatsApp message with your job update request. We only receive it when you press <strong>Send</strong> there.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         <button class="btn btn-gold" onclick="ghjUpdResetForm('job')">Submit Another Update</button>
       </div>
@@ -2157,7 +2103,7 @@
     <!-- Update Request form -->
     <div class="post-job-form" id="upd-job-form">
       <h3>Update a Job</h3>
-      <p class="form-subtitle">This sends an update request to our team on WhatsApp or by email — it doesn't change your listing directly.</p>
+      <p class="form-subtitle">This sends an update request to our team; it doesn't change your listing directly. If the job is in your dashboard, you can also edit it there.</p>
 
       <div class="section-label" style="margin-bottom:20px">Which job listing is this?</div>
 
@@ -2457,42 +2403,42 @@
       <div class="cl-section">
         <div class="cl-section-title">Letter Content</div>
         <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6">
-          Write each paragraph below, or use the <strong style="color:var(--gold)">AI Write</strong> button
+          Write each paragraph below, or use the <strong style="color:var(--gold)">Write it for me</strong> button
           to generate it based on your CV and the job you're applying for.
         </p>
         <div class="cl-para-list">
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Opening — Why You're Writing</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('opening')" id="ai-btn-opening">AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('opening')" id="ai-btn-opening">Write it for me</button>
             </div>
             <textarea id="cl-para-opening" placeholder="Introduce yourself and state the specific role you are applying for. Mention where you found the listing and a one-line hook about why you're a strong fit…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Why You're the Right Fit</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('skills')" id="ai-btn-skills">AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('skills')" id="ai-btn-skills">Write it for me</button>
             </div>
             <textarea id="cl-para-skills" placeholder="Highlight 2-3 key skills or experiences that directly match the role. Be specific — use numbers or outcomes where possible…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Your Key Achievement</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('achievement')" id="ai-btn-achievement">AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('achievement')" id="ai-btn-achievement">Write it for me</button>
             </div>
             <textarea id="cl-para-achievement" placeholder="Share one specific achievement or project that proves your value. What problem did you solve? What was the measurable result?…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Why This Organisation</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('company')" id="ai-btn-company">AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('company')" id="ai-btn-company">Write it for me</button>
             </div>
             <textarea id="cl-para-company" placeholder="Show genuine interest in this specific organisation. What do you admire about their mission, culture, or impact in The Gambia?…" oninput="renderCoverLetter()"></textarea>
           </div>
           <div class="cl-para-item">
             <div class="cl-para-label">
               <span>Closing — Call to Action</span>
-              <button class="btn-ai" onclick="aiWriteParagraph('closing')" id="ai-btn-closing">AI Write</button>
+              <button class="btn-ai" onclick="aiWriteParagraph('closing')" id="ai-btn-closing">Write it for me</button>
             </div>
             <textarea id="cl-para-closing" placeholder="Thank the reader for their time. Express enthusiasm for an interview. State your availability and how they can reach you…" oninput="renderCoverLetter()"></textarea>
           </div>
@@ -2500,7 +2446,7 @@
         <div style="margin-top:16px">
           <!-- id="ai-write-all-btn" used by tour-system.js -->
           <button class="btn btn-gold btn-full" id="ai-write-all-btn" onclick="aiWriteAll()">
-            AI Write Entire Letter
+            Write the whole letter for me
           </button>
           <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px">
             Uses your CV data and job details to generate all 5 paragraphs at once
@@ -2559,12 +2505,12 @@
 <div id="view-privacy" class="view">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Privacy Policy</div>
-    <span class="legal-topbar-date">Last updated: 19 December 2026</span>
+    <span class="legal-topbar-date">Last updated: 24 December 2026</span>
     <button class="btn btn-ghost btn-sm" onclick="history.back();showView('landing')">← Back</button>
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">Last updated: 19 December 2026</div>
+      <div class="legal-last-updated">Last updated: 24 December 2026</div>
       <h1>Privacy Policy</h1>
       <p>GamHub Jobs is committed to protecting your personal information. This policy explains what data we collect, why we collect it, how it is stored, and your rights as a user operating in The Gambia and beyond.</p>
     </div>
@@ -2617,12 +2563,23 @@
       </ul>
       <p><strong>Employer Data</strong></p>
       <ul>
-        <li>Company name, industry, and contact email</li>
+        <li>Company name, industry, contact email and phone, website, and (with a Premium listing) logo, pictures and supporting documents</li>
         <li>Job listing content including title, description, location, salary, and deadline</li>
+      </ul>
+      <p><strong>Applications, Profiles and Files</strong></p>
+      <ul>
+        <li>Applications you send on GamHub Jobs: your CV, cover letter, supporting files, and the status and history of the application</li>
+        <li>Your talent profile, if you create one: name, headline, experience, skills, education, portfolio, and (with a Premium profile) photo. Your contact email and phone are not shown publicly</li>
+        <li>Files you upload to your account, such as CVs and certificates</li>
+        <li>Messages employers send you through the Talent Board, reports you make about a listing, and requests you send to our team</li>
+      </ul>
+      <p><strong>Payment Data</strong></p>
+      <ul>
+        <li>Your orders: plan, amount, date, status and payment reference. You enter your payment details on ModemPay's own page; we never receive or store card or wallet PINs</li>
       </ul>
       <p><strong>Usage Data</strong></p>
       <ul>
-        <li>Saved job listings (stored in your browser's local storage)</li>
+        <li>Saved job listings (kept in your browser, and in your account when you are signed in)</li>
         <li>Career guide and interview practice progress. When you are signed in, a summary (such as scores and checklists, not your written answers) is also saved to your account so it follows you between devices</li>
         <li>Pages viewed and features used, through Google Analytics (after you accept the notice) and Vercel Web Analytics</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
@@ -2635,31 +2592,35 @@
         <li><strong>To provide the service:</strong> generating your CV, cover letter, and job matches</li>
         <li><strong>To authenticate you:</strong> managing your login session securely via Supabase Auth</li>
         <li><strong>To improve the platform:</strong> understanding which features are most used (we do not sell this data)</li>
-        <li><strong>To publish job listings:</strong> displaying employer-submitted job posts to job seekers after admin review</li>
+        <li><strong>To publish job listings:</strong> displaying employer-submitted job posts, company pages and talent profiles after our team has reviewed them</li>
+        <li><strong>To handle applications:</strong> passing your application and its files to the employer you apply to, and telling you when its status changes</li>
+        <li><strong>To handle payments:</strong> starting the plan you paid for and giving you a receipt</li>
+        <li><strong>To keep you informed:</strong> notices in your dashboard and by email. You can turn the emails off in your dashboard, under Settings</li>
       </ul>
       <div class="legal-highlight">
-        <strong>We do not sell your personal data.</strong> We do not share your CV content, email address, or any personal information with third parties for marketing purposes.
+        <strong>We do not sell your personal data.</strong> We do not share your CV content, email address, or any personal information with third parties for marketing purposes. An employer sees your details only when you apply to their job.
       </div>
     </div>
     <div class="legal-section" id="priv-4">
       <div class="legal-section-num">Section 04</div>
       <h2>Data Storage and Security</h2>
-      <p>Your data is stored in two places:</p>
+      <p>Your data is stored in these places:</p>
       <ul>
-        <li><strong>Supabase (cloud database):</strong> Your account, email address, phone number, and saved career and interview progress are stored in a PostgreSQL database hosted by Supabase in the European Union (West EU region). Supabase applies industry-standard encryption at rest and in transit.</li>
-        <li><strong>Your browser (local storage):</strong> Your CV content, design choices, saved jobs, and wizard settings are stored in your browser's local storage on your device. This data stays on your device unless you use a feature that sends it, such as submitting a listing or signing in to sync your progress.</li>
-        <li><strong>WhatsApp and email:</strong> Job, company and talent submissions are sent to us by you through WhatsApp or email. We keep those messages to review and publish your listing.</li>
+        <li><strong>Supabase (cloud database):</strong> Your account, email address, phone number, job, company and talent submissions, applications, uploaded files, orders, notices, and saved career and interview progress are stored in a PostgreSQL database hosted by Supabase in the European Union (West EU region). Supabase applies industry-standard encryption at rest and in transit.</li>
+        <li><strong>Your browser (local storage):</strong> Your CV and cover letter drafts, design choices, saved jobs, and unfinished forms are stored in your browser's local storage on your device. This data stays on your device unless you use a feature that sends it, such as submitting a listing, saving your CV to your account, or signing in.</li>
+        <li><strong>WhatsApp and email:</strong> If you choose to send a job, company or talent submission by WhatsApp or email instead of on the website, we keep those messages to review and publish your listing.</li>
       </ul>
-      <p>We take reasonable technical measures to protect your data, including HTTPS encryption for all connections and Row Level Security (RLS) on our database so users can only access their own records.</p>
+      <p>We take reasonable technical measures to protect your data, including HTTPS encryption for all connections and Row Level Security (RLS) on our database so users can only access their own records. Uploaded CVs and documents are private: only you, the employers you apply to, and our team can open them, and we record when an employer or our team opens one. Logos, company pictures and profile photos are public once published. Uploaded files are not scanned for viruses.</p>
     </div>
     <div class="legal-section" id="priv-5">
       <div class="legal-section-num">Section 05</div>
       <h2>Cookies and Local Storage</h2>
       <p>GamHub Jobs uses your browser's <strong>local storage</strong> (not traditional cookies) to save your work between sessions.</p>
       <ul>
-        <li><strong>gamhubjobs_cv_data</strong> — your CV content</li>
-        <li><strong>gamhubjobs_cv_wizard</strong> — your design choices</li>
-        <li><strong>gamhubjobs_cv_theme</strong> — your selected CV theme</li>
+        <li><strong>gamhubjobs_cv_data</strong>, <strong>gamhubjobs_cv_wizard</strong>, <strong>gamhubjobs_cv_theme</strong> — your CV content, design choices and theme</li>
+        <li><strong>folio_cover_letter</strong> — your cover letter draft</li>
+        <li><strong>gamhubjobs_postjob_draft</strong>, <strong>gamhubjobs_addcompany_draft</strong>, <strong>gamhubjobs_talent_post_draft</strong> — forms you started and have not sent</li>
+        <li><strong>ghj_share_unlock_count</strong> — how many times you shared GamHub Jobs to unlock a download or your profile</li>
         <li><strong>folio_saved_jobs</strong> — jobs you have saved</li>
         <li><strong>folio_cookie_consent</strong> — records whether you have accepted this notice</li>
         <li><strong>ghj_session_alive</strong> — a cookie set only if you sign in with "Remember me" unticked. It is removed when you close your browser, so you are signed out</li>
@@ -2673,9 +2634,11 @@
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
         <li><strong>WhatsApp (Meta)</strong> — Opens when you submit or share a listing. WhatsApp's own privacy policy applies to messages you send.</li>
         <li><strong>Google</strong> — Google Analytics (only after you accept the notice), and Google sign-in if you choose it.</li>
+        <li><strong>ModemPay</strong> — Online payments. You pay on ModemPay's own page, and its privacy policy applies there.</li>
+        <li><strong>Brevo</strong> — Sends our account emails and notices. It receives your email address and the content of the email.</li>
         <li><strong>Vercel</strong> — Website hosting and Vercel Web Analytics.</li>
         <li><strong>jsDelivr</strong> — Delivers the Supabase sign-in library. It may log your IP address.</li>
-        <li><strong>Google Fonts</strong> — Typography loaded from Google's CDN. Google may log your IP address when fonts are loaded.</li>
+        <li><strong>Google Fonts</strong> — The extra typefaces for CVs, loaded only when you open the CV or cover letter builder. Google may log your IP address then.</li>
         <li><strong>html2pdf.js / Cloudflare CDN</strong> — PDF generation library loaded from Cloudflare's CDN.</li>
       </ul>
     </div>
@@ -2684,7 +2647,7 @@
       <h2>Your Rights</h2>
       <ul>
         <li><strong>Right to access:</strong> You can request a copy of all personal data we hold about you.</li>
-        <li><strong>Right to rectification:</strong> You can update or correct your information at any time by editing your CV or profile.</li>
+        <li><strong>Right to rectification:</strong> You can update or correct your information at any time in your dashboard, or by contacting us.</li>
         <li><strong>Right to erasure:</strong> You can request that we delete your account and associated data from the My Account page, or by emailing us at <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>.</li>
         <li><strong>Right to data portability:</strong> Your CV data is yours. You can download it as a PDF at any time.</li>
         <li><strong>Right to withdraw consent:</strong> You can delete your locally stored data through your browser settings at any time.</li>
@@ -2721,14 +2684,14 @@
 <div id="view-terms" class="view">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Terms of Service</div>
-    <span class="legal-topbar-date">Last updated: 19 December 2026</span>
+    <span class="legal-topbar-date">Last updated: 24 December 2026</span>
     <button class="btn btn-ghost btn-sm" onclick="history.back();showView('landing')">← Back</button>
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">Last updated: 19 December 2026</div>
+      <div class="legal-last-updated">Last updated: 24 December 2026</div>
       <h1>Terms of Service</h1>
-      <p>These terms govern your use of GamHub Jobs, including the CV builder, cover letter generator, job search, and employer job posting features. By using GamHub Jobs you agree to these terms.</p>
+      <p>These terms govern your use of GamHub Jobs, including the CV builder, cover letter generator, job search and applications, company pages, Talent Board, and employer features. By using GamHub Jobs you agree to these terms.</p>
     </div>
     <div class="legal-toc">
       <h3>Contents</h3>
@@ -2744,7 +2707,7 @@
         <li><a href="#terms-9">Limitation of Liability</a></li>
         <li><a href="#terms-10">Termination</a></li>
         <li><a href="#terms-11">Governing Law</a></li>
-        <li><a href="#terms-12">Processing Fee Policy</a></li>
+        <li><a href="#terms-12">Payments and Refunds</a></li>
         <li><a href="#terms-13">Contact</a></li>
       </ol>
     </div>
@@ -2752,7 +2715,7 @@
       <div class="legal-section-num">Section 01</div>
       <h2>Acceptance of Terms</h2>
       <p>By accessing or using GamHub Jobs ("the Platform", "we", "us"), you agree to be bound by these Terms of Service and our Privacy Policy. If you do not agree to these terms, please do not use the platform.</p>
-      <p>These terms apply to all users of GamHub Jobs, including job seekers who build CVs and cover letters, and employers who post job listings.</p>
+      <p>These terms apply to all users of GamHub Jobs, including job seekers who build CVs, apply for jobs or publish a talent profile, and employers who post jobs or list their company.</p>
     </div>
     <div class="legal-section" id="terms-2">
       <div class="legal-section-num">Section 02</div>
@@ -2760,9 +2723,12 @@
       <p>GamHub Jobs provides the following services:</p>
       <ul>
         <li><strong>CV Builder:</strong> A guided tool to create a professional CV in multiple themes, exportable as a PDF.</li>
-        <li><strong>Cover Letter Generator:</strong> An AI-assisted tool to write tailored cover letters based on your CV and target job.</li>
-        <li><strong>Job Search:</strong> Browse and search verified job listings across every industry in The Gambia.</li>
-        <li><strong>Employer Portal:</strong> A dedicated area for businesses to post job listings, reviewed and approved by GamHub Jobs before going live.</li>
+        <li><strong>Cover Letter Generator:</strong> A guided tool to write tailored cover letters based on your CV and target job.</li>
+        <li><strong>Job Search:</strong> Browse and search job listings in The Gambia. Some take applications on GamHub Jobs; others by email or on the employer's own website.</li>
+        <li><strong>Applications:</strong> Send your CV to an employer on GamHub Jobs and follow the status in your dashboard.</li>
+        <li><strong>Talent Board:</strong> Publish a profile that employers can find and write to.</li>
+        <li><strong>Company Pages:</strong> A public page for a business, with its open jobs.</li>
+        <li><strong>Employer Portal:</strong> A dashboard for businesses to post jobs, receive applications and manage their company page. Listings are reviewed by GamHub Jobs before going live.</li>
       </ul>
       <p>We reserve the right to modify, suspend, or discontinue any part of the service at any time, with or without notice.</p>
     </div>
@@ -2775,11 +2741,11 @@
   <li>Building a complete CV using the Design Wizard and CV Builder</li>
   <li>Building a cover letter using the Cover Letter Generator</li>
   <li>Previewing your CV in all four themes (Classic, Minimal, Bold, Elegant)</li>
-  <li>Browsing and searching job listings</li>
-  <li>Downloading your CV, cover letter, or both as a PDF (unlocked by sharing GamHub Jobs on WhatsApp)</li>
-  <li>Posting a Free Company Listing, Free Job Listing, or Free Talent Board Profile</li>
+  <li>Browsing, searching and applying for jobs</li>
+  <li>Downloading your CV, cover letter, or both as a PDF (unlocked by sharing GamHub Jobs with 5 contacts on WhatsApp)</li>
+  <li>One Free Job Listing and one Free Company Listing, with no sharing needed, and a Free Talent Board Profile (unlocked by the same sharing)</li>
 </ul>
-<p><strong>Optional paid upgrades:</strong> Employers and Talent Board users may choose a paid plan for extended visibility or duration (for example, Standard or Premium Company and Job Listings, and Standard or Premium Talent Board Profiles), each shown with its price in GMD (Gambian Dalasi) at the time of posting. Choosing a paid plan is optional — a free tier is always available for these features. Where payment is made online, our <a href="#terms-12" style="color:var(--gold)">Processing Fee Policy</a> (Section 12) applies.</p>
+<p><strong>Optional paid upgrades:</strong> Employers and Talent Board users may choose a paid plan for extended visibility or duration (for example, Standard or Premium Company and Job Listings, and Standard or Premium Talent Board Profiles), each shown with its price in GMD (Gambian Dalasi) at the time of posting. Choosing a paid plan is optional. A company logo, company pictures, a profile photo and uploaded documents on a listing come with the Premium plans. Our <a href="#terms-12" style="color:var(--gold)">Payments and Refunds</a> section (Section 12) applies to every paid plan.</p>
     </div>
     <div class="legal-section" id="terms-4">
       <div class="legal-section-num">Section 04</div>
@@ -2824,7 +2790,7 @@
     <div class="legal-section" id="terms-10">
       <div class="legal-section-num">Section 10</div>
       <h2>Termination</h2>
-      <p>You may stop using GamHub Jobs at any time. To delete your account and all associated server-side data, email <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>.</p>
+      <p>You may stop using GamHub Jobs at any time. To delete your account and its data, use the request on the My Account page or email <a href="mailto:gamhubjobs@gmail.com" style="color:var(--gold)">gamhubjobs@gmail.com</a>.</p>
     </div>
     <div class="legal-section" id="terms-11">
       <div class="legal-section-num">Section 11</div>
@@ -2833,8 +2799,15 @@
     </div>
     <div class="legal-section" id="terms-12">
   <div class="legal-section-num">Section 12</div>
-  <h2>Processing Fee Policy</h2>
-  <p>Online payment is not currently available on the website. If you choose a paid plan, our team will contact you to arrange payment.</p>
+  <h2>Payments and Refunds</h2>
+  <p>You can pay for a plan online with ModemPay, or arrange the payment with our team on WhatsApp, whichever is offered when you order. Prices are in GMD and are shown before you pay.</p>
+  <ul>
+    <li><strong>When a plan starts:</strong> when the payment is confirmed. A job sent with a paid plan goes to review after that. A company or talent listing runs from the day it is approved or, if it is already live, from the day of payment.</li>
+    <li><strong>Job posts:</strong> posts bought with a job plan have no end date. Posts included in a company plan can be used until that plan ends.</li>
+    <li><strong>No automatic renewal:</strong> plans are paid once and are not renewed or charged again by themselves.</li>
+    <li><strong>Receipts:</strong> you find them in your dashboard, under Payments.</li>
+    <li><strong>Refunds:</strong> email us to ask for one. We look at each request, pay approved refunds back by hand, and may withdraw what the payment unlocked.</li>
+  </ul>
   <p>Any processing fee charged by a payment provider is the responsibility of the customer. We will tell you the full amount before you pay.</p>
 </div>
     <div class="legal-section" id="terms-13">
@@ -2868,19 +2841,7 @@
   </div>
 </div><!-- /view-not-found -->
 <!-- ============================================================
-     TALENT BOARD — PASTE THIS BLOCK INTO index.html
-     Place it just before the closing </body> tag, after
-     the existing VIEW 9 (Terms) block and before the
-     cookie banner / auth modal sections.
-
-     Then add these two nav links wherever you want them:
-       Navbar:       <a href="#" onclick="showView('talent-board')">Talent Board</a>
-       Mobile drawer:<a href="#" onclick="showView('talent-board');closeMobileNav()">Talent Board</a>
-
-     Also add this button to the employer portal sidebar card
-     (optional shortcut for employers):
-       <button class="btn btn-outline btn-full btn-sm"
-         onclick="showView('talent-board')">Browse Talent</button>
+     TALENT BOARD
      ============================================================ -->
 
 <!-- ============================================================
@@ -2969,34 +2930,7 @@
   </div>
 
 
-  <!-- Post Profile Modal -->
-<div class="tb-post-backdrop" id="tb-post-backdrop" style="display:none">
-  <div class="tb-post-modal" id="tb-post-modal" role="dialog" aria-modal="true">
-    <div class="tb-post-header">
-      <h3>Post My Profile</h3>
-      <button class="tb-modal-close" onclick="tbClosePostForm()">✕</button>
-    </div>
-    <!-- Form fields moved to view-talent-post page — redirecting -->
-    <div style="padding:40px 24px;text-align:center">
-      <h3 style="margin-bottom:12px">Post Your Profile</h3>
-      <p style="color:var(--text2);font-size:14px;margin-bottom:24px;line-height:1.7">
-        Fill in your details on our dedicated profile page.
-      </p>
-      <button class="btn btn-gold" onclick="tbClosePostForm();tbShowPostForm()">
-        Continue to Form →
-      </button>
-    </div>
-  </div>
-</div>
 
-      <!-- Success state -->
-      <div class="tb-post-success" id="tb-post-success" style="display:none">
-        <h3>Profile Posted!</h3>
-        <p>Your profile is now visible to employers on the Talent Board. Good luck!</p>
-        <button class="btn btn-gold" onclick="tbClosePostForm();tbRenderProfiles(TB_PROFILES)">
-          View Talent Board →
-        </button>
-      </div>
 
       
 
@@ -3048,13 +2982,6 @@
       <div class="form-group">
         <label for="tpp-name">Full Name *</label>
         <input type="text" class="form-control" id="tpp-name" placeholder="e.g. Fatou Jallow">
-      </div>
-
-      <div class="form-group">
-        <label>Profile Photo <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
-        <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your profile photo</strong> to that WhatsApp message before sending — no upload link needed.
-        </div>
       </div>
 
       <div class="form-row">
@@ -3178,13 +3105,6 @@
           onclick="tbAddWorkEntry()">+ Add Work Experience</button>
       </div>
 
-      <div class="form-group" style="margin-top:16px">
-        <label>Company Logos <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
-        <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the companies you've worked for</strong> to that WhatsApp message before sending — no upload link needed.
-        </div>
-      </div>
-
       <div class="tb-form-section-label" style="margin-top:24px">Education</div>
 
       <div class="form-group">
@@ -3194,16 +3114,8 @@
           onclick="tbAddEducationEntry()">+ Add Education</button>
       </div>
 
-      <div class="form-group" style="margin-top:16px">
-        <label>Institution Logos <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
-        <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach the logo(s) of the school(s) or institution(s) you attended</strong> to that WhatsApp message before sending — no upload link needed.
-        </div>
-      </div>
-
       <div class="tb-form-section-label" style="margin-top:24px">
         Portfolio &amp; Work Samples
-        <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:normal">(Note: Only For Premium Profile Listing)</span>
       </div>
 
       <div class="form-group">
@@ -3211,13 +3123,6 @@
         <div class="dynamic-list" id="tpp-portfolio-list"></div>
         <button type="button" class="btn btn-ghost btn-sm" style="margin-top:12px"
           onclick="tbAddPortfolioProject()">+ Add Portfolio Project</button>
-      </div>
-
-      <div class="form-group" style="margin-top:16px">
-        <label>Portfolio Images / Media <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
-        <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your portfolio images or media</strong> to that WhatsApp message before sending — no upload link needed.
-        </div>
       </div>
 
       <div class="tb-form-section-label" style="margin-top:24px">Contact &amp; Links</div>
@@ -3242,13 +3147,6 @@
           </label>
           <input type="url" class="form-control" id="tpp-link"
             placeholder="https://linkedin.com/in/yourname">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>CV / Document <span style="color:var(--muted);font-weight:400">(Note: Only For Premium Profile Listing)</span></label>
-        <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.2);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.65;">
-          After submitting, you'll be redirected to WhatsApp with your profile details pre-filled. Simply <strong style="color:#22C55E">attach your CV or document (PDF)</strong> to that WhatsApp message before sending — no upload link needed.
         </div>
       </div>
 
@@ -3290,8 +3188,9 @@
 
       <!-- Photo and files (uploaded only with "Submit directly on GamHub Jobs") -->
       <div class="tb-form-section-label" style="margin-top:32px">Photo and Documents</div>
+      <p class="ghj-up-hint" style="margin:0 0 14px">These come with the Premium profile.</p>
       <div class="form-group">
-        <label for="tp-photo-picker-input">Profile Photo <span style="color:var(--muted);font-weight:400">(optional · PNG, JPG or WebP, up to 2 MB)</span></label>
+        <label for="tp-photo-picker-input">Profile Photo <span style="color:var(--muted);font-weight:400">(Premium profile · optional, PNG, JPG or WebP, up to 2 MB)</span></label>
         <div class="ghj-up" id="tp-photo-picker" data-pick-text="Choose photo">
           <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose photo</span><input type="file" id="tp-photo-picker-input" class="ghj-up-input" accept="image/png,image/jpeg,image/webp"></label>
           <ul class="ghj-up-list" hidden></ul>
@@ -3301,17 +3200,17 @@
       </div>
 
       <div class="form-group">
-        <label for="tp-cv-picker-input">CV <span style="color:var(--muted);font-weight:400">(optional · PDF or Word, up to 5 MB)</span></label>
+        <label for="tp-cv-picker-input">CV <span style="color:var(--muted);font-weight:400">(Premium profile · optional, PDF or Word, up to 5 MB)</span></label>
         <div class="ghj-up" id="tp-cv-picker" data-pick-text="Choose CV">
           <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose CV</span><input type="file" id="tp-cv-picker-input" class="ghj-up-input" accept=".pdf,.docx,application/pdf"></label>
           <ul class="ghj-up-list" hidden></ul>
           <p class="ghj-up-error" role="alert" hidden></p>
         </div>
-        <p class="ghj-up-hint">Private: saved to your documents, ready to use when you apply for jobs. It is not shown on your public profile.</p>
+        <p class="ghj-up-hint">Private: saved to your documents, ready to use when you apply for jobs. It is not shown on your public profile. On any plan, you can also upload a CV under CVs and documents in your dashboard.</p>
       </div>
 
       <div class="form-group">
-        <label for="tp-certs-picker-input">Certificates and Qualifications <span style="color:var(--muted);font-weight:400">(optional · up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
+        <label for="tp-certs-picker-input">Certificates and Qualifications <span style="color:var(--muted);font-weight:400">(Premium profile · optional, up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
         <div class="ghj-up" id="tp-certs-picker" data-pick-text="Choose files">
           <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose files</span><input type="file" id="tp-certs-picker-input" class="ghj-up-input" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple></label>
           <ul class="ghj-up-list" hidden></ul>
@@ -3321,7 +3220,7 @@
       </div>
 
       <div class="form-group">
-        <label for="tp-work-picker-input">Work Samples <span style="color:var(--muted);font-weight:400">(optional · up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
+        <label for="tp-work-picker-input">Work Samples <span style="color:var(--muted);font-weight:400">(Premium profile · optional, up to 3 files: PDF, Word, JPG or PNG, 5 MB each)</span></label>
         <div class="ghj-up" id="tp-work-picker" data-pick-text="Choose files">
           <label class="btn btn-outline btn-sm ghj-up-pick"><span class="ghj-up-pick-text">Choose files</span><input type="file" id="tp-work-picker-input" class="ghj-up-input" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple></label>
           <ul class="ghj-up-list" hidden></ul>
@@ -3341,7 +3240,7 @@
           </div>
           <ul class="plan-features">
             <li>1 talent profile</li>
-            <li>Profile displayed for 7 days</li>
+            <li><span data-plan-days>Listed for 7 days</span></li>
             <li>Reviewed within 24 hours</li>
           </ul>
         </div>
@@ -3353,11 +3252,11 @@
             <span class="plan-price">GMD 500</span>
           </div>
           <div class="plan-badge-row">
-            <span class="job-plan-badge premium">30 Days</span>
+            <span class="job-plan-badge premium" data-plan-badge="days">30 days</span>
           </div>
           <ul class="plan-features">
             <li>1 talent profile</li>
-            <li>Profile displayed for 30 days</li>
+            <li><span data-plan-days>Listed for 30 days</span></li>
             <li>Standard badge</li>
             <li>Higher visibility in Talent Board</li>
             <li>Reviewed within 24 hours</li>
@@ -3371,18 +3270,16 @@
             <span class="plan-price">GMD 900</span>
           </div>
           <div class="plan-badge-row">
-            <span class="job-plan-badge premium">60 Days</span>
+            <span class="job-plan-badge premium" data-plan-badge="days">60 days</span>
           </div>
           <ul class="plan-features">
             <li>1 talent profile</li>
-            <li>Profile displayed for 60 days</li>
+            <li><span data-plan-days>Listed for 60 days</span></li>
             <li>Premium badge</li>
             <li>Highest visibility in Talent Board</li>
             <li>Reviewed within 24 hours</li>
             <li>Featured on GamHub Jobs social media platforms</li>
-            <li>CV/Resume/Document Upload</li>
-            <li>Profile image Upload</li>
-            <li>Portfolio Display</li>
+            <li>Profile photo, CV, certificates and work samples</li>
           </ul>
         </div>
       </div>
@@ -3401,7 +3298,7 @@
               <span class="submit-text">Submit directly on GamHub Jobs</span>
             </div>
           </button>
-          <p class="pj-submit-caption"><strong>Recommended.</strong> Your profile, photo and files are saved to your dashboard with a reference number. You need to be signed in.</p>
+          <p class="pj-submit-caption"><strong>Recommended.</strong> Your profile (and, with Premium, your photo and files) is saved to your dashboard with a reference number. You need to be signed in.</p>
           <div class="ghj-up-progress" id="tp-direct-progress" hidden><div class="ghj-up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><p aria-live="polite"></p></div>
           <div class="ghj-direct-error" id="tp-direct-error" role="alert" hidden></div>
         </div>
@@ -3436,8 +3333,8 @@
     <div class="submission-success" id="upd-tal-direct-success" role="status" aria-live="polite" tabindex="-1"></div>
     <div class="submission-success" id="upd-tal-success">
       <div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
-      <h3>Update Request Sent!</h3>
-      <p>We've opened WhatsApp with your profile update request. Send the message and our team will action it shortly.</p>
+      <h3>One last step: press Send in WhatsApp</h3>
+      <p>We've prepared a WhatsApp message with your profile update request. We only receive it when you press <strong>Send</strong> there.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
         <button class="btn btn-gold" onclick="ghjUpdResetForm('talent')">Submit Another Update</button>
       </div>
@@ -4370,10 +4267,10 @@
 
       <div class="card cg-intro-card">
         <h2>Find the career that fits you</h2>
-        <p>Answer <span id="cg-question-count">20</span> quick questions about your interests, skills, personality, and goals. Our rule-based engine will match you to careers — no AI, no data leaving your browser, same answers always give the same result.</p>
+        <p>Answer <span id="cg-question-count">20</span> quick questions about your interests, skills, personality, and goals. Your answers are matched to careers by fixed rules, so the same answers always give the same result.</p>
         <div class="cg-intro-meta">
           <span class="cg-intro-meta-item">~5 minutes</span>
-          <span class="cg-intro-meta-item">100% private &amp; offline</span>
+          <span class="cg-intro-meta-item">No account needed</span>
           <span class="cg-intro-meta-item">20 careers covered</span>
         </div>
         <!-- id="cg-start-btn" used by tour-system.js -->
@@ -4914,15 +4811,15 @@
     <ul class="wac-benefits">
       <li>
         <div class="wac-benefit-icon"></div>
-        <span>Be the <strong>first to see verified jobs</strong> the moment they go live</span>
+        <span>See <strong>new jobs</strong> when we share them</span>
       </li>
       <li>
         <div class="wac-benefit-icon"></div>
-        <span>Receive <strong>real-time alerts</strong> straight to your WhatsApp — no app needed</span>
+        <span>Read them <strong>in WhatsApp</strong>, with no extra app</span>
       </li>
       <li>
         <div class="wac-benefit-icon"></div>
-        <span>Stay <strong>ahead of other applicants</strong> and apply while positions are fresh</span>
+        <span><strong>Apply early</strong>, while the job is still open</span>
       </li>
     </ul>
     <a href="https://whatsapp.com/channel/0029Vb7G5Zp8vd1XBVtBlt13"

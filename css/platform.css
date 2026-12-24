@@ -107,6 +107,8 @@ details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin:
 .ghj-up-error { margin: 0; font-size: 13px; color: #EF4444; }
 .ghj-up-error[hidden] { display: none; }
 .ghj-up-invalid .ghj-up-pick { border-color: #EF4444; }
+.ghj-up-lock { margin: 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ghj-up-lock[hidden] { display: none; }
 .ghj-up-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .ghj-up-progress { width: 100%; }
 .ghj-up-progress[hidden] { display: none; }

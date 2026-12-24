@@ -34,6 +34,7 @@
     const list = root.querySelector('.ghj-up-list');
     const error = root.querySelector('.ghj-up-error');
     let chosen = [];
+    let locked = false;   // true while the chosen plan does not include these files
     const urls = new Map();
     const setError = (msg) => { error.textContent = msg || ''; error.hidden = !msg; root.classList.toggle('ghj-up-invalid', !!msg); };
     function draw() {
@@ -49,12 +50,12 @@
         return '<li>' + thumb + '<span class="ghj-up-name">' + esc(f.name) + ' <small>' + kb(f.size) + '</small></span>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-up-remove="' + i + '" aria-label="Remove ' + esc(f.name) + '">Remove</button></li>';
       }).join('');
-      list.hidden = !chosen.length;
+      list.hidden = locked || !chosen.length;
       const label = root.querySelector('.ghj-up-pick-text');
       if (label) label.textContent = chosen.length ? (opts.max === 1 ? 'Replace' : (chosen.length < opts.max ? 'Add another' : 'Limit reached')) : root.dataset.pickText;
-      root.querySelector('.ghj-up-pick').classList.toggle('is-disabled', opts.max > 1 && chosen.length >= opts.max);
-      input.disabled = opts.max > 1 && chosen.length >= opts.max;
-      if (typeof opts.onChange === 'function') opts.onChange(chosen.slice());
+      root.querySelector('.ghj-up-pick').classList.toggle('is-disabled', locked || (opts.max > 1 && chosen.length >= opts.max));
+      input.disabled = locked || opts.max > 1 && chosen.length >= opts.max;
+      if (typeof opts.onChange === 'function') opts.onChange(locked ? [] : chosen.slice());
     }
     input.addEventListener('change', async () => {
       setError('');
@@ -76,10 +77,35 @@
       chosen.splice(Number(b.dataset.upRemove), 1);
       setError(''); draw();
     });
-    const api = { files: () => chosen.slice(), clear: () => { chosen = []; setError(''); draw(); }, setError, root };
+    /** Without Premium nothing can be added; what was chosen before is kept and comes back with Premium. */
+    function lock(on, cardsId) {
+      locked = on;
+      let note = root.querySelector('.ghj-up-lock');
+      if (!note) { note = document.createElement('p'); note.className = 'ghj-up-lock'; root.appendChild(note); }
+      note.hidden = !on;
+      note.innerHTML = !on ? '' : 'Comes with the Premium plan. ' + (chosen.length ? 'What you chose is kept, and comes back with Premium. ' : '') +
+        '<button type="button" class="btn btn-ghost btn-sm" data-direct="choose-premium" data-cards="' + esc(cardsId) + '">Choose Premium</button>';
+      setError(''); draw();
+    }
+    const api = { files: () => (locked ? [] : chosen.slice()), lock, clear: () => { chosen = []; setError(''); draw(); }, setError, root };
     root._picker = api;
     draw();
     return api;
+  }
+
+  /** Keeps the pickers in step with the plan card that is selected. */
+  function premiumOnly(cardsId, pickers) {
+    const cards = $(cardsId);
+    if (!cards) return;
+    let last = null;
+    const sync = () => {
+      const on = !!cards.querySelector('.plan-card.selected[data-plan="premium60"]');
+      if (on === last) return;
+      last = on;
+      pickers.forEach((p) => p && p.lock(!on, cardsId));
+    };
+    new MutationObserver(sync).observe(cards, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    sync();
   }
 
   /* ════════════════ Progress and errors beside the button ════════════════ */
@@ -163,6 +189,7 @@
   function setupJobForm() {
     jobLogo = picker($('pj-logo-picker'), { kind: 'picture', max: 1, onChange: (files) => previewLogo(files[0]) });
     jobFiles = picker($('pj-files-picker'), { kind: 'file', max: 3, fileKind: 'job_attachment' });
+    premiumOnly('job-plan-cards', [jobLogo, jobFiles]);
   }
   /** Shows the chosen logo in the live preview card. */
   function previewLogo(file) {
@@ -260,6 +287,7 @@
     coLogo = picker($('ac-logo-picker'), { kind: 'picture', max: 1 });
     coPictures = picker($('ac-pictures-picker'), { kind: 'picture', max: 6 });
     coFiles = picker($('ac-files-picker'), { kind: 'file', max: 3, fileKind: 'company_document' });
+    premiumOnly('company-plan-cards', [coLogo, coPictures, coFiles]);
   }
   const COMPANY_FIELDS = [[/NAME/, 'ac-name'], [/EMAIL/, 'ac-email'], [/LINK/, 'ac-website'], [/LOCATION/, 'ac-location'], [/DESCRIPTION/, 'ac-description']];
 
@@ -320,7 +348,7 @@
         : 'Our team reviews your company profile, usually within 24 hours. You will get a notice in your dashboard when it is live, or if anything needs correcting.') + '</p>' +
       ((uploaded.pictures.length || uploaded.documents.length) ? '<p class="ghj-pf-muted">' + [uploaded.pictures.length ? uploaded.pictures.length + ' picture' + (uploaded.pictures.length > 1 ? 's' : '') + ' uploaded' : '',
         uploaded.documents.length ? uploaded.documents.length + ' document' + (uploaded.documents.length > 1 ? 's' : '') + ' attached' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed.</p>' + await paymentButtons(order) : '') +
+      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed' + (uploaded.pictures.length ? '; your pictures are shown from then on' : '') + '.</p>' + await paymentButtons(order) : '') +
       '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button></div>';
     $('add-company-form').style.display = 'none';
     box.classList.add('show');
@@ -337,6 +365,7 @@
     tpCv = picker($('tp-cv-picker'), { kind: 'file', max: 1, fileKind: 'cv' });
     tpCerts = picker($('tp-certs-picker'), { kind: 'file', max: 3, fileKind: 'certificate' });
     tpWork = picker($('tp-work-picker'), { kind: 'file', max: 3, fileKind: 'portfolio' });
+    premiumOnly('tb-plan-cards', [tpPhoto, tpCv, tpCerts, tpWork]);
   }
   const TALENT_FIELDS = [[/FULL_NAME|NAME/, 'tpp-name'], [/HEADLINE/, 'tpp-title'], [/EMAIL/, 'tpp-email'], [/BIO/, 'tpp-summary'], [/LOCATION/, 'tpp-location'], [/PHONE/, 'tpp-phone']];
   const chosen = (p) => (p ? p.files() : []);
@@ -395,7 +424,7 @@
       '<p>' + (changes ? 'Your live profile keeps its current details until our team approves the changes.'
         : 'Our team reviews your profile, usually within 24 hours. You will get a notice in your dashboard when it is approved, or if anything needs correcting.') + '</p>' +
       (uploaded.pictures.length || files ? '<p class="ghj-pf-muted">' + [uploaded.pictures.length ? 'Photo uploaded' : '', files ? files + ' file' + (files > 1 ? 's' : '') + ' saved to your documents' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed.</p>' + await paymentButtons(order) : '') +
+      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed' + (uploaded.pictures.length ? '; your pictures are shown from then on' : '') + '.</p>' + await paymentButtons(order) : '') +
       '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button></div>';
     $('tp-page-form').style.display = 'none';
     box.classList.add('show');
@@ -453,6 +482,12 @@
     const t = e.target.closest('[data-direct]');
     if (!t) return;
     e.preventDefault();
+    if (t.dataset.direct === 'choose-premium') {
+      const card = document.querySelector('#' + t.dataset.cards + ' .plan-card[data-plan="premium60"]');
+      if (!card || card.style.display === 'none') { say('The Premium plan is not on sale at the moment.'); return; }
+      card.click(); card.focus({ preventScroll: true });
+      say('Premium chosen: ' + (card.querySelector('.plan-price') || {}).textContent + '. You can change the plan further down before you submit.');
+    }
     if (t.dataset.direct === 'another-job') anotherJob();
     if (t.dataset.direct === 'another-update') anotherUpdate(t.dataset.type);
   });

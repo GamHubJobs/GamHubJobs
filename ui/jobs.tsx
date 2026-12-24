@@ -6,11 +6,11 @@ import { type Job, byDeadline, onJobs, place, plural, tally } from './bridge';
 import { Icon } from './parts';
 import { toQuery } from './search-link';
 
-type Sort = 'latest' | 'closing' | 'title';
+type Sort = 'featured' | 'latest' | 'closing' | 'title';
 interface Search { q: string; cat: string[]; type: string[]; loc: string[]; week: boolean; sort: Sort }
 type Facet = 'cat' | 'type' | 'loc';
 
-const EMPTY: Search = { q: '', cat: [], type: [], loc: [], week: false, sort: 'latest' };
+const EMPTY: Search = { q: '', cat: [], type: [], loc: [], week: false, sort: 'featured' };
 const PAGE = 12;
 const FACETS: { key: Facet; title: string; of: (j: Job) => string }[] = [
   { key: 'cat', title: 'Field', of: (j) => j.category },
@@ -23,12 +23,12 @@ function fromAddress(): Search {
   const p = new URLSearchParams(location.search);
   const sort = p.get('sort');
   return { q: p.get('q') || '', cat: p.getAll('cat'), type: p.getAll('type'), loc: p.getAll('loc'), week: p.get('week') === '1',
-    sort: sort === 'closing' || sort === 'title' ? sort : 'latest' };
+    sort: sort === 'latest' || sort === 'closing' || sort === 'title' ? sort : 'featured' };
 }
 
 function toAddress(s: Search) {
   if (location.pathname.replace(/\/$/, '') !== '/job-search') return;
-  const p = new URLSearchParams(toQuery({ q: s.q, week: s.week ? '1' : '', sort: s.sort === 'latest' ? '' : s.sort }));
+  const p = new URLSearchParams(toQuery({ q: s.q, week: s.week ? '1' : '', sort: s.sort === 'featured' ? '' : s.sort }));
   for (const { key } of FACETS) for (const v of s[key]) p.append(key, v);
   const query = p.toString();
   const next = '/job-search' + (query ? '?' + query : '');
@@ -103,7 +103,8 @@ function Explorer() {
   const found = useMemo(() => {
     const list = match(jobs, s);
     // Jobs posted on the website arrive after the built-in ones, so the date decides, not the position.
-    if (s.sort === 'latest') list.sort((a, b) => (b.postedDate || '').localeCompare(a.postedDate || ''));
+    if (s.sort === 'latest' || s.sort === 'featured') list.sort((a, b) => (b.postedDate || '').localeCompare(a.postedDate || ''));
+    if (s.sort === 'featured') list.sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a)); // paid listings first, newest first within each plan
     if (s.sort === 'closing') list.sort(byDeadline);
     if (s.sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
     return list;
@@ -130,7 +131,7 @@ function Explorer() {
         <button type="button" class="btn btn-ghost btn-sm explorer-open" onClick={() => sheet.current!.showModal()}><Icon name="filter" /> Filters{active ? ` (${active})` : ''}</button>
         <label class="explorer-sort"><span>Sort by</span>
           <select aria-label="Sort by" value={s.sort} onChange={(e) => set({ sort: e.currentTarget.value as Sort })}>
-            <option value="latest">Latest added</option><option value="closing">Closing soonest</option><option value="title">Job title</option>
+            <option value="featured">Featured first</option><option value="latest">Latest added</option><option value="closing">Closing soonest</option><option value="title">Job title</option>
           </select></label>
       </div>
       {chips.length > 0 && <div class="chips">

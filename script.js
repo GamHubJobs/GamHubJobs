@@ -138,7 +138,7 @@ function updateJobPlanSubmitUI(el) {
   if (noteEl) {
     noteEl.textContent = plan === 'free'
       ? 'Free listings are reviewed manually within 24 hours. No payment required.'
-      : `${label}: reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
+      : `${label}: reviewed within 24 hours. GMD ${price.toLocaleString()}: pay online or arrange payment on WhatsApp after you submit.`;
   }
   // Plan card selection is a click-toggled CSS class, not a native
   // form control, so it's invisible to the delegated draft-save
@@ -500,6 +500,11 @@ const VIEW_ROUTES = {
   // lives at /job/<id>?practice=interview (see ghjOpenEntityFromRoute).
   'employer':       '/post-a-job',
   'wizard':         '/cv-builder',
+  'talent-post':    '/post-my-profile',
+  'add-company':    '/add-company',
+  'privacy':        '/privacy',
+  'terms':          '/terms',
+  'account':        '/account',
   'dashboard':      '/dashboard',
   'admin':          '/admin',
 };
@@ -693,7 +698,7 @@ window.addEventListener('popstate', (e) => {
 
   // Left a helper page via Back — return to its parent page.
   if (QA_HELPER_ROUTES[currentView]) {
-    const parent = currentView === 'summary-helper' ? 'talent-post' : 'employer';
+    const parent = { 'summary-helper': 'talent-post', 'add-company-desc-helper': 'add-company' }[currentView] || 'employer';
     showView(parent);
     return;
   }
@@ -713,7 +718,7 @@ window.addEventListener('popstate', (e) => {
   // has already moved the address bar to this exact path.
   const navViewId = GHJ_PATH_TO_VIEW[ghjNormalizedPathname(location.pathname)];
   if (navViewId && navViewId !== currentView) {
-    showView(navViewId);
+    if (navViewId === 'account') ghjOpenAccountPage(); else showView(navViewId);
   }
 });
 
@@ -2657,14 +2662,9 @@ const EMPLOYER_STORAGE = {
 
 let SB_URL = APP_CONFIG.SUPABASE_URL;
 let SB_KEY  = APP_CONFIG.SUPABASE_ANON_KEY;
-let SB_CONNECTED = false;
 
-function sbLoad() {
-  // Older versions cached the project URL and key here and then trusted the
-  // copy, so a changed (or tampered) value could override APP_CONFIG.
-  try { localStorage.removeItem(EMPLOYER_STORAGE.config); } catch (e) {}
-  sbTestConnection();
-}
+// Older versions kept the project address and key in the browser and trusted that copy; only APP_CONFIG counts now.
+try { localStorage.removeItem(EMPLOYER_STORAGE.config); } catch (e) {}
 
 function loadData_raw(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -2673,48 +2673,9 @@ function saveData_raw(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
 }
 
-async function sbTestConnection() {
-  try {
-    // Asks for one public column: once 07_platform.sql limits visitors to the public columns, "all columns" is refused.
-    const res = await fetch(SB_URL + '/rest/v1/jobs?select=id&limit=1', {
-      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (res.ok || res.status === 406) {
-      SB_CONNECTED = true;
-      console.log('[Supabase] Connected ✓');
-    } else {
-      throw new Error('Status ' + res.status);
-    }
-  } catch(e) {
-    SB_CONNECTED = false;
-    console.warn('[Supabase] Could not connect:', e.message);
-  }
-}
-
-async function sbUpdateJob(id, patch) {
-  if (!rateLimiter.check('supabase_write')) {
-    throw new Error('Too many updates — please wait ' + rateLimiter.waitSeconds('supabase_write') + 's.');
-  }
-  const res = await fetch(`${SB_URL}/rest/v1/jobs?id=eq.${id}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': SB_KEY,
-      'Authorization': `Bearer ${SB_KEY}`,
-    },
-    body: JSON.stringify(patch),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-}
-
 function initEmployerPortal() {
-  sbLoad();
   setDeadlineDefault();
   if (typeof pjRestoreDraft === 'function') pjRestoreDraft();
-  renderManageJobs();
-  updatePortalStats();
 }
 
 function setDeadlineDefault() {
@@ -2726,15 +2687,6 @@ function setDeadlineDefault() {
   }
 }
 
-function switchPortalTab(tab, btn) {
-  trackEmployerTabSwitch(tab);
-  document.querySelectorAll('.portal-tab').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  document.querySelectorAll('.portal-panel').forEach(p => p.classList.remove('active'));
-  document.getElementById(`panel-${tab}`)?.classList.add('active');
-  if (tab === 'manage') renderManageJobs();
-  if (tab === 'admin')  renderAdminPanel();
-}
 function updateJobPreview() {
   const title   = document.getElementById('pj-title')?.value       || '';
   const company = document.getElementById('pj-company')?.value     || '';
@@ -2928,7 +2880,7 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
     const planLabel    = jobPayload.plan_label || (isFreePlan ? 'Free Listing' : plan);
     const paymentStatus = isFreePlan
       ? 'FREE LISTING — No payment required'
-      : `PAID — GMD ${Number(jobPayload.plan_price || 0).toLocaleString()} (payment to be arranged)`;
+      : `NOT PAID YET — GMD ${Number(jobPayload.plan_price || 0).toLocaleString()} (payment to be arranged)`;
 
     const msg =
       '🆕 *NEW JOB SUBMISSION — GamHub Jobs*\n' +
@@ -2955,8 +2907,8 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
       (perks || '—') + '\n\n' +
       '🔗 *APPLY URL*\n' +
       (jobPayload.apply_url || '—') + '\n\n' +
-      '🕐 Submitted: ' + submittedAt + '\n\n' +
-      '📎 *ACTION REQUIRED:* Please attach your company logo image to this message before sending.';
+      '🕐 Submitted: ' + submittedAt +
+      (plan === 'premium60' ? '\n\n📎 *PREMIUM:* Please attach your company logo and any documents to this message before sending.' : '');
 
     const encoded = encodeURIComponent(msg);
     const waUrl = 'https://wa.me/2206371941?text=' + encoded;
@@ -3058,7 +3010,7 @@ function ghjBuildJobEmail(jobPayload, plan) {
   const planLabel     = jobPayload.plan_label || (isFreePlan ? 'Free Listing' : plan);
   const paymentStatus = isFreePlan
     ? 'FREE LISTING — No payment required'
-    : `PAID — GMD ${Number(jobPayload.plan_price || 0).toLocaleString()} (payment to be arranged)`;
+    : `NOT PAID YET — GMD ${Number(jobPayload.plan_price || 0).toLocaleString()} (payment to be arranged)`;
 
   const v = (s, fallback) => (s && String(s).trim()) ? s : (fallback || '—');
 
@@ -3103,7 +3055,7 @@ function ghjBuildJobEmail(jobPayload, plan) {
     '',
     'Submitted: ' + submittedAt,
     '',
-    'ATTACHMENT: Please attach your company logo image to this email before sending.',
+    ...(plan === 'premium60' ? ['ATTACHMENT: Please attach your company logo and any documents to this email before sending.'] : []),
     '',
     'Please review this submission for publication on GamHub Jobs.',
     '',
@@ -3238,258 +3190,6 @@ function resetPostForm() {
   if (typeof ghjHideGmailStatus === 'function') ghjHideGmailStatus();
 }
 
-function renderManageJobs() {
-  const container = document.getElementById('manage-jobs-list');
-  // The Manage Jobs tab/panel has been removed from the current
-  // Employer Portal markup (only the Post a Job panel remains) —
-  // this container no longer exists. Bail out quietly instead of
-  // throwing, the same way updatePortalStats() below already
-  // guards its own optional stat elements. Without this guard the
-  // uncaught TypeError here aborted the rest of showView('employer')
-  // every time — including the VIEW_ROUTES address-bar update — so
-  // Post a Job silently never picked up its /post-a-job URL.
-  if (!container) return;
-  const jobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
-
-  if (!jobs.length) {
-    container.innerHTML = `
-      <div class="manage-empty">
-        <div class="manage-empty-icon">${GHJ_UI_ICON.clipboard}</div>
-        <h3>No listings yet</h3>
-        <p>Your submitted job posts will appear here.</p>
-        <button class="btn btn-gold" onclick="switchPortalTab('post', document.querySelector('.portal-tab'))">Post Your First Job</button>
-      </div>`;
-    return;
-  }
-
-  container.innerHTML = jobs.map(job => {
-    const statusClass = job.approved ? 'status-approved' : (job.rejected ? 'status-rejected' : 'status-pending');
-    const statusLabel = job.approved ? '✓ Live' : (job.rejected ? '✗ Rejected' : '⏳ Pending Review');
-    const perks = (() => { try { return JSON.parse(job.perks || '[]'); } catch { return []; } })();
-
-    return `
-      <div class="manage-job-card">
-        <div>
-          <div class="manage-job-title">${h(job.title)}</div>
-          <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${h(job.company)} · ${h(job.industry||'')}</div>
-          <div class="manage-job-meta">
-            <span>${GHJ_UI_ICON.pin} ${h(job.location)}</span>
-            <span>${GHJ_UI_ICON.briefcase} ${h(job.type)}</span>
-            ${job.salary ? `<span>${GHJ_UI_ICON.cash} ${h(job.salary)}</span>` : ''}
-            <span>${GHJ_UI_ICON.clock} Closes ${h(job.deadline)}</span>
-            <span>${GHJ_UI_ICON.clipboard} ${h(job.plan||'free')} plan</span>
-          </div>
-          ${perks.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${perks.map(p=>`<span style="font-size:11px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:100px;padding:2px 8px;color:var(--text2)">${h(p)}</span>`).join('')}</div>` : ''}
-          <div style="font-size:11px;color:var(--muted);margin-top:10px">
-            Submitted: ${new Date(job.submitted_at||Date.now()).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
-            ${job._local ? ' · <span style="color:var(--gold)">Stored locally</span>' : ' · <span style="color:#22C55E">In database</span>'}
-          </div>
-        </div>
-        <div class="manage-job-actions">
-          <span class="status-badge ${statusClass}">${statusLabel}</span>
-          <button class="btn btn-ghost btn-sm" onclick="deleteMyJob('${job.id}')">✕ Delete</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function deleteMyJob(id) {
-  if (!confirm('Delete this job listing?')) return;
-  const jobs = (loadData_raw(EMPLOYER_STORAGE.myJobs) || []).filter(j => j.id !== id);
-  saveData_raw(EMPLOYER_STORAGE.myJobs, jobs);
-  renderManageJobs();
-  updatePortalStats();
-  toast('Listing deleted', 'default');
-}
-
-function updatePortalStats() {
-  const jobs    = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
-  const total   = jobs.length;
-  const active  = jobs.filter(j => j.approved).length;
-  const pending = jobs.filter(j => !j.approved && !j.rejected).length;
-  const totalEl   = document.getElementById('stat-total');
-  const activeEl  = document.getElementById('stat-active');
-  const pendingEl = document.getElementById('stat-pending');
-  if (totalEl)   totalEl.textContent   = total;
-  if (activeEl)  activeEl.textContent  = active;
-  if (pendingEl) pendingEl.textContent = pending;
-}
-
-let adminLoggedIn = false;
-
-async function checkAdminAccess() {
-  const statusEl = document.getElementById('admin-access-status');
-  const btn      = document.getElementById('admin-check-btn');
-
-  if (!currentUser) {
-    if (statusEl) statusEl.innerHTML =
-      '<span style="color:#EF4444">You must be logged in to access admin.</span>' +
-      ' <button class="btn btn-gold btn-sm" style="margin-top:10px" onclick="showAuthModal(checkAdminAccess)">Log In →</button>';
-    return;
-  }
-
-  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
-  if (statusEl) statusEl.textContent = 'Verifying your role in Supabase…';
-
-  try {
-    const { data, error } = await supabaseClient
-      .from('profiles')
-      .select('role')
-      .eq('id', currentUser.id)
-      .single();
-
-    if (error) throw new Error(error.message);
-
-    if (data && data.role === 'admin') {
-      adminLoggedIn = true;
-      document.getElementById('admin-login').style.display = 'none';
-      document.getElementById('admin-panel').classList.add('active');
-      renderAdminPanel();
-      toast('Admin access granted', 'gold');
-    } else {
-      if (statusEl) statusEl.innerHTML =
-        '<span style="color:#EF4444">Access denied.</span> This page is for GamHub Jobs administrators.';
-      toast('Access denied — you are not an admin', 'error');
-    }
-  } catch(err) {
-    const msg = err.message || 'Could not verify role';
-    if (statusEl) statusEl.innerHTML =
-      '<span style="color:#EF4444">Error: ' + h(msg) + '</span><br>' +
-      '<span style="font-size:12px;color:var(--muted)">Make sure the <code>profiles</code> table exists ' +
-      'in your Supabase project with a <code>role</code> column.</span>';
-    toast('Configuration error — please contact support', 'error', 6000);
-  }
-
-  if (btn) { btn.disabled = false; btn.textContent = 'Check Admin Access →'; }
-}
-
-function adminLogin() { checkAdminAccess(); }
-
-function adminLogout() {
-  adminLoggedIn = false;
-  document.getElementById('admin-login').style.display = '';
-  document.getElementById('admin-panel').classList.remove('active');
-  const statusEl = document.getElementById('admin-access-status');
-  if (statusEl) statusEl.textContent = 'Checking your access level…';
-}
-
-async function renderAdminPanel() {
-  if (!adminLoggedIn || !currentUser) return;
-
-  const container = document.getElementById('admin-jobs-list');
-  if (!container) return;
-  container.innerHTML = (window.GHJFeedback)
-    ? GHJFeedback.skeleton.list(3)
-    : `<div style="text-align:center;padding:40px;color:var(--muted)">Loading pending jobs…</div>`;
-
-  let jobs = [];
-
-  try {
-    const { data, error } = await supabaseClient.rpc('get_all_jobs_admin');
-
-    if (error) {
-      if (error.message.includes('Access denied')) {
-        container.innerHTML = `
-          <div style="text-align:center;padding:40px;color:#EF4444">
-            ⛔ Access denied — your account does not have admin role in the database.
-          </div>`;
-        adminLoggedIn = false;
-        return;
-      }
-      throw error;
-    }
-
-    jobs = data || [];
-
-  } catch (err) {
-    console.warn('[Admin] RPC failed, trying local fallback:', err.message);
-    jobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
-    toast('We could not reach the database, so only jobs saved on this device are shown.', 'warning', 7000,
-      { action: { label: 'Retry', onClick: () => renderAdminPanel() } });
-  }
-
-  const pending = jobs.filter(j => !j.approved && !j.rejected);
-
-  const countEl = document.getElementById('admin-pending-count');
-  if (countEl) countEl.textContent = `(${pending.length} pending)`;
-
-  if (!pending.length) {
-    container.innerHTML = `
-      <div class="manage-empty">
-        <div class="manage-empty-icon">${GHJ_UI_ICON.check}</div>
-        <h3>All clear!</h3>
-        <p>No jobs pending review right now.</p>
-      </div>`;
-    return;
-  }
-
-  container.innerHTML = pending.map(job => `
-    <div class="admin-job-row" id="admin-row-${job.id}">
-      <div>
-        <h4>${h(job.title)}<span style="font-weight:400;color:var(--muted)">— ${h(job.company)}</span></h4>
-        <p>${GHJ_UI_ICON.pin} ${h(job.location)} · ${GHJ_UI_ICON.briefcase} ${h(job.type)} · ${GHJ_UI_ICON.clock} ${h(job.deadline)} · ${GHJ_UI_ICON.clipboard} ${h(job.plan || 'free')}</p>
-        <p style="margin-top:6px;color:var(--text2);font-size:12px;max-width:600px;line-height:1.5">
-          ${h((job.description || '').slice(0, 200))}…
-        </p>
-        <p style="margin-top:6px;font-size:11px;color:var(--muted)">
-          Contact: ${h(job.email)}
-          ${job._local ? '· <span style="color:var(--gold)">Local only</span>' : '· <span style="color:#22C55E">In database</span>'}
-        </p>
-      </div>
-      <div class="admin-approve-btns">
-        <button class="btn-approve" onclick="adminApprove('${h(job.id)}', ${!!job._local})">✓ Approve</button>
-        <button class="btn-reject"  onclick="adminReject('${h(job.id)}', ${!!job._local})">✗ Reject</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-async function adminApprove(id, isLocal) {
-  const row = document.getElementById(`admin-row-${id}`);
-  if (row) { row.style.opacity = '0.4'; row.style.pointerEvents = 'none'; }
-
-  if (!isLocal && SB_CONNECTED) {
-    try {
-      await sbUpdateJob(id, { approved: true });
-      toast('Job approved and live!', 'success');
-    } catch(e) {
-      toast('Supabase update failed — approving locally', 'error');
-      isLocal = true;
-    }
-  }
-
-  const jobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
-  const idx  = jobs.findIndex(j => String(j.id) === String(id));
-  if (idx !== -1) { jobs[idx].approved = true; saveData_raw(EMPLOYER_STORAGE.myJobs, jobs); }
-
-  if (isLocal) toast('Approved locally ✓ (connect Supabase to make it live)', 'gold');
-
-  setTimeout(() => { row?.remove(); updatePortalStats(); }, 600);
-}
-
-async function adminReject(id, isLocal) {
-  const row = document.getElementById(`admin-row-${id}`);
-  if (row) { row.style.opacity = '0.4'; row.style.pointerEvents = 'none'; }
-
-  if (!isLocal && SB_CONNECTED) {
-    try {
-      await sbUpdateJob(id, { approved: false, rejected: true });
-    } catch(e) { isLocal = true; }
-  }
-
-  const jobs = loadData_raw(EMPLOYER_STORAGE.myJobs) || [];
-  const idx  = jobs.findIndex(j => String(j.id) === String(id));
-  if (idx !== -1) { jobs[idx].rejected = true; saveData_raw(EMPLOYER_STORAGE.myJobs, jobs); }
-
-  toast('Job rejected', 'default');
-  setTimeout(() => { row?.remove(); updatePortalStats(); }, 600);
-}
-
-function adminRefresh() { renderAdminPanel(); }
-
-document.addEventListener('DOMContentLoaded', () => { sbLoad(); });
-
 /* ============================================================
    JOB SEARCH
    ============================================================ */
@@ -3585,6 +3285,12 @@ function applyNowEmail(jobId) {
     return;
   }
 
+  // The employer takes applications only on GamHub Jobs: open the application form.
+  if (job._db && job._db.mode === 'platform' && window.GHJDashboards) {
+    GHJDashboards.apply(job);
+    return;
+  }
+
   // ── GA: track apply click ──
   trackApply(job.title || jobId);
 
@@ -3637,6 +3343,15 @@ function ghjDeadlineTile(job) {
   return `<div class="due due-${d.tone}"><span class="due-month">${d.month}</span><span class="due-day">${d.day}</span><span class="due-left">${d.label}</span></div>`;
 }
 
+/* Paid listings: Premium first, then Standard, then the rest (the order the plan cards promise). */
+function ghjPlanRank(item) {
+  return item.plan === 'premium60' ? 2 : item.plan === 'premium30' || item.featured ? 1 : 0;
+}
+function ghjPlanTag(item) {
+  const name = { premium60: 'Premium', premium30: 'Standard' }[item.plan] || (item.featured ? 'Featured' : '');
+  return name ? '<span class="js-featured-tag' + (name === 'Premium' ? ' is-premium' : '') + '">' + name + '</span>' : '';
+}
+
 function createJobCard(job, idx) {
   const card = document.createElement('article');
   card.className = 'js-card';
@@ -3647,8 +3362,7 @@ function createJobCard(job, idx) {
     : getCompanyLogoHTML(job.company, 48, 'js-logo');
   const dropId     = `js-drop-${idx}`;
   const shareBtnId = `js-sharebtn-${idx}`;
-  const isFeatured = job.plan === 'premium' || job.plan === 'featured';
-  const posted     = timeAgo(job.created_at);
+  const posted     = timeAgo(job.postedDate);
   const saved      = !!(window.GHJDashboards && GHJDashboards.isSaved && GHJDashboards.isSaved(job.id));
 
   card.innerHTML = `
@@ -3657,7 +3371,7 @@ function createJobCard(job, idx) {
       <h3 class="js-card-title"><a href="${escHtml(new URL(getJobUrl(job), location.origin).pathname)}">${escHtml(job.title)}</a></h3>
       <p class="js-card-company">${escHtml(job.company)}</p>
       <p class="js-card-meta">
-        ${isFeatured ? '<span class="js-featured-tag">Featured</span>' : ''}
+        ${ghjPlanTag(job)}
         <span>${escHtml(String(job.location || '').replace(/, Gambia$/, ''))}</span>
         <span>${escHtml(job.type)}</span>
         <span>${escHtml(job.category)}</span>
@@ -3865,152 +3579,8 @@ function renderListText(str) {
     .join('');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const closeBtn = document.getElementById('jd-close');
-  const backdrop = document.getElementById('jd-backdrop');
-  if (closeBtn) closeBtn.addEventListener('click', closeJobModal);
-  if (backdrop) backdrop.addEventListener('click', e => {
-    if (e.target === backdrop) closeJobModal();
-  });
-  document.addEventListener('keydown', e => {
-    const b = document.getElementById('jd-backdrop');
-    if (e.key === 'Escape' && b && b.classList.contains('jd-open')) closeJobModal();
-  });
-});
 
-/* ============================================================
-   JOB DETAIL MODAL
-   ============================================================ */
-function openJobModal(job) {
-  // ── GA: track job view ──
-  trackJobView(job.title || 'Unknown Job');
 
-  const backdrop = document.getElementById('jd-backdrop');
-  if (!backdrop) return;
-
-  const initials = job.company.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
-  document.getElementById('jd-logo-wrap').innerHTML = job.logo
-    ? `<img class="js-logo ghj-lightbox-trigger" src="${escHtml(job.logo)}" alt="${escHtml(job.company)} logo" loading="lazy">`
-    : getCompanyLogoHTML(job.company, 52, 'js-logo');
-  document.getElementById('jd-title').textContent   = job.title;
-  document.getElementById('jd-company').textContent = job.company + (job.industry ? ' · ' + job.industry : '');
-
-  const typeClass = { 'Remote':'remote','Part-Time':'part','Internship':'intern','Contract':'contract' }[job.type] || '';
-  let chips = '';
-  if (job.type)     chips += `<span class="jd-chip jd-chip-type ${typeClass}">${GHJ_UI_ICON.briefcase} ${escHtml(job.type)}</span>`;
-  if (job.deadline) chips += `<span class="jd-chip jd-chip-deadline">Deadline: ${escHtml(job.deadline)}</span>`;
-  if (job.salary)   chips += `<span class="jd-chip jd-chip-salary">${GHJ_UI_ICON.cash} ${escHtml(job.salary)}</span>`;
-  document.getElementById('jd-chips-row').innerHTML = chips;
-
-  const companyItems = [
-    { label: 'Company',  value: job.company  },
-    { label: 'Industry', value: job.industry },
-    { label: 'Email',    value: job.email, link: job.email ? 'mailto:' + job.email : null },
-    { label: 'Website',  value: job.website, link: job.website },
-  ].filter(i => i.value);
-
-  document.getElementById('jd-company-grid').innerHTML = companyItems.map(i => `
-    <div class="jd-detail-item">
-      <div class="jd-detail-label">${escHtml(i.label)}</div>
-      <div class="jd-detail-value">${i.link
-        ? `<a href="${escHtml(i.link)}" target="_blank" rel="noopener noreferrer">${escHtml(i.value)}</a>`
-        : escHtml(i.value)
-      }</div>
-    </div>
-  `).join('');
-
-  const jobItems = [
-    { label: 'Job Title',  value: job.title      },
-    { label: 'Location',   value: job.location   },
-    { label: 'Job Type',   value: job.type       },
-    { label: 'Experience', value: job.experience },
-    { label: 'Salary',     value: job.salary     },
-    { label: 'Deadline',   value: job.deadline   },
-  ].filter(i => i.value);
-
-  document.getElementById('jd-details-grid').innerHTML = jobItems.map(i => `
-    <div class="jd-detail-item">
-      <div class="jd-detail-label">${escHtml(i.label)}</div>
-      <div class="jd-detail-value">${escHtml(i.value)}</div>
-    </div>
-  `).join('');
-
-  document.getElementById('jd-description').textContent = job.description || '';
-  document.getElementById('jd-sec-desc').style.display = job.description ? '' : 'none';
-  document.getElementById('jd-requirements').innerHTML = renderListText(job.requirements);
-  document.getElementById('jd-sec-req').style.display = job.requirements ? '' : 'none';
-  document.getElementById('jd-perks').innerHTML = renderListText(job.perks);
-  document.getElementById('jd-sec-perks').style.display = job.perks ? '' : 'none';
-  if (typeof jdocUpdateSection === 'function') jdocUpdateSection(job, 'jd-sec-documents', 'jd-documents-actions');
-  document.getElementById('jd-apply-info').textContent = job.applyInfo || '';
-  document.getElementById('jd-sec-apply').style.display = (job.applyInfo || job.applyLink) ? '' : 'none';
-
-  const applyActionsEl = document.getElementById('jd-apply-actions');
-  applyActionsEl.innerHTML = '';
-
-  const applyBtnEl = document.createElement('button');
-  applyBtnEl.className = 'jd-apply-btn jd-apply-btn-primary';
-  applyBtnEl.textContent = 'Apply now';
-  applyBtnEl.addEventListener('click', () => applyNowEmail(job.id));
-  applyActionsEl.appendChild(applyBtnEl);
-
-  // Job-integrated interview practice for THIS vacancy (interview-prep.js).
-  if (typeof ipOpenForJob === 'function') {
-    const practiceBtn = document.createElement('button');
-    practiceBtn.className = 'jd-apply-btn jd-apply-btn-ghost jd-practice-btn';
-    practiceBtn.id = 'jd-practice-btn';
-    practiceBtn.textContent = (typeof ipPracticeButtonLabel === 'function') ? ipPracticeButtonLabel(job.id) : 'Practice interview';
-    practiceBtn.setAttribute('aria-label', 'Practice an interview for ' + job.title + (job.company ? ' at ' + job.company : ''));
-    practiceBtn.addEventListener('click', () => ipOpenForJob(job.id));
-    applyActionsEl.appendChild(practiceBtn);
-  }
-
-  const backBtn = document.createElement('button');
-  backBtn.className = 'jd-apply-btn jd-apply-btn-ghost';
-  backBtn.textContent = 'Back to jobs';
-  backBtn.addEventListener('click', closeJobModal);
-  applyActionsEl.appendChild(backBtn);
-
-  backdrop.style.display = 'flex';
-
-  document.body.dataset.scrollY = window.scrollY;
-  document.body.style.position = 'fixed';
-  document.body.style.top = '-' + window.scrollY + 'px';
-  document.body.style.width = '100%';
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      backdrop.classList.add('jd-open');
-      const closeBtn = document.getElementById('jd-close');
-      if (closeBtn) closeBtn.focus();
-    });
-  });
-
-  const modalBody = document.getElementById('jd-modal-body');
-  if (modalBody) modalBody.scrollTop = 0;
-}
-
-let _jdCloseTimer = null;
-function closeJobModal() {
-  const backdrop = document.getElementById('jd-backdrop');
-  if (!backdrop || !backdrop.classList.contains('jd-open')) return;
-
-  backdrop.classList.remove('jd-open');
-
-  const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
-  document.body.style.position = '';
-  document.body.style.top = '';
-  document.body.style.width = '';
-  window.scrollTo(0, scrollY);
-
-  clearTimeout(_jdCloseTimer);
-  _jdCloseTimer = setTimeout(() => { backdrop.style.display = 'none'; }, 320);
-  backdrop.addEventListener('transitionend', function handler() {
-    clearTimeout(_jdCloseTimer);
-    backdrop.style.display = 'none';
-    backdrop.removeEventListener('transitionend', handler);
-  }, { once: true });
-}
 
 /* ============================================================
    JOB DETAILS — FULL PAGE VIEW
@@ -4032,6 +3602,7 @@ function openJobPage(job, opts) {
   const isClosed = ghjJobIsClosed(job);
   let chips='';
   if(isClosed)     chips+='<span class="jd-chip jd-chip-closed">Closed</span>';
+  chips+=ghjPlanTag(job);
   if(job.type)     chips+='<span class="jd-chip jd-chip-type '+typeClass+'">'+escHtml(job.type)+'</span>';
   if(job.deadline) chips+='<span class="jd-chip jd-chip-deadline">Deadline: '+escHtml(job.deadline)+'</span>';
   if(job.salary)   chips+='<span class="jd-chip jd-chip-salary">'+escHtml(job.salary)+'</span>';
@@ -4587,7 +4158,7 @@ async function aiWriteParagraph(type) {
     textarea.style.background = '';
     textarea.placeholder = '';
     btn.classList.remove('loading');
-    btn.innerHTML = '✦ AI Write';
+    btn.innerHTML = 'Write it for me';
 
     await typewriterFill(textarea, generated);
     renderCoverLetter();
@@ -4600,7 +4171,7 @@ async function aiWriteParagraph(type) {
     textarea.style.background = '';
     textarea.placeholder = CL_PLACEHOLDERS[type] || '';
     btn.classList.remove('loading');
-    btn.innerHTML = '✦ AI Write';
+    btn.innerHTML = 'Write it for me';
   }
 }
 
@@ -4634,7 +4205,7 @@ async function aiWriteAll() {
     toast('Could not write the letter. Please try again.', 'error');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '✦ AI Write Entire Letter';
+    btn.innerHTML = 'Write the whole letter for me';
   }
 }
 
@@ -5549,7 +5120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.history.replaceState({}, '', window.location.pathname);
   } else if (_navViewId) {
     _ghjRestoringRoute = true;
-    showView(_navViewId);
+    if (_navViewId === 'account') ghjOpenAccountPage(); else showView(_navViewId);
     _ghjRestoringRoute = false;
   } else if (_navPath === '/interview-prep') {
     /* The standalone Interview Prep page was retired: interview

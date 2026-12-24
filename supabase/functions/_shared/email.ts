@@ -47,9 +47,9 @@ export async function sendWaitingEmails(rpc: Rpc, send: Send, siteUrl: string, l
   for (const n of rows) {
     const url = n.link ? siteUrl + (n.link.startsWith('/') && !n.link.startsWith('//') ? n.link : '/') : '';
     const link = url ? `\n\nOpen GamHub Jobs: ${url}` : '';
-    const text = `${n.body || n.title}${link}\n\nYou can turn these emails off under My Account: ${siteUrl}/account`;
+    const text = `${n.body || n.title}${link}\n\nYou can turn these emails off under Settings in your dashboard: ${siteUrl}/dashboard?tab=settings`;
     const html = brandedHtml({ title: n.title, body: n.body || '', button: url ? { label: 'Open GamHub Jobs', url } : undefined,
-      footer: `You get this email because you have a GamHub Jobs account. Turn these emails off under My Account: ${siteUrl}/account` });
+      footer: `You get this email because you have a GamHub Jobs account. Turn these emails off under Settings in your dashboard: ${siteUrl}/dashboard?tab=settings` });
     let ok = true;
     try {
       if (!mayEmail(n.email, onlyTo)) throw new Error('this address is not emailed (test address, or not in MAIL_ONLY_TO)');

@@ -1,6 +1,6 @@
 // The Edge Functions' logic (supabase/functions/_shared), run in Node against the platform database in memory.
 // ModemPay and Brevo are stand-ins here: these tests prove our side of the exchange, not ModemPay's.
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -13,11 +13,17 @@ const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const USER = '00000000-0000-4000-8000-000000000001', ADMIN = '00000000-0000-4000-8000-000000000004';
 const SECRET = 'whsec_test_only', CALLBACK = 'https://example.test/functions/v1/payments-webhook';
 
-async function makeDb() {
+// Built once; every test gets its own fresh copy.
+let built;
+const copies = [];
+const makeDb = async () => { const copy = await (await (built ??= buildDb())).clone(); copies.push(copy); return copy; };
+// An open copy keeps the test program running for ever.
+after(async () => { for (const db of [...copies, await built]) if (db && !db.closed) await db.close(); });
+async function buildDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
   await db.exec(file('./supabase-extras.sql'));
-  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql']) {
+  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql']) {
     await db.exec(file(`../../database/supabase/${f}`));
   }
   await db.exec(`insert into auth.users (id, email) values ('${USER}', 'user@example.test'), ('${ADMIN}', 'admin@example.test');

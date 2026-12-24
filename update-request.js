@@ -390,7 +390,7 @@ function ghjUpdSubmit(type) {
     window.open(waUrl, '_blank', 'noopener,noreferrer');
 
     if (typeof toast === 'function') {
-      toast('Update request sent. We\'ll review it shortly.', 'success', 5000);
+      toast('Press Send in WhatsApp to finish sending your request.', 'gold', 7000);
     }
 
     const ns = GHJ_UPD_NS[type];

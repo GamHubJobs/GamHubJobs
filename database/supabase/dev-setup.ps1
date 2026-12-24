@@ -4,7 +4,7 @@
   What it sends to the development project, in this order:
     1. schema.sql from your newest backup folder: the live tables, functions and rules, with nobody's data.
     2. The two sign-up triggers on auth.users (copied from that folder's auth_storage_schema.reference.sql).
-    3. 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql from this folder.
+    3. 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql from this folder.
        All four are safe to run again, so a development project that already has them simply gets the newest.
     4. 03_verify.sql, which only reads, and every row must say ok.
   It never reads or sends data.sql, so no real person's details reach the development project.
@@ -93,7 +93,7 @@ if (Select-String -LiteralPath $schemaFile -Pattern '^COPY |^INSERT INTO ' -Quie
 $triggers = @(Select-String -LiteralPath $referenceFile -Pattern '^CREATE OR REPLACE TRIGGER "[A-Za-z0-9_]+" AFTER INSERT ON "auth"\."users" FOR EACH ROW EXECUTE FUNCTION "public"\."[A-Za-z0-9_]+"\(\);$' |
   ForEach-Object { $_.Line })
 if ($triggers.Count -eq 0) { Stop-Setup "No sign-up trigger was found in $referenceFile." }
-foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '03_verify.sql') {
+foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '03_verify.sql') {
   if (-not (Test-Path -LiteralPath (Join-Path $sqlDir $f))) { Stop-Setup "$f is missing from $sqlDir." }
 }
 
@@ -177,6 +177,7 @@ $steps += @{ Name = '07_platform.sql';           Args = @('-q', '-f', '/sql/07_p
 $steps += @{ Name = '08_platform_functions.sql'; Args = @('-q', '-f', '/sql/08_platform_functions.sql') }
 $steps += @{ Name = '09_storage.sql';            Args = @('-q', '-f', '/sql/09_storage.sql') }
 $steps += @{ Name = '10_direct_submissions.sql'; Args = @('-q', '-f', '/sql/10_direct_submissions.sql') }
+$steps += @{ Name = '12_premium_media.sql';      Args = @('-q', '-f', '/sql/12_premium_media.sql') }
 foreach ($s in $steps) {
   Write-Host "Running $($s.Name) ..."
   $r = Invoke-Psql $s.Args

@@ -111,7 +111,7 @@
     const date = j.deadline ? new Date(j.deadline + 'T00:00:00Z') : null;
     return {
       id: j.slug, title: j.title, companyId: null, company: j.company, location: j.location || '', category: j.category || j.industry || '',
-      industry: j.industry || '', type: j.type || 'Full-Time', salary: j.salary || '', experience: j.experience || '', plan: j.plan,
+      industry: j.industry || '', type: String(j.type || 'Full-Time').replace(/^(Full|Part) Time$/i, '$1-Time'), salary: j.salary || '', experience: j.experience || '', plan: j.plan,
       deadline: date ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '',
       logo: j.logo_url || '', website: j.website || '', email: j.email || '', applyLink: j.apply_url || '',
       applyInfo: j.apply_url ? 'Apply using the link below.' : (j.email ? 'Apply on GamHub Jobs, or email ' + j.email + '.' : ''),
@@ -144,8 +144,8 @@
   }
 
   /* ── Approved companies and talent profiles, in the shapes the existing pages draw ── */
-  const COMPANY_COLUMNS = 'id,slug,name,industry,location,website,email,phone,size,description,logo_url,gallery,featured,approved_at,expires_at';
-  const TALENT_COLUMNS = 'id,slug,full_name,headline,category,location,experience_years,skills,bio,details,featured,photo_url,approved_at,expires_at';
+  const COMPANY_COLUMNS = 'id,slug,plan,name,industry,location,website,email,phone,size,description,logo_url,gallery,featured,approved_at,expires_at';
+  const TALENT_COLUMNS = 'id,slug,plan,full_name,headline,category,location,experience_years,skills,bio,details,featured,photo_url,approved_at,expires_at';
   const webOnly = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
   const picOnly = (u) => (typeof u === 'string' && u.startsWith(projectUrl() + '/storage/v1/object/public/' + MEDIA + '/') ? u : '');
   const text = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, max || 300) : '');
@@ -155,7 +155,7 @@
   function companyForBoard(c) {
     return { id: c.slug, name: c.name, industry: c.industry || '', location: c.location || '', website: webOnly(c.website), email: c.email || '',
       phone: c.phone || '', size: c.size || '', description: c.description || '', logo: picOnly(c.logo_url),
-      gallery: (c.gallery || []).map(picOnly).filter(Boolean), featured: !!c.featured, _db: { id: c.id } };
+      gallery: (c.gallery || []).map(picOnly).filter(Boolean), featured: !!c.featured, plan: c.plan, _db: { id: c.id } };
   }
   /** "details" was typed by the person: only known fields, as plain text, web links and nothing else get through. */
   function talentForBoard(t) {
@@ -170,7 +170,7 @@
       workHistory: rows(d.work).map((w) => ({ role: text(w.role), company: text(w.company), period: text(w.period), description: text(w.description, 3000), achievements: texts(w.achievements) })),
       educationHistory: rows(d.education).map((e) => ({ degree: text(e.degree), institution: text(e.institution), year: text(e.year), type: text(e.type) })),
       portfolio: { featured: rows([pf.featured]).map(project)[0] || null, projects: rows(pf.projects).map((p, i) => project(p, i + 1)) },
-      image: picOnly(t.photo_url), featured: !!t.featured, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
+      image: picOnly(t.photo_url), featured: !!t.featured, plan: t.plan, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
   }
   let directory = null;
   /** Loads both lists once. Safe to call from several places; a failure leaves the pages with their present entries. */

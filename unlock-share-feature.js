@@ -43,11 +43,11 @@ const GHJ_SHARE_FALLBACK_COMPANY = 'A reputable company';
    (e.g. JOB_LISTINGS failed to load). Keeps the share button working. */
 const GHJ_SHARE_FALLBACK_MESSAGE =
   '🇬🇲 *GamHub Jobs* — Gambia\'s #1 Career Platform!\n\n' +
-  '📄 Build a professional CV in 3 minutes\n' +
-  '✍️ Generate tailored cover letters with AI\n' +
-  '🔍 Search verified jobs across The Gambia\n' +
+  '📄 Build a professional CV\n' +
+  '✍️ Write a tailored cover letter\n' +
+  '🔍 Search jobs across The Gambia\n' +
   '🏢 Employers can post jobs FREE\n\n' +
-  'It\'s 100% free to start 👇\n' +
+  'Free to start 👇\n' +
   'https://gamhubjobs.com';
 
 /* ─── random active-job share message ─── */
@@ -605,9 +605,6 @@ async function _saveJobAndNotify(jobPayload) {
 
   try { trackFreeJobPost(jobPayload.company, jobPayload.title); }
   catch (err) { console.warn('[Employer] Analytics failed:', err); }
-
-  try { if (typeof updatePortalStats === 'function') updatePortalStats(); }
-  catch (err) { console.warn('[Employer] updatePortalStats failed:', err); }
 
   toast('Press Send in WhatsApp to finish submitting your job.', 'gold', 7000);
 }
