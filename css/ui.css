@@ -216,6 +216,9 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 .js-card-meta { display: flex; flex-wrap: wrap; gap: 2px 0; margin-top: 6px; font-size: 14px; color: var(--muted); }
 .js-card-meta > span + span::before { content: '·'; margin: 0 8px; }
 .js-card-meta .js-featured-tag { position: static; background: var(--gold-fill); color: #111827; border-radius: 4px; padding: 0 7px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; margin-right: 8px; }
+/* Paid listings on company cards, talent cards and the detail pages. */
+:is(.co-card, .tb-card, #jd-page-chips, #cop-chips, #tp-profile-chips) > .js-featured-tag { position: static; display: inline-block; width: max-content; margin-bottom: 8px; border-radius: 4px; padding: 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; background: var(--gold-fill); color: #111827; }
+.js-featured-tag:not(.is-premium) { background: transparent !important; color: var(--text) !important; box-shadow: inset 0 0 0 1px var(--border2, var(--border)); }
 .js-card-meta > .js-featured-tag + span::before { display: none; }
 .js-card .js-card-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14.5px; line-height: 1.55; color: var(--text2); margin: 10px 0 0; }
 .js-card .js-card-salary { font-size: 14.5px; font-weight: 600; color: var(--text); text-align: left; margin-top: 8px; max-width: none; white-space: normal; }

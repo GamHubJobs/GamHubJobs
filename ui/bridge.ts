@@ -12,6 +12,8 @@ declare global {
   function ghjOpenJobs(): Job[];
   function ghjDeadlineInfo(job: Job): Deadline | null;
   function createJobCard(job: Job, idx: number): HTMLElement;
+  /** Premium 2, Standard 1, the rest 0. */
+  function ghjPlanRank(job: Job): number;
   function openJobPage(job: Job): void;
   function openCompanyProfile(id: string): void;
   function getCompanyLogoHTML(name: string, size: number, cls: string): string;

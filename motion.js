@@ -215,7 +215,7 @@
     'ghjSignIn', 'ghjSignUp', 'ghjForgot', 'ghjResetPassword', 'ghjChangePassword',
     'ghjDeleteAccount', 'ghjSendMagicLink', 'ghjSignInWithGoogle', 'authSignOut',
     // employer / company / admin
-    'submitJobPost', 'submitCompanyForm', 'checkAdminAccess', 'adminApprove', 'adminReject',
+    'submitJobPost', 'submitCompanyForm',
     // documents
     'downloadPDF', 'downloadCoverLetter', 'downloadBundle',
     // AI-style writing helpers
@@ -440,7 +440,6 @@
       if (btn) busy(btn, false);
       if (ok) {
         show('You\'re back online.', true);
-        if (typeof sbTestConnection === 'function') safe(() => sbTestConnection());
       } else {
         show(navigator.onLine === false
           ? 'You\'re offline. Check your Wi-Fi or mobile data, then retry.'
@@ -448,7 +447,7 @@
       }
     }
     window.addEventListener('offline', () => show('You\'re offline. Saved pages still work — sign-in and submissions will resume when you reconnect.'));
-    window.addEventListener('online', () => { show('You\'re back online.', true); if (typeof sbTestConnection === 'function') safe(() => sbTestConnection()); });
+    window.addEventListener('online', () => { show('You\'re back online.', true); });
     return {
       report() {
         if (now() - lastReport < 15000) return;

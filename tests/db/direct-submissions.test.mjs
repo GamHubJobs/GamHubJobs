@@ -7,14 +7,17 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql',
-  '09_storage.sql', '10_direct_submissions.sql'].map((f) => file(`../../database/supabase/${f}`));
+  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql'].map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const SEEKER = id(1), EMPLOYER = id(2), OTHER = id(3), ADMIN = id(4);
 const HOST = 'https://abcdefghijklmnopqrst.supabase.co';
 const mediaUrl = (path) => `${HOST}/storage/v1/object/public/public-media/${path}`;
 
-async function makeDb() {
+// Built once; every test gets its own fresh copy.
+let built;
+const makeDb = async () => (await (built ??= buildDb())).clone();
+async function buildDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
   await db.exec(file('./supabase-extras.sql'));
@@ -81,7 +84,9 @@ test('pictures: own folder only, only own uploaded pictures are accepted as a lo
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: 'https://tracker.example.com/pixel.png' })]), 'BAD_IMAGE');
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo.replace(HOST, 'https://evil.example.com') })]), 'BAD_IMAGE');
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: mediaUrl(`${EMPLOYER}/never-uploaded.png`) })]), 'NO_FILE');
-  const saved = await rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo })]);
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo })]), 'PREMIUM_ONLY');
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo, plan: 'premium30' })]), 'PREMIUM_ONLY');
+  const saved = await rpc(db, EMPLOYER, 'submit_job', [job({ logo_url: logo, plan: 'premium60' })]);
   assert.equal(await value(db, 'select logo_url from public.jobs where id = $1', [saved.id]), logo);
 
   // In use on a job: deleting it is refused (the delete matches no row). An unused picture can go.
@@ -110,7 +115,11 @@ test('direct job submission: attachments, a reference, sent-twice protection, ad
   const extra1 = await privateFile(db, EMPLOYER, 'a.pdf', 'job_attachment'); const extra2 = await privateFile(db, EMPLOYER, 'b.pdf', 'job_attachment');
   await refused(rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [brochure, photo, extra1, extra2] })]), 'TOO_MANY_FILES');
 
-  const r = await rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [brochure, photo] })]);
+  await refused(rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [brochure] })]), 'PREMIUM_ONLY');
+  assert.equal(await value(db, 'select count(*)::int from public.jobs'), 0, 'a refused job leaves nothing behind');
+  await rpc(db, ADMIN, 'admin_adjust_credits', [EMPLOYER, 1, 'test']);
+  await db.exec(`update public.job_credits set plan = 'premium60'`);
+  const r = await rpc(db, EMPLOYER, 'submit_job', [job({ attachments: [brochure, photo], plan: 'premium60' })]);
   assert.match(r.reference, /^JOB-[0-9A-F]{8}$/);
   assert.equal(r.status, 'pending');
   assert.equal(r.duplicate, false);
@@ -223,6 +232,7 @@ test('company pictures and a talent photo: own uploads only, public after approv
   const office = await picture(db, EMPLOYER, 'office.png');
   await refused(rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', gallery: [await picture(db, OTHER, 'x.png')] }]), 'BAD_IMAGE');
   const c = await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', logo_url: logo, gallery: [office] }]);
+  await rpc(db, ADMIN, 'admin_set_subscription', ['company', c.id, 'premium60', null]);
   assert.match(c.reference, /^CO-/);
   await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
   assert.deepEqual((await as(db, null, 'select logo_url, gallery from public.companies')).rows, [{ logo_url: logo, gallery: [office] }]);
@@ -241,12 +251,69 @@ test('company pictures and a talent photo: own uploads only, public after approv
   const photo = await picture(db, SEEKER, 'me.jpg');
   await refused(rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: logo }]), 'BAD_IMAGE');
   const t = await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: photo }]);
+  await rpc(db, ADMIN, 'admin_set_subscription', ['talent', t.id, 'premium60', null]);
   await rpc(db, ADMIN, 'admin_review', ['talent', t.id, true, null]);
   assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo);
   await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', headline: 'Nurse' }]);
   await rpc(db, ADMIN, 'admin_review', ['talent', t.id, true, null]);
   assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo, 'the photo is kept');
   await denied(as(db, null, 'select email from public.talent_profiles'));
+});
+
+test('Premium only: pictures sent on another plan are kept aside, never shown, and appear when Premium is paid', async () => {
+  const db = await makeDb();
+  const logo = await picture(db, EMPLOYER, 'logo.png'); const office = await picture(db, EMPLOYER, 'office.png');
+  const c = await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', logo_url: logo, gallery: [office] }]);
+  assert.deepEqual([c.logo_url, c.gallery, c.held_media], [null, [], { logo_url: logo, gallery: [office] }]);
+  await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
+  const shown = async () => (await as(db, null, 'select logo_url, gallery from public.companies')).rows[0];
+  assert.deepEqual(await shown(), { logo_url: null, gallery: [] }, 'the free listing is live without pictures');
+  await denied(as(db, null, 'select held_media from public.companies'));
+  assert.equal((await as(db, EMPLOYER, `delete from storage.objects where name = '${EMPLOYER}/logo.png' returning name`)).rows.length, 0, 'a picture kept aside is not deleted');
+
+  // Standard does not show them either; an edit of a live free page, once approved, keeps a newer logo aside.
+  const newer = await picture(db, EMPLOYER, 'newer.png');
+  await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', logo_url: newer }]);
+  await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
+  await rpc(db, ADMIN, 'admin_set_subscription', ['company', c.id, 'premium30', null]);
+  assert.deepEqual(await shown(), { logo_url: null, gallery: [] });
+
+  const order = await rpc(db, EMPLOYER, 'create_payment_order', ['company', 'premium60', null]);
+  await rpc(db, ADMIN, 'admin_confirm_payment', [order.id, 'WAVE-1']);
+  assert.deepEqual(await shown(), { logo_url: newer, gallery: [office] });
+  // Back on Free (the plan ended): what is already shown stays.
+  await rpc(db, ADMIN, 'admin_set_subscription', ['company', c.id, 'free', null]);
+  assert.deepEqual(await shown(), { logo_url: newer, gallery: [office] });
+  // Its jobs may show the company's own logo on any plan.
+  const j = await rpc(db, EMPLOYER, 'submit_job', [job()]);
+  assert.equal(await value(db, 'select logo_url from public.jobs where id = $1', [j.id]), newer);
+
+  const photo = await picture(db, SEEKER, 'me.jpg');
+  const t = await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Awa Example', photo_url: photo }]);
+  await rpc(db, ADMIN, 'admin_review', ['talent', t.id, true, null]);
+  assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, null);
+  const pay = await rpc(db, SEEKER, 'create_payment_order', ['talent', 'premium60', null]);
+  await rpc(db, ADMIN, 'admin_confirm_payment', [pay.id, 'WAVE-2']);
+  assert.equal((await as(db, null, 'select photo_url from public.talent_profiles')).rows[0].photo_url, photo);
+});
+
+test('paying for the same plan early adds the days that are left; reminders say what to do', async () => {
+  const db = await makeDb();
+  const c = await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd' }]);
+  await rpc(db, ADMIN, 'admin_review', ['company', c.id, true, null]);
+  const pay = async (plan, ref) => { const o = await rpc(db, EMPLOYER, 'create_payment_order', ['company', plan, null]); await rpc(db, ADMIN, 'admin_confirm_payment', [o.id, ref]); };
+  const days = () => value(db, 'select round(extract(epoch from expires_at - now()) / 86400)::int from public.companies');
+  await pay('premium30', 'WAVE-R1'); assert.equal(await days(), 182);
+  await pay('premium30', 'WAVE-R2'); assert.equal(await days(), 364, 'the days left are kept');
+  assert.equal(await value(db, 'select round(extract(epoch from max(expires_at) - now()) / 86400)::int from public.job_credits'), 364, 'its job posts last as long');
+  await pay('premium60', 'WAVE-R3'); assert.equal(await days(), 365, 'another plan starts today');
+
+  await rpc(db, EMPLOYER, 'submit_job', [job()]);
+  await db.exec(`update public.jobs set approved = true; update public.jobs set expires_at = now() + interval '2 days'; update public.companies set expires_at = now() + interval '2 days'`);
+  const run = () => value(db, 'select public.run_daily_tasks()');
+  assert.equal((await run()).reminders, 2); assert.equal((await run()).reminders, 0, 'once only');
+  const bodies = (await db.query(`select body from public.notifications where kind = 'renewal' order by body`)).rows.map((r) => r.body);
+  assert.match(bodies[0], /Choose a plan under Payments/); assert.match(bodies[1], /post the job again/);
 });
 
 test('requests to change a listing: a reference, sent twice kept once, limits, the admin answers, nobody else sees them', async () => {

@@ -54,12 +54,8 @@ function getCompanies() {
     jobs: jobs.filter(job => job.companyId === c.id || (c._db && job._db && job._db.companyId === c._db.id)),
   }));
 
-  // Featured (paid) companies surface first, same principle as the
-  // "Featured" tag createJobCard() shows for job.plan === 'premium'.
-  return merged.sort((a, b) => {
-    if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
-    return a.name.localeCompare(b.name);
-  });
+  // Premium first, then Standard, then the rest by name (ghjPlanRank in script.js).
+  return merged.sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a) || a.name.localeCompare(b.name));
 }
 
 function getCompanyById(id) {
@@ -147,7 +143,7 @@ function createCompanyCard(company) {
     : '<span class="co-badge co-badge-closed">No Open Positions</span>';
 
   card.innerHTML =
-    (company.featured ? '<span class="js-featured-tag">Featured</span>' : '') +
+    ghjPlanTag(company) +
     '<div class="co-card-head">' +
       logoHTML +
       '<div class="co-card-title-wrap">' +
@@ -201,7 +197,7 @@ function openCompanyProfile(companyId, opts) {
     : (company.location || '');
 
   const chips = [];
-  if (company.featured) chips.push('<span class="jd-chip" style="background:linear-gradient(135deg,var(--gold-fill),var(--gold-fill2));color:#111827;border:none;font-weight:800">Featured</span>');
+  if (ghjPlanTag(company)) chips.push(ghjPlanTag(company));
   if (company.industry) chips.push('<span class="jd-chip">' + escHtml(company.industry) + '</span>');
   if (company.location) chips.push('<span class="jd-chip">' + CO_ICON.pin + ' ' + escHtml(company.location) + '</span>');
   chips.push('<span class="jd-chip">' + company.jobs.length + ' Open Position' + (company.jobs.length === 1 ? '' : 's') + '</span>');
@@ -439,7 +435,7 @@ function initCompaniesView() {
    Source of truth: the existing Premium Job Listing plans
    (index.html #job-plan-cards / script.js FREE_LISTING_RULES).
    Company pricing/durations are set EQUAL to the job plans — this
-   codebase's Premium Job Listing is Free (10 days) / Premium 30
+   codebase's Premium Job Listing is Free (30 days) / Premium 30
    Days (GMD 2,500) / Premium 60 Days (GMD 5,000); the Company
    Listing tiers below use those same three price points, only the
    feature copy and the free duration (30 days, appropriate for a
@@ -467,9 +463,9 @@ function updateCompanyPlanSubmitUI(el) {
       const remaining = typeof freeListingCountRemaining === 'function' ? freeListingCountRemaining('company') : 1;
       noteEl.textContent = remaining > 0
         ? 'Free company listings are reviewed manually within 24 hours. No payment required.'
-        : 'You\'ve used your free company listing — choose a premium plan, or contact us on WhatsApp.';
+        : 'You\'ve used your free company listing — choose the Standard or Premium plan, or contact us on WhatsApp.';
     } else {
-      noteEl.textContent = label + ': reviewed within 24 hours. GMD ' + price.toLocaleString() + ' — our team will reach out to arrange payment.';
+      noteEl.textContent = label + ': reviewed within 24 hours. GMD ' + price.toLocaleString() + ': pay online or arrange payment on WhatsApp after you submit.';
     }
   }
   // Plan card selection is a click-toggled CSS class, not a native
@@ -801,7 +797,7 @@ function sendCompanyNotificationWhatsApp(payload) {
     const planLabel     = payload.plan_label || (isFreePlan ? 'Free Company Listing' : payload.plan);
     const paymentStatus = isFreePlan
       ? 'FREE LISTING — No payment required'
-      : 'PAID — GMD ' + Number(payload.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
+      : 'NOT PAID YET — GMD ' + Number(payload.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
 
     const msg =
       '🆕 *NEW COMPANY SUBMISSION — GamHub Jobs*\n' +
@@ -819,8 +815,8 @@ function sendCompanyNotificationWhatsApp(payload) {
       '• Payment: ' + paymentStatus + '\n\n' +
       '📝 *ABOUT*\n' +
       (payload.description || '—') + '\n\n' +
-      '🕐 Submitted: ' + submittedAt + '\n\n' +
-      '📎 *ACTION REQUIRED:* Please attach the company logo image to this message before sending.';
+      '🕐 Submitted: ' + submittedAt +
+      (payload.plan === 'premium60' ? '\n\n📎 *PREMIUM:* Please attach the company logo, pictures and any documents to this message before sending.' : '');
 
     const encoded = encodeURIComponent(msg);
     const waUrl = 'https://wa.me/2206371941?text=' + encoded;
@@ -858,7 +854,7 @@ function acBuildCompanyEmail(payload) {
   const planLabel     = payload.plan_label || (isFreePlan ? 'Free Company Listing' : payload.plan);
   const paymentStatus = isFreePlan
     ? 'FREE LISTING — No payment required'
-    : 'PAID — GMD ' + Number(payload.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
+    : 'NOT PAID YET — GMD ' + Number(payload.plan_price || 0).toLocaleString() + ' (payment to be arranged)';
 
   const v = (s, fallback) => (s && String(s).trim()) ? s : (fallback || '—');
 
@@ -889,7 +885,7 @@ function acBuildCompanyEmail(payload) {
     '',
     'Submitted: ' + submittedAt,
     '',
-    'ATTACHMENT: Please attach your company logo image to this email before sending.',
+    ...(payload.plan === 'premium60' ? ['ATTACHMENT: Please attach the company logo, pictures and any documents to this email before sending.'] : []),
     '',
     'Please review this company for listing on GamHub Jobs.',
     '',

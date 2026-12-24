@@ -706,6 +706,15 @@ async function ghjSendMagicLink() {
 /* ============================================================
    ACCOUNT / PROFILE VIEW
    ============================================================ */
+/* /account opened as an address (the emails link to it). The sign-in may still be loading, so wait for it first. */
+async function ghjOpenAccountPage() {
+  if (!currentUser) {
+    try { const { data } = await supabaseClient.auth.getSession(); if (data && data.session) currentUser = data.session.user; } catch (e) { /* asks to sign in below */ }
+  }
+  if (!currentUser) showView('landing');
+  ghjShowAccount();
+}
+
 async function ghjShowAccount() {
   if (!currentUser) { showAuthModal(() => ghjShowAccount()); return; }
 

@@ -42,6 +42,15 @@ async function fillJob(page, title = 'Direct Accountant') {
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
   await reach(page, '#submit-job-btn');
 }
+/** Paid Premium job posts, ready to use: a logo and files come with Premium only. */
+const givePosts = (b) => b.sql(`insert into public.job_credits (user_id, plan, total) values ($1, 'premium60', 5)`, [PEOPLE.employer.id]);
+/** The lock on a picker offers Premium; pressing it selects the Premium card and opens the picker. */
+async function choosePremium(page, picker) {
+  await reach(page, picker);
+  assert.equal(await page.isDisabled(`${picker}-input`), true, 'locked without Premium');
+  await page.click(`${picker} [data-direct="choose-premium"]`);
+  await page.waitForFunction((s) => !document.querySelector(s + '-input').disabled, picker);
+}
 // The smallest real files of each type (checked by their first bytes, as the page does).
 const PNG = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000' +
   '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex') };
@@ -56,7 +65,8 @@ test('a company submits a job directly: logo and file uploaded, a reference show
   await fillJob(emp.page);
 
   // Wrong files are refused beside the picker, before anything is sent.
-  await reach(emp.page, '#pj-logo-picker');
+  await givePosts(b);
+  await choosePremium(emp.page, '#pj-logo-picker');
   await emp.page.setInputFiles('#pj-logo-picker-input', FAKE);
   await emp.page.waitForSelector('#pj-logo-picker .ghj-up-error:has-text("PNG, JPG or WebP")');
   await emp.page.setInputFiles('#pj-logo-picker-input', BIG);
@@ -104,8 +114,11 @@ test('the administrator previews the logo and file, asks for corrections; the co
   const emp = await open(browser, { backend: b.handle });
   await login(emp.page, PEOPLE.employer);
   await fillJob(emp.page, 'Correct Me Clerk');
+  await givePosts(b);
+  await choosePremium(emp.page, '#pj-logo-picker');
   await emp.page.setInputFiles('#pj-logo-picker-input', PNG);
   await emp.page.setInputFiles('#pj-files-picker-input', PDF);
+  await reach(emp.page, '#submit-job-direct-btn');
   await emp.page.click('#submit-job-direct-btn');
   await emp.page.waitForSelector('#pj-direct-success.show');
   const ref = (await emp.page.textContent('#pj-direct-ref')).trim();
@@ -158,6 +171,7 @@ test('signed out: the direct button asks to sign in first; a refusal keeps every
   const b = await makeBackend();
   const v = await open(browser, { backend: b.handle });
   await fillJob(v.page, 'Signed Out Job');
+  await v.page.evaluate(() => document.querySelector('#job-plan-cards .plan-card[data-plan="premium60"]').click());
   await v.page.click('#submit-job-direct-btn');
   await v.page.waitForSelector('#ghj-auth-overlay.open');
   assert.equal((await b.sql(`select count(*)::int n from public.jobs where title = 'Signed Out Job'`))[0].n, 0);
@@ -199,6 +213,7 @@ test('a company profile is submitted directly with its logo and pictures, and it
   await emp.page.fill('#ac-name', 'Direct Example Ltd');
   await emp.page.selectOption('#ac-location', { index: 1 });
   await emp.page.fill('#ac-email', 'info@example.test');
+  await choosePremium(emp.page, '#ac-logo-picker');
   await emp.page.setInputFiles('#ac-logo-picker-input', PNG);
   await emp.page.setInputFiles('#ac-pictures-picker-input', [{ ...PNG, name: 'office.png' }, { ...PNG, name: 'team.png' }]);
   await emp.page.setInputFiles('#ac-files-picker-input', { ...PDF, name: 'registration.pdf' });
@@ -206,10 +221,27 @@ test('a company profile is submitted directly with its logo and pictures, and it
   await emp.page.click('#submit-company-direct-btn');
   await emp.page.waitForSelector('#ac-direct-success.show');
   assert.match(await emp.page.textContent('#ac-direct-ref'), /^CO-[0-9A-F]{8}$/);
-  const [c] = await b.sql(`select logo_url, gallery, status from public.companies where name = 'Direct Example Ltd'`);
+  const read = async () => (await b.sql(`select id, plan, logo_url, gallery, held_media, status from public.companies where name = 'Direct Example Ltd'`))[0];
+  let c = await read();
   assert.equal(c.status, 'pending');
+  assert.equal(c.logo_url, null, 'not shown before Premium is paid');
+  assert.match(c.held_media.logo_url, /public-media/);
+  assert.equal(c.held_media.gallery.length, 2);
+  assert.match(await emp.page.textContent('#ac-direct-success'), /pictures are shown from then on/);
+  // The dashboard shows what is waiting; there is nothing to upload until Premium starts.
+  await emp.page.click('#ac-direct-success [data-act="go-dashboard"]');
+  await emp.page.click('#ghj-dash-root .ghj-pf-tab:has-text("Company")');
+  await emp.page.waitForSelector('#ghj-dash-panel :text("shown when your Premium plan starts")');
+  assert.equal(await emp.page.locator('#ghj-co-logo').count(), 0);
+  const [pay] = await b.sql(`select id from public.payments where user_id = $1`, [PEOPLE.employer.id]);
+  await b.as(PEOPLE.admin.id, 'select public.admin_confirm_payment($1, $2)', [pay.id, 'WAVE-CO1']);
+  c = await read();
+  assert.equal(c.plan, 'premium60');
   assert.match(c.logo_url, /public-media/);
   assert.equal(c.gallery.length, 2);
+  assert.equal(c.held_media, null);
+  await emp.page.evaluate(() => GHJDashboards.renderDashboard('company'));
+  await emp.page.waitForSelector('#ghj-co-logo');
   assert.deepEqual(await b.sql(`select file_name, kind from public.documents where owner_id = $1`, [PEOPLE.employer.id]), [{ file_name: 'registration.pdf', kind: 'company_document' }]);
   assert.equal(emp.opened.filter((u) => /wa\.me|mailto:/.test(u)).length, 0);
 });
@@ -245,6 +277,7 @@ test('a talent profile is submitted directly with a photo, a CV and a certificat
   const t = await open(browser, { backend: b.handle });
   await login(t.page, PEOPLE.seeker);
   await fillTalent(t.page);
+  await choosePremium(t.page, '#tp-photo-picker');
   await t.page.setInputFiles('#tp-photo-picker-input', FAKE);
   await t.page.waitForSelector('#tp-photo-picker .ghj-up-error:has-text("PNG, JPG or WebP")');
   await t.page.setInputFiles('#tp-cv-picker-input', PNG);
@@ -253,16 +286,18 @@ test('a talent profile is submitted directly with a photo, a CV and a certificat
   await t.page.setInputFiles('#tp-cv-picker-input', { ...PDF, name: 'my-cv.pdf' });
   await t.page.setInputFiles('#tp-certs-picker-input', { ...PDF, name: 'certificate.pdf' });
   await t.page.waitForSelector('#tp-certs-picker .ghj-up-list:has-text("certificate.pdf")');
+  await reach(t.page, '#submit-talent-direct-btn');
   await t.page.click('#submit-talent-direct-btn');
   await t.page.waitForSelector('#tp-direct-success.show');
   assert.match((await t.page.textContent('#tp-direct-ref')).trim(), /^TP-[0-9A-F]{8}$/);
   assert.equal(await t.page.isVisible('#tp-page-form'), false);
   assert.equal(t.opened.filter((u) => /wa\.me|mailto:/.test(u)).length, 0);
-  const [p] = await b.sql(`select full_name, status, photo_url, experience_years from public.talent_profiles where owner_id = $1`, [PEOPLE.seeker.id]);
+  const [p] = await b.sql(`select full_name, status, photo_url, held_media, experience_years from public.talent_profiles where owner_id = $1`, [PEOPLE.seeker.id]);
   assert.equal(p.full_name, 'Fatou Example');
   assert.equal(p.status, 'pending');
   assert.equal(p.experience_years, 5, '"5–10 years" is 5, not 510 cut to 60');
-  assert.match(p.photo_url, new RegExp(`/public-media/${PEOPLE.seeker.id}/`));
+  assert.equal(p.photo_url, null, 'not shown before Premium is paid');
+  assert.match(p.held_media.photo_url, new RegExp(`/public-media/${PEOPLE.seeker.id}/`));
   assert.deepEqual((await b.sql(`select kind from public.documents where owner_id = $1 order by kind`, [PEOPLE.seeker.id])).map((d) => d.kind), ['certificate', 'cv']);
   assert.deepEqual(t.errors, []);
   await t.ctx.close();
@@ -348,8 +383,8 @@ for (const type of ['company', 'talent']) {
 test('approved companies and profiles appear on the public pages; pending ones do not; typed content stays harmless; a message reaches the person', async () => {
   const b = await makeBackend();
   const pic = (u, n) => `https://whrlhlssojgpbcwregmf.supabase.co/storage/v1/object/public/public-media/${u}/${n}`;
-  await b.sql(`insert into public.companies (owner_id, slug, name, industry, description, website, logo_url, gallery, status, approved_at)
-    values ($1, 'river-example', 'River Example Ltd', 'Banking', 'A made-up company.', 'https://river.example', $2, array[$3], 'approved', now())`,
+  await b.sql(`insert into public.companies (owner_id, slug, name, industry, description, website, logo_url, gallery, status, approved_at, plan)
+    values ($1, 'river-example', 'River Example Ltd', 'Banking', 'A made-up company.', 'https://river.example', $2, array[$3], 'approved', now(), 'premium60')`,
   [PEOPLE.employer.id, pic(PEOPLE.employer.id, 'logo.png'), pic(PEOPLE.employer.id, 'office.png')]);
   await b.sql(`insert into public.companies (owner_id, slug, name, status) values ($1, 'hidden-example', 'Pending Example Ltd', 'pending')`, [PEOPLE.admin.id]);
   const job = await b.rpc(PEOPLE.employer.id, 'submit_job', { p: { title: 'River Clerk', company: 'River Example Ltd', email: 'hr@example.test', location: 'Banjul', description: 'A made-up job.', application_mode: 'both', plan: 'free' } });
@@ -368,7 +403,7 @@ test('approved companies and profiles appear on the public pages; pending ones d
   const v = await open(browser, { backend: jobsLate, url: '/company/river-example' });
   await v.page.waitForSelector('#view-company-profile.active #cop-name:text("River Example Ltd"), #cop-name:visible:text("River Example Ltd")');
   assert.equal(await v.page.locator('#cop-gallery img').count(), 1);
-  assert.match(await v.page.textContent('#cop-chips'), /1 Open Position/);
+  assert.match(await v.page.textContent('#cop-chips'), /Premium.*1 Open Position/);
   await v.page.evaluate(() => showView('companies'));
   await v.page.waitForSelector('#co-grid :text("River Example Ltd")');
   assert.equal(await v.page.locator('#co-grid :text("Pending Example Ltd")').count(), 0);

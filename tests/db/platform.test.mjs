@@ -8,13 +8,16 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = (p) => new URL(p, import.meta.url);
 const file = (p) => readFileSync(here(p), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql']
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql']
   .map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const SEEKER = id(1), EMPLOYER = id(2), OTHER_EMPLOYER = id(3), ADMIN = id(4), STRANGER = id(5);
 
-async function makeDb() {
+// Built once; every test gets its own fresh copy.
+let built;
+const makeDb = async () => (await (built ??= buildDb())).clone();
+async function buildDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
   await db.exec(file('./supabase-extras.sql'));

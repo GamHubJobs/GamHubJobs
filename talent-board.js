@@ -358,7 +358,7 @@ function tbUpdatePlanSubmitUI(el) {
   if (noteEl) {
     noteEl.textContent = plan === 'free'
       ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
-      : `Reviewed within 24 hours. GMD ${price.toLocaleString()} — our team will reach out to arrange payment.`;
+      : `Reviewed within 24 hours. GMD ${price.toLocaleString()}: pay online or arrange payment on WhatsApp after you submit.`;
   }
   // Plan card selection is a click-toggled CSS class, not a native
   // form control, so it's invisible to the delegated input/change
@@ -950,7 +950,7 @@ function tbFilterProfiles() {
 }
 
 /* ============================================================
-   RENDER PROFILE GRID — featured profiles always first
+   RENDER PROFILE GRID — Premium, then Standard, then the rest
    ============================================================ */
 function tbRenderProfiles(list) {
   const grid  = document.getElementById('tb-profile-grid');
@@ -968,9 +968,8 @@ function tbRenderProfiles(list) {
   }
 
   const sorted = [
-    ...list.filter(p => p.featured),
-    ...list.filter(p => !p.featured),
-  ];
+    ...list,
+  ].sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a));
 
   grid.style.display = '';
   if (empty) empty.style.display = 'none';
@@ -1019,9 +1018,7 @@ function tbCreateCard(profile) {
   const portfolioCount = (_pf.featured ? 1 : 0) + _pf.projects.length;
 
   card.innerHTML = `
-    ${profile.featured
-      ? '<div class="tb-plan-badge-featured" style="margin-bottom:10px">' + TB_ICON.star + ' Featured</div>'
-      : ''}
+    ${ghjPlanTag(profile)}
     <div class="tb-card-head">
       ${tbGetAvatarHTML(profile, 52)}
       <div class="tb-card-info">
@@ -1185,7 +1182,7 @@ function tbOpenProfilePage(profile, opts) {
   const chipsEl = document.getElementById('tp-profile-chips');
   if (chipsEl) chipsEl.innerHTML = [
     tbIsSample(profile) && '<span class="jd-chip jd-chip-closed">Sample profile — not a real candidate</span>',
-    profile.featured     && `<span class="jd-chip" style="background:rgba(200,155,60,0.12);border:1px solid rgba(200,155,60,0.35);color:var(--gold2)">${TB_ICON.star} Featured</span>`,
+    ghjPlanTag(profile),
     profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">${tbEsc(profile.availability)}</span>`,
     profile.job_type     && `<span class="jd-chip jd-chip-type">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`,
     profile.salary       && `<span class="jd-chip jd-chip-salary">${TB_ICON.cash} ${tbEsc(profile.salary)}</span>`,
@@ -1404,7 +1401,6 @@ function tbShowPostForm() {
 /* ============================================================
    CLOSE POST FORM — no-op, kept so stale calls don't throw
    ============================================================ */
-function tbClosePostForm() {}
 
 /* ============================================================
    AUTO-FILL FROM CV BUILDER

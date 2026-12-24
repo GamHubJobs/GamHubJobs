@@ -101,7 +101,7 @@ const GHJTour = (() => {
       id: 'landing-hamburger',
       targetId: 'hamburger',
       optional: true,
-      text: 'Tap <em>Menu</em> for every section — Job Search, Career Guide, Companies, Talent Board, Post a Job, Smart AI Search and Cover Letter — plus <em>Log in</em> and <em>Build My CV</em>',
+      text: 'Tap <em>Menu</em> for every section — Job Search, Career Guide, Companies, Talent Board, Post a Job, Job matching and Cover Letter — plus <em>Log in</em> and <em>Build My CV</em>',
       side: 'left',
       view: 'landing',
     },
@@ -146,7 +146,7 @@ const GHJTour = (() => {
       targetId: 'nav-build-cv-btn',
       optional: true,
       role: 'seeker',
-      text: '<em>Build CV</em> is always up here, on every page — tap it to start designing your CV',
+      text: '<em>Build a CV</em> is always up here, on every page — tap it to start designing your CV',
       side: 'bottom',
       view: 'landing',
     },
@@ -157,7 +157,7 @@ const GHJTour = (() => {
       targetId: 'landing-hero-build-btn',
       resolve: () => document.querySelector('#view-landing .hero-ctas .btn-gold'),
       role: 'seeker',
-      text: 'Start here — tap <em>Build My CV Free →</em> and your CV can be ready in about 3 minutes',
+      text: 'Start here — tap <em>Build a CV</em> and your CV can be ready in about 3 minutes',
       side: 'top',
       view: 'landing',
     },
@@ -166,7 +166,7 @@ const GHJTour = (() => {
       targetId: 'landing-hero-browse-btn',
       resolve: () => document.querySelector('#view-landing .hero-ctas .btn-outline'),
       role: 'seeker',
-      text: 'Looking for work? Tap <em>Browse Jobs →</em> to see current openings across The Gambia — open any job to apply or practise the interview',
+      text: 'Looking for work? Tap <em>See every open job</em> to see current openings across The Gambia — open any job to apply or practise the interview',
       side: 'top',
       view: 'landing',
     },
@@ -190,7 +190,7 @@ const GHJTour = (() => {
       targetId: 'landing-post-job-btn',
       resolve: () => document.getElementById('landing-post-job-btn'),
       role: 'employer',
-      text: 'Employers — tap <em>Post a Job →</em> to advertise a vacancy on GamHub Jobs. Free basic listing, reviewed within 24 hours',
+      text: 'Employers — tap <em>Post a job</em> to advertise a vacancy on GamHub Jobs. Free basic listing, reviewed within 24 hours',
       side: 'top',
       view: 'landing',
     },
@@ -219,7 +219,7 @@ const GHJTour = (() => {
     {
       id: 'builder-summary-helper',
       targetId: 'b-summary',
-      text: 'Stuck on your summary? Hit <em>✦ Tap Here</em> below to answer questions and auto-generate it',
+      text: 'Stuck on your summary? Answer a few questions below and we write it for you',
       side: 'bottom',
       view: 'builder',
     },
@@ -239,7 +239,7 @@ const GHJTour = (() => {
     {
       id: 'preview-customise',
       targetId: 'cust-gear-btn-target',
-      text: 'Tap <em>⚙ Customise</em> to share your CV to social media, switch themes, or grab your Cover Letter + Bundle download',
+      text: 'Tap <em>Customise</em> to share your CV to social media, switch themes, or grab your Cover Letter + Bundle download',
       side: 'bottom',
       view: 'preview',
     },
@@ -259,7 +259,7 @@ const GHJTour = (() => {
       targetId: 'ghj-first-job-card',
       resolve: () => document.querySelector('#js-job-grid .js-card'),
       role: 'seeker',
-      text: 'Tap any job card to open the <em>full details</em> — description, requirements, how to apply, and <em>🎤 Practice Interview</em> for that exact role',
+      text: 'Tap any job card to open the <em>full details</em> — description, requirements, how to apply, and <em>Practice interview</em> for that exact role',
       side: 'top',
       view: 'job-search',
     },
@@ -267,7 +267,7 @@ const GHJTour = (() => {
       id: 'jobsearch-apply-btn',
       targetId: 'ghj-first-apply-btn',
       role: 'seeker',
-      text: 'Tap <em>Apply Now →</em> to email the employer directly — remember to attach your downloaded CV first',
+      text: 'Tap <em>Apply now</em> to apply the way this employer asks: here on GamHub Jobs, by email, or on their website',
       side: 'top',
       view: 'job-search',
     },
@@ -298,7 +298,7 @@ const GHJTour = (() => {
       targetId: 'jd-page-apply-target',
       optional: true, // the button is disabled once applications close
       resolve: () => document.querySelector('#jd-page-actions .jd-apply-btn-primary'),
-      text: 'Ready? Tap <em>Apply Now →</em> to send your application — attach your downloaded CV and cover letter',
+      text: 'Ready? Apply the way this employer asks: <em>on GamHub Jobs</em> with your uploaded CV, by email, or on their website',
       side: 'top',
       view: 'job-details',
     },
@@ -306,7 +306,7 @@ const GHJTour = (() => {
       id: 'jobdetails-practice',
       targetId: 'jd-page-practice-btn',
       optional: true,
-      text: 'Tap <em>🎤 Practice Interview</em> for a mock interview built from <em>this job\'s</em> requirements and responsibilities, with feedback on every answer',
+      text: 'Tap <em>Practice interview</em> for a mock interview built from <em>this job\'s</em> requirements and responsibilities, with feedback on every answer',
       side: 'top',
       view: 'job-details',
     },
@@ -360,7 +360,7 @@ const GHJTour = (() => {
     {
       id: 'smartsearch-filters',
       targetId: 'ss-filters',
-      text: 'Fill in your <em>job title, skills, and preferences</em> — our AI engine scores every listing for you',
+      text: 'Fill in your <em>job title, skills, and preferences</em> — every open job gets a score, with the reasons',
       side: 'right',
       view: 'smart-search',
     },
@@ -374,7 +374,7 @@ const GHJTour = (() => {
     {
       id: 'smartsearch-bookmarks',
       targetId: 'ss-bookmark-count',
-      text: 'Tap <em>⭐ Saved</em> to view jobs you\'ve bookmarked — they\'re stored in your browser',
+      text: 'Tap <em>Saved</em> to view jobs you\'ve bookmarked — sign in to keep them on every device',
       side: 'bottom',
       view: 'smart-search',
     },
@@ -392,7 +392,7 @@ const GHJTour = (() => {
     {
       id: 'coverletter-aiwrite',
       targetId: 'ai-write-all-btn',
-      text: 'Hit <em>✦ AI Write Entire Letter</em> to generate all 5 paragraphs in one go',
+      text: 'Tap <em>Write the whole letter for me</em> to fill in all 5 paragraphs, then edit them in your own words',
       side: 'top',
       view: 'coverletter',
     },
@@ -401,7 +401,7 @@ const GHJTour = (() => {
       targetId: 'cl-download-btn',
       resolve: () => document.querySelector('#view-coverletter .cl-topbar button[onclick^="downloadCoverLetter"]'),
       optional: true,
-      text: 'When it\'s ready, tap <em>⬇ Download</em> to save your cover letter as a PDF (the same free account + WhatsApp unlock as your CV)',
+      text: 'When it\'s ready, tap <em>Download</em> to save your cover letter as a PDF (the same free account + WhatsApp unlock as your CV)',
       side: 'bottom',
       view: 'coverletter',
     },
@@ -427,14 +427,16 @@ const GHJTour = (() => {
     },
     {
       id: 'employer-ai-description',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'employer-ai-desc-btn',
       resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jdOpenQA()"]'),
-      text: 'No time to write? Tap <em>✨ Tap here to answer questions</em> to generate your <em>job description</em> automatically',
+      text: 'No time to write? Answer a few questions and we write the <em>job description</em> for you',
       side: 'top',
       view: 'employer',
     },
     {
       id: 'employer-ai-requirements',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'employer-ai-req-btn',
       resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jrOpenQA()"]'),
       text: 'Same here — answer a few questions and we\'ll generate the <em>requirements</em> for the role. Clear requirements also power the job\'s <em>Practice Interview</em> for candidates',
@@ -443,13 +445,15 @@ const GHJTour = (() => {
     },
     {
       id: 'employer-plan-cards',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'job-plan-cards',
-      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts, plus document uploads). A <em>company logo</em> is for premium listings only — upload it here, or attach it to your WhatsApp message or email if you send it that way',
+      text: 'Choose your listing: <em>Free</em> (1 job post, 7 days), <em>Standard</em> (GMD 2,500 — 5 job posts) or <em>Premium</em> (GMD 5,000 — 10 job posts). A <em>company logo</em> and documents come with Premium',
       side: 'top',
       view: 'employer',
     },
     {
       id: 'employer-plan',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'submit-job-direct-btn',
       text: 'Tap <em>Submit directly on GamHub Jobs</em> to send your listing, logo and files and get a reference number — a free listing needs <em>no payment</em> — it\'s reviewed within 24 hours. WhatsApp and Email are still there below',
       side: 'top',
@@ -457,6 +461,7 @@ const GHJTour = (() => {
     },
     {
       id: 'employer-submit-email',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'submit-job-gmail-btn',
       text: 'Prefer email? Tap <em>Submit via Email</em> to open a prepared email in your device\'s default email app — review it, then press <em>Send</em> to complete your submission',
       side: 'top',
@@ -509,7 +514,7 @@ const GHJTour = (() => {
       id: 'companies-view-profile',
       /* Stamped onto the first "View Company →" button by _ensureTargetIds() */
       targetId: 'co-first-view-btn',
-      text: 'Tap <em>View Company →</em> on any card to see their profile, open positions, and contact info',
+      text: 'Tap <em>View company</em> on any card to see their profile, open positions, and contact info',
       side: 'top',
       view: 'companies',
     },
@@ -517,7 +522,7 @@ const GHJTour = (() => {
       id: 'companies-list-yours',
       targetId: 'co-list-company-btn',
       role: 'employer',
-      text: 'Running a business? Tap <em>+ List Your Company</em> to get a free mini careers page on GamHub Jobs',
+      text: 'Running a business? Tap <em>List your company</em> to get a free mini careers page on GamHub Jobs',
       side: 'left',
       view: 'companies',
     },
@@ -564,13 +569,15 @@ const GHJTour = (() => {
     },
     {
       id: 'addcompany-desc-helper',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'ac-desc-qa-btn',
-      text: 'Stuck on your description? Hit <em>✨ Tap Here</em> to answer questions and auto-generate it',
+      text: 'Stuck on your description? Answer a few questions and we write it for you',
       side: 'top',
       view: 'add-company',
     },
     {
       id: 'addcompany-plans',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'company-plan-cards',
       text: 'Pick a listing: <em>Free</em> (basic profile, 1 month), <em>Standard</em> (GMD 2,500 — 6 months, 5 job posts) or <em>Premium</em> (GMD 5,000 — 12 months, 10 job posts)',
       side: 'top',
@@ -578,6 +585,7 @@ const GHJTour = (() => {
     },
     {
       id: 'addcompany-submit',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'submit-company-direct-btn',
       text: 'Free listing, no payment and no sharing required — it\'s reviewed within 24 hours',
       side: 'top',
@@ -629,7 +637,7 @@ const GHJTour = (() => {
       id: 'talentboard-post-btn',
       targetId: 'tb-post-btn',
       role: 'seeker',
-      text: 'Job seekers — tap <em>+ Post My Profile</em> to get discovered by Gambian employers for free',
+      text: 'Job seekers — tap <em>Post my profile</em> to get discovered by Gambian employers for free',
       side: 'bottom',
       view: 'talent-board',
     },
@@ -654,7 +662,7 @@ const GHJTour = (() => {
       /* Stamped onto the first Contact button by _ensureTargetIds() */
       targetId: 'tb-first-contact-btn',
       role: 'employer',
-      text: 'Tap <em>Contact →</em> on any profile to send a direct email to the candidate, or tap the card to see their full profile',
+      text: 'Tap <em>Contact</em> on any profile to write to the candidate, or tap the card to see their full profile',
       side: 'top',
       view: 'talent-board',
     },
@@ -680,13 +688,15 @@ const GHJTour = (() => {
     },
     {
       id: 'talentpost-plans',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'tb-plan-cards',
-      text: 'Choose how long your profile shows: <em>Free</em> (7 days), <em>Standard</em> (GMD 500 — 30 days) or <em>Premium</em> (GMD 900 — 60 days, with CV, photo and portfolio uploads)',
+      text: 'Choose how long your profile shows: <em>Free</em> (7 days), <em>Standard</em> (GMD 500 — 30 days) or <em>Premium</em> (GMD 900 — 60 days, with your photo, CV, certificates and work samples)',
       side: 'top',
       view: 'talent-post',
     },
     {
       id: 'talentpost-submit',
+      optional: true, // on a later step of the form: shown when that step opens
       targetId: 'submit-talent-direct-btn',
       text: 'Posting a free profile is <em>free</em> — share GamHub Jobs with 5 contacts on WhatsApp to unlock it instantly',
       side: 'top',
@@ -702,7 +712,7 @@ const GHJTour = (() => {
       resolve: () => document.querySelector('#tp-profile-actions .jd-apply-btn-primary'),
       optional: true,
       role: 'employer',
-      text: 'Interested? Tap the <em>✉ button</em> to contact this candidate directly',
+      text: 'Interested? Tap <em>Contact</em> to write to this candidate',
       side: 'top',
       view: 'talent-profile',
     },
@@ -727,7 +737,7 @@ const GHJTour = (() => {
     {
       id: 'account-password',
       targetId: 'ghj-acct-pw',
-      text: 'Want a new password? Enter it here, confirm it, then tap <em>✦ Update Password</em>',
+      text: 'Want a new password? Enter it here, confirm it, then tap <em>Update Password</em>',
       side: 'bottom',
       view: 'account',
     },
@@ -750,7 +760,7 @@ const GHJTour = (() => {
       id: 'account-delete',
       targetId: 'account-delete-btn',
       resolve: () => document.querySelector('#view-account .ghj-btn-danger'),
-      text: '<em>Delete My Account</em> permanently removes your account and all associated data — this cannot be undone',
+      text: '<em>Request Account Deletion</em> prepares an email that asks our team to remove your account and its data',
       side: 'top',
       view: 'account',
     },
@@ -1355,7 +1365,7 @@ const GHJTour = (() => {
      helper text as complete, close whatever is showing, and drop
      the user back at the top of the page with no overlays. Used
      for Skip, the ✕ close button, and dismissing a final step. ── */
-  function _endPageTour() {
+  function _endPageTour(all) {
     if (typeof _gtag === 'function' && _activeStep) {
       const steps = _stepsForView(_currentView);
       const idx   = steps.findIndex(s => s.id === _activeStep.id);
@@ -1366,7 +1376,8 @@ const GHJTour = (() => {
       });
     }
 
-    _stepsForView(_currentView).forEach(s => _dismiss(s.id));
+    /* Skip and close also cover hints on later steps of a form; Finish leaves those for when the step opens. */
+    (all ? TOURS.filter(s => s.view === _currentView) : _stepsForView(_currentView)).forEach(s => _dismiss(s.id));
     if (_activeStep) _dismiss(_activeStep.id);
     _cancelPending();
     _teardownActive(() => {
@@ -1374,16 +1385,16 @@ const GHJTour = (() => {
     });
   }
 
-  function skip()   { _endPageTour(); }
-  function close()  { _endPageTour(); }
+  function skip()   { _endPageTour(true); }
+  function close()  { _endPageTour(true); }
   function finish() { _endPageTour(); }
 
   /* Kept as the public dismiss/dismissAll API — index.html's
      #tour-overlay has a bare onclick="GHJTour.dismissAll()" and
      older call sites may still reference dismiss(id). Both simply
      end the current page's tour under the new one-at-a-time model. */
-  function dismiss(_id) { _endPageTour(); }
-  function dismissAll()  { _endPageTour(); }
+  function dismiss(_id) { _endPageTour(true); }
+  function dismissAll()  { _endPageTour(true); }
 
   /* ── Resume/start the tour for a page ────────────────────
      Called every time showView() runs. Shows the first helper
