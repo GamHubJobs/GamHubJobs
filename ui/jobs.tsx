@@ -88,7 +88,8 @@ function Explorer() {
     setJobs(ghjOpenJobs()); // Jobs can arrive between the first drawing and this moment.
   }, []);
 
-  useEffect(() => {
+  // Before the screen is painted, so the address always matches the list the visitor sees.
+  useLayoutEffect(() => {
     toAddress(s);
     if (field('js-keyword').value.trim() !== s.q) field('js-keyword').value = s.q;
     // One value goes back into the original fields; they cannot show several.

@@ -39,10 +39,10 @@ test('job filters: every field that has jobs can be chosen, the address can be s
   await page.click(`.explorer-side .pick:has(span:text-is("${fields[0]}"))`);
   const n = await page.evaluate((f) => ghjOpenJobs().filter((j) => j.category === f).length, fields[0]);
   await page.waitForFunction((x) => document.querySelectorAll('#js-job-grid .js-card').length === x, n);
+  await page.waitForFunction((f) => new URLSearchParams(location.search).get('cat') === f, fields[0]);
   const url = new URL(page.url());
-  assert.equal(url.searchParams.get('cat'), fields[0]);
   await page.click('.chip-clear');
-  assert.equal(new URL(page.url()).search, '');
+  await page.waitForFunction(() => location.search === '' && !document.querySelector('.chip-clear'));
   await ctx.close();
 
   const shared = await open(browser, { url: url.pathname + url.search });
