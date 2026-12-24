@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { callbackSecret, checkPayment, handleWebhook, keyFitsSite, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
+import { callbackSecret, checkPayment, handleWebhook, settleWaiting, keyFitsSite, modemPayClient, signedByModemPay, startCheckout } from '../../supabase/functions/_shared/payments.ts';
 import { serverKey } from '../../supabase/functions/_shared/keys.ts';
 import { brandedHtml, brevoSender, mayEmail, sendWaitingEmails } from '../../supabase/functions/_shared/email.ts';
 
@@ -205,4 +205,27 @@ test('every new ModemPay payment names our callback address', async () => {
 test('the database key is the new secret key when Supabase gives one, else the older key', () => {
   assert.equal(serverKey('{"default":"new"}', 'old'), 'new');
   for (const none of ['', '{}', 'not json', 'null']) assert.equal(serverKey(none, 'old'), 'old');
+});
+
+test('a payment whose message got lost is found by the timer, once, and one failure does not stop the others', async () => {
+  const db = await makeDb(); const rpc = serviceRpc(db); const mp = fakeModemPay();
+  const o = await order(db);
+  await startCheckout(rpc, mp, o.id, USER, 'https://x', CALLBACK);
+  assert.deepEqual(await settleWaiting(rpc, mp, [o.id]), { checked: 1, confirmed: 0, failed: 0 });
+  assert.equal(await credits(db), 0, 'unpaid stays unpaid');
+  Object.assign(mp.intents.get('secret-1'), { status: 'successful', id: 'mp_9' });
+  assert.deepEqual(await settleWaiting(rpc, mp, ['not-an-order', o.id]), { checked: 2, confirmed: 1, failed: 1 });
+  assert.equal((await settleWaiting(rpc, mp, [o.id])).confirmed, 0);
+  assert.equal(await credits(db), 5, 'credits given once');
+});
+
+test('a question to ModemPay that gets no answer is asked once more; opening a payment is not repeated', async () => {
+  let asked = 0;
+  const flaky = async () => { if (++asked === 1) throw new Error('timeout'); return new Response(JSON.stringify({ data: { status: 'successful' } })); };
+  assert.equal((await modemPayClient('k', flaky).find('s')).status, 'successful');
+  assert.equal(asked, 2);
+  let opened = 0;
+  await assert.rejects(modemPayClient('k', async () => { opened++; throw new Error('timeout'); })
+    .create({ id: 'x', amount: 1, currency: 'GMD', title: 't', returnUrl: 'https://x', callbackUrl: CALLBACK }));
+  assert.equal(opened, 1);
 });

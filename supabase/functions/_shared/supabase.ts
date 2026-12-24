@@ -20,6 +20,15 @@ export const serviceRpc = (): Rpc => {
   };
 };
 
+/** Unpaid orders whose ModemPay page was opened in the last two days, newest first. */
+export async function ordersToCheck(limit = 10): Promise<string[]> {
+  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const { data, error } = await service().from('payments').select('id, payment_intents!inner(created_at)')
+    .eq('status', 'pending').gt('payment_intents.created_at', since).order('created_at', { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return data.map((p) => p.id);
+}
+
 /** The signed-in person who sent the request, checked with Supabase Auth, or null. */
 export async function caller(req: Request): Promise<string | null> {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
