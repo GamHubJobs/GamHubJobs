@@ -126,14 +126,14 @@ test('navigation: links have real addresses, the menu works by keyboard, and eac
 
 test('cookies: refusing keeps analytics off, now and on the next visit', async () => {
   const { ctx, page } = await open(browser, { consent: false });
-  const analytics = () => page.evaluate(() => [...dataLayer].map((x) => [...x]).filter((x) => x[0] === 'consent').map((x) => x[2].analytics_storage).filter(Boolean));
+  const analytics = () => page.evaluate(() => dataLayer.length);
   await page.click('#cookie-banner button:has-text("No thanks")');
   assert.match(await page.evaluate(() => localStorage.getItem('folio_cookie_consent')), /^declined-/);
-  assert.deepEqual([...new Set(await analytics())], ['denied']);
+  assert.equal(await analytics(), 0, 'nothing is recorded, not even the refusal');
   await page.reload();
   await page.waitForTimeout(800);
   assert.equal(await page.isVisible('#cookie-banner'), false, 'not asked again');
-  assert.deepEqual([...new Set(await analytics())], ['denied']);
+  assert.equal(await analytics(), 0, 'nothing is recorded, not even the refusal');
   await ctx.close();
 });
 

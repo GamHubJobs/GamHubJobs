@@ -40,9 +40,6 @@
     document.documentElement.setAttribute('data-theme', theme);
     if (persist) {
       storeTheme(theme);
-      if (typeof setGA4UserProperties === 'function') {
-        setGA4UserProperties({ preferred_theme: theme });
-      }
     }
     updateToggleUI(theme);
   }

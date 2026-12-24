@@ -269,7 +269,6 @@
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     box.focus({ preventScroll: true });
     say(saved.duplicate ? 'Already received: ' + saved.reference : 'Submitted. Your reference is ' + saved.reference + '.', 'success');
-    try { if (typeof trackFreeJobPost === 'function') trackFreeJobPost(payload.company, payload.title); } catch (e) { /* analytics only */ }
   }
 
   function anotherJob() {
@@ -354,7 +353,6 @@
     box.classList.add('show');
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     say('Submitted. Your reference is ' + (saved.reference || '') + '.', 'success');
-    try { if (typeof trackCompanyListed === 'function') trackCompanyListed(payload.name, payload.plan || 'free'); } catch (e) { /* analytics only */ }
   }
 
   /* ════════════════ Post My Profile (Talent Board) ════════════════ */
@@ -430,7 +428,6 @@
     box.classList.add('show');
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     say('Submitted. Your reference is ' + saved.reference + '.', 'success');
-    try { if (typeof trackTalentProfilePosted === 'function') trackTalentProfilePosted(payload.category, payload.plan); } catch (e) { /* analytics only */ }
   }
 
   /* ════════════════ Update pages: company, job, talent profile ════════════════ */

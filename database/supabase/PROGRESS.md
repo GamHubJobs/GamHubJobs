@@ -2,7 +2,21 @@
 
 Last updated 24 December 2026.
 
-## Now: consistency review (live since 24 December 2026, pull request #12)
+## Now: Google Analytics and the research report (branch `feature/analytics`, not live)
+
+Guide with every event, the settings in Google Analytics and the limits: `docs/ANALYTICS.md`.
+
+- **One place:** `js/ghj-analytics.js` replaces the code in the page head. Nothing goes to Google before "Allow"; the choice can be changed on the privacy page.
+- **Corrected:** the first page was counted twice; pages were filed under the previous page; opening WhatsApp counted as a finished posting; talent names could reach Google.
+- **New:** registrations by kind of account, applications, the posting steps, payments. A purchase is recorded once, only after the database holds the confirmed payment.
+- **Sign-up asks** "Find work" or "Hire people".
+- **Admin > Research:** totals about adverts and people, CSV download, never a group of fewer than 10 people.
+- **Database:** new file `13_analytics.sql`. Not yet run on GamHub Dev or live.
+- **Fault repaired:** the address of a job kept in the database opened the job list instead of the job when opened directly.
+- **Tests:** `tests/e2e/analytics.test.mjs` and `tests/db/analytics.test.mjs` are new. On 24 December: 9 repository, 63 database and 87 browser tests passed.
+- **Not checked:** whether events arrive inside Google Analytics. That needs the owner's account, after publishing.
+
+## Earlier: consistency review (live since 24 December 2026, pull request #12)
 
 Owner's decision, 24 December 2026: a logo, company pictures, supporting documents, and a talent's photo and files on the posting forms are for **Premium only**.
 

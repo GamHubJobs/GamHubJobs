@@ -433,7 +433,7 @@ async function ghjSignUp() {
         /* Stored on the user as user_metadata.phone (E.164, e.g. +2203123456).
            A database trigger copies it into public.profiles.phone and
            rejects anything malformed — see the setup SQL. */
-        data: { phone: phoneRes.e164 },
+        data: { phone: phoneRes.e164, account_type: ghjChosenType() },
       },
     });
 
@@ -445,6 +445,8 @@ async function ghjSignUp() {
 
     /* The profile row is created by the on_auth_user_created database trigger. */
 
+    _gtag('sign_up_submitted', { account_type: ghjChosenType() });
+
     /* Show success screen */
     ghjShowPanel('sent');
     $id('ghj-sent-email-display') && ($id('ghj-sent-email-display').textContent = email);
@@ -453,6 +455,7 @@ async function ghjSignUp() {
 
   } catch (err) {
     console.error('[Auth] Sign-up failed:', err);
+    ghjAuthFailed('sign_up', err);
     const msg = ghjFriendlyError(err.message);
     ghjSetBanner('ghj-signup-banner', 'error', msg);
   } finally {
@@ -497,6 +500,7 @@ async function ghjSignIn() {
     /* onAuthStateChange fires → calls updateAuthUI + pendingAction */
 
   } catch (err) {
+    ghjAuthFailed('login', err);
     ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
   } finally {
     ghjSetLoading('ghj-li-btn', 'ghj-li-spin', false);
@@ -551,6 +555,7 @@ async function ghjForgot() {
     const redirectTo = window.location.origin + window.location.pathname;
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) throw error;
+    _gtag('password_reset_requested');
 
     /* Show sent screen */
     ghjShowPanel('sent');
@@ -623,12 +628,14 @@ async function ghjResetPassword() {
     if (problem) return ghjSetBanner('ghj-reset-banner', 'error', problem);
     const { error } = await supabaseClient.auth.updateUser({ password: pw });
     if (error) throw error;
+    _gtag('password_reset_completed');
 
     ghjSetBanner('ghj-reset-banner', 'success', '✓ Password updated! You are now signed in.');
     setTimeout(() => closeAuthModal(), 2000);
     toast('Password updated successfully ✦', 'success', 4000);
 
   } catch (err) {
+    ghjAuthFailed('password_reset', err);
     ghjSetBanner('ghj-reset-banner', 'error', ghjFriendlyError(err.message));
   } finally {
     ghjSetLoading('ghj-rp-btn', 'ghj-rp-spin', false);
@@ -645,6 +652,8 @@ async function ghjSignInWithGoogle() {
   const btn = $id('ghj-google-btn');
   if (btn) btn.disabled = true;
   ghjSetSessionOnly(false);
+  /* Google sends the person back without the choice made here, so it waits in this tab. */
+  try { if ($id('ghj-panel-signup')?.style.display !== 'none') sessionStorage.setItem('ghj_signup_type', ghjChosenType()); else sessionStorage.removeItem('ghj_signup_type'); } catch (e) {}
 
   try {
     const { error } = await supabaseClient.auth.signInWithOAuth({
@@ -691,6 +700,7 @@ async function ghjSendMagicLink() {
     });
     if (error) throw error;
     ghjSetSessionOnly(false);
+    _gtag('magic_link_requested');
 
     ghjShowPanel('sent');
     $id('ghj-sent-email-display') && ($id('ghj-sent-email-display').textContent = email);
@@ -854,6 +864,7 @@ async function detectPasswordReset(oldSessionShouldEnd) {
     ghjAskForCode('rp').catch(() => {});   /* asked again when saving */
   }
   if (type === 'signup' || type === 'email_change') {
+    if (type === 'signup') _gtag('email_verified');
     toast('Email verified! You are now signed in.', 'success', 5000);
   }
 }
@@ -967,14 +978,43 @@ function ghjIsNewSignIn(user) {
 function ghjTrackSignIn(user) {
   try {
     const method  = (user.app_metadata && user.app_metadata.provider) || 'email';
-    const created = new Date(user.created_at).getTime();
-    const confirmed = new Date(user.email_confirmed_at || user.created_at).getTime();
-    if (Date.now() - Math.max(created, confirmed) < 60000) trackNewUserSignup(method);
+    /* A new account: its first sign-in comes right after it was made or its address confirmed. All three times are the
+       server's, so a wrong clock on this device changes nothing. */
+    const time = (t) => new Date(t || 0).getTime();
+    const isNew = time(user.last_sign_in_at) - Math.max(time(user.created_at), time(user.email_confirmed_at)) < 60000;
+    if (isNew) ghjKeepAccountType(user);
+    /* Supabase reports the same sign-in again after a refresh. */
+    if (!GHJAnalytics.once('login:' + user.last_sign_in_at)) return;
+    if (isNew) trackNewUserSignup(method, ghjSignupType(user));
     trackUserLogin(method);
-    setGA4UserProperties({ account_status: 'registered' });
   } catch (err) {
     console.warn('[Auth] Analytics failed:', err);
   }
+}
+
+/* ── "I want to: find work / hire people" on the sign-up panel ── */
+function ghjChosenType() {
+  return document.querySelector('input[name="ghj-su-type"]:checked')?.value === 'employer' ? 'employer' : 'job_seeker';
+}
+function ghjSignupType(user) {
+  let type = user.user_metadata && user.user_metadata.account_type;
+  try { type = type || sessionStorage.getItem('ghj_signup_type'); } catch (e) {}
+  return ['employer', 'job_seeker'].includes(type) ? type : 'not_chosen';
+}
+/* Accounts start as job seekers in the database: tell it when the person came to hire. */
+async function ghjKeepAccountType(user) {
+  if (ghjSignupType(user) !== 'employer' || !window.GHJPlatform) return;
+  const key = 'ghj_type_kept_' + user.id;
+  try {
+    if (sessionStorage.getItem(key)) return;   /* once: they may change it later under Settings */
+    sessionStorage.setItem(key, '1');
+    await GHJPlatform.call('update_my_account', { p: { account_type: 'employer' } });
+    GHJPlatform.resetAccount();
+  } catch (e) { /* they can still choose it under Settings */ }
+}
+/* Which step failed and Supabase's short code. Never the address or the message. */
+function ghjAuthFailed(step, err) {
+  _gtag('auth_failed', { step, error_code: (err && (err.code || err.status)) || 'unknown' });
 }
 
 async function ghjEndOldSession() {

@@ -48,7 +48,7 @@ function chRoot() { return document.getElementById('ch-root'); }
 function chProg() { return GHJProgress.get('career'); }
 function chCareer(id) { return CP_CAREERS[id] || null; }
 function chToast(m, t) { if (typeof toast === 'function') toast(m, t || 'default'); }
-function chTrack(name, params) { try { if (typeof _gtag === 'function') _gtag('event', name, Object.assign({ event_category: 'career_guide' }, params || {})); } catch (e) {} }
+function chTrack(name, params) { try { if (typeof _gtag === 'function') _gtag(name, params); } catch (e) {} }
 
 /* ── Live GamHub Jobs listings (verified, from the site's own data) ── */
 function chOpenJobs() {

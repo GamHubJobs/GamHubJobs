@@ -207,6 +207,7 @@
     const list = localSaved().filter((s) => s.ref !== ref);
     if (on) list.push({ ref, title, at: new Date().toISOString() });
     setLocalSaved(list);
+    trackBookmarkToggled(ref, on ? 'add' : 'remove');
     if (P().signedIn()) {
       await guarded(btn, () => P().call(on ? 'save_job' : 'unsave_job', on ? { p_ref: ref, p_title: title } : { p_ref: ref }));
       savedRefs = (savedRefs || []).filter((r) => r !== ref).concat(on ? [ref] : []);
@@ -236,6 +237,7 @@
   function closeModal() { const m = document.getElementById('ghj-pf-modal'); if (m) m.remove(); document.body.classList.remove('ghj-pf-print-receipt'); }
 
   async function applyDialog(jobId, title) {
+    GHJAnalytics.track('application_started', Object.assign(GHJAnalytics.job(JOB_LISTINGS.find((j) => j._db && j._db.id === jobId)), { signed_in: P().signedIn() }));
     if (!P().signedIn()) { showAuthModal(() => applyDialog(jobId, title)); return; }
     let docs = [];
     try { docs = await P().call('list_my_documents'); } catch (err) { say(err.message, 'error'); return; }
@@ -292,6 +294,7 @@
   }
 
   function contactTalent(profile) {
+    if (typeof trackTalentContactClick === 'function') trackTalentContactClick(profile.category);
     if (!P().signedIn()) { showAuthModal(() => contactTalent(profile)); return; }
     const m = modal('<h2>Write to ' + esc(profile.name) + '</h2><p class="ghj-pf-muted">They get your message in their dashboard, together with your email address so they can answer you.</p>' +
       '<form><label class="ghj-auth-label" for="ghj-talent-msg">Your message</label><textarea id="ghj-talent-msg" name="message" rows="6" minlength="20" maxlength="1500" required class="ghj-auth-input"></textarea>' +
@@ -301,7 +304,6 @@
       await guarded(e.target.querySelector('[type=submit]'), async () => {
         await P().call('contact_talent', { p_slug: profile.id, p_message: e.target.message.value });
         closeModal(); say('Message sent.', 'success');
-        if (typeof trackTalentContactClick === 'function') trackTalentContactClick(profile.category);
       });
     });
   }
@@ -328,6 +330,7 @@
     reports: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
     service_requests: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/>',
     audit: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    research: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   };
   const icon = (k) => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (TAB_ICON[k] || '') + '</svg>';
@@ -618,7 +621,7 @@
 
   /* ════════════════ Admin dashboard ════════════════ */
   const ADMIN_TABS = [['overview', 'Overview'], ['jobs', 'Jobs'], ['companies', 'Companies'], ['talent', 'Talent'], ['users', 'Users'], ['payments', 'Payments'],
-    ['credits', 'Credits'], ['applications', 'Applications'], ['reports', 'Reports'], ['service_requests', 'Service requests'], ['audit', 'Activity log'], ['settings', 'Switches and prices']];
+    ['credits', 'Credits'], ['applications', 'Applications'], ['reports', 'Reports'], ['service_requests', 'Service requests'], ['audit', 'Activity log'], ['research', 'Research'], ['settings', 'Switches and prices']];
   const ADMIN_FILTERS = { jobs: ['pending', 'awaiting_payment', 'changes_requested', 'changes', 'live', 'rejected'], companies: ['pending', 'changes', 'approved', 'rejected', 'hidden'], talent: ['pending', 'changes', 'approved', 'rejected', 'hidden'],
     users: ['job_seeker', 'employer', 'admin', 'suspended'], payments: ['pending', 'problem', 'paid', 'cancelled', 'refunded'], applications: ['submitted', 'reviewing', 'shortlisted', 'hired', 'rejected'],
     reports: ['open', 'resolved', 'dismissed'], service_requests: ['new', 'contacted', 'done', 'cancelled'] };
@@ -641,6 +644,7 @@
     try {
       if (adminTab === 'overview') await adminOverview(panel);
       else if (adminTab === 'settings') await adminSettings(panel);
+      else if (adminTab === 'research') await ghjRenderResearch(panel, { esc, bars, csv, call: P().call });
       else await adminList(panel, adminTab);
     } catch (err) { panel.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; }
   }
@@ -906,7 +910,7 @@
     const id = t.dataset.id;
     const reload = () => renderDashboard(dashTab);
     switch (a) {
-      case 'dash-tab': history.replaceState(null, '', '/dashboard?tab=' + t.dataset.tab); return renderDashboard(t.dataset.tab);
+      case 'dash-tab': GHJAnalytics.track('dashboard_tab_opened', { tab: t.dataset.tab }); history.replaceState(null, '', '/dashboard?tab=' + t.dataset.tab); return renderDashboard(t.dataset.tab);
       case 'notice': { const to = new URL(t.getAttribute('href'), location.origin); const admin = to.pathname.startsWith('/admin'); history.replaceState(null, '', to.pathname + to.search);
         if (currentView !== (admin ? 'admin' : 'dashboard')) return showView(admin ? 'admin' : 'dashboard');
         return admin ? renderAdmin() : renderDashboard(); }
@@ -1102,8 +1106,9 @@
     if (uid === lastUser) return;
     lastUser = uid; P().resetAccount(); savedRefs = null;
     if (uid) {
+      GHJAnalytics.claim();
       await syncLocalSaved();
-      try { const acct = await P().account(); const link = document.getElementById('ghj-pf-admin-link'); if (link) link.hidden = !acct.profile.is_admin; } catch (e) { /* shown on the page */ }
+      try { const acct = await P().account(); const link = document.getElementById('ghj-pf-admin-link'); if (link) link.hidden = !acct.profile.is_admin; GHJAnalytics.user(acct); } catch (e) { /* shown on the page */ }
     }
     if (currentView === 'dashboard') renderDashboard();
     if (currentView === 'admin') renderAdmin();

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql'];
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql'];
 export const PASSWORD = 'test-password';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const PEOPLE = {
@@ -45,7 +45,7 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
   const level = new Map();
   const newPasswords = [];   // who saved a new password
   const user = (p) => ({ id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z',
-    created_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: factors.get(p.id) || [] });
+    created_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date(at).toISOString(), app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: factors.get(p.id) || [] });
   const session = (p) => {
     const exp = Math.floor(at / 1000) + 3600;
     return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: p.id, email: p.email, exp, role: 'authenticated', aal: level.get(p.id) || 'aal1' })}.c2ln`,
