@@ -11,7 +11,7 @@ Guide with every event, the settings in Google Analytics and the limits: `docs/A
 - **New:** registrations by kind of account, applications, the posting steps, payments. A purchase is recorded once, only after the database holds the confirmed payment.
 - **Sign-up asks** "Find work" or "Hire people".
 - **Admin > Research:** totals about adverts and people, CSV download, never a group of fewer than 10 people.
-- **Database:** new file `13_analytics.sql`. Not yet run on GamHub Dev or live.
+- **Database:** new file `13_analytics.sql`. Run on GamHub Dev on 24 December 2026 (every check ok, Research page seen by the owner); not yet on live.
 - **Fault repaired:** the address of a job kept in the database opened the job list instead of the job when opened directly.
 - **Tests:** `tests/e2e/analytics.test.mjs` and `tests/db/analytics.test.mjs` are new. On 24 December: 9 repository, 63 database and 87 browser tests passed.
 - **Not checked:** whether events arrive inside Google Analytics. That needs the owner's account, after publishing.
