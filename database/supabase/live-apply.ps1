@@ -172,5 +172,5 @@ if ($after.Users -lt $before.Users -or $after.Profiles -lt $before.Profiles -or 
 }
 Write-Host ''
 Write-Host 'Done. The live project has the platform, every check says ok, and no account or profile was lost.' -ForegroundColor Green
-Write-Host 'Online payments stay OFF until you decide otherwise. The website itself is unchanged until it is published.'
+Write-Host 'The switches (such as online payments) and prices were not changed. The website itself is unchanged until it is published.'
 exit 0

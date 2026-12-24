@@ -2,11 +2,11 @@
 
 Last updated 24 December 2026.
 
-## Now: consistency review (branch `feature/consistency-review`, not published yet)
+## Now: consistency review (live since 24 December 2026, pull request #12)
 
 Owner's decision, 24 December 2026: a logo, company pictures, supporting documents, and a talent's photo and files on the posting forms are for **Premium only**.
 
-- **Database:** new file `12_premium_media.sql` (see PLATFORM.md). Not run anywhere yet: first GamHub Dev with `dev-setup.ps1`, then a fresh backup, then live with `live-apply.ps1`. The website works before and after it.
+- **Database:** new file `12_premium_media.sql` (see PLATFORM.md). Run on GamHub Dev and on the live project on 24 December 2026 (fresh backup first; 57 accounts before and after; online payments still on).
 - **Plans say the same everywhere:** Free, Standard, Premium instead of internal codes; days and job posts on the plan cards follow the plans table; paid listings come first and carry their plan; unpaid orders are never called "PAID".
 - **Dashboards:** a payment window with only the ways that are switched on, ended listings say so, notices open the page they are about, the administrator sets a plan with a form.
 - **Addresses:** /account (linked in older emails, showed "page not found"), /add-company, /post-my-profile, /privacy and /terms open and can be refreshed. New emails link to the notice settings (needs the email program uploaded again).
