@@ -459,7 +459,7 @@ function updateCompanyPlanSubmitUI(el) {
       const remaining = typeof freeListingCountRemaining === 'function' ? freeListingCountRemaining('company') : 1;
       noteEl.textContent = remaining > 0
         ? 'Free company listings are reviewed manually within 24 hours. No payment required.'
-        : 'You\'ve used your free company listing — choose the Standard or Premium plan, or contact us on WhatsApp.';
+        : 'You\'ve used your free company listing — choose the Standard or Premium plan to continue.';
     } else {
       noteEl.textContent = label + ': reviewed within 24 hours. GMD ' + price.toLocaleString() + ': pay online or arrange payment on WhatsApp after you submit.';
     }
@@ -710,7 +710,7 @@ function acCheckFreeLimit(plan) {
     return false;
   }
   if (companySlotsLeft === 1) {
-    toast('Heads up — this is your last free company listing.', 'gold', 5000);
+    toast('Heads up — this is your one free company listing. When it ends, a paid plan keeps it online.', 'gold', 5000);
   }
   return true;
 }

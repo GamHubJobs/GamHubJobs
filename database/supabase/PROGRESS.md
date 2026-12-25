@@ -1,10 +1,20 @@
 # GamHub Jobs platform: progress report
 
-Last updated 24 December 2026.
+Last updated 25 December 2026.
 
-## Ready on this computer, not live yet: one "Answer a few questions to generate" helper
+## On this computer only: nothing free can be renewed for free
 
-Branch `feature/guided-writing` (starts from `docs/after-analytics`). No database change.
+Owner's decision, 25 December 2026: when something free runs out, the only way to continue is a paid plan. Branch `feature/no-free-renewal`.
+
+- **Database:** new file `14_no_free_renewal.sql` (see PLATFORM.md). Run on GamHub Dev on 25 December 2026; not on the live project yet.
+- **Closed:** an ended listing that was rejected, corrected and approved again got a new free period; a refunded plan left a free listing until the paid end date.
+- **Texts:** plan cards, Terms, dashboard, reminders and messages say that the free listing is one time only.
+- **Not changed:** CV and cover letter downloads stay free, unlocked by sharing (owner's decision, 25 December 2026).
+- **Tests:** two new database tests.
+
+## Live since 25 December 2026 (pull request #14): one "Answer a few questions to generate" helper
+
+Branch `feature/guided-writing`. No database change. The course app in `frontend/` copies some functions from `script.js` when it is built: build and test it too after changing that file.
 
 - One helper, `js/ghj-guided.js`, replaces eight separate copies. 15 sets of questions.
 - On: Post a Job, Add Company, Post My Profile (summary, each project, each job), the three update pages, the CV builder, each cover letter paragraph, and in the dashboard: company, talent profile, edit job, social media request, application cover letter, message to a talent.
