@@ -4578,6 +4578,85 @@ document.addEventListener('keydown', function(e) {
 });
 
 /* ============================================================
+   CV SENTENCES OF THE COURSE APP — not used by this website
+   frontend/src/site/cv.js copies these four when the app in frontend/ is built, and its build stops without them.
+   This website's own helper is js/ghj-guided.js.
+   ============================================================ */
+const QA_TONES = {
+  confident: ['accomplished', 'results-driven', 'confident'],
+  warm:      ['collaborative', 'people-focused', 'approachable'],
+  precise:   ['detail-oriented', 'methodical', 'analytical'],
+  dynamic:   ['dynamic', 'high-impact', 'proactive'],
+  seasoned:  ['experienced', 'trusted', 'dependable'],
+};
+
+function qaBuildSummary() {
+  const title    = qaVal('qa-title')    || 'professional';
+  const years    = qaVal('qa-years')    || 'several years';
+  const industry = qaVal('qa-industry') || 'my field';
+  const skills   = qaGetBlocks('qa-skills-list');
+  const orgs     = qaGetBlocks('qa-orgs-list');
+  const strength = qaVal('qa-strength') || 'commitment to excellence';
+  const tone     = qaVal('qa-tone');
+  const achieve  = qaVal('qa-achieve');
+  const adj      = QA_TONES[tone] || QA_TONES.confident;
+
+  const skillStr = skills.length >= 2
+    ? skills.slice(0, 2).join(' and ')
+    : (skills[0] || 'strong interpersonal skills');
+
+  const orgStr = orgs.length >= 2
+    ? orgs.slice(0, 2).join(' and ')
+    : (orgs[0] || 'a range of organisations');
+
+  const achieveSentence = achieve
+    ? ` Most recently, ${achieve.toLowerCase().replace(/\.$/, '')}.`
+    : '';
+
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  const an = s => (/^[aeiou]/i.test(s) ? 'An ' : 'A ') + s;
+  const openers = [
+    `${an(adj[0])} ${title} with ${years} of experience in the ${industry} sector.`,
+    `${an(adj[1])} ${title} bringing ${years} of hands-on experience across ${industry}.`,
+    `${cap(years)} ${industry} professional with a strong background as a ${title}.`,
+  ];
+  const opener = openers[Math.floor(Math.random() * openers.length)];
+
+  return `${opener} Specialising in ${skillStr}, with a proven track record of delivering results at ${orgStr}.${achieveSentence} Recognised for ${strength.toLowerCase().replace(/\.$/, '')} and a commitment to continuous professional growth.`;
+}
+
+function qaBuildDesc() {
+  const roleTitle = qaVal('qa-roletitle') || 'this position';
+  const respItems = qaGetBlocks('qa-resp-list');
+  const impact    = qaVal('qa-impact').toLowerCase().replace(/\.$/, '')
+                    || 'contributing to measurable improvements';
+
+  const resp = respItems.length
+    ? respItems.join(', ').toLowerCase().replace(/\.$/, '')
+    : 'supporting key operational functions';
+
+  return `As ${roleTitle}, I was responsible for ${resp}. I worked closely with cross-functional teams to ensure timely and high-quality delivery of all assigned tasks, maintaining clear communication with stakeholders throughout. A key achievement in this role was to ${impact}, demonstrating my ability to take initiative and deliver results under pressure.`;
+}
+
+function qaBuildAchievement() {
+  const title   = qaVal('qa-ach-title')  || 'this project';
+  const goal    = qaVal('qa-ach-goal').toLowerCase().replace(/\.$/, '')
+                  || 'address a key challenge';
+  const actions = qaGetBlocks('qa-ach-actions-list');
+  const result  = qaVal('qa-ach-result').toLowerCase().replace(/\.$/, '')
+                  || 'delivering a measurable improvement';
+  const proof   = qaVal('qa-ach-proof').toLowerCase().replace(/\.$/, '')
+                  || 'the ability to deliver under pressure';
+
+  const actionStr = actions.length
+    ? actions.join(', ').toLowerCase().replace(/\.$/, '')
+    : 'leading the initiative from planning through to delivery';
+
+  return `${title} was initiated to ${goal}. In this project, I was responsible for ${actionStr}, coordinating with key stakeholders to ensure alignment at every stage. As a direct result of this work, I was able to ${result}, creating tangible value for the organisation. This achievement reflects my ${proof}.`;
+}
+
+/* ============================================================
    ANALYTICS EVENTS
    Sent through js/ghj-analytics.js. Every event and its parameters
    are listed in docs/ANALYTICS.md: keep the two in step.
