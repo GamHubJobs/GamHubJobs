@@ -455,7 +455,7 @@ const GHJTour = (() => {
       id: 'employer-plan',
       optional: true, // on a later step of the form: shown when that step opens
       targetId: 'submit-job-direct-btn',
-      text: 'Tap <em>Submit directly on GamHub Jobs</em> to send your listing, logo and files and get a reference number — a free listing needs <em>no payment</em> — it\'s reviewed within 24 hours. WhatsApp and Email are still there below',
+      text: 'Tap <em>Submit directly on GamHub Jobs</em> to send your listing, logo and files and get a reference number — a free listing needs <em>no payment</em>; with a paid plan you <em>pay first</em>, then it is submitted. We review it within 24 hours. WhatsApp and Email are still there below',
       side: 'top',
       view: 'employer',
     },

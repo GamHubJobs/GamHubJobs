@@ -43,8 +43,10 @@
   /** "6 months" for long plans, "30 days" for the others. */
   const duration = (d) => (d >= 180 ? Math.round(d / 30.4) + ' months' : d + (d === 1 ? ' day' : ' days'));
   /** An approved listing past its end date is no longer shown to visitors. */
-  const statusOf = (x) => (x.status === 'approved' && x.expires_at && new Date(x.expires_at) <= new Date() ? 'expired' : x.status);
+  const statusOf = (x) => (x.status === 'pending' && x.awaiting_plan ? 'awaiting_payment' : x.status === 'approved' && x.expires_at && new Date(x.expires_at) <= new Date() ? 'expired' : x.status);
   const ended = (x, what) => (x.status !== 'hidden' && x.expires_at && new Date(x.expires_at) <= new Date() ? '<p class="ghj-pf-note">This ' + what + ' ended on ' + day(x.expires_at) + ' and is no longer shown. A free listing cannot be renewed for free: choose a paid plan to show it again. <button class="btn btn-gold btn-sm" data-act="dash-tab" data-tab="payments">See the plans</button></p>' : '');
+  /** With a paid plan the payment comes first; until then nothing is submitted. */
+  const unpaid = (x, type, what) => (x.awaiting_plan ? '<p class="ghj-pf-note"><b>Not submitted yet.</b> Your ' + what + ' ' + (x.pending_change ? 'changes are' : 'is') + ' saved, and waiting for the ' + esc(planName(x.awaiting_plan)) + ' payment. The confirmed payment sends it to our team for review. <button class="btn btn-gold btn-sm" data-act="pay-job" data-type="' + type + '" data-plan="' + esc(x.awaiting_plan) + '">Pay now</button></p>' : '');
   const premiumNote = (what) => '<p class="ghj-pf-note">' + what + ' <button class="btn btn-ghost btn-sm" data-act="dash-tab" data-tab="payments">See the Premium plan</button></p>';
   /** The page a notice is about. Links come from the database; only our own two pages are followed. */
   function noticeLink(n) {
@@ -111,8 +113,9 @@
     }
     noteIn(containerId, '<p>Saving to your dashboard…</p>');
     try {
+      let saved;
       if (kind === 'job') {
-        const saved = await P().submitJob(payload);
+        saved = await P().submitJob(payload);
         if (!saved || !saved.id) throw P().friendly({ hint: 'NO_REPLY', message: 'no reply from the database' });
         markLocalJob(payload, saved.id);
         const ref = saved.reference ? ' Reference <strong>' + esc(saved.reference) + '</strong>.' : '';
@@ -123,14 +126,14 @@
         }
         noteIn(containerId, '<p><strong>' + (saved.duplicate ? 'Already in your dashboard.' : 'Saved to your dashboard.') + '</strong>' + ref + ' It goes live after review; you will get a notice.</p>' + DASH_LINK);
       } else if (kind === 'company') {
-        await P().saveCompany(payload);
-        noteIn(containerId, '<p><strong>Your company profile is saved.</strong> It goes live after review.</p>' + DASH_LINK);
+        saved = await P().saveCompany(payload);
+        if (!saved.order) noteIn(containerId, '<p><strong>Your company profile is saved.</strong> It goes live after review.</p>' + DASH_LINK);
       } else {
-        await P().saveTalent(payload);
-        noteIn(containerId, '<p><strong>Your talent profile is saved.</strong> It goes live after review.</p>' + DASH_LINK);
+        saved = await P().saveTalent(payload);
+        if (!saved.order) noteIn(containerId, '<p><strong>Your talent profile is saved.</strong> It goes live after review.</p>' + DASH_LINK);
       }
       P().resetAccount();
-      if (kind !== 'job' && payload.plan && payload.plan !== 'free') await offerPayment(kind, payload.plan, containerId, false);
+      if (kind !== 'job' && saved.order) await showOrder(containerId, saved.order, '<p><strong>Saved to your dashboard, not submitted yet.</strong> It goes to review once the payment is confirmed.</p>');
     } catch (err) {
       if (kind === 'job' && (err.code === 'PAYMENT_REQUIRED' || err.code === 'FREE_LIMIT')) {
         const plan = err.code === 'FREE_LIMIT' ? 'premium30' : payload.plan;
@@ -442,7 +445,7 @@
         (jobs.length ? jobs.map((j) => '<div class="ghj-profile-card" id="job-' + esc(j.id) + '"><div class="ghj-pf-head"><div class="ghj-pf-row" style="margin:0;flex-wrap:nowrap">' + pic(j.logo_url, j.company + ' logo') + '<div><h3>' + esc(j.title) + '</h3><p class="ghj-pf-muted">' + esc(j.company) + ' · ' + esc(planName(j.plan)) + ' listing' +
           (j.reference ? ' · <b>' + esc(j.reference) + '</b>' : '') + ' · submitted ' + day(j.submitted_at) + (j.expires_at ? ' · ends ' + day(j.expires_at) : '') + '</p></div></div>' + badge(j.status) + '</div><div>' +
           (j.status === 'changes_requested' ? '<p class="ghj-pf-note"><b>Corrections requested:</b> ' + esc(j.review_note || '') + ' Use <b>Edit</b> to correct it; it then goes back for review.</p>' : (j.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(j.review_note) + '</p>' : '')) +
-          (j.status === 'awaiting_payment' ? '<p class="ghj-pf-note">Saved, and waiting for payment. It goes to review as soon as the payment is confirmed. <button class="btn btn-gold btn-sm" data-act="pay-job" data-plan="' + esc(j.plan) + '">Pay now</button></p>' : '') +
+          (j.status === 'awaiting_payment' ? '<p class="ghj-pf-note"><b>Not submitted yet.</b> Your job is saved, and waiting for payment. The confirmed payment sends it to our team for review. <button class="btn btn-gold btn-sm" data-act="pay-job" data-plan="' + esc(j.plan) + '">Pay now</button></p>' : '') +
           (j.status === 'expired' ? '<p class="ghj-pf-note">This job ended on ' + day(j.expires_at) + ' and is no longer shown. To show it again, post it again with the Standard or Premium plan. <a class="btn btn-gold btn-sm" href="/post-a-job" data-act="view" data-view="employer">See the plans</a></p>' : '') +
           fileButtons(j.attachments) +
           (j.change_pending ? '<p class="ghj-pf-note">Your changes are waiting for review. <button class="btn btn-ghost btn-sm" data-act="cancel-change" data-id="' + esc(j.id) + '">Cancel changes</button></p>' : '') +
@@ -461,8 +464,8 @@
       const held = c.held_media ? [c.held_media.logo_url].concat(c.held_media.gallery || []).filter(Boolean) : [];
       el.innerHTML = (acct.company ? '<div class="ghj-pf-stats">' + statTile(stats.jobs.live, 'Live jobs') + statTile(stats.jobs.pending, 'Waiting for review') +
           statTile(stats.applications, 'Applications') + statTile((stats.by_status.hired || 0), 'Hired') + '</div>' : '') +
-        '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Company profile</h3>' + (acct.company ? badge(statusOf(c)) : '') + '</div>' + (acct.company ? ended(c, 'company listing') : '') +
-        (c.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(c.review_note) + '</p>' : '') + (c.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
+        '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Company profile</h3>' + (acct.company ? badge(statusOf(c)) : '') + '</div>' + (acct.company ? unpaid(c, 'company', 'company profile') + ended(c, 'company listing') : '') +
+        (c.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(c.review_note) + '</p>' : '') + (c.pending_change && !c.awaiting_plan ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
         '<form data-form="company" class="ghj-pf-form">' + field('name', 'Company name', c.name, true) + field('industry', 'Industry', c.industry) + field('location', 'Location', c.location) +
         field('website', 'Website (https://…)', c.website) + field('email', 'Contact email', c.email) + field('phone', 'Phone', c.phone) + field('size', 'Size', c.size) +
         area('description', 'About the company', c.description, 'company-description', 1000) +
@@ -490,7 +493,7 @@
     },
     async talent(el, acct) {
       const t = acct.talent || {};
-      el.innerHTML = '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(statusOf(t)) : '') + '</div>' + (acct.talent ? ended(t, 'profile') : '') +
+      el.innerHTML = '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(statusOf(t)) : '') + '</div>' + (acct.talent ? unpaid(t, 'talent', 'talent profile') + ended(t, 'profile') : '') +
         (acct.talent ? '<p class="ghj-pf-muted">Shown on the talent board: ' + (t.visibility === 'public' && statusOf(t) === 'approved' ? 'yes' : 'no') + ' · ' + esc(planName(t.plan)) + ' plan' + (t.expires_at ? ' until ' + day(t.expires_at) : '') +
           ' <button class="btn btn-ghost btn-sm" data-act="talent-visibility" data-on="' + (t.visibility !== 'public') + '">' + (t.visibility === 'public' ? 'Hide my profile' : 'Show my profile') + '</button></p>' : '') +
         (t.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(t.review_note) + '</p>' : '') + (t.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
@@ -579,7 +582,7 @@
     say('Checking your payment with ModemPay…');
     try {
       const r = await P().checkOnline(id);
-      say(r.result === 'paid' || r.result === 'already_paid' ? 'Payment confirmed. Thank you!' : r.waiting ? 'ModemPay is still processing it. Check again in a minute.' : 'No payment found yet for this order. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.', r.result === 'paid' ? 'success' : 'gold');
+      say(r.result === 'paid' || r.result === 'already_paid' ? 'Payment confirmed. Thank you! If a listing was waiting for it, it is now submitted for review.' : r.waiting ? 'ModemPay is still processing it. Check again in a minute.' : 'No payment found yet for this order. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.', r.result === 'paid' ? 'success' : 'gold');
       if (r.result === 'paid') renderDashboard('payments');
     } catch (err) { say(err.message, 'error'); }
   }
@@ -634,7 +637,7 @@
   /* ════════════════ Admin dashboard ════════════════ */
   const ADMIN_TABS = [['overview', 'Overview'], ['jobs', 'Jobs'], ['companies', 'Companies'], ['talent', 'Talent'], ['users', 'Users'], ['payments', 'Payments'],
     ['credits', 'Credits'], ['applications', 'Applications'], ['reports', 'Reports'], ['service_requests', 'Service requests'], ['audit', 'Activity log'], ['research', 'Research'], ['settings', 'Switches and prices']];
-  const ADMIN_FILTERS = { jobs: ['pending', 'awaiting_payment', 'changes_requested', 'changes', 'live', 'rejected'], companies: ['pending', 'changes', 'approved', 'rejected', 'hidden'], talent: ['pending', 'changes', 'approved', 'rejected', 'hidden'],
+  const ADMIN_FILTERS = { jobs: ['pending', 'awaiting_payment', 'changes_requested', 'changes', 'live', 'rejected'], companies: ['pending', 'awaiting_payment', 'changes', 'approved', 'rejected', 'hidden'], talent: ['pending', 'awaiting_payment', 'changes', 'approved', 'rejected', 'hidden'],
     users: ['job_seeker', 'employer', 'admin', 'suspended'], payments: ['pending', 'problem', 'paid', 'cancelled', 'refunded'], applications: ['submitted', 'reviewing', 'shortlisted', 'hired', 'rejected'],
     reports: ['open', 'resolved', 'dismissed'], service_requests: ['new', 'contacted', 'done', 'cancelled'] };
   let adminTab = 'overview', adminRows = [];
@@ -736,13 +739,14 @@
       actions += act('Applicants', 'job-applicants', i);
     } else if (kind === 'companies' || kind === 'talent') {
       const name = kind === 'companies' ? r.name : r.full_name;
-      body = head(name, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.owner_email) + ' · ' + esc(planName(r.plan)) + ' plan' + (r.expires_at ? ' until ' + day(r.expires_at) : '') + ' · ' + day(r.created_at), r.pending_change ? 'change_pending' : statusOf(r)) +
+      body = head(name, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.owner_email) + ' · ' + esc(planName(r.plan)) + ' plan' + (r.expires_at ? ' until ' + day(r.expires_at) : '') + ' · ' + day(r.created_at), r.awaiting_plan ? 'awaiting_payment' : r.pending_change ? 'change_pending' : statusOf(r)) +
+        (r.awaiting_plan ? '<p class="ghj-pf-note">Not submitted yet: waiting for the ' + esc(planName(r.awaiting_plan)) + ' payment. Confirm it under Payments; it then comes here for review.</p>' : '') +
         (r.held_media ? '<p class="ghj-pf-note">Pictures were sent and are kept until the Premium plan starts.</p><div class="ghj-pf-thumbs">' + [r.held_media.logo_url, r.held_media.photo_url].concat(r.held_media.gallery || []).filter(Boolean).map((g) => pic(g, 'Waiting for Premium')).join('') + '</div>' : '') +
         ((r.logo_url || r.photo_url || (r.gallery || []).length) ? '<div class="ghj-pf-thumbs">' + pic(r.logo_url || r.photo_url, kind === 'companies' ? 'Logo' : 'Photo') + (r.gallery || []).map((g) => pic(g, 'Company picture')).join('') + '</div>' : '') +
         fileButtons(r.documents) +
         '<details><summary>Details</summary><p class="ghj-pf-letter">' + esc(kind === 'companies' ? [r.industry, r.location, r.website, r.email, r.phone, r.description].filter(Boolean).join('\n') :
           [r.headline, r.category, r.location, (r.skills || []).join(', '), r.email, r.phone, r.bio].filter(Boolean).join('\n')) + '</p></details>' + change;
-      actions = (r.status !== 'approved' || r.pending_change ? act('Approve', 'approve', i, 'btn-gold') : '') + (r.status !== 'rejected' ? act('Reject', 'reject', i) : '') + act('Set plan', 'subscription', i);
+      actions = (!r.awaiting_plan && (r.status !== 'approved' || r.pending_change) ? act('Approve', 'approve', i, 'btn-gold') : '') + (r.status !== 'rejected' ? act('Reject', 'reject', i) : '') + act('Set plan', 'subscription', i);
     } else if (kind === 'users') {
       body = head(r.full_name || r.email, esc(r.email) + ' · ' + esc(words(r.account_type)) + ' · ' + r.credits_left + ' credits · joined ' + day(r.created_at), r.disabled_at ? 'hidden' : (r.role === 'admin' ? 'admin' : null));
       actions = act(r.disabled_at ? 'Restore' : 'Suspend', r.disabled_at ? 'restore' : 'suspend', i) + act(r.role === 'admin' ? 'Remove admin' : 'Make admin', r.role === 'admin' ? 'demote' : 'promote', i) +
@@ -974,8 +978,8 @@
         await payDialog(order, 'Your plan starts when the payment is confirmed. The order is kept under Payments, so you can also pay later.'); reload();
       });
       case 'pay-job': return guarded(t, async () => {
-        const order = await P().createOrder('job', t.dataset.plan);
-        await payDialog(order, 'Your job goes to review when the payment is confirmed. The order is kept under Payments, so you can also pay later.');
+        const order = await P().createOrder(t.dataset.type || 'job', t.dataset.plan);
+        await payDialog(order, 'It is submitted for review when the payment is confirmed. The order is kept under Payments, so you can also pay later.');
       });
       case 'pay-online': return guarded(t, () => P().payOnline(id));
       case 'pay-whatsapp': P().payOnWhatsApp(JSON.parse(t.dataset.order)); say('WhatsApp is open: press Send there. Your plan starts when our team confirms the payment.'); return undefined;
@@ -1034,9 +1038,10 @@
       delete p['ghj-co-logo-input']; delete p['ghj-co-gallery-input'];
       if (logo) p.logo_url = steps.find((x) => x.role === 'logo').result.url;
       if (steps.some((x) => x.role === 'gallery')) p.gallery = steps.filter((x) => x.role === 'gallery').map((x) => x.result.url);
-      try { await P().call('save_my_company', { p }); }
+      let saved;
+      try { saved = await P().call('save_my_company', { p }); }
       catch (err) { if (done) await window.GHJDirect.undoUploads(done); bar.hide(); throw err; }
-      say('Saved. Our team reviews it before it goes live.', 'success'); renderDashboard('company');
+      say(saved && saved.awaiting_plan ? 'Saved. Pay to submit it for review.' : 'Saved. Our team reviews it before it goes live.', 'success'); renderDashboard('company');
     });
     if (kind === 'service') await guarded(btn, async () => { await P().call('request_service', { p_service: 'social_media', p_message: v.message }); say('Request sent. We will contact you.', 'success'); renderDashboard('company'); });
     if (kind === 'talent') await guarded(btn, async () => {
@@ -1049,9 +1054,10 @@
       const p = Object.assign({}, v, { skills: v.skills.split(',').map((x) => x.trim()).filter(Boolean), details: prior.details || {} });
       delete p['ghj-tp-photo-input'];
       if (photo) p.photo_url = steps[0].result.url;
-      try { await P().call('save_my_talent_profile', { p }); }
+      let saved;
+      try { saved = await P().call('save_my_talent_profile', { p }); }
       catch (err) { if (done) await window.GHJDirect.undoUploads(done); bar.hide(); throw err; }
-      say('Saved. Our team reviews it before it goes live.', 'success'); renderDashboard('talent');
+      say(saved && saved.awaiting_plan ? 'Saved. Pay to submit it for review.' : 'Saved. Our team reviews it before it goes live.', 'success'); renderDashboard('talent');
     });
     if (kind === 'account') await guarded(btn, async () => { await P().call('update_my_account', { p: { full_name: v.full_name, phone: v.phone || null, account_type: v.account_type, email_notices: !!form.email_notices.checked } }); say('Saved.', 'success'); renderDashboard('settings'); });
     if (kind === 'app-status') await guarded(btn, async () => { await P().call('set_application_status', { p_id: form.dataset.id, p_status: v.status, p_message: v.message }); say('Updated. The candidate has been told.', 'success'); const card = form.closest('.ghj-profile-card'); const jobCard = card && card.id ? card.id.slice(4) : null; if (jobCard) showApplicants(jobCard, card); });

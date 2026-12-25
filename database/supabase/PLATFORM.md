@@ -46,6 +46,7 @@ the original prices; change it in `tour-system.js` if you change a price.
 | `12_premium_media.sql` | Logos, pictures and supporting files are for Premium listings only. A picture sent with another plan is kept aside (`held_media`) and shown when Premium is paid. Paying again for the plan you already have adds its days to the days left. Better reminder texts. Run after 10; adds only, deletes nothing, safe to run again. (11 is the email timer, set by `email-setup.ps1`.) |
 | `13_analytics.sql` | Tells Google Analytics about each confirmed payment, refund and published listing once (`analytics_reports`, `claim_my_analytics()`), and gives administrators the Research tab (`admin_research()`): totals only, never a group of fewer than 10 people. Everything from before the first run counts as already reported. Run after 12; adds only, safe to run again. Without it the website works, but those events are not recorded. See docs/ANALYTICS.md. |
 | `14_no_free_renewal.sql` | Nothing free can be renewed for free: a listing whose time has ended cannot be approved again without a paid plan (or "Set plan" by an administrator), and a refund that withdraws a plan leaves only the rest of the first free period. Run after 13; deletes nothing, safe to run again. |
+| `15_pay_before_submission.sql` | With a paid plan, payment comes before submission, also for companies and talent profiles: kept as "waiting for payment" (`awaiting_plan`), not shown as submitted, approval refused; the confirmed payment sends it to review. Run after 14 and before the website that needs it; deletes nothing, safe to run again. |
 | `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
 | `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
 | `live-apply.ps1` | Step 2 on the live project, with the checks before and after. Asks you to type UPDATE LIVE |
@@ -67,7 +68,7 @@ the original prices; change it in `tour-system.js` if you change a price.
    `powershell -ExecutionPolicy Bypass -File database\supabase\live-apply.ps1`. It refuses a copy older than 3 hours or one
    that fails its check, any project but the live one, and a live project without the 19 December protections; it shows the
    number of accounts and asks you to type UPDATE LIVE; then it runs `07_platform.sql`, `08_platform_functions.sql`,
-   `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
+   `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
    22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
    whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
 3. **Administrator sign-in step.** See "Two-step sign-in" below.
@@ -263,7 +264,7 @@ doing once, because a copy is only proven when it has been restored.
    the structure into a local Supabase database; `dev-setup.ps1` does the same for the development project.). Put back what the copy leaves out:
    - In the new project's SQL editor, run the trigger lines from the CSV (two in December 2026), so that new sign-ups get
      a profile and their phone number.
-   - Run `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql` and `14_no_free_renewal.sql` if they had been run in the live project.
+   - Run `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql` and `15_pay_before_submission.sql` if they had been run in the live project.
    - Upload any saved files.
    - Copy the Auth settings by hand.
    - Deploy the Edge Functions and set their secrets.

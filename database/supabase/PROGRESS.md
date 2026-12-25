@@ -2,6 +2,17 @@
 
 Last updated 25 December 2026.
 
+## On this computer only: payment before submission
+
+Owner's decision, 25 December 2026. Branch `feature/pay-before-submission`.
+
+- **Database:** new file `15_pay_before_submission.sql` (see PLATFORM.md). Not run on GamHub Dev or the live project yet. It must be run before the website is published.
+- **Paid plan:** the button says "Continue to payment"; the form is kept as "waiting for payment" and nothing is submitted. The confirmed payment sends it to review. The administrator is not told before, and approval is refused.
+- **Changing one's mind:** a company or talent can go back to the form and choose Free, which submits it.
+- **WhatsApp and Email buttons:** unchanged; the message still carries the details, and payment is arranged there.
+- **Pages:** the titles of Post My Profile and the three Update pages were always hidden under the top bar; after sending, every form now shows its title. The cover letter preview could not be scrolled up to its buttons and heading on computers.
+- **Tests:** three new database tests, two new browser tests.
+
 ## Live since 25 December 2026 (pull request #15): nothing free can be renewed for free
 
 Owner's decision, 25 December 2026: when something free runs out, the only way to continue is a paid plan. Branch `feature/no-free-renewal`.

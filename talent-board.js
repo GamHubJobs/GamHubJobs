@@ -358,7 +358,7 @@ function tbUpdatePlanSubmitUI(el) {
   if (noteEl) {
     noteEl.textContent = plan === 'free'
       ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
-      : `Reviewed within 24 hours. GMD ${price.toLocaleString()}: pay online or arrange payment on WhatsApp after you submit.`;
+      : `GMD ${price.toLocaleString()}. You pay first, online or by arrangement on WhatsApp; then we review it within 24 hours.`;
   }
   // Plan card selection is a click-toggled CSS class, not a native
   // form control, so it's invisible to the delegated input/change
@@ -1365,6 +1365,7 @@ function tbShowPostForm() {
   if (formEl)    formEl.style.display    = '';
   if (successEl) successEl.style.display = 'none';
   document.getElementById('tp-direct-success')?.classList.remove('show');
+  document.getElementById('tp-direct-success')?.classList.remove('show');
 
   const btn    = document.getElementById('tp-submit-label')
   const noteEl = document.getElementById('tp-submit-note');
@@ -1779,7 +1780,8 @@ function tbFinaliseProfileSubmit(payload) {
   const successEl = document.getElementById('tp-page-success');
   if (formEl)    formEl.style.display    = 'none';
   if (successEl) successEl.style.display = '';
-   
+  window.scrollTo({ top: 0, behavior: 'instant' });
+
   trackHandoff('talent_profile', 'whatsapp', payload.plan);
   tbSendAdminNotification(payload);
   tbRenderProfiles(TB_PROFILES);

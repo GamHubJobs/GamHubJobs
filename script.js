@@ -139,7 +139,7 @@ function updateJobPlanSubmitUI(el) {
   if (noteEl) {
     noteEl.textContent = plan === 'free'
       ? 'Free listings are reviewed manually within 24 hours. No payment required.'
-      : `${label}: reviewed within 24 hours. GMD ${price.toLocaleString()}: pay online or arrange payment on WhatsApp after you submit.`;
+      : `${label}: GMD ${price.toLocaleString()}. You pay first, online or by arrangement on WhatsApp; then we review it within 24 hours.`;
   }
   // Plan card selection is a click-toggled CSS class, not a native
   // form control, so it's invisible to the delegated draft-save

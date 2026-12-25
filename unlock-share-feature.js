@@ -596,6 +596,7 @@ async function _saveJobAndNotify(jobPayload) {
 
   document.getElementById('post-job-form').style.display = 'none';
   document.getElementById('submission-success').classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'instant' });
   if (typeof pjClearDraft === 'function') pjClearDraft();
 
   // Core required behavior: open WhatsApp with the pre-filled message.

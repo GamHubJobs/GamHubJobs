@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql',
-  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql'].map((f) => file(`../../database/supabase/${f}`));
+  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql'].map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const SEEKER = id(1), EMPLOYER = id(2), OTHER = id(3), ADMIN = id(4);
@@ -406,4 +406,72 @@ test('an ended free job cannot be approved again, deleted or reposted for anothe
   await refused(review(true), 'ENDED');
   await rpc(db, EMPLOYER, 'delete_my_job', [j]);
   await assert.rejects(rpc(db, EMPLOYER, 'submit_job', [job({ title: 'Another job' })]), /COOLDOWN_ACTIVE/);
+});
+
+test('with a paid plan, payment comes before submission: kept, not in the review list, approval refused until it is paid', async () => {
+  const db = await makeDb();
+  const kinds = [['company', 'companies', 'companies', 'save_my_company', { name: 'Fictional Ltd', plan: 'premium30' }, EMPLOYER],
+    ['talent', 'talent_profiles', 'talent', 'save_my_talent_profile', { full_name: 'Example Person', plan: 'premium30' }, SEEKER]];
+  for (const [kind, table, tab, save, form, who] of kinds) {
+    const list = async (status) => (await rpc(db, ADMIN, 'admin_list', [tab, status])).length;
+    const told = (title) => value(db, 'select count(*)::int from public.notifications where user_id = $1 and title ~* $2', [ADMIN, title]);
+    const saved = await rpc(db, who, save, [form]);
+    assert.equal(saved.awaiting_plan, 'premium30');
+    assert.match(saved.order.code, /^GHJ-/);
+    assert.equal(await told('review'), 0, 'administrators are not told');
+    assert.deepEqual([await list('pending'), await list('awaiting_payment')], [0, 1]);
+    assert.equal((await rpc(db, ADMIN, 'admin_overview'))[tab].pending, 0);
+    await refused(rpc(db, ADMIN, 'admin_review', [kind, saved.id, true, null]), 'NOT_PAID');
+    const { plan, ...noPlan } = form;
+    const edited = await rpc(db, who, save, [noPlan]);
+    assert.deepEqual([edited.awaiting_plan, edited.order], ['premium30', null], 'an edit in the dashboard does not get around the payment');
+    assert.equal((await rpc(db, who, save, [form])).order.id, saved.order.id, 'sent again: the same order');
+
+    await rpc(db, ADMIN, 'admin_confirm_payment', [saved.order.id, 'WAVE-P-' + kind]);
+    assert.equal(await told('^Paid .* to review'), 1, 'the payment submits it');
+    assert.deepEqual([await list('pending'), await list('awaiting_payment')], [1, 0]);
+    const again = await rpc(db, who, save, [form]);
+    assert.deepEqual([again.awaiting_plan, again.order], [null, null], 'a paid plan is not asked for twice');
+    await rpc(db, ADMIN, 'admin_review', [kind, saved.id, true, null]);
+
+    // Live, and moving up to Premium with changes: the changes wait for the payment, the page stays live.
+    const up = await rpc(db, who, save, [{ ...form, plan: 'premium60' }]);
+    assert.deepEqual([up.status, up.awaiting_plan], ['approved', 'premium60']);
+    assert.equal(await list('changes'), 0);
+    await refused(rpc(db, ADMIN, 'admin_review', [kind, saved.id, true, null]), 'NOT_PAID');
+    await rpc(db, ADMIN, 'admin_confirm_payment', [up.order.id, 'WAVE-U-' + kind]);
+    assert.equal(await list('changes'), 1);
+    assert.equal(await rpc(db, ADMIN, 'admin_review', [kind, saved.id, true, null]), 'change_approved');
+    await db.exec('truncate public.notifications');
+  }
+});
+
+test('choosing Free after all submits it as a free listing; a waiting profile from before the rule waits for its payment', async () => {
+  const db = await makeDb();
+  await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', plan: 'premium60' }]);
+  const free = await rpc(db, EMPLOYER, 'save_my_company', [{ name: 'Fictional Ltd', plan: 'free' }]);
+  assert.deepEqual([free.awaiting_plan, free.order], [null, null]);
+  assert.equal(await value(db, `select count(*)::int from public.notifications where user_id = $1 and title like 'New company to review%'`, [ADMIN]), 1);
+  await rpc(db, ADMIN, 'admin_review', ['company', free.id, true, null]);
+
+  // As the website did it before: saved first, the order made afterwards.
+  await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Example Person' }]);
+  await rpc(db, SEEKER, 'create_payment_order', ['talent', 'premium60', null]);
+  await db.exec('alter table public.companies drop column awaiting_plan; alter table public.talent_profiles drop column awaiting_plan;');
+  await db.exec(MIGRATIONS.at(-1)); await db.exec(MIGRATIONS.at(-1));
+  assert.equal(await value(db, 'select awaiting_plan from public.talent_profiles'), 'premium60');
+  assert.equal(await value(db, 'select awaiting_plan from public.companies'), null);
+  await denied(as(db, null, 'select awaiting_plan from public.companies'));
+});
+
+test('a paid job: the owner is told to pay, administrators hear of it only when it is paid', async () => {
+  const db = await makeDb();
+  const r = await rpc(db, EMPLOYER, 'submit_job', [job({ plan: 'premium30' })]);
+  const titles = async (who) => (await db.query(`select title from public.notifications where user_id = $1 and kind = 'review' order by created_at`, [who])).rows.map((x) => x.title);
+  assert.deepEqual(await titles(EMPLOYER), ['Pay to submit your job: Accountant']);
+  assert.deepEqual(await titles(ADMIN), []);
+  assert.equal((await rpc(db, ADMIN, 'admin_overview')).jobs.pending, 0);
+  await rpc(db, ADMIN, 'admin_confirm_payment', [r.order.id, 'WAVE-J1']);
+  assert.ok((await titles(EMPLOYER)).includes('We received your job: Accountant'));
+  assert.deepEqual(await titles(ADMIN), ['Paid job to review: Accountant']);
 });
