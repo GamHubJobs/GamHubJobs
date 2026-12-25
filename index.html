@@ -70,7 +70,7 @@
 {"@context":"https://schema.org/","@type":"WebSite","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","potentialAction":{"@type":"SearchAction","target":"https://www.gamhubjobs.com/job-search?q={search_term_string}","query-input":"required name=search_term_string"}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org/","@type":"Organization","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","logo":"https://www.gamhubjobs.com/favicon.png","description":"Gambia's career platform: job search and applications, CV and cover letter builder, company pages, a talent board and job posting."}
+{"@context":"https://schema.org/","@type":"Organization","name":"GamHub Jobs","url":"https://www.gamhubjobs.com/","logo":"https://www.gamhubjobs.com/assets/brand/icon-512.png","description":"Gambia's career platform: job search and applications, CV and cover letter builder, company pages, a talent board and job posting."}
 </script>
 
 <!-- Google Fonts -->
@@ -80,7 +80,12 @@
 <!-- Supabase JS v2 — for authentication -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 
+<!-- The logo: every version is drawn by scripts/brand.mjs -->
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 
 <!-- Main styles -->
 <link rel="stylesheet" href="/styles.css">
@@ -126,6 +131,7 @@
 <div id="ghj-boot" role="status" aria-label="Loading GamHub Jobs">
   <div class="ghj-boot-glow"></div>
   <div class="ghj-boot-brand" aria-hidden="true">
+    <svg class="ghj-boot-mark" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#C89B3C"/><path fill="#2A1B0A" transform="translate(93 163) scale(1.06)" d="M308 44A44 44 0 0 0 264 0H66A66 66 0 0 0 0 66V176A66 66 0 0 0 66 242H242A66 66 0 0 0 308 176V110H154V154H264V176A22 22 0 0 1 242 198H66A22 22 0 0 1 44 176V66A22 22 0 0 1 66 44ZM80 0V-26A40 40 0 0 1 120 -66H188A40 40 0 0 1 228 -26V0H192V-26A4 4 0 0 0 188 -30H120A4 4 0 0 0 116 -26V0Z"/></svg>
     <div class="ghj-boot-word">
       <span class="ghj-boot-w1"><span style="--i:0">G</span><span style="--i:1">A</span><span style="--i:2">M</span><span style="--i:3">H</span><span style="--i:4">U</span><span style="--i:5">B</span></span>
       <span class="ghj-boot-w2"><span style="--i:7">J</span><span style="--i:8">O</span><span style="--i:9">B</span><span style="--i:10">S</span></span>
@@ -191,7 +197,7 @@
      ============================================================ -->
 <a class="skip-link" href="#main" onclick="var v=document.querySelector('.view.active');if(v){v.tabIndex=-1;v.focus()}return false">Skip to content</a>
 <nav id="navbar" aria-label="Main">
-  <a class="nav-logo" href="/" data-go="landing"><span class="nav-logo-icon" aria-hidden="true">✦</span>GamHub Jobs</a>
+  <a class="nav-logo" href="/" data-go="landing"><svg class="nav-logo-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#C89B3C"/><path fill="#2A1B0A" transform="translate(4 8)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/></svg><span>GamHub <span class="nav-logo-jobs">Jobs</span></span></a>
   <div class="nav-links">
     <a href="/job-search" data-view="job-search" data-go="job-search">Jobs</a>
     <a href="/companies" data-view="companies" data-go="companies">Companies</a>
@@ -353,7 +359,7 @@
   <footer class="site-footer">
     <div class="home-wrap site-footer-grid">
       <div class="site-footer-brand">
-        <div class="nav-logo"><span class="nav-logo-icon" aria-hidden="true">✦</span>GamHub Jobs</div>
+        <div class="nav-logo"><svg class="nav-logo-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#C89B3C"/><path fill="#2A1B0A" transform="translate(4 8)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/></svg><span>GamHub <span class="nav-logo-jobs">Jobs</span></span></div>
         <p>Jobs, companies and talent in The Gambia.</p>
       </div>
       <nav aria-label="Job seekers"><h3>Job seekers</h3>
