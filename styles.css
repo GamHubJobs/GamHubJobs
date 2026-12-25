@@ -133,8 +133,8 @@ input, textarea, select { font-family: var(--font-body); }
 }
 
 /* ============================================================
-   QA WIZARD — dedicated full-page helper (AI-assisted Q&A)
-   Used by Job Description / Requirements / Summary helpers.
+   "ANSWER A FEW QUESTIONS TO GENERATE" — full-page helper
+   Used by every form (js/ghj-guided.js).
    ============================================================ */
 .qa-page-wrap {
   max-width: 640px;
@@ -147,7 +147,7 @@ input, textarea, select { font-family: var(--font-body); }
   height: 3px;
   flex: 1;
   border-radius: 2px;
-  background: rgba(255,255,255,0.1);
+  background: var(--border);
   transition: background 0.3s;
 }
 .qa-progress-dot.done { background: var(--gold-fill); }
@@ -161,22 +161,28 @@ input, textarea, select { font-family: var(--font-body); }
 .qa-step-sub { font-size: 13px; color: var(--text2); margin-bottom: 22px; }
 .qa-nav-row { display: flex; gap: 10px; margin-top: 24px; }
 .qa-nav-row .btn { flex: 1; }
-.qa-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 13px;
-  cursor: pointer;
-  padding: 0;
-  margin-bottom: 4px;
-}
-.qa-back-link:hover { color: var(--gold); }
+.ghj-guide-btn { width: 100%; margin-top: 10px; text-align: left; justify-content: flex-start; }
+/* js/ghj-guided.js: over everything, also over a dialog; the form stays as it is underneath. */
+.ghj-guide { position: fixed; inset: 0; z-index: 10060; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--text); }
+.ghj-guide-open { overflow: hidden; }
+.ghj-guide .qa-page-wrap { padding-top: 24px; }
+.ghj-guide-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 18px; align-items: end; }
+.ghj-guide-fields .form-group { grid-column: 1 / -1; }
+.ghj-guide-fields .ghj-guide-half { grid-column: span 1; }
+.ghj-guide-fields .builder-tip { margin: 0; padding: 8px 12px; }
+.ghj-guide-optional { color: var(--muted); font-weight: 400; }
+.ghj-guide-error { color: #EF4444; font-size: 14px; min-height: 20px; margin: 0; }
+.ghj-guide [aria-invalid="true"] { border-color: #EF4444; }
+.ghj-guide-text { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 12px; }
+.ghj-guide-text.is-new { border-color: var(--gold); }
+.ghj-guide-text b { font-size: 13px; }
+.ghj-guide-text p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; font-size: 14px; line-height: 1.6; max-height: 220px; overflow-y: auto; }
+.ghj-guide-choices { flex-wrap: wrap; }
+.ghj-guide-choices .btn { flex: 1 1 200px; }
 @media (max-width: 640px) {
   .qa-page-wrap { padding: 24px 16px 64px; }
   .qa-step-title { font-size: 19px; }
+  .ghj-guide-fields .ghj-guide-half { grid-column: 1 / -1; }
 }
 
 /* ============================================================
@@ -4227,26 +4233,6 @@ body.cookie-visible .wa-widget { bottom: 100px; }
 }
 
 
-/* ── QA Modal centering fix for all mobile browsers ── */
-#qa-overlay,
-#tb-qa-overlay {
-  display: none;
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  align-items: center;
-  justify-content: center;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: 16px;
-  box-sizing: border-box;
-}
-#qa-overlay[style*="flex"],
-#tb-qa-overlay[style*="flex"] {
-  display: flex !important;
-}
 /* ============================================================
    COMPANY LOGO — image + initials fallback
    ============================================================ */

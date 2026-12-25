@@ -404,7 +404,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','summary-helper','portfolio-helper','portfolio-desc-helper','work-desc-helper','job-desc-helper','job-req-helper','career-guide','interview-prep','companies','company-profile','add-company','add-company-desc-helper','not-found','update-company','update-job','update-talent','dashboard','admin'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','career-guide','interview-prep','companies','company-profile','add-company','not-found','update-company','update-job','update-talent','dashboard','admin'];
 
 /* ── Known deep-linkable path patterns ──────────────────────────
    Everything else typed/linked into the address bar (typos, dead
@@ -446,22 +446,6 @@ const ENTITY_VIEW_TYPE = {
 const ENTITY_LIST_VIEW = { job: 'job-search', company: 'companies', talent: 'talent-board' };
 let currentView = 'landing';
 
-/* ── Dedicated-page QA helpers: hash routes + back/forward support ──
-   These three views are reached via buttons (never modals) and get
-   their own URL so the browser Back button and deep-linking work. */
-const QA_HELPER_ROUTES = {
-  'summary-helper':  '#/talent-board/summary-assistant',
-  'job-desc-helper': '#/post-job/description-assistant',
-  'job-req-helper':  '#/post-job/requirements-assistant',
-  'add-company-desc-helper': '#/add-company/description-assistant',
-};
-const QA_HELPER_FIRST_FIELD = {
-  'summary-helper':  'tb-qa-jobtitle',
-  'job-desc-helper': 'jd-qa-purpose',
-  'job-req-helper':  'jr-qa-education',
-  'add-company-desc-helper': 'ac-qa-whatwedo',
-};
-
 /* ── Refresh persistence: remember the current page so a browser
    refresh returns the user to it instead of the landing page.
    Only views that render fully from their own persisted/loaded
@@ -469,9 +453,7 @@ const QA_HELPER_FIRST_FIELD = {
    'job-details' and 'talent-profile' need a specific job/profile
    object handed to them by whatever list the user clicked from,
    so they're deliberately left out; a refresh there falls back to
-   the last safe view instead (job-search / talent-board). The QA
-   helper pages already get their own restore via QA_HELPER_ROUTES
-   + location.hash, so they're excluded here too. */
+   the last safe view instead (job-search / talent-board). */
 const GHJ_LAST_VIEW_KEY = 'ghj_last_view';
 const GHJ_RESTORABLE_VIEWS = [
   'wizard', 'builder', 'preview', 'job-search', 'employer',
@@ -483,7 +465,7 @@ const GHJ_RESTORABLE_VIEWS = [
    top-level section, so the address bar shows /cover-letter,
    /job-search, etc instead of staying on '/' (or a bare '#') for
    every section. Entity detail pages (/job/<id> etc, ghj-router.js)
-   and the QA helper pages (QA_HELPER_ROUTES, hash-based) already
+   already
    manage their own URL, so they're deliberately left out of this
    map — showView() below only applies VIEW_ROUTES to ids that
    aren't one of those. 'landing' → '/' is included so Back/Forward
@@ -602,19 +584,6 @@ function showView(id) {
   if (id === 'companies'    && typeof initCompaniesView === 'function')  initCompaniesView();
   if (id === 'add-company'  && typeof initAddCompanyForm === 'function') initAddCompanyForm();
 
-  /* ── QA helper dedicated pages: own URL + focus management ── */
-  if (QA_HELPER_ROUTES[id]) {
-    if (location.hash !== QA_HELPER_ROUTES[id]) {
-      history.pushState({ qaHelper: id }, '', QA_HELPER_ROUTES[id]);
-    }
-    const firstField = document.getElementById(QA_HELPER_FIRST_FIELD[id]);
-    if (firstField) setTimeout(() => firstField.focus(), 350);
-  } else if (Object.values(QA_HELPER_ROUTES).includes(location.hash)) {
-    // Navigated away from a helper page without going through its
-    // own back button (e.g. clicked a nav link) — clear the route.
-    history.pushState(null, '', location.pathname + location.search);
-  }
-
   /* ── Entity detail pages (job-details/company-profile/talent-
      profile) set their own canonical /job/<id> (etc) URL via
      GHJRouter.setEntityUrl() from openJobPage()/openCompanyProfile()/
@@ -656,15 +625,10 @@ function showView(id) {
   if (typeof GHJSEO !== 'undefined') GHJSEO.applyView(id);
 }
 
-/* Browser Back/Forward support for the QA helper dedicated pages
-   AND for Job/Company/Talent detail pages (see js/ghj-router.js). */
+/* Browser Back/Forward support, also for Job/Company/Talent detail pages (see js/ghj-router.js). */
 window.addEventListener('popstate', (e) => {
-  const hash = location.hash;
-  const matchedId = Object.keys(QA_HELPER_ROUTES).find(k => QA_HELPER_ROUTES[k] === hash);
-  if (matchedId) {
-    showView(matchedId);
-    return;
-  }
+  // Back while "Answer a few questions" is open only closes it (js/ghj-guided.js).
+  if (typeof ghjGuideBack === 'function' && ghjGuideBack()) return;
 
   const route = typeof GHJRouter !== 'undefined' ? GHJRouter.parseCurrentRoute() : null;
   if (route) {
@@ -683,13 +647,6 @@ window.addEventListener('popstate', (e) => {
       return;
     }
     ghjOpenEntityFromRoute(route, { isRestore: true });
-    return;
-  }
-
-  // Left a helper page via Back — return to its parent page.
-  if (QA_HELPER_ROUTES[currentView]) {
-    const parent = { 'summary-helper': 'talent-post', 'add-company-desc-helper': 'add-company' }[currentView] || 'employer';
-    showView(parent);
     return;
   }
 
@@ -859,16 +816,12 @@ const NAV_GROUP_MAP = {
   'talent-board':   'talent-board',
   'talent-post':    'talent-board',
   'talent-profile': 'talent-board',
-  'summary-helper': 'talent-board',
   'career-guide':   'career-guide',
   'interview-prep': 'job-search',   // job-integrated practice belongs under Job Search
   'employer':       'employer',
-  'job-desc-helper': 'employer',
-  'job-req-helper':  'employer',
   'companies':        'companies',
   'company-profile':  'companies',
-  'add-company':      'companies',
-  'add-company-desc-helper': 'companies'
+  'add-company':      'companies'
 };
 function updateActiveNavLink(id) {
   const activeGroup = NAV_GROUP_MAP[id] || null;
@@ -1870,8 +1823,7 @@ function addExperience(d={}) {
       <label>Description</label>
       <textarea class="form-control exp-desc" rows="3"
         placeholder="Describe your role, responsibilities, and key achievements...">${h(d.desc||'')}</textarea>
-      <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
-        onclick="openDescHelper(this)">Answer a few questions to write this for me</button>
+      <button type="button" class="btn btn-outline btn-sm ghj-guide-btn" data-guide="work" data-guide-max="900" onclick="ghjGuide(this)">Answer a few questions to generate</button>
     </div>
   `;
   list.appendChild(div);
@@ -1911,8 +1863,7 @@ function addAchievement(d={}) {
       <label>Description</label>
       <textarea class="form-control ach-desc" rows="3"
         placeholder="Describe the work and its impact...">${h(d.desc||'')}</textarea>
-      <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;text-align:left"
-        onclick="openAchHelper(this)">Answer a few questions to write this for me</button>
+      <button type="button" class="btn btn-outline btn-sm ghj-guide-btn" data-guide="achievement" data-guide-max="900" onclick="ghjGuide(this)">Answer a few questions to generate</button>
     </div>
     <div class="form-group"><label>Link (optional)</label><input type="text" class="form-control ach-link" value="${h(d.link||'')}" placeholder="https://"></div>
     <div class="form-group"><label>Secondary Link (optional)</label><input type="text" class="form-control ach-link2" value="${h(d.link2||'')}" placeholder="https://"></div>
@@ -4143,6 +4094,7 @@ async function aiWriteParagraph(type) {
   if (!btn || !textarea) return;
 
   if (btn.classList.contains('loading')) return; // ignore double-clicks while writing
+  if (textarea.value.trim() && !window.confirm('This replaces the text you already have in this paragraph. Continue?')) return;
 
   btn.classList.add('loading');
   btn.textContent = '⏳';
@@ -4181,6 +4133,8 @@ async function aiWriteAll() {
   trackAIWriteAll();
   const btn = document.getElementById('ai-write-all-btn');
   if (!btn || btn.disabled) return; // ignore double-clicks while writing
+  if (Array.from(document.querySelectorAll('.cl-para-item textarea')).some((x) => x.value.trim()) &&
+    !window.confirm('This replaces the paragraphs you already have. Continue?')) return;
   btn.disabled = true;
   btn.textContent = '⏳ Writing…';
 
@@ -4624,214 +4578,6 @@ document.addEventListener('keydown', function(e) {
 });
 
 /* ============================================================
-   Q&A TEXT GENERATOR — zero API cost, template-based
-   ============================================================ */
-let _qaDescTarget    = null;
-let _qaAchTarget     = null;
-
-const QA_TONES = {
-  confident: ['accomplished', 'results-driven', 'confident'],
-  warm:      ['collaborative', 'people-focused', 'approachable'],
-  precise:   ['detail-oriented', 'methodical', 'analytical'],
-  dynamic:   ['dynamic', 'high-impact', 'proactive'],
-  seasoned:  ['experienced', 'trusted', 'dependable'],
-};
-
-function qaAddBlock(listId, placeholder) {
-  const list = document.getElementById(listId);
-  if (!list) return;
-  const div = document.createElement('div');
-  div.className = 'dynamic-item skill-entry';
-  div.innerHTML = `
-    <div class="skill-row">
-      <input type="text" class="form-control skill-name-input"
-        placeholder="${h(placeholder)}">
-      <button class="btn-remove"
-        onclick="this.closest('.skill-entry').remove()">✕</button>
-    </div>
-  `;
-  list.appendChild(div);
-}
-
-function qaGetBlocks(listId) {
-  return Array.from(
-    document.querySelectorAll(`#${listId} .skill-name-input`)
-  ).map(i => i.value.trim()).filter(Boolean);
-}
-
-function qaVal(id) {
-  const el = document.getElementById(id);
-  return el ? el.value.trim() : '';
-}
-
-function qaGoTo(step) {
-  [1, 2, 3, 4].forEach(n => {
-    const el = document.getElementById('qa-step' + n);
-    if (el) el.style.display = n === step ? '' : 'none';
-  });
-
-  const progressWrap = document.getElementById('qa-progress-wrap');
-  if (progressWrap) {
-    progressWrap.style.display = (step === 3 || step === 4) ? 'none' : '';
-  }
-
-  ['qa-d1', 'qa-d2', 'qa-d3'].forEach((id, i) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.style.background = (i + 1) <= step
-      ? 'var(--gold)'
-      : 'rgba(255,255,255,0.1)';
-  });
-
-  const labels = [
-    'Step 1 of 3 — About you',
-    'Step 2 of 3 — Your strengths',
-    'Step 3 of 3 — Your recent role',
-    'Your achievement',
-  ];
-  const labelEl = document.getElementById('qa-step-label');
-  if (labelEl) labelEl.textContent = labels[step - 1] || '';
-}
-
-function openSummaryHelper() {
-  document.getElementById('qa-skills-list').innerHTML = '';
-  qaAddBlock('qa-skills-list', 'e.g. Project Management');
-
-  document.getElementById('qa-orgs-list').innerHTML = '';
-  qaAddBlock('qa-orgs-list', 'e.g. International NGOs');
-
-  qaGoTo(1);
-  document.getElementById('qa-overlay').style.display = 'flex';
-}
-
-function openDescHelper(btn) {
-  _qaDescTarget = btn.closest('.exp-entry').querySelector('.exp-desc');
-
-  document.getElementById('qa-resp-list').innerHTML = '';
-  qaAddBlock('qa-resp-list', 'e.g. Managing the company social media accounts');
-
-  qaGoTo(3);
-  document.getElementById('qa-overlay').style.display = 'flex';
-}
-
-function openAchHelper(btn) {
-  _qaAchTarget = btn.closest('.ach-entry').querySelector('.ach-desc');
-
-  document.getElementById('qa-ach-actions-list').innerHTML = '';
-  qaAddBlock('qa-ach-actions-list', 'e.g. Designed and executed the content strategy');
-
-  qaGoTo(4);
-  document.getElementById('qa-overlay').style.display = 'flex';
-}
-
-function closeQAModal() {
-  document.getElementById('qa-overlay').style.display = 'none';
-}
-
-async function qaTypewriter(textarea, text) {
-  textarea.value = '';
-  for (let i = 0; i < text.length; i++) {
-    textarea.value += text[i];
-    if (i % 4 === 0) await new Promise(r => setTimeout(r, 14));
-  }
-  textarea.value = text;
-}
-
-function qaBuildSummary() {
-  const title    = qaVal('qa-title')    || 'professional';
-  const years    = qaVal('qa-years')    || 'several years';
-  const industry = qaVal('qa-industry') || 'my field';
-  const skills   = qaGetBlocks('qa-skills-list');
-  const orgs     = qaGetBlocks('qa-orgs-list');
-  const strength = qaVal('qa-strength') || 'commitment to excellence';
-  const tone     = qaVal('qa-tone');
-  const achieve  = qaVal('qa-achieve');
-  const adj      = QA_TONES[tone] || QA_TONES.confident;
-
-  const skillStr = skills.length >= 2
-    ? skills.slice(0, 2).join(' and ')
-    : (skills[0] || 'strong interpersonal skills');
-
-  const orgStr = orgs.length >= 2
-    ? orgs.slice(0, 2).join(' and ')
-    : (orgs[0] || 'a range of organisations');
-
-  const achieveSentence = achieve
-    ? ` Most recently, ${achieve.toLowerCase().replace(/\.$/, '')}.`
-    : '';
-
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-
-  const an = s => (/^[aeiou]/i.test(s) ? 'An ' : 'A ') + s;
-  const openers = [
-    `${an(adj[0])} ${title} with ${years} of experience in the ${industry} sector.`,
-    `${an(adj[1])} ${title} bringing ${years} of hands-on experience across ${industry}.`,
-    `${cap(years)} ${industry} professional with a strong background as a ${title}.`,
-  ];
-  const opener = openers[Math.floor(Math.random() * openers.length)];
-
-  return `${opener} Specialising in ${skillStr}, with a proven track record of delivering results at ${orgStr}.${achieveSentence} Recognised for ${strength.toLowerCase().replace(/\.$/, '')} and a commitment to continuous professional growth.`;
-}
-
-function qaBuildDesc() {
-  const roleTitle = qaVal('qa-roletitle') || 'this position';
-  const respItems = qaGetBlocks('qa-resp-list');
-  const impact    = qaVal('qa-impact').toLowerCase().replace(/\.$/, '')
-                    || 'contributing to measurable improvements';
-
-  const resp = respItems.length
-    ? respItems.join(', ').toLowerCase().replace(/\.$/, '')
-    : 'supporting key operational functions';
-
-  return `As ${roleTitle}, I was responsible for ${resp}. I worked closely with cross-functional teams to ensure timely and high-quality delivery of all assigned tasks, maintaining clear communication with stakeholders throughout. A key achievement in this role was to ${impact}, demonstrating my ability to take initiative and deliver results under pressure.`;
-}
-
-function qaBuildAchievement() {
-  const title   = qaVal('qa-ach-title')  || 'this project';
-  const goal    = qaVal('qa-ach-goal').toLowerCase().replace(/\.$/, '')
-                  || 'address a key challenge';
-  const actions = qaGetBlocks('qa-ach-actions-list');
-  const result  = qaVal('qa-ach-result').toLowerCase().replace(/\.$/, '')
-                  || 'delivering a measurable improvement';
-  const proof   = qaVal('qa-ach-proof').toLowerCase().replace(/\.$/, '')
-                  || 'the ability to deliver under pressure';
-
-  const actionStr = actions.length
-    ? actions.join(', ').toLowerCase().replace(/\.$/, '')
-    : 'leading the initiative from planning through to delivery';
-
-  return `${title} was initiated to ${goal}. In this project, I was responsible for ${actionStr}, coordinating with key stakeholders to ensure alignment at every stage. As a direct result of this work, I was able to ${result}, creating tangible value for the organisation. This achievement reflects my ${proof}.`;
-}
-
-async function qaGenerate() {
-  const text = qaBuildSummary();
-  closeQAModal();
-  const ta = document.getElementById('b-summary');
-  if (!ta) return;
-  await qaTypewriter(ta, text);
-  autoSave();
-  toast('Summary generated ✦ Edit it to make it your own.', 'gold', 4000);
-}
-
-async function qaGenDesc() {
-  const text = qaBuildDesc();
-  closeQAModal();
-  if (!_qaDescTarget) return;
-  await qaTypewriter(_qaDescTarget, text);
-  autoSave();
-  toast('Description generated ✦ Personalise the details.', 'gold', 4000);
-}
-
-async function qaGenAchievement() {
-  const text = qaBuildAchievement();
-  closeQAModal();
-  if (!_qaAchTarget) return;
-  await qaTypewriter(_qaAchTarget, text);
-  autoSave();
-  toast('Achievement description generated ✦ Personalise the details.', 'gold', 4000);
-}
-
-/* ============================================================
    ANALYTICS EVENTS
    Sent through js/ghj-analytics.js. Every event and its parameters
    are listed in docs/ANALYTICS.md: keep the two in step.
@@ -5094,19 +4840,13 @@ document.addEventListener('DOMContentLoaded', () => {
     showView('not-found');
   } else {
     /* ── Restore the page the user was on before a refresh ──────
-       Priority: a QA helper's own hash route first (it identifies
-       an exact page), then the general last-saved view. Neither
+       This never
        fires the initial landing tour trigger below — showView()
        already does that itself for whichever view it lands on. */
-    const _hashRouteId = Object.keys(QA_HELPER_ROUTES).find(
-      k => QA_HELPER_ROUTES[k] === location.hash
-    );
     let _savedView = null;
     try { _savedView = localStorage.getItem(GHJ_LAST_VIEW_KEY); } catch {}
 
-    if (_hashRouteId) {
-      showView(_hashRouteId);
-    } else if (_savedView && _savedView !== 'landing' && GHJ_RESTORABLE_VIEWS.includes(_savedView)) {
+    if (_savedView && _savedView !== 'landing' && GHJ_RESTORABLE_VIEWS.includes(_savedView)) {
       showView(_savedView);
     } else if (typeof GHJTour !== 'undefined') {
       /* Staying on the default landing view — fire its tour hint

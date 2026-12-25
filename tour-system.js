@@ -429,7 +429,7 @@ const GHJTour = (() => {
       id: 'employer-ai-description',
       optional: true, // on a later step of the form: shown when that step opens
       targetId: 'employer-ai-desc-btn',
-      resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jdOpenQA()"]'),
+      resolve: () => document.querySelector('#view-employer #pj-description-guide'),
       text: 'No time to write? Answer a few questions and we write the <em>job description</em> for you',
       side: 'top',
       view: 'employer',
@@ -438,7 +438,7 @@ const GHJTour = (() => {
       id: 'employer-ai-requirements',
       optional: true, // on a later step of the form: shown when that step opens
       targetId: 'employer-ai-req-btn',
-      resolve: () => document.querySelector('#view-employer #panel-post button[onclick="jrOpenQA()"]'),
+      resolve: () => document.querySelector('#view-employer #pj-requirements-guide'),
       text: 'Same here — answer a few questions and we\'ll generate the <em>requirements</em> for the role. Clear requirements also power the job\'s <em>Practice Interview</em> for candidates',
       side: 'top',
       view: 'employer',
@@ -680,7 +680,7 @@ const GHJTour = (() => {
     {
       id: 'talentpost-summary-helper',
       targetId: 'tpp-summary-helper-btn',
-      resolve: () => document.querySelector('#view-talent-post button[onclick="tbOpenSummaryHelper()"]'),
+      resolve: () => document.querySelector('#view-talent-post #tpp-summary-helper-btn'),
       optional: true,
       text: 'Stuck on your summary? Tap here to answer a few questions and <em>generate it</em>',
       side: 'top',

@@ -678,7 +678,7 @@ const CP_GROW = [
     summary: 'A portfolio proves your skills — essential for creative, tech, writing and many other roles.',
     points: ['Choose 3–6 of your best, most relevant pieces.', 'For each piece, explain the problem, your role, the approach and the result.', 'Include real or realistic projects; label practice projects honestly.', 'Keep it easy to open on a phone.', 'Respect confidentiality — remove sensitive client information.'],
     checklist: ['3–6 best pieces', 'Problem → role → result for each', 'Mobile-friendly', 'Confidential info removed'],
-    tool: { label: 'Portfolio description helper', view: 'portfolio-desc-helper' } },
+    tool: { label: 'Add a project to your talent profile', view: 'talent-post' } },
   { id: 'remote', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>', title: 'Remote work readiness', tag: 'Future of work',
     summary: 'Remote work rewards self-management, communication and reliable tools.',
     points: ['Have a reliable device, a backup internet option and a quiet workspace.', 'Be very clear and proactive in written communication.', 'Learn common collaboration tools (Google Workspace, Microsoft Teams, Slack, Trello).', 'Manage time zones and set visible working hours.', 'Be cautious of scams: genuine employers do not ask you to pay to get a job.'],

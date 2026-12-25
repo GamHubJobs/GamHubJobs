@@ -508,7 +508,6 @@ function getSelectedCompanyPlanMeta() {
    moderation/database/payment system.
    ============================================================ */
 const COMPANY_SUBMISSIONS_KEY = 'ghj_submitted_companies';
-let _skipNextAddCompanyFormReset = false;
 
 /* ============================================================
    ADD COMPANY — DRAFT PERSISTENCE
@@ -517,10 +516,7 @@ let _skipNextAddCompanyFormReset = false;
    WIPES every field via resetCompanyForm() every single time the
    view is shown, including on a refresh that lands back here (see
    GHJ_RESTORABLE_VIEWS in script.js) and on ordinary in-app
-   navigation away and back. (The one existing guard,
-   _skipNextAddCompanyFormReset, is a one-shot in-memory flag used
-   internally by acQaGenerate()'s own showView() call — it resets to
-   false on every real page load, so it never helps here.)
+   navigation away and back.
    This saves the whole form on every change and, when the view is
    shown, restores that draft instead of blanking the form — falling
    back to the original reset only when there's genuinely no draft
@@ -608,10 +604,6 @@ document.addEventListener('input',  (e) => { if (e.target.closest?.('#add-compan
 document.addEventListener('change', (e) => { if (e.target.closest?.('#add-company-form')) acHideEmailStatus(); });
 
 function initAddCompanyForm() {
-  if (_skipNextAddCompanyFormReset) {
-    _skipNextAddCompanyFormReset = false;
-    return;
-  }
   // Prefer restoring whatever the user already typed over wiping it —
   // only fall back to a blank form when there's genuinely no draft.
   if (acRestoreDraft()) return;
@@ -938,156 +930,6 @@ function acSubmitCompanyViaEmail() {
 
   // Deliberately no save, no success screen, no draft clear, no form
   // reset, no freeListingRecordUsage().
-}
-
-/* ============================================================
-   COMPANY DESCRIPTION ASSISTANT
-   Same "Tap here to answer questions" pattern as the Job
-   Description / Requirements assistants (job-post-helpers.js),
-   as a dedicated 2-step page wizard — never a modal. Small local
-   utilities are namespaced (ac*) rather than shared with
-   job-post-helpers.js, since each QA helper in this codebase is
-   self-contained.
-   ============================================================ */
-function acVal(id) {
-  return (document.getElementById(id)?.value || '').trim();
-}
-function acCap(s) {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-}
-function acLowerFirst(s) {
-  return s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
-}
-function acSplitList(raw) {
-  return raw.split(',').map(s => s.trim()).filter(Boolean);
-}
-
-function acOpenQA() {
-  ['ac-qa-whatwedo', 'ac-qa-mission', 'ac-qa-culture', 'ac-qa-strengths', 'ac-qa-achievements']
-    .forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
-
-  showView('add-company-desc-helper');
-  acQaGoTo(1);
-}
-
-function acCloseQA() {
-  // Reused by the Listing Update Request flow (update-request.js): when
-  // this wizard was opened from an update request instead of the normal
-  // Add Company form, hand control back there instead — see the
-  // matching check in acQaGenerate() below.
-  if (window._ghjUpdRedirect && typeof window.ghjUpdHelperCancelled === 'function') {
-    window.ghjUpdHelperCancelled();
-    return;
-  }
-  // Cancelling the assistant should return to the form exactly as the
-  // user left it — not reset it. See the matching comment in
-  // acQaGenerate().
-  _skipNextAddCompanyFormReset = true;
-  showView('add-company');
-}
-
-function acQaGoTo(step) {
-  [1, 2].forEach(n => {
-    const el = document.getElementById('ac-qa-step' + n);
-    if (el) el.style.display = n === step ? '' : 'none';
-  });
-  ['ac-qa-d1', 'ac-qa-d2'].forEach((id, i) => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('done', (i + 1) <= step);
-  });
-  const labels = [
-    'Step 1 of 2 — What you do',
-    'Step 2 of 2 — Culture & why join',
-  ];
-  const labelEl = document.getElementById('ac-qa-step-label');
-  if (labelEl) labelEl.textContent = labels[step - 1] || '';
-
-  const firstField = document.querySelector('#ac-qa-step' + step + ' input, #ac-qa-step' + step + ' select, #ac-qa-step' + step + ' textarea');
-  if (firstField) setTimeout(() => firstField.focus(), 50);
-}
-
-function acQaBuildDescription() {
-  const name        = acVal('ac-name') || 'This company';
-  const industry    = document.getElementById('ac-industry')?.value || '';
-  const location    = document.getElementById('ac-location')?.value || '';
-  const whatWeDo    = acVal('ac-qa-whatwedo');
-  const mission     = acVal('ac-qa-mission');
-  const culture     = acVal('ac-qa-culture');
-  const strengths   = acVal('ac-qa-strengths');
-  const achievements = acVal('ac-qa-achievements');
-
-  // Built as short standalone sentences rather than one long clause, so
-  // there's no article ("a"/"an") or subject-verb agreement to get
-  // wrong regardless of how the industry name or answers are phrased.
-  let intro = name + ' is a company';
-  if (location) intro += ' based in ' + location;
-  intro += industry ? ', operating in the ' + industry + ' industry.' : '.';
-
-  const blocks = [intro];
-
-  if (whatWeDo) blocks.push('We ' + acLowerFirst(whatWeDo).replace(/\.$/, '') + '.');
-  if (mission) blocks.push('Our mission is to ' + acLowerFirst(mission).replace(/\.$/, '') + '.');
-  if (culture) blocks.push(acCap(acLowerFirst(culture)));
-
-  if (strengths) {
-    const items = acSplitList(strengths);
-    if (items.length) {
-      blocks.push('What makes us a great place to work: ' + items.map(i => acLowerFirst(i)).join(', ') + '.');
-    }
-  }
-
-  if (achievements) blocks.push(achievements);
-
-  return blocks.filter(Boolean).join('\n\n');
-}
-
-async function acQaGenerate() {
-  const text = acQaBuildDescription();
-
-  // Reused by the Listing Update Request flow (update-request.js): when
-  // this wizard was launched from an update request rather than the
-  // normal Add Company form, the generated text goes back to the update
-  // request's own field instead of #ac-description — see
-  // GHJUpd.launchAiHelper()/returnFromHelper().
-  if (window._ghjUpdRedirect && typeof window.ghjUpdReceiveGenerated === 'function') {
-    window.ghjUpdReceiveGenerated(text);
-    return;
-  }
-
-  // showView() re-runs initAddCompanyForm(), which would otherwise reset
-  // the whole form (see resetCompanyForm()). That reset must never wipe
-  // the company name/industry/location/plan the user already picked, or
-  // the generated description below, so it's skipped for this one
-  // return — matching the pattern in jdQaGenerate()/jrQaGenerate()
-  // (job-post-helpers.js), which rely on initEmployerPortal() not
-  // resetting fields at all.
-  _skipNextAddCompanyFormReset = true;
-  try {
-    showView('add-company');
-  } catch (err) {
-    console.error('[acQaGenerate] showView("add-company") threw, continuing to populate the field:', err);
-  }
-
-  const ta = document.getElementById('ac-description');
-  if (!ta) return;
-
-  ta.value = '';
-  for (let i = 0; i < text.length; i++) {
-    ta.value += text[i];
-    if (i % 3 === 0) await new Promise(r => setTimeout(r, 6));
-  }
-  ta.value = text;
-
-  ta.dispatchEvent(new Event('input', { bubbles: true }));
-  ta.dispatchEvent(new Event('change', { bubbles: true }));
-
-  if (typeof updateCharCount === 'function') updateCharCount('ac-description', 'ac-desc-count', 1000);
-  if (typeof toast === 'function') {
-    toast('Company description generated. Edit it to make it your own.', 'gold', 4000);
-  }
 }
 
 /* ── Analytics events (docs/ANALYTICS.md) ── */

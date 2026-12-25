@@ -49,7 +49,7 @@ const JS_FILES = [
   'talent-board.js',
   'developer-data.js',
   'developer.js',
-  'job-post-helpers.js',
+  'js/ghj-guided.js',     // "Answer a few questions to generate", on every form
   'smart-search.js',
   'theme-toggle.js',
   'update-request.js',
@@ -71,6 +71,7 @@ const LAZY = {
     now: { ipPracticeButtonLabel: "'Practice interview'" },
   },
   tour: { files: ['tour-system.js'], stubs: [] },
+  guided: { files: ['js/ghj-guided.js'], stubs: ['ghjGuide'] },
   research: { files: ['js/ghj-research.js'], stubs: ['ghjRenderResearch'] },
 };
 const LAZY_FILES = new Set(Object.values(LAZY).flatMap((g) => g.files));

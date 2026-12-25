@@ -22,8 +22,7 @@
 
 #view-companies,
 #view-company-profile,
-#view-add-company,
-#view-add-company-desc-helper {
+#view-add-company {
   padding-top: var(--navbar-h);
   transition: padding-top 0.35s var(--ease);
 }

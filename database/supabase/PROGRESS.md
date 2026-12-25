@@ -2,6 +2,17 @@
 
 Last updated 24 December 2026.
 
+## Ready on this computer, not live yet: one "Answer a few questions to generate" helper
+
+Branch `feature/guided-writing` (starts from `docs/after-analytics`). No database change.
+
+- One helper, `js/ghj-guided.js`, replaces eight separate copies. 15 sets of questions.
+- On: Post a Job, Add Company, Post My Profile (summary, each project, each job), the three update pages, the CV builder, each cover letter paragraph, and in the dashboard: company, talent profile, edit job, social media request, application cover letter, message to a talent.
+- Text already in a field is replaced only when the person chooses so. "Write it for me" on the cover letter now asks too.
+- The text says only what was answered; the old helpers added claims such as "proven track record".
+- Not on: reports of a listing, private notes, and interview practice (which has its own answer builder).
+- Tests: `tests/e2e/guided.test.mjs`.
+
 ## Now: Google Analytics, the research report and the job field (live since 25 December 2026, pull request #13)
 
 Guide with every event, the settings in Google Analytics and the limits: `docs/ANALYTICS.md`.
