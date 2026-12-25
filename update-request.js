@@ -20,17 +20,8 @@
        submitCompanyForm() / tbSendAdminNotification() all point
        at the same '2206371941' number — reused here directly
        rather than re-deriving it).
-     • The description/summary-type fields reuse the *exact*
-       existing AI "answer questions" wizards (job-post-helpers.js,
-       companies.js, talent-board.js) via a small redirect hook —
-       see the matching `if (window._ghjUpdRedirect) …` guards
-       added to jdQaGenerate/jrQaGenerate/acQaGenerate/tbQaGenerate/
-       tbPfQaGenerate and their Cancel/Close counterparts. Those
-       wizards are themselves dedicated pages already (view-job-
-       desc-helper etc.), so returning from one is just another
-       showView() call back to the update-request page — no modal
-       machinery involved. No second guided-question system is
-       created.
+     • The description and summary fields have the same "Answer a few
+       questions" helper as every other form (js/ghj-guided.js).
      • Structured sections — Job Benefits/Perks, and Talent Skills /
        Work Experience / Education / Portfolio — reuse the *actual*
        normal-form controls and functions instead of a generic
@@ -46,12 +37,6 @@
        used here to build each field's "UPDATED VERSION" text for the
        WhatsApp message via the ghjUpdFormat*() helpers below — the
        exact same block formatting tbSendAdminNotification() uses.
-       Per-project/per-entry description helpers (Portfolio Project
-       description, Work Experience description) are opened straight
-       from their own block via closest() — see tbOpenPortfolioDescHelper()
-       / tbOpenWorkDescHelper() — and need no redirect flag of their
-       own; they already write back into the exact block that opened
-       them regardless of which page that block lives on.
 
    Everything here is namespaced under ghjUpd* to avoid colliding
    with the site's existing globals.
@@ -78,7 +63,7 @@ const GHJ_UPD_META = {
       { key: 'name', label: 'Company Name' },
       { key: 'industry', label: 'Industry' },
       { key: 'location', label: 'Location' },
-      { key: 'description', label: 'Company Description', ai: 'company-description', max: 1000 },
+      { key: 'description', label: 'Company Description', max: 1000 },
       { key: 'website', label: 'Company Website' },
       { key: 'email', label: 'Company Email' },
       { key: 'social', label: 'Social Media Link' },
@@ -101,8 +86,8 @@ const GHJ_UPD_META = {
       { key: 'employment_type', label: 'Employment Type' },
       { key: 'salary', label: 'Salary' },
       { key: 'experience', label: 'Experience Required' },
-      { key: 'description', label: 'Job Description', ai: 'job-description', max: 2000 },
-      { key: 'requirements', label: 'Requirements', ai: 'job-requirements', max: 1000 },
+      { key: 'description', label: 'Job Description', max: 2000 },
+      { key: 'requirements', label: 'Requirements', max: 1000 },
       { key: 'benefits', label: 'Benefits / Perks', kind: 'perks' },
       { key: 'apply_method', label: 'Application Method' },
       { key: 'deadline', label: 'Application Deadline' },
@@ -120,7 +105,7 @@ const GHJ_UPD_META = {
       { key: 'experience', label: 'Years of Experience' },
       { key: 'location', label: 'Location' },
       { key: 'availability', label: 'Availability' },
-      { key: 'summary', label: 'Professional Summary', ai: 'talent-summary', max: 600 },
+      { key: 'summary', label: 'Professional Summary', max: 600 },
       { key: 'skills', label: 'Skills', kind: 'skills' },
       { key: 'work_experience', label: 'Work Experience', kind: 'workhistory' },
       { key: 'education', label: 'Education', kind: 'education' },
@@ -132,31 +117,6 @@ const GHJ_UPD_META = {
     ],
   },
 };
-
-/* Opens the SAME existing QA wizard page the create forms use.
-   jdQaGenerate()/jrQaGenerate()/acQaGenerate()/tbQaGenerate()
-   (and their Cancel/Close counterparts) each check
-   window._ghjUpdRedirect and, when set, hand the generated text
-   back to ghjUpdReceiveGenerated() instead of writing into the
-   original create-form field.
-
-   Portfolio has no entry here on purpose: it's a repeatable
-   structured section (kind:'portfolio' below), and its AI helper
-   is the actual per-project "Tap here to answer questions to
-   generate project description" button already built into each
-   Portfolio Project block (tbOpenPortfolioDescHelper) — opened
-   straight off the block itself, same as on the normal Post My
-   Profile form. */
-const GHJ_UPD_AI_HELPERS = {
-  'company-description': () => { if (typeof acOpenQA === 'function') acOpenQA(); },
-  'job-description':     () => { if (typeof jdOpenQA === 'function') jdOpenQA(); },
-  'job-requirements':    () => { if (typeof jrOpenQA === 'function') jrOpenQA(); },
-  'talent-summary':      () => { if (typeof tbOpenSummaryHelper === 'function') tbOpenSummaryHelper(); },
-};
-
-/* Global one-shot redirect flag consulted by the patched helper
-   functions in job-post-helpers.js / companies.js / talent-board.js. */
-window._ghjUpdRedirect = null;
 
 /* ============================================================
    CHIP TOGGLE — show/hide the matching field block. Nothing is
@@ -182,56 +142,6 @@ function ghjUpdSetFieldSelected(type, key, selected) {
   const label = (GHJ_UPD_META[type].fields.find(f => f.key === key) || {}).label || key;
   chip.textContent = (selected ? '☑ ' : '☐ ') + label;
   block.style.display = selected ? '' : 'none';
-}
-
-/* ============================================================
-   AI HELPER REDIRECT
-   ============================================================ */
-function ghjUpdLaunchAiHelper(type, key) {
-  const fieldDef = (GHJ_UPD_META[type].fields || []).find(f => f.key === key);
-  if (!fieldDef || !fieldDef.ai) return;
-  const opener = GHJ_UPD_AI_HELPERS[fieldDef.ai];
-  if (!opener) return;
-  window._ghjUpdRedirect = { type, key };
-  opener();
-}
-
-/* Called by the patched jdQaGenerate/jrQaGenerate/acQaGenerate/
-   tbQaGenerate/tbPfQaGenerate when a redirect is active. */
-window.ghjUpdReceiveGenerated = function (text) {
-  const redirect = window._ghjUpdRedirect;
-  window._ghjUpdRedirect = null;
-  if (!redirect) return;
-  const { type, key } = redirect;
-  const ns = GHJ_UPD_NS[type];
-
-  showView('update-' + type);
-
-  ghjUpdSetFieldSelected(type, key, true);
-  const input = document.getElementById(`upd-${ns}-field-${key}`);
-  if (input) {
-    input.value = text;
-    const fieldDef = (GHJ_UPD_META[type].fields || []).find(f => f.key === key);
-    const counter = document.getElementById(`upd-${ns}-count-${key}`);
-    if (counter && fieldDef && fieldDef.max) updateCharCountSafe(input.id, counter.id, fieldDef.max);
-  }
-
-  if (typeof toast === 'function') {
-    toast('Updated version generated. Edit it to make it your own.', 'gold', 4000);
-  }
-};
-
-/* Called by the patched Cancel/Close functions when a redirect is
-   active — just returns to the update-request page unchanged. */
-window.ghjUpdHelperCancelled = function () {
-  const redirect = window._ghjUpdRedirect;
-  window._ghjUpdRedirect = null;
-  if (!redirect) return;
-  showView('update-' + redirect.type);
-};
-
-function updateCharCountSafe(inputId, countId, max) {
-  if (max && typeof updateCharCount === 'function') updateCharCount(inputId, countId, max);
 }
 
 /* ============================================================
@@ -589,7 +499,7 @@ function ghjUpdResetForm(type) {
     ghjUpdSetFieldSelected(type, f.key, false);
     if (f.max) {
       const counter = document.getElementById(`upd-${ns}-count-${f.key}`);
-      if (counter) updateCharCountSafe(`upd-${ns}-field-${f.key}`, counter.id, f.max);
+      if (counter) updateCharCount(`upd-${ns}-field-${f.key}`, counter.id, f.max);
     }
   });
 

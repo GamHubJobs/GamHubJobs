@@ -2,7 +2,18 @@
 
 Last updated 24 December 2026.
 
-## Now: Google Analytics and the research report (branch `feature/analytics`, not live)
+## Ready on this computer, not live yet: one "Answer a few questions to generate" helper
+
+Branch `feature/guided-writing` (starts from `docs/after-analytics`). No database change.
+
+- One helper, `js/ghj-guided.js`, replaces eight separate copies. 15 sets of questions.
+- On: Post a Job, Add Company, Post My Profile (summary, each project, each job), the three update pages, the CV builder, each cover letter paragraph, and in the dashboard: company, talent profile, edit job, social media request, application cover letter, message to a talent.
+- Text already in a field is replaced only when the person chooses so. "Write it for me" on the cover letter now asks too.
+- The text says only what was answered; the old helpers added claims such as "proven track record".
+- Not on: reports of a listing, private notes, and interview practice (which has its own answer builder).
+- Tests: `tests/e2e/guided.test.mjs`.
+
+## Now: Google Analytics, the research report and the job field (live since 25 December 2026, pull request #13)
 
 Guide with every event, the settings in Google Analytics and the limits: `docs/ANALYTICS.md`.
 
@@ -12,10 +23,12 @@ Guide with every event, the settings in Google Analytics and the limits: `docs/A
 - **Sign-up asks** "Find work" or "Hire people".
 - **Job form:** a required "Job Field" with the same names as the listings, also when an employer edits a job. No database change.
 - **Admin > Research:** totals about adverts and people, CSV download, never a group of fewer than 10 people.
-- **Database:** new file `13_analytics.sql`. Run on GamHub Dev on 24 December 2026 (every check ok, Research page seen by the owner); not yet on live.
+- **Database:** new file `13_analytics.sql`. Run on GamHub Dev and on the live project on 24 December 2026 (fresh backup first; 57 accounts before and after; online payments still on).
 - **Fault repaired:** the address of a job kept in the database opened the job list instead of the job when opened directly.
 - **Tests:** `tests/e2e/analytics.test.mjs` and `tests/db/analytics.test.mjs` are new. On 24 December: 9 repository, 63 database and 87 browser tests passed.
-- **Not checked:** whether events arrive inside Google Analytics. That needs the owner's account, after publishing.
+- **Checked on the live site, 25 December:** nothing goes to Google before "Allow"; after the owner switched off the browser-history setting, each page is counted once.
+- **Seen in Google Analytics (DebugView, 25 December):** `page_view`, `job_search_used`, `job_view`. Sign-up, application and payment events have not been seen there yet.
+- **Settings made by the owner in Google Analytics, 25 December:** key events, 10 custom dimensions, the `amount_gmd` metric, 14 months of retention. The internal traffic filter is active.
 
 ## Earlier: consistency review (live since 24 December 2026, pull request #12)
 

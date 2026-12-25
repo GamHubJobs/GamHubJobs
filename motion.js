@@ -219,9 +219,7 @@
     // documents
     'downloadPDF', 'downloadCoverLetter', 'downloadBundle',
     // AI-style writing helpers
-    'aiWriteAll', 'aiWriteParagraph', 'qaGenerate', 'qaGenDesc', 'qaGenAchievement',
-    'jdQaGenerate', 'jrQaGenerate', 'acQaGenerate',
-    'tbQaGenerate', 'tbPdQaGenerate', 'tbPfQaGenerate', 'tbWdQaGenerate',
+    'aiWriteAll', 'aiWriteParagraph', 'ghjGuide',
   ];
   function wrapAsyncActions() {
     ASYNC_ACTIONS.forEach((name) => {

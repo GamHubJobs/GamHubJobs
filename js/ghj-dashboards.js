@@ -246,7 +246,7 @@
       (docs.length ? '<select name="doc" class="ghj-auth-input">' + docs.map((d) => '<option value="' + esc(d.id) + '">' + esc(d.file_name) + '</option>').join('') + '</select>'
         : '<p class="ghj-pf-muted">You have no uploaded CV yet. Choose one below (PDF or Word, up to 5 MB).</p>') +
       '<label class="ghj-auth-label">' + (docs.length ? 'Or upload a new CV' : 'Upload your CV') + '</label><input type="file" name="file" aria-label="Upload a CV" accept=".pdf,.docx" class="ghj-auth-input">' +
-      '<label class="ghj-auth-label" for="ghj-in-cover">Cover letter (optional)</label><textarea id="ghj-in-cover" name="cover" rows="6" maxlength="6000" class="ghj-auth-input"></textarea>' +
+      '<label class="ghj-auth-label" for="ghj-in-cover">Cover letter (optional)</label><textarea id="ghj-in-cover" name="cover" rows="6" maxlength="6000" class="ghj-auth-input"></textarea>' + guideButton('cover-letter', 'ghj-in-cover', 6000, ' data-guide-job="' + esc(title) + '"') +
       pickerHtml('ghj-apply-extra', 'Certificates or portfolio (optional, up to 3: PDF, Word, JPG or PNG)', DOCS, 'Add files', true) +
       '<p class="ghj-pf-muted">The employer can open your CV and these files. Nobody else can.</p>' + progressBox('ghj-apply-progress') +
       '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Send application</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
@@ -297,7 +297,7 @@
     if (typeof trackTalentContactClick === 'function') trackTalentContactClick(profile.category);
     if (!P().signedIn()) { showAuthModal(() => contactTalent(profile)); return; }
     const m = modal('<h2>Write to ' + esc(profile.name) + '</h2><p class="ghj-pf-muted">They get your message in their dashboard, together with your email address so they can answer you.</p>' +
-      '<form><label class="ghj-auth-label" for="ghj-talent-msg">Your message</label><textarea id="ghj-talent-msg" name="message" rows="6" minlength="20" maxlength="1500" required class="ghj-auth-input"></textarea>' +
+      '<form><label class="ghj-auth-label" for="ghj-talent-msg">Your message</label><textarea id="ghj-talent-msg" name="message" rows="6" minlength="20" maxlength="1500" required class="ghj-auth-input"></textarea>' + guideButton('talent-message', 'ghj-talent-msg', 1500, ' data-guide-person="' + esc(profile.name) + '"') +
       '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Send message</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
     m.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -464,7 +464,7 @@
         (c.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(c.review_note) + '</p>' : '') + (c.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
         '<form data-form="company" class="ghj-pf-form">' + field('name', 'Company name', c.name, true) + field('industry', 'Industry', c.industry) + field('location', 'Location', c.location) +
         field('website', 'Website (https://…)', c.website) + field('email', 'Contact email', c.email) + field('phone', 'Phone', c.phone) + field('size', 'Size', c.size) +
-        area('description', 'About the company', c.description) +
+        area('description', 'About the company', c.description, 'company-description', 1000) +
         (c.logo_url || (c.gallery || []).length ? '<p class="ghj-pf-muted">Current pictures:</p><div class="ghj-pf-thumbs">' + pic(c.logo_url, 'Logo') + (c.gallery || []).map((g) => pic(g, 'Company picture')).join('') + '</div>' : '') +
         (held.length ? '<p class="ghj-pf-muted">Kept for you, and shown when your Premium plan starts:</p><div class="ghj-pf-thumbs">' + held.map((g) => pic(g, 'Waiting for Premium')).join('') + '</div>' : '') +
         (premium ? pickerHtml('ghj-co-logo', c.logo_url ? 'Replace the logo (PNG, JPG or WebP, 2 MB)' : 'Logo (PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose logo', false) +
@@ -479,7 +479,7 @@
           '<button class="btn btn-ghost btn-sm" data-act="stats-csv">Download CSV</button></div>' : '') +
         '<div class="ghj-profile-card"><h3>Social media management</h3><p class="ghj-pf-muted">Ask the GamHub Jobs team to manage your recruitment posts on social media. We will contact you with a quote.</p>' +
         (requests.length ? '<ul class="ghj-pf-list">' + requests.map((r) => '<li><span><strong>' + esc(REQUEST_LABEL[r.service] || words(r.service)) + '</strong> ' + esc(r.reference || '') + ': ' + esc(r.message.slice(0, 80)) + ' <small>' + day(r.created_at) + '</small>' + (r.admin_note ? '<br><small>Note from GamHub Jobs: ' + esc(r.admin_note) + '</small>' : '') + '</span>' + badge(r.status) + '</li>').join('') + '</ul>' : '') +
-        '<form data-form="service" class="ghj-pf-form">' + area('message', 'What would you like?', '') + '<button class="btn btn-outline btn-sm" type="submit">Send request</button></form></div>';
+        '<form data-form="service" class="ghj-pf-form">' + area('message', 'What would you like?', '', 'service-request', 3000) + '<button class="btn btn-outline btn-sm" type="submit">Send request</button></form></div>';
       el._stats = stats;
       el._logo = el._gallery = null;
       if (window.GHJDirect && premium) {
@@ -496,7 +496,7 @@
         '<form data-form="talent" class="ghj-pf-form">' + field('full_name', 'Full name', t.full_name, true) + field('headline', 'Headline, for example "Registered nurse"', t.headline) +
         field('category', 'Field', t.category) + field('location', 'Location', t.location) + field('experience_years', 'Years of experience', t.experience_years, false, 'number') +
         field('skills', 'Skills, separated by commas', (t.skills || []).join(', ')) + field('email', 'Contact email (not shown publicly)', t.email) + field('phone', 'Phone (not shown publicly)', t.phone) +
-        area('bio', 'About you', t.bio) +
+        area('bio', 'About you', t.bio, 'summary', 600) +
         (t.photo_url ? '<p class="ghj-pf-muted">Current photo:</p><div class="ghj-pf-thumbs">' + pic(t.photo_url, 'Profile photo') + '</div>' : '') +
         (t.held_media && t.held_media.photo_url ? '<p class="ghj-pf-muted">Kept for you, and shown when your Premium plan starts:</p><div class="ghj-pf-thumbs">' + pic(t.held_media.photo_url, 'Waiting for Premium') + '</div>' : '') +
         (t.plan === 'premium60' ? pickerHtml('ghj-tp-photo', t.photo_url ? 'Replace the profile photo (PNG, JPG or WebP, 2 MB)' : 'Profile photo (optional; PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose photo', false) +
@@ -551,7 +551,11 @@
   }
   let fieldNo = 0; // every label is tied to its own field, for screen readers and for tapping the label
   const field = (name, label, value, required, type) => '<label class="ghj-auth-label" for="ghj-f' + (++fieldNo) + '">' + esc(label) + '</label><input id="ghj-f' + fieldNo + '" class="ghj-auth-input" name="' + name + '" type="' + (type || 'text') + '" value="' + esc(value) + '"' + (required ? ' required' : '') + '>';
-  const area = (name, label, value) => '<label class="ghj-auth-label" for="ghj-f' + (++fieldNo) + '">' + esc(label) + '</label><textarea id="ghj-f' + fieldNo + '" class="ghj-auth-input" name="' + name + '" rows="5">' + esc(value) + '</textarea>';
+  const area = (name, label, value, guide, max) => '<label class="ghj-auth-label" for="ghj-f' + (++fieldNo) + '">' + esc(label) + '</label><textarea id="ghj-f' + fieldNo + '" class="ghj-auth-input" name="' + name + '" rows="5">' + esc(value) + '</textarea>' + guideButton(guide, 'ghj-f' + fieldNo, max);
+  /** "Answer a few questions to generate" (js/ghj-guided.js) for the text field with this id. */
+  function guideButton(kind, id, max, more) {
+    return '<button type="button" class="btn btn-outline btn-sm ghj-guide-btn" data-guide="' + kind + '" data-guide-for="' + id + '" data-guide-max="' + max + '"' + (more || '') + ' onclick="ghjGuide(this)">Answer a few questions to generate</button>';
+  }
   let plansCache = null;
   async function loadPlans() {
     if (plansCache) return plansCache;
@@ -611,7 +615,7 @@
     const m = modal('<h2>Edit job</h2><p class="ghj-pf-muted">' + (j.status === 'live' ? 'The live listing keeps its current text until our team approves your changes.' : 'Saving sends it for review again.') + '</p><form class="ghj-pf-form">' +
       field('title', 'Job title', j.title, true) + fieldChoice(j.category) + field('location', 'Location', j.location) + field('type', 'Job type', j.type) + field('deadline', 'Closing date', j.deadline, false, 'date') +
       field('salary', 'Salary', j.salary) + field('email', 'Contact email', j.email, true) + field('apply_url', 'Application link (https://…, optional)', j.apply_url) +
-      area('description', 'Description', j.description) + area('requirements', 'Requirements', j.requirements) +
+      area('description', 'Description', j.description, 'job-description', 2000) + area('requirements', 'Requirements', j.requirements, 'job-requirements', 1000) +
       '<label class="ghj-auth-label" for="ghj-in-application_mode">How people apply</label><select id="ghj-in-application_mode" name="application_mode" class="ghj-auth-input">' + [['both', 'On GamHub Jobs, and by the link or email'], ['platform', 'Only on GamHub Jobs'], ['external', 'Only by the link or email']]
         .map(([v, l]) => '<option value="' + v + '"' + (v === j.application_mode ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
       '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Save</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
