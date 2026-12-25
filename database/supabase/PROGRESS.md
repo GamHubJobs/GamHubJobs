@@ -17,6 +17,7 @@ Guide with every event, the settings in Google Analytics and the limits: `docs/A
 - **Tests:** `tests/e2e/analytics.test.mjs` and `tests/db/analytics.test.mjs` are new. On 24 December: 9 repository, 63 database and 87 browser tests passed.
 - **Checked on the live site, 25 December:** nothing goes to Google before "Allow"; after the owner switched off the browser-history setting, each page is counted once.
 - **Seen in Google Analytics (DebugView, 25 December):** `page_view`, `job_search_used`, `job_view`. Sign-up, application and payment events have not been seen there yet.
+- **Key events** added by the owner on 25 December. Still to do there: custom dimensions and `amount_gmd`, the internal traffic filter, 14 months of retention.
 
 ## Earlier: consistency review (live since 24 December 2026, pull request #12)
 
