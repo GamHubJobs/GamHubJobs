@@ -2,9 +2,9 @@
 
 Last updated 24 December 2026.
 
-## Ready on this computer, not live yet: one "Answer a few questions to generate" helper
+## Live since 25 December 2026 (pull request #14): one "Answer a few questions to generate" helper
 
-Branch `feature/guided-writing` (starts from `docs/after-analytics`). No database change.
+Branch `feature/guided-writing`. No database change. The course app in `frontend/` copies some functions from `script.js` when it is built: build and test it too after changing that file.
 
 - One helper, `js/ghj-guided.js`, replaces eight separate copies. 15 sets of questions.
 - On: Post a Job, Add Company, Post My Profile (summary, each project, each job), the three update pages, the CV builder, each cover letter paragraph, and in the dashboard: company, talent profile, edit job, social media request, application cover letter, message to a talent.
