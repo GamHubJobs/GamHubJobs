@@ -15,8 +15,8 @@ Guide with every event, the settings in Google Analytics and the limits: `docs/A
 - **Database:** new file `13_analytics.sql`. Run on GamHub Dev and on the live project on 24 December 2026 (fresh backup first; 57 accounts before and after; online payments still on).
 - **Fault repaired:** the address of a job kept in the database opened the job list instead of the job when opened directly.
 - **Tests:** `tests/e2e/analytics.test.mjs` and `tests/db/analytics.test.mjs` are new. On 24 December: 9 repository, 63 database and 87 browser tests passed.
-- **Checked on the live site, 25 December:** nothing goes to Google before "Allow". After it, each page change is sent twice, because "Page changes based on browser history events" is still on inside Google Analytics: the owner switches it off (docs/ANALYTICS.md).
-- **Not checked:** whether events arrive inside Google Analytics. That needs the owner's account.
+- **Checked on the live site, 25 December:** nothing goes to Google before "Allow"; after the owner switched off the browser-history setting, each page is counted once.
+- **Seen in Google Analytics (DebugView, 25 December):** `page_view`, `job_search_used`, `job_view`. Sign-up, application and payment events have not been seen there yet.
 
 ## Earlier: consistency review (live since 24 December 2026, pull request #12)
 

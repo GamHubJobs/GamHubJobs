@@ -131,7 +131,7 @@ number of dalasis. Read `amount_gmd` in reports, not Google's revenue columns.
 
 ### User properties
 
-`account_type`: `signed_out`, `job_seeker`, `employer`. `user_type`: a guess from behaviour, for visitors without an account.
+`account_type`: `job_seeker` or `employer`, set once a person signs in; empty for visitors without an account. `user_type`: a guess from behaviour, for visitors without an account.
 Administrators' browsers are marked `traffic_type = internal`.
 
 ### Retired on 24 December 2026
