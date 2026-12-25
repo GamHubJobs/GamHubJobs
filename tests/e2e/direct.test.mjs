@@ -37,6 +37,7 @@ async function fillJob(page, title = 'Direct Accountant') {
   await page.fill('#pj-email', 'hr@example.test');
   await reach(page, '#pj-title');
   await page.fill('#pj-title', title);
+  await page.selectOption('#pj-category', 'Finance');
   await page.selectOption('#pj-location', { index: 1 });
   await reach(page, '#pj-description');
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
@@ -90,7 +91,8 @@ test('a company submits a job directly: logo and file uploaded, a reference show
   assert.equal(await emp.page.isVisible('#post-job-form'), false);
   assert.equal(emp.opened.filter((u) => /wa\.me|mailto:/.test(u)).length, 0, 'WhatsApp and email were not needed');
 
-  const jobs = await b.sql(`select id, logo_url, owner_id, approved from public.jobs where title = 'Direct Accountant'`);
+  const jobs = await b.sql(`select id, logo_url, owner_id, approved, category from public.jobs where title = 'Direct Accountant'`);
+  assert.equal(jobs[0].category, 'Finance', 'the job field the employer chose');
   assert.equal(jobs.length, 1, 'one job, not two');
   assert.equal(jobs[0].owner_id, PEOPLE.employer.id);
   assert.equal(jobs[0].approved, false, 'reviewed before it is public');
@@ -106,6 +108,14 @@ test('a company submits a job directly: logo and file uploaded, a reference show
   await emp.page.waitForSelector(`#ghj-dash-panel :text("${ref}")`);
   assert.equal(await emp.page.isVisible('#ghj-dash-panel img.ghj-pf-thumb'), true);
   assert.equal(await emp.page.isVisible('#ghj-dash-panel button:has-text("job-description.pdf")'), true);
+
+  // Editing offers the same job fields, with the present one chosen.
+  await emp.page.click('#ghj-dash-panel [data-act="edit-job"]');
+  assert.equal(await emp.page.inputValue('#ghj-in-category'), 'Finance');
+  await emp.page.selectOption('#ghj-in-category', 'Administration');
+  await emp.page.click('form:has(#ghj-in-category) [type=submit]');
+  await emp.page.waitForSelector('#ghj-in-category', { state: 'detached' });
+  assert.equal((await b.sql(`select category from public.jobs where id = $1`, [jobs[0].id]))[0].category, 'Administration');
   assert.deepEqual(emp.errors, []);
 });
 

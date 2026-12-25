@@ -61,7 +61,7 @@ function ipFmtTime(sec) {
 }
 function ipToast(msg, type) { if (typeof toast === 'function') toast(msg, type || 'default'); }
 function ipTrack(name, params) {
-  try { if (typeof _gtag === 'function') _gtag('event', name, Object.assign({ event_category: 'interview_practice' }, params || {})); } catch (e) {}
+  try { if (typeof _gtag === 'function') _gtag(name, params); } catch (e) {}
 }
 function ipProgress() { return GHJProgress.get('interview'); }
 function ipRoot() { return document.getElementById('ip-root'); }

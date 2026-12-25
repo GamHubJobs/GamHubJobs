@@ -366,11 +366,8 @@ function renderCompanyOpenPositions(company) {
     // bubble phase) without touching createJobCard itself.
     card.addEventListener('click', (e) => {
       _jobDetailsReturnTo = { view: 'company-profile', companyId: company.id };
-      if (e.target.closest && e.target.closest('.js-btn-apply')) {
-        trackCompanyApplicationInitiated(company.name, job.title);
-      } else {
-        trackCompanyJobOpened(company.name, job.title);
-      }
+      // Apply and Share have their own events; this one says the job was found on the company's page.
+      if (!e.target.closest('button, a')) trackCompanyJobOpened(company.name, job);
     }, true);
     grid.appendChild(card);
   });
@@ -426,7 +423,6 @@ function copyCompanyLink(company) {
    VIEW INIT
    ============================================================ */
 function initCompaniesView() {
-  trackCompaniesPageViewed();
   filterCompanies();
 }
 
@@ -781,7 +777,7 @@ async function _saveCompanyAndNotify(payload) {
   if (typeof acClearDraft === 'function') acClearDraft();
 
   sendCompanyNotificationWhatsApp(payload);
-  trackCompanyListed(payload.name, plan);
+  trackHandoff('add_company', 'whatsapp', plan);
 
   toast('Press Send in WhatsApp to finish submitting your company.', 'gold', 7000);
 }
@@ -938,8 +934,7 @@ function acSubmitCompanyViaEmail() {
 
   ghjOpenMailtoLink(links.mailtoUrl);
 
-  try { if (typeof _gtag === 'function') _gtag('company_email_submit_opened', { plan: collected.plan, event_category: 'employer' }); }
-  catch (err) { /* analytics is non-critical */ }
+  trackHandoff('add_company', 'email', collected.plan);
 
   // Deliberately no save, no success screen, no draft clear, no form
   // reset, no freeListingRecordUsage().
@@ -1095,36 +1090,18 @@ async function acQaGenerate() {
   }
 }
 
-/* ============================================================
-   ANALYTICS — reuses the existing _gtag() helper (script.js),
-   no second analytics system.
-   ============================================================ */
-function trackCompaniesPageViewed() {
-  _gtag('companies_page_viewed', { event_category: 'engagement' });
-}
+/* ── Analytics events (docs/ANALYTICS.md) ── */
 function trackCompanySearched(keyword, industry, location, resultCount) {
-  _gtag('company_searched', {
-    keyword: keyword || '(none)',
-    industry: industry || '(any)',
-    location: location || '(any)',
-    result_count: resultCount,
-    event_category: 'engagement',
-  });
+  _gtag('company_searched', { search_term: keyword, industry, location, result_count: resultCount });
 }
 function trackCompanyProfileOpened(companyName) {
-  _gtag('company_profile_opened', { company: companyName, event_category: 'engagement' });
+  _gtag('company_profile_opened', { company: companyName });
 }
-function trackCompanyJobOpened(companyName, jobTitle) {
-  _gtag('company_job_opened', { company: companyName, job_title: jobTitle, event_category: 'engagement' });
+function trackCompanyJobOpened(companyName, job) {
+  _gtag('company_job_opened', { company: companyName, job_id: job.id });
 }
 function trackCompanyWebsiteClicked(companyName) {
-  _gtag('company_website_clicked', { company: companyName, event_category: 'engagement' });
-}
-function trackCompanyApplicationInitiated(companyName, jobTitle) {
-  _gtag('company_application_initiated', { company: companyName, job_title: jobTitle, event_category: 'conversion' });
-}
-function trackCompanyListed(companyName, plan) {
-  _gtag('company_listed', { company: companyName, plan: plan || 'free', event_category: 'employer' });
+  _gtag('company_website_clicked', { company: companyName });
 }
 
 /* ============================================================

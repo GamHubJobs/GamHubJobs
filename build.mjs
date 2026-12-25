@@ -25,6 +25,7 @@ const SITE_URL = 'https://www.gamhubjobs.com'; // keep in sync with seo-manager.
 // ghj-detail-nav.js must stay first — script.js/companies.js/talent-board.js
 // call into GHJRouter/GHJDetailNav during their own init.
 const JS_FILES = [
+  'js/ghj-analytics.js',  // first: the files below record events through it
   'js/ghj-router.js',
   'js/ghj-detail-nav.js',
   'seo-manager.js',
@@ -55,6 +56,7 @@ const JS_FILES = [
   'a11y.js',
   'js/ghj-platform.js',   // platform data layer (database/supabase/07–09)
   'js/ghj-dashboards.js', // /dashboard and /admin; adds to the submission flows above
+  'js/ghj-research.js',   // the administrators' research report
   'js/ghj-direct.js',     // "Submit directly on GamHub Jobs" on Post a Job and Add Company (database/supabase/10)
   'motion.js',        // must stay last — wraps globals defined by the files above
 ];
@@ -69,6 +71,7 @@ const LAZY = {
     now: { ipPracticeButtonLabel: "'Practice interview'" },
   },
   tour: { files: ['tour-system.js'], stubs: [] },
+  research: { files: ['js/ghj-research.js'], stubs: ['ghjRenderResearch'] },
 };
 const LAZY_FILES = new Set(Object.values(LAZY).flatMap((g) => g.files));
 
@@ -86,7 +89,7 @@ function ghjLoadChunk(name) {
     document.head.appendChild(s);
   }));
 }
-${career.stubs.map((n) => `function ${n}() { const a = arguments; return ghjLoadChunk('career').then(() => window.${n}.apply(window, a), () => {}); }`).join('\n')}
+${Object.entries(LAZY).flatMap(([chunk, g]) => g.stubs.map((n) => `function ${n}() { const a = arguments; return ghjLoadChunk('${chunk}').then(() => window.${n}.apply(window, a), () => {}); }`)).join('\n')}
 ${Object.entries(career.now).map(([n, v]) => `function ${n}() { return ${v}; }`).join('\n')}
 // The guided tour never starts by itself: it is loaded when someone asks for it.
 window.GHJTour = { triggerView() {}, dismissAll() {}, isActive: () => false,

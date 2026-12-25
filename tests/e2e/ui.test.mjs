@@ -96,6 +96,10 @@ test('forms in steps: Continue checks the step, Back keeps the answers, and a mi
   await page.fill('#pj-company', 'Example Ltd'); await page.fill('#pj-email', 'hr@example.test');
   await reach(page, '#pj-title');
   await page.fill('#pj-title', 'Clerk');
+  // The job field is required, and offers every field the listings use, so the filter keeps one group per field.
+  await page.click('#post-job-form [data-next]');
+  assert.equal(await page.getAttribute('#pj-category', 'aria-invalid'), 'true');
+  assert.deepEqual(await page.evaluate(() => { const all = [...document.querySelectorAll('#pj-category option')].map((o) => o.value); return [...new Set(JOB_LISTINGS.map((j) => j.category))].filter((c) => !all.includes(c)); }), []);
   await page.click('#post-job-form [data-back]');
   assert.equal(await page.inputValue('#pj-company'), 'Example Ltd');
   await page.evaluate(() => GHJFeedback.fieldError('pj-title', 'Check this'));
@@ -126,14 +130,14 @@ test('navigation: links have real addresses, the menu works by keyboard, and eac
 
 test('cookies: refusing keeps analytics off, now and on the next visit', async () => {
   const { ctx, page } = await open(browser, { consent: false });
-  const analytics = () => page.evaluate(() => [...dataLayer].map((x) => [...x]).filter((x) => x[0] === 'consent').map((x) => x[2].analytics_storage).filter(Boolean));
+  const analytics = () => page.evaluate(() => dataLayer.length);
   await page.click('#cookie-banner button:has-text("No thanks")');
   assert.match(await page.evaluate(() => localStorage.getItem('folio_cookie_consent')), /^declined-/);
-  assert.deepEqual([...new Set(await analytics())], ['denied']);
+  assert.equal(await analytics(), 0, 'nothing is recorded, not even the refusal');
   await page.reload();
   await page.waitForTimeout(800);
   assert.equal(await page.isVisible('#cookie-banner'), false, 'not asked again');
-  assert.deepEqual([...new Set(await analytics())], ['denied']);
+  assert.equal(await analytics(), 0, 'nothing is recorded, not even the refusal');
   await ctx.close();
 });
 

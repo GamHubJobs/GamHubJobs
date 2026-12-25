@@ -943,7 +943,7 @@ function tbFilterProfiles() {
   if (kw || cat || avail) {
     _tbSearchTrackTimer = setTimeout(() => {
       if (typeof trackTalentSearchUsed === 'function') {
-        trackTalentSearchUsed(kw, filtered.length);
+        trackTalentSearchUsed(kw, filtered.length, cat, avail);
       }
     }, 800);
   }
@@ -1150,6 +1150,7 @@ function tbCreateCard(profile) {
 function tbOpenProfilePage(profile, opts) {
   if (!profile) return;
   _tbSelectedProfile = profile;
+  _gtag('talent_profile_view', { category: profile.category, plan: profile.plan || 'free', sample: tbIsSample(profile) }); // never who
 
   const initials = (profile.name || 'XX').split(' ')
     .slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -1786,7 +1787,7 @@ function tbFinaliseProfileSubmit(payload) {
   if (formEl)    formEl.style.display    = 'none';
   if (successEl) successEl.style.display = '';
    
-  trackTalentProfilePosted(payload.category, payload.plan); // ← ADD THIS LINE
+  trackHandoff('talent_profile', 'whatsapp', payload.plan);
   tbSendAdminNotification(payload);
   tbRenderProfiles(TB_PROFILES);
   tbToast('Press Send in WhatsApp to finish submitting your profile.', 'gold', 7000);

@@ -44,7 +44,8 @@
     const db = client();
     if (!db) throw friendly({ message: 'Failed to fetch' });
     const { data, error } = await db.rpc(fn, args || {});
-    if (error) throw friendly(error);
+    if (error) { const e = friendly(error); GHJAnalytics.failed(fn, e.code); throw e; }
+    GHJAnalytics.done(fn, args, data);
     return data;
   }
 
@@ -85,7 +86,7 @@
   function jobFromForm(p) {
     return { title: p.title, company: p.company, email: p.email, location: p.location, deadline: isoDeadline(p.deadline),
       description: p.description, requirements: p.requirements, type: p.type, salary: p.salary, experience: p.experience,
-      industry: p.industry, category: p.industry, website: p.website || null, apply_url: p.apply_url || null, perks: perksText(p.perks),
+      industry: p.industry, category: p.category || p.industry, website: p.website || null, apply_url: p.apply_url || null, perks: perksText(p.perks),
       plan: p.plan || 'free', application_mode: 'both' };
   }
   function companyFromForm(p, media) {
@@ -298,15 +299,18 @@
       try { const body = error && error.context && await error.context.json(); if (body && body.error) msg = body.error; } catch (e) { /* keep msg */ }
       throw friendly({ hint: 'ONLINE_OFF', message: msg });
     }
+    GHJAnalytics.paying({ id: paymentId }, 'modempay');
     window.location.href = data.link;
   }
   async function checkOnline(paymentId) {
     const { data, error } = await client().functions.invoke('payments', { body: { action: 'check', payment_id: paymentId } });
     if (error) throw friendly({ hint: 'CHECK_FAILED', message: 'ModemPay is slow to answer. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.' });
+    GHJAnalytics.paymentChecked(data);
     return data;
   }
   /** Opens WhatsApp to arrange payment for an order, quoting its code. The administrator confirms it afterwards. */
   function payOnWhatsApp(order) {
+    GHJAnalytics.paying(order, 'arranged_on_whatsapp');
     const text = 'Hello GamHub Jobs, I would like to pay for ' + order.label + ' (' + order.listing_type + ').\n' +
       'Order code: ' + order.code + '\nAmount: ' + order.currency + ' ' + Number(order.amount).toLocaleString() +
       '\nAccount: ' + ((typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '');

@@ -603,7 +603,7 @@ async function _saveJobAndNotify(jobPayload) {
   // (analytics, portal stats), so it runs first and is isolated.
   sendJobNotificationWhatsApp(jobPayload, jobPayload.plan || 'free');
 
-  try { trackFreeJobPost(jobPayload.company, jobPayload.title); }
+  try { trackHandoff('post_job', 'whatsapp', jobPayload.plan); }
   catch (err) { console.warn('[Employer] Analytics failed:', err); }
 
   toast('Press Send in WhatsApp to finish submitting your job.', 'gold', 7000);

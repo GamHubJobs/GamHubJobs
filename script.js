@@ -94,6 +94,7 @@ function sanitizeJobPayload(payload) {
     salary:       sanitizeText(payload.salary,        80),
     experience:   sanitizeText(payload.experience,    80),
     industry:     sanitizeText(payload.industry,      80),
+    category:     sanitizeText(payload.category,      80),
     website:      sanitizeUrl(payload.website),
     apply_url:    sanitizeUrl(payload.apply_url),
     logo_url:     sanitizeUrl(payload.logo_url),
@@ -570,17 +571,6 @@ function showView(id) {
 
   updateActiveNavLink(id);
 
-  /* ── GA4: virtual page view for this SPA "page" ──────────────
-     showView() is the single place every view switch funnels
-     through, so this is the one spot that needs to fire a
-     page_view for GA4's default Pages/engagement reports to see
-     anything beyond the very first real page load. */
-  _gtag('page_view', {
-    page_title:    document.title,
-    page_location: window.location.href,
-    page_path:     '/' + id,
-  });
-
   /* ── Refresh persistence: remember where the user is ──────
      Landing clears the saved view (refreshing there should stay
      on landing, its normal default). Views that need a runtime
@@ -772,9 +762,10 @@ let _ghjOpeningEntityRoute = false;
 function ghjOpenEntityFromRoute(route, opts) {
   const isRestore = !!(opts && opts.isRestore);
   const { type, id } = route;
-  // An approved company or profile from the database may still be loading: wait for it once before saying it is gone.
-  if ((type === 'company' || type === 'talent') && !(opts && opts.loaded)) {
-    const known = type === 'company' ? (typeof getCompanyById === 'function' && getCompanyById(id))
+  // An approved job, company or profile from the database may still be loading: wait for it once before saying it is gone.
+  if (!(opts && opts.loaded)) {
+    const known = type === 'job' ? (typeof JOB_LISTINGS !== 'undefined' && JOB_LISTINGS.some(j => String(j.id) === String(id)))
+      : type === 'company' ? (typeof getCompanyById === 'function' && getCompanyById(id))
       : (typeof TB_PROFILES !== 'undefined' && TB_PROFILES.some(p => String(p.id) === String(id)));
     if (!known && document.readyState !== 'complete' && !window.GHJPlatform) {
       window.addEventListener('load', () => ghjOpenEntityFromRoute(route, opts), { once: true });
@@ -782,10 +773,13 @@ function ghjOpenEntityFromRoute(route, opts) {
     }
     if (!known && window.GHJPlatform) {
       const path = location.pathname;
-      const retry = () => { if (location.pathname === path) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
+      window.ghjEntityPending = true; // the page view is counted once the page has its real title
+      const retry = () => { setTimeout(() => { window.ghjEntityPending = false; }, 500); if (location.pathname === path) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
       // A company page lists its jobs, so wait for them too (4 seconds at most).
-      const jobs = type === 'company' ? Promise.race([GHJPlatform.loadDatabaseJobs(), new Promise((r) => setTimeout(r, 4000))]) : null;
-      Promise.all([GHJPlatform.loadDirectory(), jobs]).then(retry, retry);
+      // Someone opening a job's own address waits longer: that job is what they came for.
+      const jobs = type === 'talent' ? null
+        : Promise.race([GHJPlatform.loadDatabaseJobs(), new Promise((r) => setTimeout(r, type === 'job' ? 10000 : 4000))]);
+      Promise.all([type === 'job' ? null : GHJPlatform.loadDirectory(), jobs]).then(retry, retry);
       return;
     }
   }
@@ -2779,6 +2773,7 @@ function pjSaveDraft() {
       email:        document.getElementById('pj-email')?.value         || '',
       website:      document.getElementById('pj-website')?.value       || '',
       title:        document.getElementById('pj-title')?.value         || '',
+      category:     document.getElementById('pj-category')?.value      || '',
       location:     document.getElementById('pj-location')?.value      || '',
       deadline:     document.getElementById('pj-deadline')?.value      || '',
       job_type:     document.querySelector('input[name="jobtype"]:checked')?.value || '',
@@ -2822,6 +2817,7 @@ function pjRestoreDraft() {
     setVal('pj-email',        d.email);
     setVal('pj-website',      d.website);
     setVal('pj-title',        d.title);
+    setVal('pj-category',     d.category);
     setVal('pj-location',     d.location);
     setVal('pj-deadline',     d.deadline);
     setVal('pj-salary',       d.salary);
@@ -2892,6 +2888,7 @@ function sendJobNotificationWhatsApp(jobPayload, plan) {
       '• Website: ' + (jobPayload.website || '—') + '\n\n' +
       '📋 *JOB DETAILS*\n' +
       '• Title: ' + (jobPayload.title || '—') + '\n' +
+      '• Field: ' + (jobPayload.category || '—') + '\n' +
       '• Location: ' + (jobPayload.location || '—') + '\n' +
       '• Type: ' + (jobPayload.type || '—') + '\n' +
       '• Salary: ' + (jobPayload.salary || 'Not specified') + '\n' +
@@ -2933,6 +2930,7 @@ function ghjCollectJobFormData() {
   const title       = document.getElementById('pj-title')?.value.trim()        || '';
   const company     = document.getElementById('pj-company')?.value.trim()      || '';
   const email       = document.getElementById('pj-email')?.value.trim()        || '';
+  const category    = document.getElementById('pj-category')?.value            || '';
   const location    = document.getElementById('pj-location')?.value            || '';
   const deadline    = document.getElementById('pj-deadline')?.value            || '';
   const description = document.getElementById('pj-description')?.value.trim()  || '';
@@ -2940,6 +2938,7 @@ function ghjCollectJobFormData() {
   if (!title)                         return ghjInvalid('pj-title',       'Please enter a job title');
   if (!company)                       return ghjInvalid('pj-company',     'Please enter your company name');
   if (!email || !email.includes('@')) return ghjInvalid('pj-email',       'Please enter a valid contact email');
+  if (!category)                      return ghjInvalid('pj-category',    'Please choose the job field');
   if (!location)                      return ghjInvalid('pj-location',    'Please select a location');
   if (!deadline)                      return ghjInvalid('pj-deadline',    'Please set an application deadline');
   if (description.length < 100)       return ghjInvalid('pj-description', 'Description must be at least 100 characters (' + description.length + ' so far)');
@@ -2961,7 +2960,7 @@ function ghjCollectJobFormData() {
     title, company, email, location, deadline,
     description, requirements,
     type:     jobType,
-    salary, experience, industry,
+    salary, experience, industry, category,
     website,  apply_url: applyUrl,
     logo_url: '',
     perks:    JSON.stringify(perks),
@@ -3031,6 +3030,7 @@ function ghjBuildJobEmail(jobPayload, plan) {
     '',
     'JOB INFORMATION',
     '- Job Title: ' + v(jobPayload.title),
+    '- Job Field: ' + v(jobPayload.category),
     '- Employment Type: ' + v(jobPayload.type),
     '- Job Location: ' + v(jobPayload.location),
     '- Salary / Compensation: ' + v(jobPayload.salary, 'Not specified'),
@@ -3167,6 +3167,7 @@ function ghjSubmitJobViaGmail() {
 
 function resetPostForm() {
   document.getElementById('pj-title').value       = '';
+  document.getElementById('pj-category').value    = '';
   document.getElementById('pj-company').value     = '';
   document.getElementById('pj-email').value       = '';
   document.getElementById('pj-location').value    = '';
@@ -3292,7 +3293,7 @@ function applyNowEmail(jobId) {
   }
 
   // ── GA: track apply click ──
-  trackApply(job.title || jobId);
+  trackApply(job);
 
   // Some employers accept applications only through their own online form.
   if (/^https?:\/\//i.test(job.applyLink || '')) {
@@ -3425,6 +3426,7 @@ function createJobCard(job, idx) {
       const jobUrl  = getJobUrl(job);
       const jobText = job.title + ' at ' + job.company;
 
+      _gtag('share', Object.assign(GHJAnalytics.job(job), { method: action, content_type: 'job' }));
       if (action === 'whatsapp') shareWhatsApp(job, jobUrl, jobText);
       if (action === 'copy')     copyJobLink(job, jobUrl, item);
       if (action === 'email')    shareEmail(job, jobUrl, jobText);
@@ -3589,7 +3591,7 @@ let _selectedJobId = null;
 
 function openJobPage(job, opts) {
   // ── GA: track job view ──
-  trackJobView(job.title || 'Unknown Job');
+  trackJobView(job);
 
   _selectedJobId = job.id;
   const initials = job.company.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -4376,14 +4378,6 @@ function initAuth() {
     updateAuthUI();
 
     if (event === 'SIGNED_IN') {
-      var isNewUser = false;
-      try {
-        var createdAt = new Date(currentUser.created_at).getTime();
-        isNewUser = !isNaN(createdAt) && (Date.now() - createdAt) < 60000;
-      } catch (e) {}
-      if (isNewUser) trackNewUserSignup();
-      trackUserLogin();
-      setGA4UserProperties({ account_status: 'registered' });
       toast('Signed in as ' + (currentUser.email || 'user') + ' ✦', 'success', 4000);
       closeAuthModal();
       if (pendingAuthAction) {
@@ -4559,15 +4553,22 @@ function initCookieBanner() {
 
 function acceptCookies() {
   localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted-' + Date.now());
-  if (typeof gtag === 'function') {
-    gtag('consent', 'update', { analytics_storage: 'granted' });
-  }
+  GHJAnalytics.grant();
   ghjHideCookieBanner();
 }
-/* Refusing is remembered too: analytics stays off (see the consent script in index.html). */
+/* Refusing is remembered too: Google Analytics is not loaded (js/ghj-analytics.js). */
 function declineCookies() {
   localStorage.setItem(COOKIE_CONSENT_KEY, 'declined-' + Date.now());
+  GHJAnalytics.refuse();
   ghjHideCookieBanner();
+}
+/* "Change my choice" on the privacy page. */
+function ghjAskCookiesAgain() {
+  const banner = document.getElementById('cookie-banner');
+  banner.style.transform = ''; banner.style.opacity = '';
+  banner.style.display = 'flex';
+  document.body.classList.add('cookie-visible');
+  banner.querySelector('button').focus();
 }
 function ghjHideCookieBanner() {
   document.body.classList.remove('cookie-visible');
@@ -4831,33 +4832,32 @@ async function qaGenAchievement() {
 }
 
 /* ============================================================
-   GOOGLE ANALYTICS TRACKING — EXTENDED
-   All monetary values are in GMD (Gambian Dalasi).
-   GA4 'value' parameter expects a number, currency a string.
+   ANALYTICS EVENTS
+   Sent through js/ghj-analytics.js. Every event and its parameters
+   are listed in docs/ANALYTICS.md: keep the two in step.
    ============================================================ */
-
-/* ── Helper: safely call gtag ── */
 function _gtag(eventName, params) {
-  if (typeof gtag === 'function') {
-    gtag('event', eventName, params || {});
-  }
+  GHJAnalytics.track(eventName, params);
 }
 
-/* ── Job viewed (detail page or modal opened) ── */
-function trackJobView(jobTitle) {
-  _gtag('job_view', {
-    job_title:  jobTitle,
-    event_category: 'engagement',
-  });
+/* ── Job page opened ── */
+function trackJobView(job) {
+  _gtag('job_view', GHJAnalytics.job(job));
 }
 
-/* ── Apply Now button clicked ── */
-function trackApply(jobTitle) {
+/* ── Apply pressed. Whether the application is finished on an employer's own
+   website or by email cannot be known; on GamHub Jobs it is application_submitted. ── */
+function trackApply(job) {
   trackUserTypeSignal('job_seeker');
-  _gtag('apply_click', {
-    job_title:  jobTitle,
-    event_category: 'conversion',
-  });
+  _gtag('apply_click', Object.assign(GHJAnalytics.job(job), { method: /^https?:/i.test(job.applyLink || '') ? 'website' : 'email' }));
+}
+
+/* ── A posting form handed to WhatsApp or email. Not a submission: only the
+   person can press Send there. Submissions saved by the website are
+   job_submitted, company_profile_created and talent_profile_created. ── */
+function trackHandoff(form, channel, plan) {
+  if (form !== 'talent_profile') trackUserTypeSignal('employer');
+  _gtag('submission_handoff', { form, channel, plan: plan || 'free' });
 }
 
 /* ── CV PDF downloaded (free) ── */
@@ -4887,37 +4887,18 @@ function trackBundleDownload() {
   });
 }
 
-/* ── Free job listing submitted ── */
-function trackFreeJobPost(companyName, jobTitle) {
-  trackUserTypeSignal('employer');
-  _gtag('job_posted', {
-    plan:           'free',
-    company:        companyName,
-    job_title:      jobTitle,
-    value:          0,
-    currency:       'GMD',
-    event_category: 'employer',
-  });
-}
-
 /* ── New user sign-up — fires ONLY for a genuinely new account,
    confirmed via created_at at SIGNED_IN (see initAuth). Requesting
    a magic link alone can't distinguish new signups from returning
    logins, since the same request path (shouldCreateUser:true)
    handles both. ── */
-function trackNewUserSignup(method) {
-  _gtag('sign_up', {
-    method:         method || 'email',
-    event_category: 'auth',
-  });
+function trackNewUserSignup(method, accountType) {
+  _gtag('sign_up', { method: method || 'email', account_type: accountType });
 }
 
 /* ── User signed in ── */
 function trackUserLogin(method) {
-  _gtag('login', {
-    method:         method || 'email',
-    event_category: 'auth',
-  });
+  _gtag('login', { method: method || 'email' });
 }
 
 /* ── CV builder started (entered wizard) ── */
@@ -4948,15 +4929,6 @@ function trackCoverLetterStarted() {
 function trackAIWriteAll() {
   _gtag('ai_write_all', {
     event_category: 'feature_usage',
-  });
-}
-
-/* ── Talent profile posted (free) ── */
-function trackTalentProfilePosted(category, plan) {
-  _gtag('talent_profile_posted', {
-    plan:           plan || 'free',
-    category:       category || 'unknown',
-    event_category: 'talent_board',
   });
 }
 
@@ -4994,14 +4966,8 @@ function trackShareProgress(type, shareNumber) {
 }
 
 /* ── Job Search / Smart Search / Talent Board search usage ── */
-function trackJobSearchUsed(keyword, category, jobType, resultCount) {
-  _gtag('job_search_used', {
-    keyword:        keyword || '',
-    category:       category || '',
-    job_type:       jobType || '',
-    result_count:   resultCount,
-    event_category: 'search',
-  });
+function trackJobSearchUsed(keyword, category, jobType, resultCount, location) {
+  _gtag('job_search_used', { search_term: String(keyword || '').toLowerCase(), job_category: category, job_type: jobType, job_location: location, result_count: resultCount });
 }
 function trackSmartSearchUsed(hasSkills, hasLocation, resultCount) {
   _gtag('smart_search_used', {
@@ -5011,12 +4977,9 @@ function trackSmartSearchUsed(hasSkills, hasLocation, resultCount) {
     event_category: 'search',
   });
 }
-function trackTalentSearchUsed(keyword, resultCount) {
-  _gtag('talent_search_used', {
-    keyword:        keyword || '',
-    result_count:   resultCount,
-    event_category: 'search',
-  });
+/* People search the talent board by name, so the words themselves are not sent. */
+function trackTalentSearchUsed(keyword, resultCount, category, availability) {
+  _gtag('talent_search_used', { typed_words: !!keyword, category, availability, result_count: resultCount });
 }
 
 /* ── Bookmark add/remove ── */
@@ -5053,21 +5016,15 @@ function trackEmployerTabSwitch(tab) {
   });
 }
 
-/* ── GA4 user properties — set once auth state is known ── */
-function setGA4UserProperties(props) {
-  if (typeof gtag === 'function') {
-    gtag('set', 'user_properties', props || {});
-  }
-}
-
 /* ── Infer user_type from behavior: job_seeker | employer | both ── */
 function trackUserTypeSignal(signal) {
+  if (!GHJAnalytics.isOn()) return;
   try {
     const key      = 'ghj_user_type';
     const existing = localStorage.getItem(key);
     const next     = (existing && existing !== signal) ? 'both' : signal;
     localStorage.setItem(key, next);
-    setGA4UserProperties({ user_type: next });
+    gtag('set', 'user_properties', { user_type: next });
   } catch (e) {}
 }
 

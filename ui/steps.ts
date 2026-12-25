@@ -4,22 +4,23 @@ import { ICONS } from './icons';
 
 declare const GHJTour: { triggerView(view: string): void } | undefined;
 declare const currentView: string;
+declare const GHJAnalytics: { track(name: string, params: Record<string, unknown>): void };
 
 interface Step { title: string; from: string; need?: [id: string, message: string, ok?: (v: string) => boolean][] }
-interface Form { form: string; reset: string[]; steps: Step[] }
+interface Form { form: string; name: string; reset: string[]; steps: Step[] }
 
 const email = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const FORMS: Form[] = [
-  { form: 'post-job-form', reset: ['resetPostForm'], steps: [
+  { form: 'post-job-form', name: 'post_job', reset: ['resetPostForm'], steps: [
     { title: 'Company', from: '#pj-company', need: [['pj-company', 'Enter the company name'], ['pj-email', 'Enter a valid email address', email]] },
-    { title: 'Job', from: '#pj-title', need: [['pj-title', 'Enter the job title'], ['pj-location', 'Choose a location'], ['pj-deadline', 'Choose the last day to apply']] },
+    { title: 'Job', from: '#pj-title', need: [['pj-title', 'Enter the job title'], ['pj-category', 'Choose the job field'], ['pj-location', 'Choose a location'], ['pj-deadline', 'Choose the last day to apply']] },
     { title: 'Description', from: '#pj-description', need: [['pj-description', 'Write at least 100 characters about the job', (v) => v.length >= 100]] },
     { title: 'Plan and submit', from: '#job-plan-cards' }] },
-  { form: 'add-company-form', reset: ['resetCompanyForm'], steps: [
+  { form: 'add-company-form', name: 'add_company', reset: ['resetCompanyForm'], steps: [
     { title: 'Company', from: '#ac-name', need: [['ac-name', 'Enter the company name'], ['ac-location', 'Choose a location'], ['ac-email', 'Enter a valid email address', email]] },
     { title: 'About', from: '#ac-description' },
     { title: 'Plan and submit', from: '#company-plan-cards' }] },
-  { form: 'tp-page-form', reset: [], steps: [
+  { form: 'tp-page-form', name: 'talent_profile', reset: [], steps: [
     { title: 'You', from: '#tpp-name', need: [['tpp-name', 'Enter your full name'], ['tpp-title', 'Enter your job title'], ['tpp-category', 'Choose a profession category']] },
     { title: 'Skills', from: '#tpp-summary', need: [['tpp-summary', 'Write at least 80 characters about yourself', (v) => v.length >= 80]] },
     { title: 'Experience', from: '#tpp-workhistory-list' },
@@ -82,7 +83,8 @@ function build(f: Form) {
     (nav.querySelector('[data-back]') as HTMLElement).hidden = i === 0;
     (nav.querySelector('[data-next]') as HTMLElement).hidden = i === boxes.length - 1;
     if (move) { boxes[i].focus({ preventScroll: true }); bar.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      if (typeof GHJTour !== 'undefined') GHJTour.triggerView(currentView); } // the guided tour's hints for this step
+      if (typeof GHJTour !== 'undefined') GHJTour.triggerView(currentView); // the guided tour's hints for this step
+      GHJAnalytics.track('form_step', { form: f.name, step: i + 1, step_name: f.steps[i].title }); }
   };
   /** Marks every missing answer in a step; true when there is none. */
   const check = (i: number) => {

@@ -113,7 +113,7 @@ function Explorer() {
   const active = s.cat.length + s.type.length + s.loc.length + (s.week ? 1 : 0);
   useEffect(() => {
     if (!s.q && !active) return;
-    const t = setTimeout(() => trackJobSearchUsed(s.q, s.cat.join(', '), s.type.join(', '), found.length), 800);
+    const t = setTimeout(() => trackJobSearchUsed(s.q, s.cat.join(', '), s.type.join(', '), found.length, s.loc.join(', ')), 800);
     return () => clearTimeout(t);
   }, [s, found.length]);
 

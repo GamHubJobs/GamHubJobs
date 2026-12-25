@@ -107,50 +107,15 @@
   window.va = window.va || function () {
     (window.vaq = window.vaq || []).push(arguments);
   };
+  // Page counts only: no search text, sign-in tokens or names in the address.
+  window.va('beforeSend', function (e) {
+    var u = new URL(e.url); u.search = ''; u.hash = '';
+    u.pathname = u.pathname.replace(/^\/talent\/[^/]+/, '/talent/profile');
+    return Object.assign({}, e, { url: u.toString() });
+  });
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-580JW974JZ"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  /* ── Consent Mode v2 ──────────────────────────────────────
-     Analytics storage defaults to denied for every visitor until
-     the existing cookie banner (#cookie-banner, "I Understand") is
-     accepted — acceptCookies() in script.js calls gtag('consent',
-     'update', ...) to grant it. A returning visitor who already
-     accepted in a prior session (COOKIE_CONSENT_KEY in
-     localStorage) is granted immediately so they aren't re-denied
-     every visit. ── */
-  var _ghjConsentKey = 'folio_cookie_consent'; // must match COOKIE_CONSENT_KEY in script.js
-  var _ghjHadConsent = false;
-  try { var _ghjC = localStorage.getItem(_ghjConsentKey); _ghjHadConsent = !!_ghjC && _ghjC.indexOf('declined') !== 0; } catch (e) {}
-
-  gtag('consent', 'default', {
-    analytics_storage: _ghjHadConsent ? 'granted' : 'denied',
-    ad_storage:         'denied',
-    ad_user_data:       'denied',
-    ad_personalization: 'denied',
-  });
-
-  /* ── Production-only reporting ─────────────────────────────
-     GA4 previously fired unconditionally on every hostname —
-     Vercel preview deploys, localhost, and manual QA sessions were
-     all reporting into the same property as real traffic. Add any
-     future production domain (e.g. after a custom-domain move) to
-     this list; everything else (previews, localhost, etc.) is
-     tracked to dataLayer only and never sent to GA4. ── */
-  var _ghjProdHosts = ['gamhubjobs.com', 'www.gamhubjobs.com'];
-  var _ghjIsProd    = _ghjProdHosts.indexOf(window.location.hostname) !== -1;
-
-  if (_ghjIsProd) {
-    gtag('config', 'G-580JW974JZ');
-  } else {
-    console.info('[GA4] Non-production host (' + window.location.hostname + ') — analytics disabled.');
-  }
-</script>
+<!-- Google Analytics is in js/ghj-analytics.js. It loads only after the visitor chooses Allow. -->
 </head>
 <body>
 
@@ -1817,6 +1782,31 @@
               <label for="pj-title">Job Title *</label>
               <input type="text" class="form-control" id="pj-title" placeholder="e.g. Marketing Manager" oninput="updateJobPreview()">
             </div>
+            <div class="form-group">
+              <label for="pj-category">Job Field *</label>
+              <!-- The same names as the listings in job-listings-data.js, so that the Field filter keeps one group per field -->
+              <select class="form-control" id="pj-category">
+                <option value="">Select the kind of work</option>
+                <option>Administration</option>
+                <option>Agriculture</option>
+                <option>Business Development</option>
+                <option>Education</option>
+                <option>Engineering</option>
+                <option>Finance</option>
+                <option>Healthcare</option>
+                <option>Hospitality &amp; Tourism</option>
+                <option>HR</option>
+                <option>IT &amp; Tech</option>
+                <option>Legal</option>
+                <option>Logistics &amp; Transport</option>
+                <option>Marketing &amp; Communications</option>
+                <option>Media</option>
+                <option>NGO</option>
+                <option>Operations</option>
+                <option>Sales &amp; Marketing</option>
+                <option>Other</option>
+              </select>
+            </div>
             <div class="form-row">
               <div class="form-group">
                 <label for="pj-location">Location *</label>
@@ -2581,7 +2571,7 @@
       <ul>
         <li>Saved job listings (kept in your browser, and in your account when you are signed in)</li>
         <li>Career guide and interview practice progress. When you are signed in, a summary (such as scores and checklists, not your written answers) is also saved to your account so it follows you between devices</li>
-        <li>Pages viewed and features used, through Google Analytics (after you accept the notice) and Vercel Web Analytics</li>
+        <li>Pages viewed and features used. Vercel Web Analytics counts page visits without cookies. If you choose Allow, Google Analytics also records which pages, searches, forms and services are used, the kind of account (job seeker or employer), and orders by their code and amount. We do not send it your name, email address, phone number, messages, CV or files</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
       </ul>
     </div>
@@ -2592,6 +2582,7 @@
         <li><strong>To provide the service:</strong> generating your CV, cover letter, and job matches</li>
         <li><strong>To authenticate you:</strong> managing your login session securely via Supabase Auth</li>
         <li><strong>To improve the platform:</strong> understanding which features are most used (we do not sell this data)</li>
+        <li><strong>For research on jobs and skills in The Gambia:</strong> we may publish or share totals, such as how many candidates have a skill. Groups of fewer than 10 people are left out, and nobody can be identified</li>
         <li><strong>To publish job listings:</strong> displaying employer-submitted job posts, company pages and talent profiles after our team has reviewed them</li>
         <li><strong>To handle applications:</strong> passing your application and its files to the employer you apply to, and telling you when its status changes</li>
         <li><strong>To handle payments:</strong> starting the plan you paid for and giving you a receipt</li>
@@ -2622,9 +2613,11 @@
         <li><strong>gamhubjobs_postjob_draft</strong>, <strong>gamhubjobs_addcompany_draft</strong>, <strong>gamhubjobs_talent_post_draft</strong> — forms you started and have not sent</li>
         <li><strong>ghj_share_unlock_count</strong> — how many times you shared GamHub Jobs to unlock a download or your profile</li>
         <li><strong>folio_saved_jobs</strong> — jobs you have saved</li>
-        <li><strong>folio_cookie_consent</strong> — records whether you have accepted this notice</li>
+        <li><strong>folio_cookie_consent</strong> — records whether you allowed Google Analytics</li>
+        <li><strong>_ga</strong> cookies, <strong>ghj_analytics_once</strong>, <strong>ghj_user_type</strong> — set only if you allow Google Analytics: they tell a returning visit from a new one, and stop an order being counted twice</li>
         <li><strong>ghj_session_alive</strong> — a cookie set only if you sign in with "Remember me" unticked. It is removed when you close your browser, so you are signed out</li>
       </ul>
+      <p>You can change your answer about Google Analytics at any time: <button type="button" class="btn btn-outline btn-sm" onclick="ghjAskCookiesAgain()">Change my choice</button></p>
       <p>You can clear all locally stored data at any time through your browser's developer tools or settings.</p>
     </div>
     <div class="legal-section" id="priv-6">
@@ -2633,7 +2626,7 @@
       <ul>
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
         <li><strong>WhatsApp (Meta)</strong> — Opens when you submit or share a listing. WhatsApp's own privacy policy applies to messages you send.</li>
-        <li><strong>Google</strong> — Google Analytics (only after you accept the notice), and Google sign-in if you choose it.</li>
+        <li><strong>Google</strong> — Google Analytics (only after you choose Allow), and Google sign-in if you choose it.</li>
         <li><strong>ModemPay</strong> — Online payments. You pay on ModemPay's own page, and its privacy policy applies there.</li>
         <li><strong>Brevo</strong> — Sends our account emails and notices. It receives your email address and the content of the email.</li>
         <li><strong>Vercel</strong> — Website hosting and Vercel Web Analytics.</li>
@@ -4565,6 +4558,10 @@
     <!-- SIGN UP PANEL -->
     <div id="ghj-panel-signup" style="display:none">
       <div class="ghj-auth-banner" id="ghj-signup-banner"></div>
+      <fieldset class="ghj-auth-type"><legend class="ghj-auth-label">I want to</legend>
+        <label><input type="radio" name="ghj-su-type" value="job_seeker" checked> Find work</label>
+        <label><input type="radio" name="ghj-su-type" value="employer"> Hire people</label>
+      </fieldset>
       <button class="ghj-google-btn" type="button" onclick="ghjSignInWithGoogle()">
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
           <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.61z"/>
@@ -5047,6 +5044,7 @@
      2. Tour system (depends on GHJTour being available when
         DOMContentLoaded fires in script.js)
      ============================================================ -->
+<script src="/js/ghj-analytics.js" defer></script>
 <script src="/js/ghj-router.js" defer></script>
 <script src="/js/ghj-detail-nav.js" defer></script>
 <script src="/seo-manager.js" defer></script>
@@ -5077,6 +5075,7 @@
 <script src="/a11y.js" defer></script>
 <script src="/js/ghj-platform.js" defer></script>
 <script src="/js/ghj-dashboards.js" defer></script>
+<script src="/js/ghj-research.js" defer></script>
 <script src="/js/ghj-direct.js" defer></script>
 <script src="/motion.js" defer></script>
 </body>

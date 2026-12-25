@@ -17,7 +17,7 @@ declare global {
   function openJobPage(job: Job): void;
   function openCompanyProfile(id: string): void;
   function getCompanyLogoHTML(name: string, size: number, cls: string): string;
-  function trackJobSearchUsed(q: string, cat: string, type: string, count: number): void;
+  function trackJobSearchUsed(q: string, cat: string, type: string, count: number, location: string): void;
   function showView(id: string): void;
   interface Window { filterJobs: () => void; initJobSearchView: () => void; renderJobs: (jobs: Job[]) => void }
 }
