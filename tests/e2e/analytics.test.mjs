@@ -15,6 +15,8 @@ async function events(page, name) {
   const all = await page.evaluate(() => dataLayer.map((x) => [...x]).filter((x) => x[0] === 'event').map((x) => [x[1], x[2]]));
   return name ? all.filter((e) => e[0] === name).map((e) => e[1]) : all;
 }
+/** Waits until this many page views are recorded: a slow computer needs longer than a fast one. */
+const counted = (page, n) => page.waitForFunction((n) => dataLayer.filter((x) => x[0] === 'event' && x[1] === 'page_view').length >= n, n, { timeout: 15000 });
 async function login(page, who) {
   await page.evaluate(() => showAuthModal());
   await page.fill('#ghj-li-email', who.email); await page.fill('#ghj-li-pw', PASSWORD);
@@ -58,11 +60,14 @@ test('each page is counted once, under its own address and title, at every size'
   for (const mobile of [false, true]) {
     const { ctx, page, errors } = await open(browser, { url: '/companies', mobile });
     await page.evaluate(() => { showView('companies'); });
+    await counted(page, 1);
     await page.evaluate(() => showView('job-search'));
-    await page.waitForTimeout(100);
+    await counted(page, 2);
     const id = await page.evaluate(() => { const j = ghjOpenJobs()[0]; openJobPage(j); return j.id; });
-    await page.waitForTimeout(100);
+    await counted(page, 3);
     await page.goBack();
+    await counted(page, 4);
+    await page.waitForTimeout(500);   // and nothing is counted twice afterwards
     const views = await events(page, 'page_view');
     assert.deepEqual(views.map((v) => new URL(v.page_location).pathname), ['/companies', '/job-search', '/job/' + id, '/job-search']);
     assert.match(views[0].page_title, /Companies/); assert.match(views[1].page_title, /Find Jobs/);
