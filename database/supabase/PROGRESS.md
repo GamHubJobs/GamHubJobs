@@ -6,7 +6,7 @@ Last updated 25 December 2026.
 
 Owner's decision, 25 December 2026. Branch `feature/pay-before-submission`.
 
-- **Database:** new file `15_pay_before_submission.sql` (see PLATFORM.md). Not run on GamHub Dev or the live project yet. It must be run before the website is published.
+- **Database:** new file `15_pay_before_submission.sql` (see PLATFORM.md). Run by the owner on GamHub Dev and the live project on 25 December 2026 (backup `2026-12-25_2130`), then the website was merged (PR #16) and published. Not tried yet: a real payment through this flow on the live site.
 - **Paid plan:** the button says "Continue to payment"; the form is kept as "waiting for payment" and nothing is submitted. The confirmed payment sends it to review. The administrator is not told before, and approval is refused.
 - **Changing one's mind:** a company or talent can go back to the form and choose Free, which submits it.
 - **WhatsApp and Email buttons:** unchanged; the message still carries the details, and payment is arranged there.
