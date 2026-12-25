@@ -1,6 +1,16 @@
 # GamHub Jobs platform: progress report
 
-Last updated 24 December 2026.
+Last updated 25 December 2026.
+
+## On this computer only: nothing free can be renewed for free
+
+Owner's decision, 25 December 2026: when something free runs out, the only way to continue is a paid plan. Branch `feature/no-free-renewal`.
+
+- **Database:** new file `14_no_free_renewal.sql` (see PLATFORM.md). Not run on GamHub Dev or the live project yet.
+- **Closed:** an ended listing that was rejected, corrected and approved again got a new free period; a refunded plan left a free listing until the paid end date.
+- **Texts:** plan cards, Terms, dashboard, reminders and messages say that the free listing is one time only.
+- **Not changed:** CV and cover letter downloads are still unlocked by sharing; there is no paid plan for them.
+- **Tests:** two new database tests.
 
 ## Live since 25 December 2026 (pull request #14): one "Answer a few questions to generate" helper
 

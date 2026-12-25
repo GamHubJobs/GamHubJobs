@@ -44,7 +44,7 @@
   const duration = (d) => (d >= 180 ? Math.round(d / 30.4) + ' months' : d + (d === 1 ? ' day' : ' days'));
   /** An approved listing past its end date is no longer shown to visitors. */
   const statusOf = (x) => (x.status === 'approved' && x.expires_at && new Date(x.expires_at) <= new Date() ? 'expired' : x.status);
-  const ended = (x, what) => (statusOf(x) === 'expired' ? '<p class="ghj-pf-note">This ' + what + ' ended on ' + day(x.expires_at) + ' and is no longer shown. Choose a plan to show it again. <button class="btn btn-gold btn-sm" data-act="dash-tab" data-tab="payments">See the plans</button></p>' : '');
+  const ended = (x, what) => (x.status !== 'hidden' && x.expires_at && new Date(x.expires_at) <= new Date() ? '<p class="ghj-pf-note">This ' + what + ' ended on ' + day(x.expires_at) + ' and is no longer shown. A free listing cannot be renewed for free: choose a paid plan to show it again. <button class="btn btn-gold btn-sm" data-act="dash-tab" data-tab="payments">See the plans</button></p>' : '');
   const premiumNote = (what) => '<p class="ghj-pf-note">' + what + ' <button class="btn btn-ghost btn-sm" data-act="dash-tab" data-tab="payments">See the Premium plan</button></p>';
   /** The page a notice is about. Links come from the database; only our own two pages are followed. */
   function noticeLink(n) {
@@ -443,6 +443,7 @@
           (j.reference ? ' · <b>' + esc(j.reference) + '</b>' : '') + ' · submitted ' + day(j.submitted_at) + (j.expires_at ? ' · ends ' + day(j.expires_at) : '') + '</p></div></div>' + badge(j.status) + '</div><div>' +
           (j.status === 'changes_requested' ? '<p class="ghj-pf-note"><b>Corrections requested:</b> ' + esc(j.review_note || '') + ' Use <b>Edit</b> to correct it; it then goes back for review.</p>' : (j.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(j.review_note) + '</p>' : '')) +
           (j.status === 'awaiting_payment' ? '<p class="ghj-pf-note">Saved, and waiting for payment. It goes to review as soon as the payment is confirmed. <button class="btn btn-gold btn-sm" data-act="pay-job" data-plan="' + esc(j.plan) + '">Pay now</button></p>' : '') +
+          (j.status === 'expired' ? '<p class="ghj-pf-note">This job ended on ' + day(j.expires_at) + ' and is no longer shown. To show it again, post it again with the Standard or Premium plan. <a class="btn btn-gold btn-sm" href="/post-a-job" data-act="view" data-view="employer">See the plans</a></p>' : '') +
           fileButtons(j.attachments) +
           (j.change_pending ? '<p class="ghj-pf-note">Your changes are waiting for review. <button class="btn btn-ghost btn-sm" data-act="cancel-change" data-id="' + esc(j.id) + '">Cancel changes</button></p>' : '') +
           '</div><div class="ghj-pf-row">' +

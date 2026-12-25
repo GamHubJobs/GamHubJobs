@@ -1385,7 +1385,8 @@ function tbShowPostForm() {
       const remaining = freeListingCountRemaining('talent');
       if (remaining <= 2) {
         noteEl.textContent =
-          `Free · ${remaining} free profile${remaining === 1 ? '' : 's'} remaining this week`;
+          remaining ? 'Free, one time only. When it ends, a paid plan keeps your profile online.'
+                    : 'You have already used your free talent profile. Choose the Standard or Premium plan to continue.';
       }
     }
   });
@@ -1690,7 +1691,7 @@ function tbCollectProfileForm() {
   const planMeta = tbGetSelectedPlanMeta();
   const plan     = planMeta.plan;
 
-  // ── Rate limit check ── Free-tier weekly/session cap only applies to
+  // ── Rate limit check ── One free profile per person; the limit only applies to
   // the Free plan — Premium profiles are paid and are never subject to it.
   if (plan === 'free') {
     const talentSlotsLeft = freeListingCountRemaining('talent');
@@ -1701,7 +1702,7 @@ function tbCollectProfileForm() {
     if (talentSlotsLeft === 1) {
       if (typeof toast === 'function') {
         toast(
-          'Heads up — this is your last free talent profile.',
+          'Heads up — this is your one free talent profile. When it ends, a paid plan keeps it online.',
           'gold',
           5000
         );

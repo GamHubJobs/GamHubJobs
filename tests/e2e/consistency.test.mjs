@@ -63,6 +63,7 @@ test('notices lead to the page they are about; an ended listing says so and offe
   assert.equal(await page.locator('#ghj-dash-panel a:has-text("Odd link")').count(), 0, 'only our own pages are followed');
   await page.click('#ghj-dash-panel a:has-text("Your company profile is live")');
   await page.waitForSelector('#ghj-dash-panel .ghj-pf-note:has-text("is no longer shown")');
+  assert.match(await page.textContent('#ghj-dash-panel'), /cannot be renewed for free: choose a paid plan/);
   assert.match(await page.textContent('#ghj-dash-panel'), /Plan: Standard/);
   await page.click('#ghj-dash-root .ghj-pf-tab:has-text("Notices")');
   await page.click('#ghj-dash-panel a:has-text("listing ends")');

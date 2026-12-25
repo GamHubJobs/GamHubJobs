@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql',
-  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql'].map((f) => file(`../../database/supabase/${f}`));
+  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql'].map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const SEEKER = id(1), EMPLOYER = id(2), OTHER = id(3), ADMIN = id(4);
@@ -366,4 +366,44 @@ test('writing to a person on the Talent Board: they get it with the address to a
   await denied(as(db, null, 'select phone from public.talent_profiles'));
   await db.query(`insert into public.audit_log (actor_id, action, target_id) select $1, 'talent.contact', g::text from generate_series(1, 10) g`, [OTHER]);
   await refused(rpc(db, OTHER, 'contact_talent', [t.slug, text]), 'TOO_MANY');
+});
+
+test('nothing free is renewed for free: an ended listing needs a paid plan, whatever its review history', async () => {
+  const db = await makeDb();
+  const kinds = [['company', 'companies', 'save_my_company', { name: 'Fictional Ltd' }, EMPLOYER], ['talent', 'talent_profiles', 'save_my_talent_profile', { full_name: 'Example Person' }, SEEKER]];
+  for (const [kind, table, save, form, who] of kinds) {
+    const days = () => value(db, `select round(extract(epoch from expires_at - now()) / 86400)::int from public.${table}`);
+    const review = (item, yes) => rpc(db, ADMIN, 'admin_review', [kind, item, yes, yes ? null : 'Please correct it']);
+    const { id: item } = await rpc(db, who, save, [form]);
+    await review(item, false); await rpc(db, who, save, [form]); await review(item, true);
+    assert.equal(await days(), kind === 'company' ? 30 : 7, 'the first free period is given in full');
+    await db.exec(`update public.${table} set expires_at = now() + interval '2 days'`);
+    await review(item, false); await rpc(db, who, save, [form]); await review(item, true);
+    assert.equal(await days(), 2, 'approved again before the end: the same end date');
+    await db.exec(`update public.${table} set expires_at = now() - interval '1 day', approved_at = now() - interval '60 days'`);
+    await rpc(db, who, save, [form]); await review(item, true);
+    assert.equal(await days(), -1, 'an approved change adds no days');
+    await review(item, false); await rpc(db, who, save, [form]);
+    await refused(review(item, true), 'ENDED');
+    const order = await rpc(db, who, 'create_payment_order', [kind, 'premium30', null]);
+    await rpc(db, ADMIN, 'admin_confirm_payment', [order.id, 'WAVE-N-' + kind]);
+    await review(item, true);
+    assert.ok(await days() > 7, 'a paid plan shows it again');
+    await rpc(db, ADMIN, 'admin_record_refund', [order.id, 1, 'Refund', true]);
+    assert.ok(await days() < 0, 'a withdrawn plan does not leave a long free listing');
+    await rpc(db, ADMIN, 'admin_set_subscription', [kind, item, 'free', '2099-01-01']);
+    assert.ok(await days() > 1000, 'an administrator can still set any date by hand');
+  }
+});
+
+test('an ended free job cannot be approved again, deleted or reposted for another free period', async () => {
+  const db = await makeDb();
+  const { id: j } = await rpc(db, EMPLOYER, 'submit_job', [job()]);
+  const review = (yes) => rpc(db, ADMIN, 'admin_review', ['job', j, yes, yes ? null : 'Please correct it']);
+  await review(true);
+  await db.exec(`update public.jobs set expires_at = now() - interval '1 day'`);
+  await review(false); await rpc(db, EMPLOYER, 'update_my_job', [j, job()]);
+  await refused(review(true), 'ENDED');
+  await rpc(db, EMPLOYER, 'delete_my_job', [j]);
+  await assert.rejects(rpc(db, EMPLOYER, 'submit_job', [job({ title: 'Another job' })]), /COOLDOWN_ACTIVE/);
 });

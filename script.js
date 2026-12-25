@@ -997,9 +997,9 @@ const FREE_LISTING_KEYS = {
 };
 
 const FREE_LISTING_LIMIT_MESSAGES = {
-  job:     'Free Job listing limit reached.',
-  talent:  'Free Profile listing limit reached.',
-  company: 'Free Company listing limit reached.',
+  job:     'You have already used your free job listing. Choose the Standard or Premium plan to post more.',
+  talent:  'You have already used your free talent profile. Choose the Standard or Premium plan to continue.',
+  company: 'You have already used your free company listing. Choose the Standard or Premium plan to continue.',
 };
 
 /**
