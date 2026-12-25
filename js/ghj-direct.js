@@ -10,6 +10,8 @@
      the person presses Submit; if the submission fails, what was
      uploaded is removed and the form keeps everything typed.
    • Success is shown only after the database has answered.
+   • With a paid plan the payment comes first: the form is kept, and is
+     submitted for review by the confirmed payment.
    • The same job sent twice (a double click, or WhatsApp after the
      website) is kept once: the database returns the first one.
    Needs js/ghj-platform.js and js/ghj-dashboards.js.
@@ -141,7 +143,7 @@
     btn.classList.toggle('btn-submitting', on);
     btn.setAttribute('aria-busy', on ? 'true' : 'false');
     const text = btn.querySelector('.submit-text');
-    if (text) { if (on) { text.dataset.idle = text.dataset.idle || text.textContent; text.textContent = label || 'Submitting…'; } else if (text.dataset.idle) text.textContent = text.dataset.idle; }
+    if (text) { if (on) { text.dataset.idle = text.textContent; text.textContent = label || 'Submitting…'; } else if (text.dataset.idle) text.textContent = text.dataset.idle; }
   }
 
   /** Uploads the chosen pictures and files one by one, with progress. Returns what was uploaded, so it can be undone. */
@@ -161,6 +163,41 @@
   async function undoUploads(done) {
     for (const p of done.pictures) await P().removePicture(p.path);
     for (const d of done.documents) { try { await P().deleteDocument(d.id); } catch (e) { /* best effort */ } }
+  }
+
+  /** The form is gone and the page is short now: show it from its title. Scrolling to the box hid the title under the top bar. */
+  function toTop() { window.scrollTo({ top: 0, behavior: 'instant' }); }
+
+  /** With a paid plan the button leads to the payment, unless the plan (or a job post) is already paid. */
+  function payFirst(cardsId, btnId, type) {
+    const cards = $(cardsId), text = $(btnId) && $(btnId).querySelector('.submit-text');
+    if (!cards || !text) return;
+    const sync = async () => {
+      const card = cards.querySelector('.plan-card.selected');
+      const plan = (card && card.dataset.plan) || 'free';
+      let paid = false;
+      if (plan !== 'free' && P() && P().signedIn()) {
+        try {
+          const acct = (await P().account()) || {};
+          const mine = acct[type];
+          paid = type === 'job' ? acct.credits_left > 0 : !!mine && mine.plan === plan && (!mine.expires_at || new Date(mine.expires_at) > new Date());
+        } catch (e) { /* the database decides when the form is sent */ }
+      }
+      if (cards.querySelector('.plan-card.selected') === card && !$(btnId).disabled) text.textContent = plan === 'free' || paid ? 'Submit directly on GamHub Jobs' : 'Continue to payment';
+    };
+    new MutationObserver(sync).observe(cards, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+
+  /** The payment comes first: everything is kept, but nothing is submitted until it is confirmed. */
+  async function paymentStep(box, what, order, tab, live, formId) {
+    box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>' +
+      '<h3>Pay to submit your ' + what + '</h3>' +
+      '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong><br>Order ' + esc(order.code) + '</p>' +
+      '<p><strong>Not submitted yet.</strong> Everything you filled in is saved. ' + (live ? 'Your live page stays as it is. The changes go' : 'It goes') + ' to our team for review as soon as your payment is confirmed.</p>' +
+      await paymentButtons(order) +
+      '<p class="ghj-pf-muted">Not ready to pay? Your ' + what + ' waits for you in <a href="/dashboard?tab=' + tab + '" data-act="go-dashboard">your dashboard</a>.</p>' +
+      (formId ? '<p><button class="btn btn-ghost btn-sm" type="button" data-direct="back-to-form" data-form="' + formId + '" data-box="' + box.id + '">Change the plan or the details</button></p>' : '');
   }
 
   async function paymentButtons(order) {
@@ -190,6 +227,7 @@
     jobLogo = picker($('pj-logo-picker'), { kind: 'picture', max: 1, onChange: (files) => previewLogo(files[0]) });
     jobFiles = picker($('pj-files-picker'), { kind: 'file', max: 3, fileKind: 'job_attachment' });
     premiumOnly('job-plan-cards', [jobLogo, jobFiles]);
+    payFirst('job-plan-cards', 'submit-job-direct-btn', 'job');
   }
   /** Shows the chosen logo in the live preview card. */
   function previewLogo(file) {
@@ -250,25 +288,23 @@
       if ((payload.plan || 'free') === 'free' && typeof freeListingRecordUsage === 'function' && !saved.duplicate) freeListingRecordUsage('job');
     } catch (e) { /* the local copy is a convenience only */ }
     if (typeof pjClearDraft === 'function') pjClearDraft();
-    const waiting = saved.status === 'awaiting_payment';
-    const order = saved.order;
+    const order = saved.status === 'awaiting_payment' && saved.order;
     const box = $('pj-direct-success');
-    box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
-      '<h3>' + (saved.duplicate ? 'We already have this job' : waiting ? 'Job saved: one step left, the payment' : 'Job submitted on GamHub Jobs') + '</h3>' +
+    if (order) await paymentStep(box, 'job', order, 'jobs');
+    else box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+      '<h3>' + (saved.duplicate ? 'We already have this job' : 'Job submitted on GamHub Jobs') + '</h3>' +
       '<p class="ghj-direct-ref">Reference <strong id="pj-direct-ref">' + esc(saved.reference) + '</strong></p>' +
       '<p>' + (saved.duplicate ? 'You sent this job a moment ago, so we kept the first one. It is in your dashboard.'
-        : waiting ? 'Your job, logo and files are saved. It goes to review as soon as the payment for <strong>' + esc(planMeta.label) + '</strong> is confirmed.'
         : 'Our team reviews it, usually within 24 hours. You will get a notice in your dashboard (and by email, when email notices are on) when it is live, or if anything needs correcting.') + '</p>' +
       (!saved.duplicate && (uploaded.pictures.length || uploaded.documents.length) ? '<p class="ghj-pf-muted">' + [uploaded.pictures.length ? 'Logo uploaded' : '',
         uploaded.documents.length ? uploaded.documents.length + ' file' + (uploaded.documents.length > 1 ? 's' : '') + ' attached' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      (waiting && order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '</p>' + await paymentButtons(order) : '') +
       '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button>' +
       '<button class="btn btn-outline" type="button" data-direct="another-job">Post another job</button></div>';
     $('post-job-form').style.display = 'none';
     box.classList.add('show');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toTop();
     box.focus({ preventScroll: true });
-    say(saved.duplicate ? 'Already received: ' + saved.reference : 'Submitted. Your reference is ' + saved.reference + '.', 'success');
+    if (!order) say(saved.duplicate ? 'Already received: ' + saved.reference : 'Submitted. Your reference is ' + saved.reference + '.', 'success');
   }
 
   function anotherJob() {
@@ -287,6 +323,7 @@
     coPictures = picker($('ac-pictures-picker'), { kind: 'picture', max: 6 });
     coFiles = picker($('ac-files-picker'), { kind: 'file', max: 3, fileKind: 'company_document' });
     premiumOnly('company-plan-cards', [coLogo, coPictures, coFiles]);
+    payFirst('company-plan-cards', 'submit-company-direct-btn', 'company');
   }
   const COMPANY_FIELDS = [[/NAME/, 'ac-name'], [/EMAIL/, 'ac-email'], [/LINK/, 'ac-website'], [/LOCATION/, 'ac-location'], [/DESCRIPTION/, 'ac-description']];
 
@@ -296,7 +333,7 @@
     if (!(await ready('company', () => submitCompanyDirect(), 'ac-direct-error'))) return;
     const collected = acCollectCompanyFormData();
     if (!collected) return;
-    const { payload, plan, planMeta } = collected;
+    const { payload } = collected;
     const btn = $('submit-company-direct-btn');
     const bar = progress('ac-direct-progress');
     coRunning = true; busy(btn, true);
@@ -318,9 +355,7 @@
       bar.show('Saving your company…', 1);
       const saved = await P().saveCompany(payload, media);
       if (!saved || !saved.id) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the submission. Please try again.' });
-      let order = null;
-      if (plan !== 'free') { try { order = await P().createOrder('company', plan); } catch (e) { order = null; } }
-      companyDone(payload, planMeta, saved, uploaded, order);
+      await companyDone(payload, saved, uploaded, saved.order);
     } catch (err) {
       if (uploaded) await undoUploads(uploaded);
       const code = err.code || '';
@@ -333,26 +368,27 @@
     }
   }
 
-  async function companyDone(payload, planMeta, saved, uploaded, order) {
+  async function companyDone(payload, saved, uploaded, order) {
     try {
       if ((payload.plan || 'free') === 'free' && typeof freeListingRecordUsage === 'function') freeListingRecordUsage('company');
       if (typeof acClearDraft === 'function') acClearDraft();
     } catch (e) { /* convenience only */ }
     const changes = saved.status === 'approved' && saved.pending_change;
     const box = $('ac-direct-success');
-    box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+    if (order) await paymentStep(box, 'company profile', order, 'company', !!changes, 'add-company-form');
+    else box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
       '<h3>' + (changes ? 'Your changes are saved' : 'Company submitted on GamHub Jobs') + '</h3>' +
       '<p class="ghj-direct-ref">Reference <strong id="ac-direct-ref">' + esc(saved.reference || '') + '</strong></p>' +
       '<p>' + (changes ? 'Your live company page keeps its current details until our team approves the changes.'
         : 'Our team reviews your company profile, usually within 24 hours. You will get a notice in your dashboard when it is live, or if anything needs correcting.') + '</p>' +
       ((uploaded.pictures.length || uploaded.documents.length) ? '<p class="ghj-pf-muted">' + [uploaded.pictures.length ? uploaded.pictures.length + ' picture' + (uploaded.pictures.length > 1 ? 's' : '') + ' uploaded' : '',
         uploaded.documents.length ? uploaded.documents.length + ' document' + (uploaded.documents.length > 1 ? 's' : '') + ' attached' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed' + (uploaded.pictures.length ? '; your pictures are shown from then on' : '') + '.</p>' + await paymentButtons(order) : '') +
       '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button></div>';
     $('add-company-form').style.display = 'none';
     box.classList.add('show');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    say('Submitted. Your reference is ' + (saved.reference || '') + '.', 'success');
+    toTop();
+    P().resetAccount();
+    if (!order) say('Submitted. Your reference is ' + (saved.reference || '') + '.', 'success');
   }
 
   /* ════════════════ Post My Profile (Talent Board) ════════════════ */
@@ -364,6 +400,7 @@
     tpCerts = picker($('tp-certs-picker'), { kind: 'file', max: 3, fileKind: 'certificate' });
     tpWork = picker($('tp-work-picker'), { kind: 'file', max: 3, fileKind: 'portfolio' });
     premiumOnly('tb-plan-cards', [tpPhoto, tpCv, tpCerts, tpWork]);
+    payFirst('tb-plan-cards', 'submit-talent-direct-btn', 'talent');
   }
   const TALENT_FIELDS = [[/FULL_NAME|NAME/, 'tpp-name'], [/HEADLINE/, 'tpp-title'], [/EMAIL/, 'tpp-email'], [/BIO/, 'tpp-summary'], [/LOCATION/, 'tpp-location'], [/PHONE/, 'tpp-phone']];
   const chosen = (p) => (p ? p.files() : []);
@@ -393,9 +430,7 @@
       bar.show('Saving your profile…', 1);
       const saved = await P().saveTalent(payload, { photo_url: uploaded.pictures[0] ? uploaded.pictures[0].url : null });
       if (!saved || !saved.id || !saved.reference) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the submission. Please try again.' });
-      let order = null;
-      if ((payload.plan || 'free') !== 'free') { try { order = await P().createOrder('talent', payload.plan); } catch (e) { order = null; } }
-      await talentDone(payload, saved, uploaded, order);
+      await talentDone(payload, saved, uploaded, saved.order);
     } catch (err) {
       if (uploaded) await undoUploads(uploaded);
       const code = err.code || '';
@@ -416,18 +451,18 @@
     const changes = saved.status === 'approved' && saved.pending_change;
     const files = uploaded.documents.length;
     const box = $('tp-direct-success');
-    box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+    if (order) await paymentStep(box, 'talent profile', order, 'talent', !!changes, 'tp-page-form');
+    else box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
       '<h3>' + (changes ? 'Your changes are saved' : 'Profile submitted on GamHub Jobs') + '</h3>' +
       '<p class="ghj-direct-ref">Reference <strong id="tp-direct-ref">' + esc(saved.reference) + '</strong></p>' +
       '<p>' + (changes ? 'Your live profile keeps its current details until our team approves the changes.'
         : 'Our team reviews your profile, usually within 24 hours. You will get a notice in your dashboard when it is approved, or if anything needs correcting.') + '</p>' +
       (uploaded.pictures.length || files ? '<p class="ghj-pf-muted">' + [uploaded.pictures.length ? 'Photo uploaded' : '', files ? files + ' file' + (files > 1 ? 's' : '') + ' saved to your documents' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      (order ? '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '. The paid plan starts when the payment is confirmed' + (uploaded.pictures.length ? '; your pictures are shown from then on' : '') + '.</p>' + await paymentButtons(order) : '') +
       '<div class="ghj-pf-row" style="justify-content:center"><button class="btn btn-gold" data-act="go-dashboard">Open my dashboard</button></div>';
     $('tp-page-form').style.display = 'none';
     box.classList.add('show');
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    say('Submitted. Your reference is ' + saved.reference + '.', 'success');
+    toTop();
+    if (!order) say('Submitted. Your reference is ' + saved.reference + '.', 'success');
   }
 
   /* ════════════════ Update pages: company, job, talent profile ════════════════ */
@@ -463,7 +498,7 @@
         '<button class="btn btn-outline" type="button" data-direct="another-update" data-type="' + esc(type) + '">Submit another update</button></div>';
       $('upd-' + ns + '-form').style.display = 'none';
       box.classList.add('show');
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toTop();
       say('Received. Your reference is ' + saved.reference + '.', 'success');
     } catch (err) {
       showError('upd-' + ns + '-direct-error', err.message || 'Something went wrong. Please try again.');
@@ -485,6 +520,7 @@
       card.click(); card.focus({ preventScroll: true });
       say('Premium chosen: ' + (card.querySelector('.plan-price') || {}).textContent + '. You can change the plan further down before you submit.');
     }
+    if (t.dataset.direct === 'back-to-form') { $(t.dataset.box).classList.remove('show'); $(t.dataset.form).style.display = ''; toTop(); }
     if (t.dataset.direct === 'another-job') anotherJob();
     if (t.dataset.direct === 'another-update') anotherUpdate(t.dataset.type);
   });

@@ -6,7 +6,7 @@
 /* ============================================================
    VIEW — TALENT BOARD
    ============================================================ */
-#view-talent-board {
+#view-talent-board, #view-talent-post, #view-update-company, #view-update-job, #view-update-talent {
   padding-top: 72px;
   min-height: 100vh;
 }

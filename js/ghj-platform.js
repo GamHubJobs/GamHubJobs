@@ -92,7 +92,7 @@
   function companyFromForm(p, media) {
     const extra = [p.founded ? 'Founded: ' + p.founded : '', p.social ? 'Social: ' + p.social : ''].filter(Boolean).join('\n');
     const out = { name: p.name, industry: p.industry, location: p.location, email: p.email, website: p.website || null,
-      size: p.size, description: [p.description, extra].filter(Boolean).join('\n\n') };
+      size: p.size, description: [p.description, extra].filter(Boolean).join('\n\n'), plan: p.plan || 'free' };
     if (media) { out.logo_url = media.logo_url || null; out.gallery = media.gallery || []; }
     return out;
   }
@@ -100,7 +100,7 @@
   function talentFromForm(p, media) {
     const years = parseInt(String(p.experience || '').replace(/[^0-9].*$/, ''), 10);
     const photo = media && media.photo_url ? { photo_url: media.photo_url } : {};
-    return { ...photo, full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
+    return { ...photo, plan: p.plan || 'free', full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
       experience_years: isNaN(years) ? null : Math.min(years, 60), email: p.email, phone: p.phone,
       skills: String(p.skills || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 40),
       details: { availability: p.availability, job_type: p.job_type, salary: p.salary, link: p.link, cv_link: p.cv_link,

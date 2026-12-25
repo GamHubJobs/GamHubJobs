@@ -461,7 +461,7 @@ function updateCompanyPlanSubmitUI(el) {
         ? 'Free company listings are reviewed manually within 24 hours. No payment required.'
         : 'You\'ve used your free company listing — choose the Standard or Premium plan to continue.';
     } else {
-      noteEl.textContent = label + ': reviewed within 24 hours. GMD ' + price.toLocaleString() + ': pay online or arrange payment on WhatsApp after you submit.';
+      noteEl.textContent = label + ': GMD ' + price.toLocaleString() + '. You pay first, online or by arrangement on WhatsApp; then we review it within 24 hours.';
     }
   }
   // Plan card selection is a click-toggled CSS class, not a native
@@ -766,6 +766,7 @@ async function _saveCompanyAndNotify(payload) {
 
   document.getElementById('add-company-form').style.display = 'none';
   document.getElementById('ac-submission-success').classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'instant' });
   if (typeof acClearDraft === 'function') acClearDraft();
 
   sendCompanyNotificationWhatsApp(payload);

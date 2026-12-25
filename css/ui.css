@@ -479,3 +479,15 @@ button.ghj-pf-stat:hover { background: var(--tint); }
 [data-theme="light"] :is(.ghj-pf-live, .ghj-pf-approved, .ghj-pf-paid, .ghj-pf-hired, .ghj-pf-offered, .ghj-pf-resolved, .ghj-pf-done) { color: #047857; }
 [data-theme="light"] :is(.ghj-pf-pending, .ghj-pf-submitted, .ghj-pf-reviewing, .ghj-pf-change_pending, .ghj-pf-new, .ghj-pf-open, .ghj-pf-shortlisted, .ghj-pf-interview, .ghj-pf-contacted) { color: #7c4a03; }
 [data-theme="light"] :is(.ghj-pf-rejected, .ghj-pf-failed, .ghj-pf-hidden, .ghj-pf-refunded, .ghj-pf-partially_refunded) { color: #b91c1c; }
+
+/* After sending a form: the message and its button are on the first screen, also on a phone. */
+.submission-success { padding: 32px 24px; }
+.submission-success .success-icon { margin-bottom: 8px; line-height: 1; }
+.submission-success p { margin-bottom: 20px; }
+.submission-success .ghj-pf-row { justify-content: center; margin-bottom: 16px; }
+@media (max-width: 640px) {
+  .submission-success { padding: 8px 0 24px; }
+  .submission-success .success-icon svg { width: 40px; height: 40px; }
+  .submission-success h3 { font-size: 24px; }
+  .submission-success p { margin-bottom: 14px; }
+}

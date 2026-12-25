@@ -3164,7 +3164,7 @@ footer {
 }
 .cl-preview-panel {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start; /* centred, a long letter lost its top and its buttons above the scroll area */
 }
 .cl-paper {
   width: 100%;

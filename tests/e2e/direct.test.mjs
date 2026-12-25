@@ -59,6 +59,18 @@ const PDF = { name: 'job-description.pdf', mimeType: 'application/pdf', buffer: 
 const FAKE = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('this is not really a picture') };
 const BIG = { name: 'huge.png', mimeType: 'image/png', buffer: Buffer.concat([PNG.buffer, Buffer.alloc(2.5 * 1024 * 1024)]) };
 
+/** The page title and the message can be seen, not hidden under the top bar. */
+async function titleInView(page, view, box) {
+  await page.waitForFunction(() => window.scrollY === 0);
+  const r = await page.evaluate(([v, b]) => {
+    const bar = [...document.querySelectorAll('nav, header')].filter((e) => getComputedStyle(e).position === 'fixed' && e.offsetWidth > innerWidth / 2 && e.offsetHeight < 120 && e.getBoundingClientRect().top <= 0).map((e) => e.getBoundingClientRect().bottom);
+    const title = [...document.querySelectorAll(v + ' h1, ' + v + ' h2')].find((e) => e.offsetParent);
+    return { bar: Math.max(0, ...bar), title: title.getBoundingClientRect().top, box: document.querySelector(b).getBoundingClientRect().top, high: innerHeight, wide: document.documentElement.scrollWidth - innerWidth };
+  }, [view, box]);
+  assert.ok(r.bar > 0 && r.title >= r.bar, 'the title is below the top bar: ' + JSON.stringify(r));
+  assert.ok(r.box < r.high && r.wide <= 0, 'the message is on the screen: ' + JSON.stringify(r));
+}
+
 test('a company submits a job directly: logo and file uploaded, a reference shown only after the database confirms, no WhatsApp', async () => {
   const b = await makeBackend();
   const emp = await open(browser, { backend: b.handle });
@@ -167,8 +179,11 @@ test('a paid plan without credits: saved, waiting for payment, with the order an
   await login(emp.page, PEOPLE.employer);
   await fillJob(emp.page, 'Premium Driver');
   await emp.page.click('#job-plan-cards .plan-card[data-plan="premium30"]');
+  await emp.page.waitForSelector('#submit-job-direct-btn:has-text("Continue to payment")');
   await emp.page.click('#submit-job-direct-btn');
-  await emp.page.waitForSelector('#pj-direct-success.show :text("one step left")');
+  await emp.page.waitForSelector('#pj-direct-success.show :text("Pay to submit your job")');
+  await emp.page.waitForSelector('#pj-direct-success :text("Not submitted yet")');
+  await titleInView(emp.page, '#view-employer', '#pj-direct-success');
   await emp.page.waitForSelector('#pj-direct-success :text("GMD 2,500")');
   await emp.page.waitForSelector('#pj-direct-success button:has-text("Arrange payment on WhatsApp")');
   const [job] = await b.sql(`select awaiting_payment, approved from public.jobs where title = 'Premium Driver'`);
@@ -230,28 +245,33 @@ test('a company profile is submitted directly with its logo and pictures, and it
   await reach(emp.page, '#submit-company-direct-btn');
   await emp.page.click('#submit-company-direct-btn');
   await emp.page.waitForSelector('#ac-direct-success.show');
-  assert.match(await emp.page.textContent('#ac-direct-ref'), /^CO-[0-9A-F]{8}$/);
-  const read = async () => (await b.sql(`select id, plan, logo_url, gallery, held_media, status from public.companies where name = 'Direct Example Ltd'`))[0];
+  await emp.page.waitForSelector('#ac-direct-success h3:has-text("Pay to submit your company profile")');
+  await emp.page.waitForSelector('#ac-direct-success button:has-text("Arrange payment on WhatsApp")');
+  await titleInView(emp.page, '#view-add-company', '#ac-direct-success');
+  const read = async () => (await b.sql(`select id, plan, logo_url, gallery, held_media, status, awaiting_plan from public.companies where name = 'Direct Example Ltd'`))[0];
   let c = await read();
-  assert.equal(c.status, 'pending');
+  assert.deepEqual([c.status, c.awaiting_plan], ['pending', 'premium60'], 'kept, not submitted');
   assert.equal(c.logo_url, null, 'not shown before Premium is paid');
   assert.match(c.held_media.logo_url, /public-media/);
   assert.equal(c.held_media.gallery.length, 2);
-  assert.match(await emp.page.textContent('#ac-direct-success'), /pictures are shown from then on/);
   // The dashboard shows what is waiting; there is nothing to upload until Premium starts.
   await emp.page.click('#ac-direct-success [data-act="go-dashboard"]');
   await emp.page.click('#ghj-dash-root .ghj-pf-tab:has-text("Company")');
   await emp.page.waitForSelector('#ghj-dash-panel :text("shown when your Premium plan starts")');
   assert.equal(await emp.page.locator('#ghj-co-logo').count(), 0);
+  await emp.page.click('#ghj-dash-panel .ghj-pf-note:has-text("Not submitted yet") button:has-text("Pay now")');
+  await emp.page.waitForSelector('#ghj-pf-modal :text("GMD 5,000")');
+  await emp.page.click('#ghj-pf-modal button:has-text("Later")');
   const [pay] = await b.sql(`select id from public.payments where user_id = $1`, [PEOPLE.employer.id]);
   await b.as(PEOPLE.admin.id, 'select public.admin_confirm_payment($1, $2)', [pay.id, 'WAVE-CO1']);
   c = await read();
-  assert.equal(c.plan, 'premium60');
+  assert.deepEqual([c.plan, c.awaiting_plan], ['premium60', null], 'the payment submits it');
   assert.match(c.logo_url, /public-media/);
   assert.equal(c.gallery.length, 2);
   assert.equal(c.held_media, null);
   await emp.page.evaluate(() => GHJDashboards.renderDashboard('company'));
   await emp.page.waitForSelector('#ghj-co-logo');
+  assert.equal(await emp.page.locator('#ghj-dash-panel :text("Not submitted yet")').count(), 0);
   assert.deepEqual(await b.sql(`select file_name, kind from public.documents where owner_id = $1`, [PEOPLE.employer.id]), [{ file_name: 'registration.pdf', kind: 'company_document' }]);
   assert.equal(emp.opened.filter((u) => /wa\.me|mailto:/.test(u)).length, 0);
 });
@@ -299,7 +319,8 @@ test('a talent profile is submitted directly with a photo, a CV and a certificat
   await reach(t.page, '#submit-talent-direct-btn');
   await t.page.click('#submit-talent-direct-btn');
   await t.page.waitForSelector('#tp-direct-success.show');
-  assert.match((await t.page.textContent('#tp-direct-ref')).trim(), /^TP-[0-9A-F]{8}$/);
+  await t.page.waitForSelector('#tp-direct-success h3:has-text("Pay to submit your talent profile")');
+  await titleInView(t.page, '#view-talent-post', '#tp-direct-success');
   assert.equal(await t.page.isVisible('#tp-page-form'), false);
   assert.equal(t.opened.filter((u) => /wa\.me|mailto:/.test(u)).length, 0);
   const [p] = await b.sql(`select full_name, status, photo_url, held_media, experience_years from public.talent_profiles where owner_id = $1`, [PEOPLE.seeker.id]);
@@ -318,6 +339,8 @@ test('a talent profile is submitted directly with a photo, a CV and a certificat
   await adm.page.click('#ghj-admin-root .ghj-pf-tab:has-text("Talent")');
   await adm.page.waitForSelector('#ghj-admin-panel :text("Fatou Example")');
   assert.equal(await adm.page.isVisible('#ghj-admin-panel button:has-text("certificate.pdf")'), true);
+  assert.equal(await adm.page.isVisible('#ghj-admin-panel :text("Not submitted yet")'), true);
+  assert.equal(await adm.page.locator('#ghj-admin-panel button:has-text("Approve")').count(), 0, 'nothing to approve before it is paid');
   assert.deepEqual(adm.errors, []);
   await adm.ctx.close();
 });
@@ -444,4 +467,58 @@ test('approved companies and profiles appear on the public pages; pending ones d
   const g = await open(browser, { backend: b.handle, url: '/talent/not-there' });
   await g.page.waitForSelector('#tb-profile-grid .tb-card');
   await g.ctx.close();
+});
+
+test('payment first, on a phone and a computer: the title and message are in view; going back and choosing Free submits it', async () => {
+  for (const mobile of [true, false]) {
+    const b = await makeBackend();
+    const t = await open(browser, { backend: b.handle, mobile });
+    const shot = (name) => t.page.screenshot({ path: `${ARTIFACTS}/${name}-${mobile ? 'phone' : 'computer'}.png` });
+    await login(t.page, PEOPLE.seeker);
+    await fillTalent(t.page);
+    assert.match(await t.page.textContent('#submit-talent-direct-btn'), /Submit directly on GamHub Jobs/);
+    await t.page.click('#tb-plan-cards .plan-card[data-plan="premium30"]');
+    await t.page.waitForSelector('#submit-talent-direct-btn:has-text("Continue to payment")');
+    await t.page.click('#submit-talent-direct-btn');
+    await t.page.waitForSelector('#tp-direct-success.show h3:has-text("Pay to submit your talent profile")');
+    await titleInView(t.page, '#view-talent-post', '#tp-direct-success');
+    const pay = await t.page.locator('#tp-direct-success .ghj-direct-pay button').first().boundingBox();
+    assert.ok(pay.y + pay.height < (await t.page.evaluate(() => innerHeight)) - (mobile ? 56 : 0), 'the payment button is on the first screen');
+    await t.page.waitForTimeout(700); await shot('pay');
+    const read = async () => (await b.sql('select status, awaiting_plan from public.talent_profiles'))[0];
+    assert.deepEqual(await read(), { status: 'pending', awaiting_plan: 'premium30' });
+
+    await t.page.click('#tp-direct-success button:has-text("Change the plan or the details")');
+    await t.page.click('#tb-plan-cards .plan-card[data-plan="free"]');
+    await t.page.waitForSelector('#submit-talent-direct-btn:has-text("Submit directly on GamHub Jobs")');
+    await t.page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1'));
+    await t.page.click('#submit-talent-direct-btn');
+    await t.page.waitForSelector('#tp-direct-success.show h3:has-text("Profile submitted on GamHub Jobs")');
+    assert.match((await t.page.textContent('#tp-direct-ref')).trim(), /^TP-[0-9A-F]{8}$/);
+    await titleInView(t.page, '#view-talent-post', '#tp-direct-success');
+    await t.page.waitForTimeout(700); await shot('sent');
+    assert.deepEqual(await read(), { status: 'pending', awaiting_plan: null });
+    assert.deepEqual(t.errors, []);
+    await t.ctx.close();
+  }
+});
+
+test('no page hides its title under the top bar, on a phone or a computer', async () => {
+  for (const mobile of [true, false]) {
+    const { ctx, page } = await open(browser, { mobile });
+    for (const view of ['employer', 'add-company', 'talent-post', 'talent-board', 'companies', 'job-search', 'update-job', 'update-company', 'update-talent', 'career-guide', 'terms', 'privacy']) {
+      await page.evaluate((v) => { showView(v); window.scrollTo({ top: 0, behavior: 'instant' }); }, view);
+      await page.waitForFunction((v) => {
+        const bar = [...document.querySelectorAll('nav, header')].filter((e) => getComputedStyle(e).position === 'fixed' && e.offsetWidth > innerWidth / 2 && e.offsetHeight < 120)[0];
+        const title = [...document.querySelectorAll('#view-' + v + ' h1, #view-' + v + ' h2')].find((e) => e.offsetParent);
+        return bar && title && title.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom;
+      }, view, { timeout: 4000 }).catch(() => assert.fail((mobile ? 'phone: ' : 'computer: ') + view + ' hides its title'));
+    }
+    if (!mobile) {   // the letter's own buttons and heading can be reached
+      await page.evaluate(() => showView('coverletter'));
+      await page.waitForTimeout(500);
+      assert.ok(await page.evaluate(() => { const p = document.querySelector('.cl-preview-panel'); p.scrollTop = 0; return p.querySelector('.cl-preview-actions').getBoundingClientRect().top >= p.getBoundingClientRect().top; }));
+    }
+    await ctx.close();
+  }
 });
