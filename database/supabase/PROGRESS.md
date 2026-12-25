@@ -2,7 +2,7 @@
 
 Last updated 24 December 2026.
 
-## Now: Google Analytics and the research report (branch `feature/analytics`, not live)
+## Now: Google Analytics, the research report and the job field (live since 25 December 2026, pull request #13)
 
 Guide with every event, the settings in Google Analytics and the limits: `docs/ANALYTICS.md`.
 
@@ -12,10 +12,11 @@ Guide with every event, the settings in Google Analytics and the limits: `docs/A
 - **Sign-up asks** "Find work" or "Hire people".
 - **Job form:** a required "Job Field" with the same names as the listings, also when an employer edits a job. No database change.
 - **Admin > Research:** totals about adverts and people, CSV download, never a group of fewer than 10 people.
-- **Database:** new file `13_analytics.sql`. Run on GamHub Dev on 24 December 2026 (every check ok, Research page seen by the owner); not yet on live.
+- **Database:** new file `13_analytics.sql`. Run on GamHub Dev and on the live project on 24 December 2026 (fresh backup first; 57 accounts before and after; online payments still on).
 - **Fault repaired:** the address of a job kept in the database opened the job list instead of the job when opened directly.
 - **Tests:** `tests/e2e/analytics.test.mjs` and `tests/db/analytics.test.mjs` are new. On 24 December: 9 repository, 63 database and 87 browser tests passed.
-- **Not checked:** whether events arrive inside Google Analytics. That needs the owner's account, after publishing.
+- **Checked on the live site, 25 December:** nothing goes to Google before "Allow". After it, each page change is sent twice, because "Page changes based on browser history events" is still on inside Google Analytics: the owner switches it off (docs/ANALYTICS.md).
+- **Not checked:** whether events arrive inside Google Analytics. That needs the owner's account.
 
 ## Earlier: consistency review (live since 24 December 2026, pull request #12)
 
