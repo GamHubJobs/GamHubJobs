@@ -1,0 +1,287 @@
+// Discover and the contributor rewards in a real Chrome, on the real database functions (PGlite). TikTok itself is replaced
+// by a small stand-in player that sends the same messages as the real one; nothing leaves the computer.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { ARTIFACTS, launch, open } from './helpers.mjs';
+import { makeBackend, PASSWORD, PEOPLE } from './platform-backend.mjs';
+
+const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+const OUT = path.join(ARTIFACTS, 'discover');
+const GONE = '7300000000000000999';
+const link = (n, who = 'career.tips') => `https://www.tiktok.com/@${who}/video/73000000000000${String(n).padStart(5, '0')}`;
+let browser;
+before(async () => { mkdirSync(OUT, { recursive: true }); browser = await launch(); });
+after(() => browser.close());
+
+async function visit(b, o = {}) {
+  const t = await open(browser, { backend: b && b.handle, url: '/discover', now: new Date().toISOString(), ...o });
+  t.tiktok = [];
+  await t.page.route('https://www.tiktok.com/**', (r) => {
+    const u = new URL(r.request().url()); t.tiktok.push(u.pathname);
+    const gone = u.pathname.includes(GONE);
+    return r.fulfill({ contentType: 'text/html', body: `<body style="background:#123;color:#fff">stand-in player<script>
+      const tell = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
+      setTimeout(() => ${gone ? "tell('onPlayerError', { errorCode: 1001, errorType: 'INVALID_VIDEO' })" : "{ tell('onPlayerReady'); tell('onStateChange', 1); }"}, 60);</script>` });
+  });
+  return t;
+}
+async function enter(page, who) {
+  await page.evaluate(() => showAuthModal());
+  await page.fill('#ghj-li-email', PEOPLE[who].email);
+  await page.fill('#ghj-li-pw', PASSWORD);
+  await page.click('#ghj-li-btn');
+  await page.waitForFunction(() => currentUser && !document.querySelector('#ghj-auth-overlay.open'));
+}
+const keys = (page) => page.$$eval('#disc-feed [role="feed"] article', (e) => e.map((x) => x.className + ' ' + (x.querySelector('h3')?.textContent || x.querySelector('.disc-text')?.textContent) + ' ' + (x.querySelector('.tt-name')?.textContent || '')));
+const events = (page) => page.evaluate(() => dataLayer.map((x) => [...x]).filter((x) => x[0] === 'event').map((x) => [x[1], x[2]]));
+async function approved(b, n, from = 100, who = 'seeker') {
+  for (let i = from; i < from + n; i++) {
+    const { id } = await b.rpc(PEOPLE[who].id, 'submit_tiktok', { p: { url: link(i), description: `Useful video number ${i} about interviews`, category: 'career-advice', tags: ['cv'] } });
+    await b.rpc(PEOPLE.admin.id, 'admin_review_post', { p_id: id, p_decision: 'approve', p_note: null, p_checked: 'player' });
+  }
+}
+
+test('a visitor scrolls: only open jobs, more are added below, nothing twice, and nothing is asked from TikTok before play', async () => {
+  const b = await makeBackend();
+  await approved(b, 14);
+  const t = await visit(b);
+  await t.page.waitForSelector('#disc-feed article');
+  await t.page.waitForSelector('.disc-video');
+  const first = await keys(t.page);
+  await t.page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await t.page.waitForFunction((n) => document.querySelectorAll('#disc-feed [role="feed"] article').length > n, first.length);
+  for (let i = 0; i < 6; i++) { await t.page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await t.page.waitForTimeout(250); }
+  const all = await keys(t.page);
+  assert.ok(all.length >= 24, `${all.length} items`);
+  assert.deepEqual(all.slice(0, first.length), first, 'what was on the screen stays in its place');
+  const refs = await t.page.$$eval('#disc-feed [role="feed"] article h3 a', (e) => e.map((x) => x.getAttribute('href')));
+  assert.equal(new Set(refs).size, refs.length, 'nothing twice');
+  const openRefs = await t.page.evaluate(() => ghjOpenJobs().map((j) => '/job/' + encodeURIComponent(j.id)));
+  assert.ok(refs.filter((r) => r.startsWith('/job/')).every((r) => openRefs.includes(r)), 'only open jobs');
+  assert.deepEqual(t.tiktok, [], 'TikTok hears nothing before play');
+
+  await t.page.locator('.tt-poster').nth(0).click();
+  await t.page.waitForSelector('.tt-ready iframe');
+  await t.page.locator('.tt-poster').nth(0).scrollIntoViewIfNeeded();
+  await t.page.locator('.tt-poster').nth(0).click();
+  await t.page.waitForSelector('.tt-ready iframe');
+  assert.equal(await t.page.locator('.tt iframe').count(), 1, 'one player at a time');
+  const names = (await events(t.page)).map((e) => e[0]);
+  for (const n of ['feed_view', 'feed_impression', 'feed_scroll', 'discovery_job_view', 'discovery_video_impression', 'discovery_video_embed_loaded', 'discovery_video_play']) assert.ok(names.includes(n), n);
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
+test('tabs have an address, Back returns to the same place, and hiding works for a visitor and after a refresh', async () => {
+  const b = await makeBackend();
+  const t = await visit(b, { url: '/discover?tab=jobs' });
+  await t.page.waitForSelector('.disc-job');
+  assert.equal(await t.page.getAttribute('#disc-tab-jobs', 'aria-selected'), 'true');
+  assert.equal(await t.page.locator('#disc-feed article:not(.disc-job)').count(), 0);
+  await t.page.locator('.disc-job h3 a').nth(6).scrollIntoViewIfNeeded();
+  await t.page.waitForTimeout(300);
+  const y = await t.page.evaluate(() => scrollY);
+  assert.ok(y > 200);
+  await t.page.locator('.disc-job h3 a').nth(6).click();
+  await t.page.waitForSelector('#view-job-details.active');
+  await t.page.goBack();
+  await t.page.waitForSelector('#view-discover.active');
+  await t.page.waitForTimeout(900);
+  assert.equal(new URL(t.page.url()).pathname + new URL(t.page.url()).search, '/discover?tab=jobs');
+  assert.ok(Math.abs(await t.page.evaluate(() => scrollY) - y) < 60, 'the same place as before');
+
+  const ref = await t.page.getAttribute('.disc-job h3 a', 'href');
+  await t.page.locator('.disc-job .disc-menu summary').first().click();
+  await t.page.locator('.disc-menu[open] button:text("Not interested")').click();
+  await t.page.waitForFunction((x) => document.querySelector('.disc-job h3 a').getAttribute('href') !== x, ref);
+  await t.page.reload();
+  await t.page.waitForSelector('.disc-job');
+  assert.equal(await t.page.locator(`.disc-job h3 a[href="${ref}"]`).count(), 0, 'still hidden after a refresh');
+  await t.page.click('#disc-tab-videos');
+  await t.page.waitForSelector('.blank:has-text("No videos yet")');
+  assert.equal(new URL(t.page.url()).search, '?tab=videos');
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
+test('interests change the order and say why; a deleted video says so and can be reported', async () => {
+  const b = await makeBackend();
+  const { id } = await b.rpc(PEOPLE.employer.id, 'submit_tiktok', { p: { url: `https://www.tiktok.com/@gone.maker/video/${GONE}`, description: 'A video that was deleted later on', category: 'career-advice', tags: [] } });
+  await b.rpc(PEOPLE.admin.id, 'admin_review_post', { p_id: id, p_decision: 'approve', p_note: null, p_checked: 'by_hand' });
+  const t = await visit(b, { url: '/discover?tab=jobs' });
+  await t.page.waitForSelector('.disc-job');
+  await enter(t.page, 'seeker');
+  await t.page.waitForTimeout(1800);   // the list follows the account that signed in
+  await t.page.waitForSelector('.disc-job');
+  await t.page.click('#disc-interests');
+  const field = await t.page.textContent('.disc-window fieldset:first-of-type .disc-pick >> nth=2');
+  await t.page.click('.disc-window fieldset:first-of-type .disc-pick >> nth=2');
+  await t.page.click('.disc-window button:text-is("Save")');
+  await t.page.waitForSelector('.disc-window', { state: 'detached' });
+  await t.page.waitForSelector('.disc-job .disc-why');
+  const firstField = await t.page.evaluate(() => ghjOpenJobs().find((j) => '/job/' + encodeURIComponent(j.id) === document.querySelector('.disc-job h3 a').getAttribute('href')).category);
+  assert.equal(firstField, field.trim());
+  assert.deepEqual((await b.sql(`select fields from public.discover_interests where user_id = $1`, [PEOPLE.seeker.id]))[0].fields, [field.trim()]);
+
+  await t.page.click('#disc-tab-videos');
+  await t.page.click('.tt-poster');
+  await t.page.waitForSelector('.tt-gone');
+  await t.page.click('.tt-gone button:text("Tell us it is gone")');
+  assert.equal(await t.page.inputValue('#ghj-in-reason'), 'unavailable');
+  await t.page.click('button:text("Send report")');
+  await t.page.waitForFunction(() => !document.querySelector('#ghj-in-reason'));
+  assert.equal((await b.sql(`select count(*)::int n from public.reports where target_type = 'post' and target_id = $1 and reason = 'unavailable'`, [id]))[0].n, 1);
+  await t.page.click('.disc-act[aria-label^="Like"]');
+  await t.page.waitForSelector('.disc-act.on[aria-label="Like, 1"]');
+  await t.page.click('.disc-act[aria-label="Save"]');
+  await t.page.waitForSelector('.disc-act.on[aria-label="Save"]');
+  await t.page.evaluate(() => { history.replaceState(null, '', '/dashboard?tab=saved'); showView('dashboard'); });
+  await t.page.click('#ghj-dash-panel a:has-text("A video that was deleted")');
+  await t.page.waitForSelector('#view-discover.active .disc-video');
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
+test('from sharing to a free listing: links are checked, an administrator approves, the tenth gives a credit, and the credit pays for the profile', async () => {
+  const b = await makeBackend();
+  const s = await visit(b);
+  await s.page.waitForSelector('#disc-share');
+  await s.page.click('#disc-share');
+  await s.page.waitForSelector('#ghj-auth-overlay.open');
+  await enter(s.page, 'seeker');
+  await s.page.waitForSelector('#disc-link');   // the window opens by itself after signing in
+  for (const [bad, why] of [['https://www.youtube.com/watch?v=abc', /Only TikTok videos/], ['https://vm.tiktok.com/ZMunknown/', /does not know/]]) {
+    await s.page.fill('#disc-link', bad); await s.page.click('.disc-window button:text-is("Continue")');
+    await s.page.waitForSelector('.disc-error'); await s.page.waitForFunction((x) => new RegExp(x).test(document.querySelector('.disc-error')?.textContent || ''), why.source);
+  }
+  await s.page.fill('#disc-link', 'https://vm.tiktok.com/ZMknown/');
+  await s.page.click('.disc-window button:text-is("Continue")');
+  await s.page.waitForSelector('.disc-window .tt-ready');
+  assert.match(await s.page.textContent('.disc-window'), /Made by @career\.tips/);
+  await s.page.fill('#disc-text', 'Three clear tips for your first job interview');
+  await s.page.selectOption('#disc-cat', { index: 1 });
+  await s.page.fill('#disc-tags', 'interview, #cv');
+  await s.page.click('.disc-window button:text-is("Send for review")');
+  await s.page.waitForSelector('.disc-window h3:has-text("we have your video")');
+  await s.page.screenshot({ path: path.join(OUT, 'sent.png') });
+  const [d] = await b.sql(`select id, status, tags from public.discover_posts`);
+  assert.equal(d.status, 'pending'); assert.deepEqual(d.tags.sort(), ['cv', 'interview']);
+  await s.page.click('.disc-window button:text("Share another")');
+  await s.page.fill('#disc-link', link(1).replace('7300000000000000001', '7300000000000000001'));
+  await s.page.click('.disc-window button:text-is("Continue")');
+  await s.page.waitForSelector('#disc-text');
+  await s.page.fill('#disc-text', 'The same video a second time'); await s.page.selectOption('#disc-cat', { index: 1 });
+  await s.page.click('.disc-window button:text-is("Send for review")');
+  await s.page.waitForSelector('.disc-window h3:has-text("already shared")');
+  await s.page.click('.disc-window a:text("My videos and rewards")');
+  await s.page.waitForSelector('#contrib-progress');
+  assert.match(await s.page.textContent('#contrib-progress'), /0 \/ 10 verified TikTok links/);
+
+  await approved(b, 9);   // nine more, approved with the same function the screen below uses
+  const a = await visit(b, { url: '/admin?tab=discover' });
+  await a.page.waitForSelector('#ghj-admin-root [data-act="signin"]');
+  await enter(a.page, 'admin');
+  await a.page.waitForSelector(`[data-post="${d.id}"]`);
+  const card = a.page.locator(`[data-post="${d.id}"]`);
+  assert.ok(await card.locator('button:text-is("Approve")').isDisabled(), 'not before the video was watched');
+  await card.locator('button:text("Preview the video")').click();
+  await card.locator('.tt-ready').waitFor();
+  await a.page.screenshot({ path: path.join(OUT, 'admin-review.png'), fullPage: true });
+  await card.locator('button:text-is("Approve")').click();
+  await a.page.waitForSelector('#ghj-admin-panel:has-text("Nothing is waiting")');
+  assert.equal((await b.sql(`select count(*)::int n from public.talent_credits where user_id = $1`, [PEOPLE.seeker.id]))[0].n, 1, 'exactly one credit');
+  await a.page.click('.disc-parts button:text("Contributors")');
+  await a.page.waitForSelector('#ghj-admin-panel:has-text("10 verified of 11 sent")');
+  await a.page.screenshot({ path: path.join(OUT, 'admin-people.png'), fullPage: true });
+  for (const [part, sign] of [['Numbers', 'Counted from our own records'], ['Rewards and categories', 'This rule is fixed']]) { await a.page.click(`.disc-parts button:text("${part}")`); await a.page.waitForSelector(`#ghj-admin-panel:has-text("${sign}")`); await a.page.waitForTimeout(300); await a.page.screenshot({ path: path.join(OUT, `admin-${part.slice(0, 7)}.png`), fullPage: true }); }
+  assert.deepEqual(a.errors, []);
+  await a.ctx.close();
+
+  await s.page.evaluate(() => GHJDashboards.renderDashboard('contributor'));
+  await s.page.waitForSelector('#contrib-progress:has-text("10 / 20 verified")');
+  await s.page.screenshot({ path: path.join(OUT, 'contributor.png'), fullPage: true });
+  await b.rpc(PEOPLE.seeker.id, 'save_my_talent_profile', { p: { full_name: 'Test Person', headline: 'Bookkeeper', category: 'Finance', location: 'Banjul', skills: ['Excel'], bio: 'A made-up person used only by the automated tests. '.repeat(3), plan: 'premium30' } });
+  await s.page.evaluate(() => GHJDashboards.renderDashboard('talent'));
+  await s.page.waitForSelector('#ghj-free-credit');
+  await s.page.click('[data-act="pay-job"]');
+  await s.page.waitForSelector('dialog[open] [data-act="use-credit"], .ghj-pf-modal [data-act="use-credit"]');
+  await s.page.screenshot({ path: path.join(OUT, 'pay-or-credit.png') });
+  await s.page.locator('[data-act="use-credit"]').last().click();
+  await s.page.waitForSelector('#ghj-dash-panel:not(:has(#ghj-free-credit)) .ghj-pf-badge');
+  const [p] = await b.sql(`select plan, status, awaiting_plan from public.talent_profiles where owner_id = $1`, [PEOPLE.seeker.id]);
+  assert.deepEqual([p.plan, p.status, p.awaiting_plan], ['premium30', 'pending', null], 'submitted for review with the plan, without a payment');
+  assert.equal((await b.sql(`select count(*)::int n from public.payments where status = 'paid'`))[0].n, 0);
+  await assert.rejects(b.rpc(PEOPLE.seeker.id, 'use_talent_credit', {}), /no free talent listing credit/);
+  assert.equal((await b.rpc(PEOPLE.seeker.id, 'get_my_contributor')).used, 1);
+  const seen = JSON.stringify(await events(s.page));
+  for (const n of ['tiktok_submission_started', 'tiktok_submission_completed', 'contributor_dashboard_view', 'contributor_credit_redeemed']) assert.ok(seen.includes(`"${n}"`), n);
+  assert.ok(!/@example\.test|Test Person|tiktok\.com|career\.tips/.test(seen), 'nothing personal goes to Google');
+  assert.deepEqual(s.errors, []);
+  await s.ctx.close();
+});
+
+test('a written post waits for review, a company can be followed, and the switches close Discover', async () => {
+  const b = await makeBackend();
+  const t = await visit(b, { url: '/discover?tab=companies' });
+  await t.page.waitForSelector('.disc-company');
+  await enter(t.page, 'seeker');
+  await t.page.waitForTimeout(1800);
+  await t.page.locator('.disc-company button:text-is("Follow")').first().click();
+  await t.page.waitForSelector('.disc-company button:text-is("Following")');
+  await t.page.click('button:text-is("Write a post")');
+  await t.page.fill('#disc-title', 'Free course in bookkeeping'); await t.page.fill('#disc-body', '<img src=x onerror=alert(1)> A free evening course starts in January.');
+  await t.page.selectOption('#disc-cat', { index: 2 });
+  await t.page.click('.disc-window button:text-is("Send for review")');
+  await t.page.waitForSelector('.disc-window h3:has-text("we have your post")');
+  await t.page.keyboard.press('Escape');
+  const [d] = await b.sql(`select id, status from public.discover_posts`);
+  assert.equal(d.status, 'pending');
+  await b.rpc(PEOPLE.admin.id, 'admin_review_post', { p_id: d.id, p_decision: 'approve' });
+  await t.page.click('#disc-tab-career');
+  await t.page.waitForSelector('.disc-post:has-text("Free course in bookkeeping")');
+  assert.equal(await t.page.locator('.disc-post img[src="x"]').count(), 0, 'text stays text');
+  await b.sql(`update public.app_settings set value = 'false' where key = 'discover_submissions'`);
+  await t.page.reload();
+  await t.page.waitForSelector('#disc-feed article');
+  assert.equal(await t.page.locator('#disc-share').count(), 0);
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
+test('without the database part the page still shows jobs and says what is missing', async () => {
+  const t = await visit(null);
+  await t.page.waitForSelector('.disc-job');
+  await t.page.waitForSelector('#disc-feed [role="alert"] button');
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
+for (const [name, size] of [['phone', { width: 360, height: 740 }], ['tablet', { width: 820, height: 1180 }], ['computer', { width: 1366, height: 860 }]]) {
+  test(`the page fits and passes the accessibility checker in both themes, on a ${name}`, async () => {
+    const b = await makeBackend();
+    await approved(b, 4);
+    for (const theme of ['light', 'dark']) {
+      const t = await visit(b, { theme, mobile: name === 'phone' });
+      await t.page.setViewportSize(size);
+      await t.page.waitForSelector('.disc-video');
+      await t.page.waitForTimeout(700);
+      assert.ok(await t.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
+      await t.page.addScriptTag({ content: AXE });
+      const axe = () => t.page.evaluate(() => axe.run({ include: ['#navbar', '.view.active', ...(document.querySelector('.disc-window') ? ['.disc-window'] : [])] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'], resultTypes: ['violations'] }).then((r) => r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(' ')} ${(n.any[0]?.message || '').slice(0, 120)}`))));
+      assert.deepEqual(await axe(), []);
+      const small = await t.page.$$eval('#view-discover button, #view-discover summary', (e) => e.filter((x) => x.offsetHeight && x.offsetHeight < 32).map((x) => x.textContent));
+      assert.deepEqual(small, [], 'buttons are big enough');
+      await t.page.screenshot({ path: path.join(OUT, `${name}-${theme}.png`) });
+      await t.page.locator('.disc-video').first().scrollIntoViewIfNeeded();
+      await t.page.screenshot({ path: path.join(OUT, `${name}-${theme}-video.png`) });
+      await t.page.click('#disc-interests');
+      await t.page.waitForSelector('.disc-window');
+      assert.deepEqual(await axe(), []);
+      await t.page.screenshot({ path: path.join(OUT, `${name}-${theme}-interests.png`) });
+      assert.deepEqual(t.errors, []);
+      await t.ctx.close();
+    }
+  });
+}

@@ -50,6 +50,7 @@ const GHJSEO = (() => {
   const VIEW_META = {
     'landing':       { title: DEFAULT_TITLE, desc: DEFAULT_DESC, path: '/' },
     'job-search':    { title: "Find Jobs in The Gambia | GamHub Jobs", desc: "Search live job listings across Banjul, Serrekunda, Kanifing and all of The Gambia. Filter by category, location and job type.", path: '/job-search' },
+    'discover':      { title: "Discover Jobs, Companies, Talent and Career Videos | GamHub Jobs", desc: "One page of open jobs, companies, talent, career advice and useful TikTok videos, ordered by what you care about.", path: '/discover' },
     'companies':     { title: "Companies Hiring in The Gambia | GamHub Jobs", desc: "Browse Gambian employers with open positions on GamHub Jobs.", path: '/companies' },
     'talent-board':  { title: "Talent Board — Find Candidates in The Gambia | GamHub Jobs", desc: "Browse Gambian job seeker profiles, or list yourself for employers to find.", path: '/talent-board' },
     'coverletter':   { title: "Free Cover Letter Generator | GamHub Jobs", desc: "Write a professional cover letter in minutes with GamHub Jobs' free cover letter builder.", path: '/cover-letter' },

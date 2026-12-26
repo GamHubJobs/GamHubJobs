@@ -36,15 +36,15 @@ function Contributor() {
     {!d.rewards_on && <p class="ghj-pf-note">Rewards are paused at the moment. Videos approved now do not count. The credits you have stay yours.</p>}
     <div class="ghj-profile-card" id="contrib-progress"><h3>Share. Discover. Get Rewarded.</h3>
       <p>Help the GamHub Jobs community discover useful opportunities, career advice, education, business content, and professional insights by sharing interesting TikTok videos.</p>
-      <p>Every {d.step} unique TikTok links you submit that are successfully verified and approved earns you 1 free talent listing credit{d.credit ? ` (${d.credit.label} plan, ${d.credit.days} days)` : ''}. The more valuable content you contribute, the more rewards you can earn.</p>
-      <p><strong>{d.verified} / {d.next_at} verified TikTok links</strong> · {plural(d.next_at - d.verified, 'more')} to your next free credit</p>
+      <p>Every {d.step} unique TikTok links you submit that are successfully verified and approved earns you 1 free talent listing credit{d.credit ? ` (${d.credit.label}, ${d.credit.days} days)` : ''}. The more valuable content you contribute, the more rewards you can earn.</p>
+      <p><strong>{d.verified} / {d.next_at} verified TikTok links</strong> · {d.next_at - d.verified} more to your next free credit</p>
       <div class="contrib-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress to the next free credit"><span style={{ width: pct + '%' }} /></div>
       <p class="ghj-pf-muted">{pct}%. Waiting, rejected, duplicate and ineligible videos do not count. <a href="/terms#terms-14">Programme terms</a></p>
-      <div class="ghj-pf-row">{o.submissions && <button type="button" class="btn btn-gold btn-sm" onClick={() => shareVideo(o)}>Share a TikTok Video</button>}<a class="btn btn-ghost btn-sm" href="/discover?tab=videos">See the videos</a>
+      <div class="ghj-pf-row">{o.submissions && <button type="button" class="btn btn-gold btn-sm" onClick={() => shareVideo(o)}>Share a TikTok Video</button>}<a class="btn btn-ghost btn-sm" href="/discover?tab=videos" data-act="notice">See the videos</a>
         {d.left > 0 && <button type="button" class="btn btn-gold btn-sm" data-act="dash-tab" data-tab="talent">Use a free credit</button>}</div></div>
     <div class="ghj-pf-stats"><Stat n={d.submitted} l="Videos sent" /><Stat n={d.verified} l="Verified" /><Stat n={k.pending || 0} l="Waiting for review" /><Stat n={k.rejected || 0} l="Not approved" /><Stat n={k.duplicate || 0} l="Duplicates" />
       <Stat n={d.earned} l="Free credits earned" /><Stat n={d.used} l="Credits used" /><Stat n={d.left} l="Credits left" /></div>
-    {(d.level || d.featured) && <p>Recognition: {d.level && <span class="disc-level">{d.level}</span>} {d.featured && <span class="disc-level">Featured Contributor</span>}</p>}
+    {(d.level || d.featured) && <p class="contrib-level">Recognition: {d.level && <span class="disc-level">{d.level}</span>} {d.featured && <span class="disc-level">Featured Contributor</span>}</p>}
     <div class="ghj-profile-card"><h3>Your videos and posts</h3>{d.videos.length ? <ul class="ghj-pf-list">{d.videos.map((v) => <li key={v.id}><span>{v.text.slice(0, 110)}<br /><small>{v.creator && <>by @{v.creator} · </>}{day(v.at)}{v.url && <> · <a href={v.url} target="_blank" rel="noopener noreferrer">Open on TikTok</a></>}</small>{v.note && <><br /><small>{v.note}</small></>}</span>
       <span>{v.counted && <small>Counts </small>}<Badge s={v.status} />{v.status === 'pending' && <button type="button" class="btn btn-ghost btn-sm" onClick={() => { if (confirm('Take this back?')) call('withdraw_my_post', { p_id: v.id }).then(again, problem); }}>Take back</button>}</span></li>)}</ul> : <p>Nothing yet. Share your first video.</p>}</div>
     <div class="ghj-profile-card"><h3>Reward history</h3>{d.history.length ? <ul class="ghj-pf-list">{d.history.map((h, i) => <li key={i}><span>{EVENT[h.event]}{h.event === 'earned' && `: ${h.videos} verified videos`}{h.note && <><br /><small>{h.note}</small></>}</span><small>{h.ref} · {day(h.at)}</small></li>)}</ul> : <p>Your free credits are listed here when you earn them.</p>}</div>
@@ -64,7 +64,7 @@ function Review({ d, again }: { d: Row; again: () => void }) {
   const run = async (work: () => Promise<unknown>, done: string) => { setBusy(true); try { await work(); say(done, 'success'); again(); } catch (e) { problem(e); } setBusy(false); };
   const decide = (p_decision: string, done: string) => run(async () => {
     const r = await call<{ credits: number }>('admin_review_post', { p_id: d.id, p_decision, p_note: note || null, p_checked: video ? checked : null });
-    if (r.credits) say(`This was their ${plural(r.credits, 'new free credit')}. It was given automatically.`, 'success');
+    if (r.credits) say('They reached the next 10 videos, so they got a free credit automatically.', 'success');
   }, done);
   const edit = (p: Record<string, unknown>, done: string) => run(() => call('admin_edit_post', { p_id: d.id, p }), done);
   return <div class="ghj-profile-card" data-post={d.id}>
@@ -115,7 +115,7 @@ function PersonCard({ c, step, again }: { c: Person; step: number; again: () => 
   const run = async (fn: string, args: Record<string, unknown>, done: string) => { try { await call(fn, args); say(done, 'success'); again(); } catch (e) { problem(e); } };
   return <div class="ghj-profile-card"><div class="ghj-pf-head"><div><b>{c.email}</b>{c.display_name && ` (${c.display_name})`}<br /><small>{[c.level_name, c.featured && 'Featured Contributor'].filter(Boolean).join(' · ') || 'No recognition yet'}</small></div>{c.suspended_at && <span class="ghj-pf-badge ghj-pf-rejected">Suspended</span>}</div>
     {c.flags.length > 0 && <p class="ghj-pf-note"><b>Please look:</b> {c.flags.join(', ')}. This is only a hint; nothing was done.</p>}{c.suspended_reason && <p class="ghj-pf-note">{c.suspended_reason}</p>}
-    <p>{c.verified} verified of {c.submitted} sent · {c.pending} waiting · {c.rejected} not approved · {c.duplicates} duplicates<br />Credits: {c.earned} earned, {c.used} used, {c.earned - c.used} left · {c.into_step} of {step} to the next</p>
+    <p>{c.verified} verified of {c.submitted} sent · {c.pending} waiting · {c.rejected} not approved · {plural(c.duplicates, 'duplicate')}<br />Credits: {c.earned} earned, {c.used} used, {c.earned - c.used} left · {c.into_step} of {step} to the next</p>
     <label class="ghj-auth-label" for={'why-' + c.user_id}>Reason</label><input id={'why-' + c.user_id} class="ghj-auth-input" maxLength={500} value={note} onInput={(e) => setNote(e.currentTarget.value)} />
     <div class="ghj-pf-row"><button type="button" class="btn btn-ghost btn-sm" onClick={() => call<NonNullable<typeof more>>('admin_contributor', { p_user: c.user_id }).then(setMore, problem)}>Videos and credits</button>
       <button type="button" class="btn btn-ghost btn-sm" onClick={() => run('admin_set_contributor', { p_user: c.user_id, p: { suspended: !c.suspended_at, reason: note || null } }, 'Saved.')}>{c.suspended_at ? 'Allow rewards again' : 'Suspend from rewards'}</button>

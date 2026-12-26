@@ -219,7 +219,7 @@ test('the static job listings stay, and a job saved before signing in follows th
   await login(seek.page, PEOPLE.seeker);
   await until(async () => (await b.sql('select job_ref from public.saved_jobs where user_id = $1', [PEOPLE.seeker.id]))[0]?.job_ref === first.id, 'saved job carried over');
   await seek.page.evaluate(() => showView('dashboard'));
-  await tab(seek.page, '#ghj-dash-root', 'Saved jobs');
+  await tab(seek.page, '#ghj-dash-root', 'Saved');
   await seek.page.waitForSelector(`#ghj-dash-panel a:has-text(${JSON.stringify(first.title)})`);
   await seek.page.screenshot({ path: `${ARTIFACTS}/platform-seeker.png`, fullPage: true });
   assert.deepEqual(seek.errors, []);

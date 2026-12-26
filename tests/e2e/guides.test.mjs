@@ -101,6 +101,22 @@ async function busy(b) {
 const span = (n) => [...Array(n).keys()];
 
 for (const size of Object.keys(SIZES)) {
+  test(`the guides about Discover, on a ${size}`, async () => {
+    const b = await makeBackend();
+    await b.rpc(PEOPLE.employer.id, 'submit_tiktok', { p: { url: 'https://www.tiktok.com/@career.tips/video/7300000000000000001', description: 'A made-up video for the tests', category: 'career-advice' } });
+    const { ctx, page, errors } = await visit(size, { backend: b.handle });
+    assert.deepEqual(await walk(page, 'discover', size, { shots: SHOTS }), span(3));
+    assert.deepEqual(await walk(page, 'share-video', size, { shots: SHOTS }), [0, 1], 'signed out: it ends with signing in');
+    await login(page, PEOPLE.seeker);
+    assert.deepEqual(await walk(page, 'share-video', size, { from: 'again', shots: SHOTS }), [0, 2, 3]);
+    await ctx.close();
+    const adm = await visit(size, { backend: b.handle });
+    await login(adm.page, PEOPLE.admin);
+    assert.deepEqual(await walk(adm.page, 'review-videos', size, { shots: SHOTS }), span(2));
+    assert.deepEqual([...errors, ...adm.errors], []);
+    await adm.ctx.close();
+  });
+
   test(`guides for a visitor and a job seeker, on a ${size}`, async () => {
     const b = await makeBackend();
     const { ctx, page, errors } = await visit(size, { backend: b.handle });

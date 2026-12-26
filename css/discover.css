@@ -1,0 +1,131 @@
+/* Discover (ui/discover*.tsx, ui/tiktok.tsx, ui/community.tsx). Colours are the site's own tokens. */
+.disc { max-width: 1040px; margin: 0 auto; padding: 32px 24px 80px; }
+#view-discover { padding-top: var(--navbar-h); }
+.disc .disc { padding: 0; }
+.disc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.disc-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+.disc-title h1 { font-size: 32px; line-height: 1.15; margin: 0 0 6px; }
+.disc-title p { color: var(--text2); margin: 0; }
+.disc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.disc-small { font-size: 13.5px; color: var(--muted); margin: 0; }
+.disc-small a, .disc-text a, .disc-card p a { color: var(--gold); text-decoration: underline; }
+.disc-link { background: none; border: 0; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--gold); cursor: pointer; }
+
+.disc-tabs { position: sticky; top: var(--navbar-h); z-index: 20; display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.disc-tabs [role="tablist"] { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.disc-tabs [role="tab"] { flex: none; min-height: 48px; padding: 0 14px; background: none; border: 0; border-bottom: 3px solid transparent; font: inherit; font-size: 15px; font-weight: 500; color: var(--text2); cursor: pointer; }
+.disc-tabs [role="tab"][aria-selected="true"] { color: var(--text); font-weight: 700; border-bottom-color: var(--gold); }
+.disc-tabs .icon-btn { flex: none; cursor: pointer; }
+.disc-pull { text-align: center; color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+
+.disc-grid { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 300px); gap: 40px; justify-content: space-between; align-items: start; }
+.disc-side { position: sticky; top: calc(var(--navbar-h) + 72px); display: grid; gap: 18px; }
+.disc-reward { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 18px; }
+.disc-reward h3 { font-size: 17px; margin: 0 0 8px; }
+.disc-reward p { font-size: 14.5px; line-height: 1.55; margin: 0 0 8px; }
+.disc-tip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: var(--tint); margin-bottom: 16px; }
+.disc-tip p { margin: 0; font-size: 14.5px; }
+.disc-end { text-align: center; color: var(--muted); padding: 20px 0; }
+
+.disc-card { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px 18px; margin-bottom: 16px; }
+.disc-card h3 { font-size: 17.5px; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+.disc-card h3 a { color: inherit; }
+.disc-card h3 a:hover { text-decoration: underline; }
+.disc-card p { margin: 10px 0; }
+.disc-top { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: -6px -8px 8px 0; font-size: 13px; color: var(--muted); }
+.disc-kind { font-weight: 700; color: var(--gold); }
+.disc-topic { margin-left: auto; text-align: right; }
+.disc-top .disc-act { padding: 0; margin-right: -8px; }
+.disc-ad, .disc-level { border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 8px; font-size: 12.5px; color: var(--text2); }
+.disc-by .disc-level { margin-left: 6px; }
+.disc-head { display: flex; gap: 12px; align-items: flex-start; }
+.disc-head p, .disc-by { margin: 2px 0 0; font-size: 14px; color: var(--text2); }
+.disc-main { flex: 1; min-width: 0; }
+.disc-logo { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--tint); font-weight: 700; }
+.disc-logo img { width: 44px; height: 44px; object-fit: contain; background: #fff; }
+.disc-logo.round { border-radius: 50%; }
+.disc-logo.round img { object-fit: cover; }
+.disc-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--text2); }
+.disc-text { white-space: pre-line; line-height: 1.6; overflow-wrap: anywhere; }
+.disc-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.disc-tags span { background: var(--tint); border-radius: 6px; padding: 3px 8px; }
+.disc-card .disc-why { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+.disc-acts { display: flex; gap: 4px; margin: 12px -8px -8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.disc-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; background: none; border: 0; border-radius: 8px; color: var(--text2); font: inherit; font-size: 14px; cursor: pointer; }
+.disc-act:hover { background: var(--tint); }
+.disc-act.on { color: var(--gold); }
+.disc-act.on .icon { fill: currentColor; }
+.disc-menu { position: relative; }
+.disc-menu summary { list-style: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; cursor: pointer; color: var(--text); }
+.disc-menu summary::-webkit-details-marker { display: none; }
+.disc-menu summary:hover { background: var(--tint); }
+.disc-menu > div { position: absolute; right: 0; top: 46px; z-index: 5; width: 220px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); }
+.disc-menu > div button { display: block; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; background: none; border: 0; border-radius: 8px; font: inherit; font-size: 14.5px; color: var(--text); cursor: pointer; }
+.disc-menu > div button:hover { background: var(--tint); }
+.disc-comments { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.disc-comments ul { list-style: none; padding: 0; margin: 0 0 12px; }
+.disc-comments li p { margin: 4px 0; overflow-wrap: anywhere; }
+.disc-comments form { display: flex; gap: 8px; }
+.disc-comments form .form-control { flex: 1; min-width: 0; }
+.disc-bones i { display: block; height: 14px; border-radius: 6px; background: var(--line); margin: 12px 0; animation: disc-bone 1.2s ease-in-out infinite alternate; }
+.disc-bones i:first-child { width: 30%; } .disc-bones i:nth-child(2) { width: 70%; height: 20px; } .disc-bones i:last-child { width: 50%; }
+@keyframes disc-bone { to { opacity: .45; } }
+
+/* TikTok's own player. The box keeps its size, so nothing jumps. */
+.tt { margin: 12px 0; }
+.tt iframe { display: block; width: 100%; max-width: 325px; aspect-ratio: 9 / 16; max-height: 76vh; margin: 0 auto; border: 0; border-radius: 12px; background: #000; }
+.tt-loading, .tt-ready { position: relative; }
+.tt-wait { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: #fff; pointer-events: none; }
+.tt-poster { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 190px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: #2A1B0A; color: #fff; font: inherit; cursor: pointer; }
+.tt-poster:hover .tt-play { background: #fff; }
+.tt-play { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--gold-fill); color: #2A1B0A; margin-bottom: 6px; }
+.tt-play .icon { width: 28px; height: 28px; fill: currentColor; }
+.tt-name { font-weight: 600; overflow-wrap: anywhere; }
+.tt-from { font-size: 13px; color: #E7DCCB; }
+.tt-off { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 20px; text-align: center; }
+.tt-off .disc-row { justify-content: center; }
+.tt-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+
+/* Windows */
+.disc-window { width: min(540px, 100vw - 24px); max-height: min(92dvh, 900px); padding: 0; margin: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); }
+.disc-window::backdrop { background: rgba(0, 0, 0, .6); }
+.disc-window-in { padding: 18px 22px 24px; }
+.disc-window header { display: flex; justify-content: space-between; align-items: center; margin: 0 -10px 10px 0; }
+.disc-window h2 { font-size: 21px; margin: 0; }
+.disc-form { display: grid; gap: 16px; }
+.disc-form > p, .disc-form h3 { margin: 0; }
+.disc-field { display: grid; gap: 6px; }
+.disc-field label, .disc-form legend { font-size: 14px; font-weight: 600; margin-bottom: 0; }
+.disc-field small { color: var(--muted); font-size: 13px; }
+.disc-form fieldset { border: 0; padding: 0; margin: 0; }
+.disc-form legend { margin-bottom: 8px; padding: 0; }
+.disc-form .chips { margin: 0; }
+.disc-form .disc-pick { min-height: 40px; border-color: var(--line-strong); background: none; cursor: pointer; }
+.disc-form .disc-pick.on { border-color: var(--gold); background: var(--tint); font-weight: 600; }
+.disc-pick input { accent-color: var(--gold); }
+.disc-error { color: #F87171; font-weight: 600; margin: 0; }
+[data-theme="light"] .disc-error { color: #B42318; }
+
+/* Dashboard and admin */
+.contrib-bar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 10px 0; }
+.contrib-bar span { display: block; height: 100%; background: var(--gold-fill); }
+#contrib-progress p { margin-bottom: 10px; }
+.contrib-level { margin: 0 0 16px; }
+.disc-parts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+@media (max-width: 900px) {
+  .disc-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .disc-side { position: static; }
+  .disc-feed { width: 100%; max-width: 620px; margin: 0 auto; }
+}
+@media (max-width: 768px) {
+  .disc { padding: 20px 16px 40px; }
+  .disc-title h1 { font-size: 27px; }
+  .disc-title .disc-row { flex-wrap: nowrap; width: 100%; }
+  .disc-title .btn { flex: 1 1 auto; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+  .disc-tabs { margin: 0 -16px 16px; padding-left: 4px; }
+  .disc-tabs [role="tab"] { padding: 0 11px; }
+  .disc-card { padding: 14px; }
+  .disc-window-in { padding: 14px 16px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .disc-bones i { animation: none; } }

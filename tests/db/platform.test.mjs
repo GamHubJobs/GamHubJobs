@@ -122,8 +122,9 @@ test('nobody can make themselves an administrator or write tables directly', asy
 test('every new function refuses visitors who are not signed in; server functions refuse browsers', async () => {
   const db = await makeDb();
   const { rows } = await db.query(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
-    and has_function_privilege('anon', p.oid, 'execute')`);
-  assert.deepEqual(rows, [], 'no owner-rights function is open to anonymous visitors');
+    and has_function_privilege('anon', p.oid, 'execute') order by 1`);
+  // Discover is public to read: approved posts and the topics, through these four and nothing else (tested in discover.test.mjs).
+  assert.deepEqual(rows.map((r) => r.proname), ['get_discover_comments', 'get_discover_options', 'get_discover_post', 'get_discover_posts'], 'no other owner-rights function is open to anonymous visitors');
   for (const fn of ['payment_confirm_online', 'payment_event_seen', 'emails_to_send', 'run_daily_tasks', 'payment_checkout_begin']) {
     assert.equal(await value(db, `select has_function_privilege('authenticated', oid, 'execute') from pg_proc where proname = $1`, [fn]), false, fn);
   }

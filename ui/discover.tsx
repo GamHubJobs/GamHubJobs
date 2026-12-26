@@ -58,7 +58,7 @@ function Comments({ post }: { post: Post }) {
   const send = async (e?: Event) => { e?.preventDefault(); if (!needAccount(() => send())) return; try { await call('add_discover_comment', { p_post: post.id, p_body: text }); setText(''); load(); } catch (err) { problem(err); } };
   return <div class="disc-comments">{list === null ? <p class="disc-small" role="status">Loading…</p> : list.length ? <ul>{list.map((k) => <li key={k.id}><p><strong>{k.by}</strong> <small>{ago(k.at)}</small></p><p>{k.body}</p>
     {k.mine ? <button type="button" class="disc-link" onClick={() => call('delete_my_comment', { p_id: k.id }).then(load, problem)}>Delete</button> : <button type="button" class="disc-link" data-act="report" data-type="comment" data-target={k.id}>Report</button>}</li>)}</ul> : <p class="disc-small">No comments yet.</p>}
-    <form onSubmit={send}><label class="sr-only" for={'cm-' + post.id}>Your comment</label><input id={'cm-' + post.id} class="form-control" maxLength={500} required placeholder="Write a comment" value={text} onInput={(e) => setText(e.currentTarget.value)} /><button class="btn btn-gold btn-sm">Send</button></form></div>;
+    <form onSubmit={send}><label class="disc-sr" for={'cm-' + post.id}>Your comment</label><input id={'cm-' + post.id} class="form-control" maxLength={500} required placeholder="Write a comment" value={text} onInput={(e) => setText(e.currentTarget.value)} /><button class="btn btn-gold btn-sm">Send</button></form></div>;
 }
 
 function PostBody({ c }: { c: Card }) {
@@ -121,12 +121,12 @@ function View({ c, x, n }: { c: Card; x: Ctx; n: number }) {
       {p.company && <div class="disc-row"><button type="button" class="btn btn-ghost btn-sm" onClick={go(() => openCompanyProfile(p.company!.ref))}>See the company</button><Follow /></div>}</>;
   }
   return <article class={`disc-card disc-${c.type}`} ref={box} aria-posinset={n} aria-setsize={-1} tabIndex={-1}>
-    <div class="disc-top"><span class="disc-kind">{label}</span>{c.sponsored ? <span class="disc-ad">Sponsored: {p!.sponsor}</span> : p?.featured ? <span class="disc-ad">Weekly discovery</span> : null}<span class="disc-topic">{p?.category_label}</span>{c.type !== 'tool' && <Menu c={c} x={x} />}</div>
+    <div class="disc-top"><span class="disc-kind">{label}</span>{c.sponsored ? <span class="disc-ad">Sponsored: {p!.sponsor}</span> : p?.featured ? <span class="disc-ad">Weekly discovery</span> : null}<span class="disc-topic">{p?.category_label}</span>{c.type !== 'tool' && !p && <Act icon="share" label="Share" press={() => share(c)} />}{c.type !== 'tool' && <Menu c={c} x={x} />}</div>
     {body}
     {c.why && <p class="disc-why">{c.why}</p>}
-    {c.type !== 'tool' && <div class="disc-acts">{p && <Act icon="heart" label="Like" on={p.liked} count={p.likes} press={() => mark('like')} />}
+    {p && <div class="disc-acts"><Act icon="heart" label="Like" on={p.liked} count={p.likes} press={() => mark('like')} />
       {p?.comments_on && <Act icon="comment" label="Comments" on={talk} count={p.comments} press={() => setTalk(!talk)} />}
-      {p && <Act icon="bookmark" label="Save" on={p.saved} press={() => mark('save')} />}<Act icon="share" label="Share" press={() => share(c)} /></div>}
+      <Act icon="bookmark" label="Save" on={p.saved} press={() => mark('save')} /><Act icon="share" label="Share" press={() => share(c)} /></div>}
     {talk && p && <Comments post={p} />}
   </article>;
 }

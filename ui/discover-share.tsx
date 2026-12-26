@@ -73,7 +73,7 @@ function ShareVideo({ o, close }: { o: Options; close: () => void }) {
       {done.status === 'duplicate' ? <><h3>{done.mine ? 'You have already shared this video' : 'Someone shared this video first'}</h3><p>Each video is on GamHub Jobs once, so this one does not count. Do you know another good one?</p></>
         : <><h3>Thank you, we have your video</h3><p>Our team watches it before it is shown. You get a notice when it is approved, or the reason if it is not.</p></>}
       <div class="disc-row"><button type="button" class="btn btn-gold" onClick={() => { setStep(1); setLink(''); setText(''); setTags(''); setDone(null); track('tiktok_submission_started'); }}>Share another</button>
-        <a class="btn btn-ghost" href="/dashboard?tab=contributor">My videos and rewards</a></div></div>}
+        <a class="btn btn-ghost" href="/dashboard?tab=contributor" data-act="notice" onClick={close}>My videos and rewards</a></div></div>}
   </Window>;
 }
 

@@ -458,7 +458,7 @@ test('choosing Free after all submits it as a free listing; a waiting profile fr
   await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Example Person' }]);
   await rpc(db, SEEKER, 'create_payment_order', ['talent', 'premium60', null]);
   await db.exec('alter table public.companies drop column awaiting_plan; alter table public.talent_profiles drop column awaiting_plan;');
-  await db.exec(MIGRATIONS.at(-1)); await db.exec(MIGRATIONS.at(-1));
+  await db.exec(MIGRATIONS.at(-2)); await db.exec(MIGRATIONS.at(-2)); await db.exec(MIGRATIONS.at(-1));   // 15 twice, then 16
   assert.equal(await value(db, 'select awaiting_plan from public.talent_profiles'), 'premium60');
   assert.equal(await value(db, 'select awaiting_plan from public.companies'), null);
   await denied(as(db, null, 'select awaiting_plan from public.companies'));

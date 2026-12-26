@@ -58,6 +58,18 @@ window.GHJGuides = (function () {
       { view: 'account', at: '#view-account .ghj-btn-danger', title: 'Delete your account', text: 'This prepares an email to our team. Nothing is deleted until you send it and we reply.' },
     ] },
 
+    discover: { for: 'all', name: 'Discover', about: 'Jobs, companies, talent and useful videos in one list.', pages: ['discover'], steps: [
+      { view: 'discover', at: '.disc-tabs [role="tablist"]', title: 'Choose what you see', text: 'For You mixes everything. The other tabs show one kind only.' },
+      { view: 'discover', at: '#disc-interests', title: 'Make it yours', text: 'Choose job fields and topics, and For You follows them. Here you can also bring back what you hid.' },
+      { view: 'discover', at: '#disc-feed .disc-menu summary', title: 'Not for you?', text: 'Open this menu to hide something, hide a whole kind, or report it to us.' },
+    ] },
+    'share-video': { for: 'all', name: 'Share videos and earn a listing', about: 'Send useful TikTok links and follow your reward.', pages: [], parts: ['contributor'], steps: [
+      { view: 'discover', at: '#disc-share', title: 'Share a TikTok video', text: 'Copy the link in TikTok, press this and paste it. You see the video before you send it.' },
+      signIn('Sign in to follow your videos', 'Your videos and rewards are on your dashboard.'),
+      dash('contributor', '#contrib-progress', 'Your progress', 'Only videos our team has approved count. The bar shows how many more you need for the next free talent listing.', { when: (w) => w.signedIn }),
+      dash('talent', '#ghj-free-credit, #ghj-dash-panel .ghj-pf-head', 'Use a free credit', 'When you have one, a button here puts it on your talent profile. There is nothing to pay.', { when: (w) => w.signedIn }),
+    ] },
+
     /* ── Job seekers ── */
     'find-job': { for: 'seeker', name: 'Find a job and apply', about: 'Search, read a job, apply and follow what happens.', pages: ['job-search', 'job-details'], steps: [
       { view: 'job-search', at: '.js-search-input-wrap', title: 'Search the jobs', text: 'Type a job title, skill or company. The list changes as you type.' },
@@ -65,7 +77,7 @@ window.GHJGuides = (function () {
       { view: 'job-search', at: '#js-job-grid .js-card', title: 'Open a job', text: 'The date is the last day to apply. Open a job to read all of it, or press Next and we open this one.' },
       { view: 'job-details', open: () => (page() === 'job-search' ? press('#js-job-grid .js-card-title a') : showView('job-details')), wait: 'Open any job in the list. The guide carries on there.', at: '#jd-tabs', title: 'Read the whole job', text: 'Check the requirements and how to apply before you start.' },
       { view: 'job-details', at: '#jd-page-actions .jd-apply-btn-primary:not(:disabled)', title: 'Apply', text: 'You apply the way this employer asks: here on GamHub Jobs, by email, or on their website. Have your CV ready.' },
-      { view: 'job-details', at: '#ghj-pf-job-actions [data-act="save-job"]', title: 'Not ready yet?', text: (w) => (w.signedIn ? 'Save the job. You find it again under Saved jobs on your dashboard.' : 'Save the job on this device. Sign in to keep it on all your devices.') },
+      { view: 'job-details', at: '#ghj-pf-job-actions [data-act="save-job"]', title: 'Not ready yet?', text: (w) => (w.signedIn ? 'Save the job. You find it again under Saved on your dashboard.' : 'Save the job on this device. Sign in to keep it on all your devices.') },
       { view: 'job-details', at: '#jd-page-practice-btn', title: 'Practise the interview', text: 'Answer questions made from this job, with feedback on each answer.' },
       signIn('Follow your applications', 'Sign in to see your applications and saved jobs in one place.'),
       dash('applications', '#ghj-dash-panel .ghj-profile-card', 'Follow your applications', 'Applications sent on GamHub Jobs appear here, with each change the employer makes. Ones sent by email or on another website do not.', { when: (w) => w.signedIn }),
@@ -162,6 +174,10 @@ window.GHJGuides = (function () {
       admin('jobs', '#ghj-admin-panel [data-action="request-changes"]', 'Ask for corrections', 'Use this when something small is wrong. The owner sees your note, corrects it and sends it again. Reject is for listings we will not show.'),
       admin('companies', '#ghj-admin-panel', 'Companies', 'These are reviewed the same way. Set plan is only for a plan agreed outside the website.'),
       admin('talent', '#ghj-admin-panel', 'Talent profiles', 'Check that the person and their text look real before you approve.'),
+    ] },
+    'review-videos': { for: 'admin', name: 'Review Discover videos', about: 'Watch, approve and look after contributors.', pages: [], parts: ['discover'], steps: [
+      admin('discover', '#ghj-admin-panel .disc-parts', 'Four parts', 'Review what people send, look after contributors, see the numbers, and change the topics.'),
+      admin('discover', '#ghj-admin-panel [data-post]', 'Watch before you approve', 'Press Preview the video. Approve works after it has loaded, and the reward is counted by itself.'),
     ] },
     money: { for: 'admin', name: 'Payments and prices', about: 'Orders, credits, refunds and plan prices.', pages: [], parts: ['payments', 'credits'], steps: [
       admin('payments', '#ghj-admin-panel [data-form="admin-filter"]', 'Find an order', 'Online payments confirm themselves. Look here for orders with a problem and payments arranged on WhatsApp.'),

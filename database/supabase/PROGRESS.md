@@ -1,6 +1,15 @@
 # GamHub Jobs platform: progress report
 
-Last updated 25 December 2026.
+Last updated 26 December 2026.
+
+## On this computer only: Discover and the contributor rewards
+
+Owner's request, 26 December 2026. Branch `feature/discover`. How it works: `docs/DISCOVER.md`.
+
+- **Database:** new file `16_discover.sql`. Not run anywhere yet (GamHub Dev first, then live after a fresh backup).
+- **Server program:** new `tiktok-link` (opens short TikTok links). Not uploaded yet; `payments-setup.ps1 -CodeOnly` uploads it with the others.
+- **Order:** database, server program, then the website.
+- **Comments are off** until an administrator turns them on under Switches and prices.
 
 ## Live since 26 December 2026 (pull request #18): new guides in place of the old tour
 
