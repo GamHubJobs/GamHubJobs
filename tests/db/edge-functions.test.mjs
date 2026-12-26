@@ -23,7 +23,7 @@ async function buildDb() {
   const db = new PGlite();
   await db.exec(file('./baseline.sql'));
   await db.exec(file('./supabase-extras.sql'));
-  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql']) {
+  for (const f of ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql']) {
     await db.exec(file(`../../database/supabase/${f}`));
   }
   await db.exec(`insert into auth.users (id, email) values ('${USER}', 'user@example.test'), ('${ADMIN}', 'admin@example.test');
