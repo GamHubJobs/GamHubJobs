@@ -11,7 +11,7 @@ Owner's request, 26 December 2026. Branch `feature/guided-tours`. No database ch
 - **Remembered** per account (this device, and `user_metadata.ghj_guides` for other devices). It decides what help is offered and nothing else.
 - **Files:** `js/ghj-tour-start.js` (always loaded), `tour-system.js` and `tour-system.css`. When a button a guide points at is renamed or removed, `tests/e2e/guides.test.mjs` fails.
 - **Removed:** the old tour, its scroll lock, its start screen and `tour-e2e.js`.
-- **Not live yet** (branch `fix/guide-slow-start`): on a slow first visit a guide now waits until the form is divided into its parts. One test read the top bar while it was still sliding back (it failed once on GitHub); corrected. GitHub now shows the name of a failed browser test.
+- **Follow-up, live since 26 December 2026** (pull request #19): on a slow first visit a guide now waits until the form is divided into its parts. One test read the top bar while it was still sliding back (it failed once on GitHub); corrected. GitHub now shows the name of a failed browser test.
 
 ## New logo: the briefcase G
 
