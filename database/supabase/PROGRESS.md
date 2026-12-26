@@ -4,7 +4,7 @@ Last updated 25 December 2026.
 
 ## New logo: the briefcase G
 
-Owner's request, 25 December 2026. Branch `feature/brand-identity`. Nothing in the database changes.
+Owner's request, 25 December 2026. Branch `feature/brand-identity`. Merged (PR #17) and checked live on 26 December 2026. Nothing in the database changes.
 
 - One logo replaces the two old ones (the ✦ in the bar and the multicoloured map pin in `favicon.png`). Every version is drawn by `node scripts/brand.mjs` into `assets/brand/`; overview: `docs/brand-overview.png`.
 - The email colours now match (GamHub white, Jobs gold). Emails change only when the owner updates the email program and pastes the four templates into Supabase.
