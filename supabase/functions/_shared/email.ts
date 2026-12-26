@@ -33,7 +33,7 @@ export function brandedHtml({ title, body, button, footer }: { title: string; bo
   return `<!doctype html><html lang="en"><body style="margin:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
-<tr><td style="background:#111827;padding:20px 28px;font-size:20px;font-weight:bold;color:#e5b64a">GamHub <span style="color:#ffffff">Jobs</span></td></tr>
+<tr><td style="background:#111827;padding:20px 28px;font-size:20px;font-weight:bold;color:#ffffff">GamHub <span style="color:#c89b3c">Jobs</span></td></tr>
 <tr><td style="padding:28px;font-size:15px;line-height:1.6"><h1 style="margin:0 0 16px;font-size:20px;line-height:1.3">${esc(title)}</h1>${lines}${button
   ? `<p style="margin:20px 0 4px"><a href="${esc(button.url)}" style="display:inline-block;background:#c89b3c;color:#111827;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">${esc(button.label)}</a></p>` : ''}</td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.5;color:#6b7280">${esc(footer)}</td></tr>

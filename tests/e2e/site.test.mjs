@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdirSync } from 'node:fs';
 import { launch, open, signIn, signedIn, ARTIFACTS, ORIGIN, USER, reach } from './helpers.mjs';
 
@@ -377,4 +378,27 @@ test('the PDF library loads only for a download, once, and printing takes over i
   assert.equal(asked.length, 2);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('the logo: one drawing in the bar and the footer, whole at every size, and every browser icon exists', async () => {
+  const dist = new URL('../../dist/', import.meta.url);
+  for (const [width, theme] of [[320, 'light'], [375, 'dark'], [820, 'light'], [1024, 'dark'], [1280, 'light']]) {
+    const { ctx, page } = await open(browser, { theme });
+    await page.setViewportSize({ width, height: 800 });
+    const r = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), nav = document.querySelector('#navbar .nav-logo'), foot = document.querySelector('.site-footer .nav-logo');
+      const next = [...document.querySelectorAll('#navbar button, #navbar .nav-links')].filter((e) => e.offsetParent).map((e) => box(e).left);
+      return { icon: [nav, foot].map((e) => [box(e.querySelector('svg')).width, box(e.querySelector('svg')).height]), text: [nav, foot].map((e) => e.textContent.trim()),
+        lines: [nav, foot].map((e) => box(e.querySelector('span')).height < 40), free: Math.min(...next) - box(nav.lastElementChild).right, wide: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.deepEqual([r.icon, r.text, r.lines, r.wide], [[[32, 32], [32, 32]], ['GamHub Jobs', 'GamHub Jobs'], [true, true], 0], `${width} ${theme}`);
+    assert.ok(r.free >= 0, `${width}: nothing touches the logo`);
+    await ctx.close();
+  }
+  const html = readFileSync(new URL('index.html', dist), 'utf8');
+  const manifest = JSON.parse(readFileSync(new URL('site.webmanifest', dist), 'utf8'));
+  const links = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*href="\/([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(links.length, 5);
+  for (const f of [...links, ...manifest.icons.map((i) => i.src.slice(1)), html.match(/"logo":"https:\/\/www\.gamhubjobs\.com\/([^"]+)"/)[1], 'assets/social-card.png']) assert.ok(existsSync(new URL(f, dist)), f);
+  for (const i of manifest.icons) { const png = readFileSync(new URL(i.src.slice(1), dist)); assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, i.sizes); }
 });

@@ -424,9 +424,9 @@ async function main() {
   const [jsName, cssName, uiName] = await Promise.all([bundleJs(), bundleCss(), bundleUi()]);
   rewriteHtml(jsName, cssName, uiName);
 
-  // Copy everything else untouched: favicon, vercel.json, and the assets/
+  // Copy everything else untouched: the browser icons, vercel.json, and the assets/
   // folder (avatar/logo images referenced by path at runtime).
-  cpSync(path.join(ROOT, 'favicon.png'), path.join(DIST, 'favicon.png'));
+  for (const f of ['favicon.ico', 'favicon.svg', 'favicon.png', 'apple-touch-icon.png', 'site.webmanifest']) cpSync(path.join(ROOT, f), path.join(DIST, f));
   if (existsSync(path.join(ROOT, 'vercel.json'))) {
     cpSync(path.join(ROOT, 'vercel.json'), path.join(DIST, 'vercel.json'));
   }

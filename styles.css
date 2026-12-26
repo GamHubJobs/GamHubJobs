@@ -372,15 +372,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   display: flex; align-items: center; gap: 10px;
   flex-shrink: 0;
 }
-.nav-logo-icon {
-  width: 32px; height: 32px;
-  background: var(--gradient-gold);
-  border-radius: 9px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 16px;
-  color: #111827;
-  box-shadow: var(--shadow-sm);
-}
+.nav-logo-icon { width: 32px; height: 32px; flex: none; display: block; }
+.nav-logo-jobs { color: var(--gold); }
 
 /* flex:1 1 auto + min-width:0 lets this group shrink to whatever
    space is left after the logo and nav-actions (both flex-shrink:0)

@@ -7,7 +7,7 @@ import path from 'node:path';
 const DIR = path.resolve(process.env.GHJ_SERVE_DIR || 'dist-dev');
 const PORT = Number(process.env.PORT || 5173);
 const TYPES = { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.png': 'image/png',
-  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.xml': 'application/xml', '.txt': 'text/plain', '.json': 'application/json' };
+  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.xml': 'application/xml', '.txt': 'text/plain', '.json': 'application/json' };
 
 if (!existsSync(path.join(DIR, 'index.html'))) {
   console.error('There is no development build yet. Run: npm run build:dev');
