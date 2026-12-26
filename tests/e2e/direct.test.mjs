@@ -61,7 +61,8 @@ const BIG = { name: 'huge.png', mimeType: 'image/png', buffer: Buffer.concat([PN
 
 /** The page title and the message can be seen, not hidden under the top bar. */
 async function titleInView(page, view, box) {
-  await page.waitForFunction(() => window.scrollY === 0);
+  // On a phone the top bar slides away while scrolling down, and back again at the top.
+  await page.waitForFunction(() => window.scrollY === 0 && document.getElementById('navbar').getBoundingClientRect().top >= 0);
   const r = await page.evaluate(([v, b]) => {
     const bar = [...document.querySelectorAll('nav, header')].filter((e) => getComputedStyle(e).position === 'fixed' && e.offsetWidth > innerWidth / 2 && e.offsetHeight < 120 && e.getBoundingClientRect().top <= 0).map((e) => e.getBoundingClientRect().bottom);
     const title = [...document.querySelectorAll(v + ' h1, ' + v + ' h2')].find((e) => e.offsetParent);
