@@ -365,7 +365,7 @@
     const order = employer ? ['overview', 'jobs', 'company', 'payments', 'notifications', 'applications', 'documents', 'saved', 'talent', 'settings']
       : ['overview', 'applications', 'documents', 'saved', 'talent', 'payments', 'notifications', 'jobs', 'company', 'settings'];
     const tabs = order.map((k) => DASH_TABS.find((t) => t[0] === k));
-    root.innerHTML = '<div class="ghj-acct-heading"><h1>My dashboard</h1><p>' + esc(acct.email) + (acct.profile.is_admin ? ' · <a href="/admin" data-act="go-admin">Admin dashboard</a>' : '') + '</p></div>' +
+    root.innerHTML = '<div class="ghj-acct-heading"><h1>My dashboard</h1><p>' + esc(acct.email) + (acct.profile.is_admin ? ' · <a href="/admin" data-act="go-admin">Admin dashboard</a>' : '') + ' · <a href="#" data-guides>Guides</a></p></div>' +
       '<div class="ghj-pf-shell"><div class="ghj-pf-tabs" role="tablist" aria-label="Dashboard">' + tabs.map(([k, l]) => '<button role="tab" class="ghj-pf-tab' + (k === dashTab ? ' active' : '') + '" aria-selected="' + (k === dashTab) + '" data-act="dash-tab" data-tab="' + k + '">' + icon(k) + l +
         (k === 'notifications' && acct.unread ? ' <span class="ghj-pf-count">' + acct.unread + '</span>' : '') + '</button>').join('') + '</div>' +
       '<div id="ghj-dash-panel" class="ghj-pf-panel" role="tabpanel">' + loading() + '</div></div>';
@@ -389,7 +389,7 @@
         ? [!acct.company && ['company', 'Add your company profile'], !mine.length && ['jobs', 'Post your first job']]
         : [!acct.talent && ['talent', 'Create a talent profile so employers can find you'], !docs.length && ['documents', 'Upload your CV, ready for applications'], !apps.length && ['job-search', 'Find a job and apply', 'view']])
         .concat([!acct.profile.full_name && ['settings', 'Add your name'], acct.unread > 0 && ['notifications', 'Read your new notices']]).filter(Boolean);
-      el.innerHTML = '<div class="ghj-pf-stats">' + (employer
+      el.innerHTML = GHJTour.offer(employer ? 'hiring' : 'my-dashboard', '<b>New to your dashboard?</b> A short guide shows where everything is.') + '<div class="ghj-pf-stats">' + (employer
         ? statLink(mine.length, 'My jobs', 'dash-tab', 'jobs') + statLink(acct.credits_left, 'Job posting credits', 'dash-tab', 'payments') + statLink(company, 'Company profile', 'dash-tab', 'company')
         : statLink(active, 'Active applications', 'dash-tab', 'applications') + statLink(docs.length, 'Uploaded files', 'dash-tab', 'documents') + statLink(talent, 'Talent profile', 'dash-tab', 'talent')) +
         statLink(acct.unread, 'Unread notices', 'dash-tab', 'notifications') + '</div>' +
@@ -651,7 +651,7 @@
     try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; return; }
     if (!acct.profile.is_admin) { root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2>Administrators only</h2><p>This page is for the GamHub Jobs team.</p></div>'; return; }
     if (acct.settings.admin_mfa_required && acct.mfa !== 'aal2') { await mfaGate(root); return; }
-    root.innerHTML = '<div class="ghj-acct-heading"><h1>Admin dashboard</h1><p>Every action here is recorded in the activity log.</p></div>' +
+    root.innerHTML = '<div class="ghj-acct-heading"><h1>Admin dashboard</h1><p>Every action here is recorded in the activity log. <a href="#" data-guides>Guides</a></p></div>' +
       '<div class="ghj-pf-shell"><div class="ghj-pf-tabs" role="tablist" aria-label="Admin">' + ADMIN_TABS.map(([k, l]) => '<button role="tab" class="ghj-pf-tab' + (k === adminTab ? ' active' : '') + '" aria-selected="' + (k === adminTab) + '" data-act="admin-tab" data-tab="' + k + '">' + icon(k) + l + '</button>').join('') + '</div>' +
       '<div id="ghj-admin-panel" class="ghj-pf-panel" role="tabpanel">' + loading() + '</div></div>';
     showActiveTab(root);
@@ -701,7 +701,7 @@
     const flow = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'].filter(n).map((k) => [STATUS_LABEL[k], n(k)]);
     const monthName = (m) => new Date(m + '-15').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
     const siteJobs = typeof JOB_LISTINGS !== 'undefined' ? JOB_LISTINGS.filter((j) => !j._db).length : 0;
-    el.innerHTML = '<div class="ghj-pf-stats">' + statLink(o.users, 'Accounts', 'admin-tab', 'users') + statLink(o.employers, 'Employers', 'admin-tab', 'users') +
+    el.innerHTML = GHJTour.offer('review', '<b>New to this page?</b> A short guide shows how to review a listing.') + '<div class="ghj-pf-stats">' + statLink(o.users, 'Accounts', 'admin-tab', 'users') + statLink(o.employers, 'Employers', 'admin-tab', 'users') +
       statLink(o.jobs.live, 'Live database jobs', 'admin-tab', 'jobs') + statLink(money(o.payments.paid_this_month), 'Paid this month', 'admin-tab', 'payments') +
       (o.suspended ? statLink(o.suspended, 'Suspended accounts', 'admin-tab', 'users') : '') + '</div>' +
       '<div class="ghj-profile-card"><h3>Waiting for you</h3>' + (queue.length ? '<ul class="ghj-pf-todo">' + queue.map(([k, text, count]) => todoRow('admin-tab', k, text, count)).join('') + '</ul>' : '<p>Nothing is waiting. New submissions appear here.</p>') + '</div>' +

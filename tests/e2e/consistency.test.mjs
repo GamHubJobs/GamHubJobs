@@ -154,32 +154,3 @@ test('a job without a real posting date gets no made-up one in the search engine
   assert.equal(without, null);
   await ctx.close();
 });
-
-test('guided tour: only on request, its hints follow the steps of a form, and Skip ends it for the whole form', async () => {
-  const { ctx, page, errors } = await open(browser, { url: '/post-a-job' });
-  const active = () => page.evaluate(() => GHJTour.isActive());
-  const hint = (id) => page.waitForFunction((x) => GHJTour.activeStepId?.() === x, id);
-  const toJobStep = async () => { await page.fill('#pj-company', 'Example Ltd'); await page.fill('#pj-email', 'hr@example.test'); await reach(page, '#pj-title'); };
-  await toJobStep();
-  await page.waitForTimeout(1200);
-  assert.equal(await active(), false, 'moving through the form does not start the tour');
-  await page.evaluate(() => GHJTour.restart());
-  await page.waitForFunction(() => GHJTour.isActive());
-  await page.evaluate(() => GHJTour.finish());
-  await page.waitForFunction(() => !GHJTour.isActive());
-  await page.fill('#pj-title', 'Clerk'); await page.selectOption('#pj-category', 'Finance'); await page.selectOption('#pj-location', { index: 1 }); await page.fill('#pj-deadline', '2027-01-15');
-  await reach(page, '#pj-description');
-  await hint('employer-ai-description');
-  await page.fill('#pj-description', 'Keeps the records of the office in order. '.repeat(4));
-  await reach(page, '#job-plan-cards');
-  await hint('employer-plan-cards');
-  await page.evaluate(() => { GHJTour.restart(); });
-  await page.waitForFunction(() => GHJTour.isActive());
-  await page.evaluate(() => GHJTour.skip());
-  await page.waitForFunction(() => !GHJTour.isActive());
-  await page.click('#post-job-form [data-back]');
-  await page.waitForTimeout(1500);
-  assert.equal(await active(), false, 'no more hints after Skip');
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});

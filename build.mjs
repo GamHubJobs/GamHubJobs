@@ -43,6 +43,7 @@ const JS_FILES = [
   'career-paths-data.js',
   'career-hub.js',
   'js/auth.js',
+  'js/ghj-tour-start.js',  // the "Show me how" buttons; the guides themselves are downloaded when one is opened
   'tour-system.js',
   'unlock-share-feature.js',
   'talent-board-data.js',
@@ -92,10 +93,6 @@ function ghjLoadChunk(name) {
 }
 ${Object.entries(LAZY).flatMap(([chunk, g]) => g.stubs.map((n) => `function ${n}() { const a = arguments; return ghjLoadChunk('${chunk}').then(() => window.${n}.apply(window, a), () => {}); }`)).join('\n')}
 ${Object.entries(career.now).map(([n, v]) => `function ${n}() { return ${v}; }`).join('\n')}
-// The guided tour never starts by itself: it is loaded when someone asks for it.
-window.GHJTour = { triggerView() {}, dismissAll() {}, isActive: () => false,
-  restart(v) { ghjLoadChunk('tour').then(() => GHJTour.restart(v), () => {}); },
-  restartAll(r) { ghjLoadChunk('tour').then(() => GHJTour.restartAll(r), () => {}); } };
 `;
 }
 

@@ -1020,8 +1020,6 @@ function ipStartSession() {
   IP_STATE.screen = 'session'; IP_STATE.feedbackFor = null;
   ipTrack('ip_session_start', { job_id: plan.jobId, length: IP_STATE.setup.length, timed: IP_STATE.setup.timed });
   ipRender();
-  // Let the guided tour introduce the answer methods on the session screen.
-  if (typeof GHJTour !== 'undefined' && GHJTour.triggerView) GHJTour.triggerView('interview-prep');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

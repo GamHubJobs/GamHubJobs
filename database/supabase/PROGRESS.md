@@ -2,6 +2,16 @@
 
 Last updated 25 December 2026.
 
+## On this computer only: new guides in place of the old tour
+
+Owner's request, 26 December 2026. Branch `feature/guided-tours`. No database change.
+
+- **17 guides** for visitors, job seekers, employers and administrators, also inside both dashboards. They point at the real buttons and follow the person's own work.
+- **Only on request:** the menu, the footer, the account page, "Show me how" on the forms, and one line on a dashboard until it is used or put away. Nothing opens by itself and nothing blocks the page.
+- **Remembered** per account (this device, and `user_metadata.ghj_guides` for other devices). It decides what help is offered and nothing else.
+- **Files:** `js/ghj-tour-start.js` (always loaded), `tour-system.js` and `tour-system.css`. When a button a guide points at is renamed or removed, `tests/e2e/guides.test.mjs` fails.
+- **Removed:** the old tour, its scroll lock, its start screen and `tour-e2e.js`.
+
 ## New logo: the briefcase G
 
 Owner's request, 25 December 2026. Branch `feature/brand-identity`. Merged (PR #17) and checked live on 26 December 2026. Nothing in the database changes.

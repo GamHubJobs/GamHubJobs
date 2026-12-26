@@ -1,420 +1,75 @@
 /* ============================================================
-   GAMHUB JOBS — TOUR / HINT SYSTEM  v4
-   tour-system.css
+   GAMHUB JOBS — GUIDES  (tour-system.css)
+   The card, the ring around what it is about, the one-line offer
+   on a dashboard, and the list of guides. Colours are the site's
+   own, so light and dark both work. Behaviour: tour-system.js.
    ============================================================ */
+/* Above the page and its bars, below every window of the site (9300 and up). */
+.ghj-guide-ring {
+  position: fixed; z-index: 9150; pointer-events: none; border-radius: 12px;
+  outline: 2px solid var(--gold); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .38);
+  transition: box-shadow .25s ease;
+  animation: ghjGuideIn .2s ease;
+}
+.ghj-guide-ring.quiet { box-shadow: 0 0 0 200vmax transparent; }
+.ghj-guide-card {
+  position: fixed; top: 0; left: 0; z-index: 9200; width: 340px; max-width: calc(100vw - 24px); overflow: hidden;
+  background: var(--bg2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 14px; padding: 16px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .35); transition: transform .22s ease; animation: ghjGuideIn .2s ease;
+}
+.ghj-guide-card:focus { outline: none; }
+.ghj-guide-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ghj-guide-card[hidden], .ghj-guide-ring[hidden] { display: none; }
+@keyframes ghjGuideIn { from { opacity: 0; } }
+.ghj-guide-bar { position: absolute; inset: 0 0 auto; height: 3px; background: var(--line); }
+.ghj-guide-bar::after { content: ''; display: block; height: 100%; width: calc(var(--v) * 100%); background: var(--gold); }
+.ghj-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.ghj-guide-card .icon-btn { flex: none; margin: -10px -10px -10px 0; }
+.ghj-guide-card h2 { font-size: 18px; line-height: 1.3; margin: 6px 0 4px; color: var(--text); }
+.ghj-guide-card p { font-size: 15px; line-height: 1.5; color: var(--text2); margin: 0; }
+.ghj-guide-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.ghj-guide-foot .btn { min-height: 44px; min-width: 76px; justify-content: center; }
+.ghj-guide-skip { margin-right: auto; min-height: 44px; padding: 0; background: none; border: 0; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ghj-guide-skip:hover { color: var(--text); }
+/* For keyboards: seen only when it is reached with Tab. */
+.ghj-guide-look { position: absolute; left: -9999px; }
+.ghj-guide-look:focus { position: static; margin-top: 10px; padding: 6px 0; background: none; border: 0; font: inherit; font-size: 14px; color: var(--gold); text-decoration: underline; }
+/* The site's short messages move to the top while a guide is open, so they never cover the card. */
+body:has(.ghj-guide-card:not([hidden])) #toast-container { top: 84px; bottom: auto; }
+.ghj-guide-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Waiting for the person, or left behind on another page */
+.ghj-guide-card:not([data-mode="step"]) { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.ghj-guide-card:not([data-mode="step"])[hidden] { display: none; }
+.ghj-guide-card:not([data-mode="step"]) p { flex: 1; font-size: 14px; color: var(--text); }
+@media (max-width: 768px) { .ghj-guide-card { width: calc(100vw - 24px); max-width: 480px; } }
+@media (prefers-reduced-motion: reduce) { .ghj-guide-card, .ghj-guide-ring { transition: none; animation: none; } }
 
-/* ── Dim overlay ────────────────────────────────────────── */
-#tour-overlay {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0);
-  z-index: 9100;
-  /*
-    CRITICAL: pointer-events MUST be 'none' at all times.
-    The overlay is purely visual — it must never intercept
-    taps or clicks, otherwise buttons beneath it stop working
-    on mobile.
-    Individual popovers have pointer-events:all so their own
-    dismiss buttons still work.
-  */
-  pointer-events: none !important;
-  transition: background 0.4s ease, opacity 0.4s ease;
-  opacity: 0;
-}
-#tour-overlay.active {
-  opacity: 1;
-  background: rgba(0, 0, 0, 0.48);
-  /* pointer-events stays NONE — intentional */
-}
+.ghj-guide-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 18px; padding: 12px 16px; border: 1px solid var(--gold); border-radius: 12px; background: var(--tint); }
+.ghj-guide-offer p { margin: 0; font-size: 14.5px; color: var(--text); }
+.ghj-guide-offer div { display: flex; gap: 8px; }
 
-/* ── Highlight ring ─────────────────────────────────────── */
-.ghj-tour-ring {
-  position: fixed;
-  border-radius: 10px;
-  z-index: 9150;
-  pointer-events: none;   /* never intercepts taps */
-  box-shadow:
-    0 0 0 2.5px #C89B3C,
-    0 0 0 5px rgba(200, 155, 60, 0.22);
-  opacity: 0;
-  transition:
-    opacity 0.3s ease,
-    top    0.1s ease,
-    left   0.1s ease,
-    width  0.1s ease,
-    height 0.1s ease;
+/* ── The list ── */
+.ghj-guides { width: min(620px, calc(100vw - 24px)); max-width: none; max-height: min(760px, calc(100dvh - 32px)); margin: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--bg2); color: var(--text); }
+.ghj-guides::backdrop { background: rgba(0, 0, 0, .55); }
+.ghj-guides-in { padding: 20px 24px 24px; }
+.ghj-guides header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ghj-guides header .icon-btn { flex: none; margin: -6px -10px 0 0; }
+.ghj-guides h2 { font-size: 24px; margin: 0 0 4px; }
+.ghj-guides h3 { font-size: 16px; margin: 22px 0 4px; }
+.ghj-guides h4 { font-family: var(--font-body); font-size: 15.5px; font-weight: 600; margin: 0; color: var(--text); }
+.ghj-guides p { font-size: 14px; line-height: 1.5; margin: 0; color: var(--text2); }
+.ghj-guides .btn-full { justify-content: center; }
+.ghj-guides ul { list-style: none; margin: 0; padding: 0; }
+.ghj-guides li { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ghj-guides li:last-child { border-bottom: 0; }
+.ghj-guides-go { display: flex; flex-wrap: wrap; flex: none; align-items: center; justify-content: flex-end; gap: 6px 8px; }
+.ghj-guides-go .btn { min-height: 44px; }
+.ghj-guides-done { order: -1; font-size: 13px; color: var(--success); }
+.ghj-guides-role { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 20px 0 6px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 10px; }
+.ghj-guides-role button { min-height: 44px; border: 0; border-radius: 7px; background: none; color: var(--text2); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.ghj-guides-role button[aria-pressed="true"] { background: var(--gold-fill); color: #111827; }
+@media (max-width: 520px) {
+  .ghj-guides-in { padding: 16px; }
+  .ghj-guides li { flex-wrap: wrap; }
+  .ghj-guides li > div:first-child { flex: 1 1 100%; }
 }
-.ghj-tour-ring.visible {
-  opacity: 1;
-  animation: ghjRingPulse 2.4s ease-in-out infinite;
-}
-.ghj-tour-ring.dismissing {
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  animation: none;
-}
-@keyframes ghjRingPulse {
-  0%,  100% { box-shadow: 0 0 0 2.5px #C89B3C, 0 0 0 5px  rgba(200,155,60,0.22); }
-  50%        { box-shadow: 0 0 0 2.5px #E5B64A, 0 0 0 11px rgba(200,155,60,0.06); }
-}
-
-/* ── Popover card ───────────────────────────────────────── */
-.ghj-tour-popover {
-  position: fixed;
-  z-index: 9200;
-  max-width: 240px;
-  min-width: 170px;
-  background: #ffffff;
-  color: #111;
-  border-radius: 14px;
-  padding: 14px 16px 13px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.18),
-    0 2px 8px  rgba(0, 0, 0, 0.10);
-  font-family: 'Inter', sans-serif;
-  /*
-    Popovers ARE interactive so their dismiss
-    button (✕) can be tapped.
-  */
-  pointer-events: all;
-  transition:
-    opacity   0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
-    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
-    top       0.1s  ease,
-    left      0.1s  ease;
-  opacity: 0;
-  transform: scale(0.88) translateY(10px);
-  isolation: isolate;
-}
-.ghj-tour-popover.visible {
-  opacity: 1;
-  transform: scale(1) translateY(0);
-}
-.ghj-tour-popover.scroll-hint {
-  transform: scale(0.94) translateY(14px);
-}
-.ghj-tour-popover.scroll-hint.visible {
-  opacity: 1;
-  transform: scale(1) translateY(0);
-}
-
-/* ── Dismiss button ─────────────────────────────────────── */
-.ghj-tour-dismiss {
-  position: absolute;
-  top: 8px; right: 8px;
-  /* Minimum 44×44 tap target (iOS HIG) using padding trick.
-     Visual icon bumped from 20px/11px to 24px/14px so it's easier
-     to notice and tap, tap-target math (width + 2×padding = 44)
-     kept exactly as before. */
-  width: 24px; height: 24px;
-  padding: 10px;
-  margin: -10px;
-  background: rgba(0, 0, 0, 0.07);
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 14px;
-  color: #666;
-  display: flex; align-items: center; justify-content: center;
-  line-height: 1;
-  transition: background 0.15s, color 0.15s;
-  font-family: inherit;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-.ghj-tour-dismiss:hover {
-  background: rgba(0, 0, 0, 0.14);
-  color: #111;
-}
-
-/* ── Body text ──────────────────────────────────────────── */
-.ghj-tour-text {
-  font-size: 13px;
-  line-height: 1.55;
-  color: #1a1a1a;
-  margin-right: 22px;
-  font-weight: 500;
-}
-.ghj-tour-text em {
-  font-style: normal;
-  color: #c08a2a;
-  font-weight: 700;
-}
-
-/* ── Step progress pill ─────────────────────────────────── */
-.ghj-tour-step-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  background: #f0ede8;
-  border-radius: var(--radius);
-  padding: 3px 9px;
-  font-size: 10px; font-weight: 700;
-  color: #999;
-  margin-top: 10px;
-  letter-spacing: 0.04em;
-  font-family: 'JetBrains Mono', monospace;
-}
-.ghj-tour-dot {
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: #ccc;
-  transition: background 0.2s;
-}
-.ghj-tour-dot.active { background: #C89B3C; }
-
-/* ── Footer nav row: Skip (left) + Previous/Next (right) ──
-   Only the controls that are actually applicable to the current
-   step are rendered by tour-system.js — e.g. no "Next" on a
-   page's final helper text, no "Skip" once nothing remains. */
-.ghj-tour-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-}
-.ghj-tour-skip {
-  background: none;
-  border: none;
-  padding: 4px 2px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #999;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  font-family: inherit;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-.ghj-tour-skip:hover { color: #666; }
-
-.ghj-tour-nav-btns {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-}
-.ghj-tour-btn {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 7px 14px;
-  border-radius: var(--radius);
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  line-height: 1.2;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: background 0.15s ease, transform 0.1s ease;
-}
-.ghj-tour-btn:active { transform: scale(0.95); }
-.ghj-tour-btn-prev {
-  background: #f0ede8;
-  color: #555;
-}
-.ghj-tour-btn-prev:hover { background: #e6e1d6; }
-.ghj-tour-btn-next {
-  background: #C89B3C;
-  color: #fff;
-}
-.ghj-tour-btn-next:hover { background: #B8860B; }
-
-/* ── Explicit "Close" button — an additional, clearly-labelled
-   way to dismiss the tour, separate from the ✕ icon. Its own row
-   below the existing Skip/Back/Next footer so that row's layout
-   is untouched; right-aligned to sit at the bottom-right corner
-   of the card. Comfortable 40px-tall tap target on a short label,
-   easy to hit without crowding the Back/Next buttons above it. */
-.ghj-tour-close-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
-.ghj-tour-close-btn {
-  min-height: 40px;
-  padding: 10px 18px;
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: var(--radius);
-  border: 1px solid #e2ddd0;
-  background: #fff;
-  color: #666;
-  cursor: pointer;
-  font-family: inherit;
-  line-height: 1.2;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-.ghj-tour-close-btn:hover  { background: #f7f5f0; color: #333; border-color: #d8d2c2; }
-.ghj-tour-close-btn:active { transform: scale(0.96); }
-
-/* ── Scroll lock — engaged only while a helper-text popover is
-   actually visible (not while waiting for the next target or
-   auto-scrolling it into view, since that itself needs scrolling
-   to work). JS adds/removes body padding-right separately to
-   compensate for the disappearing scrollbar so the page doesn't
-   shift width when locked. */
-html.ghj-tour-scroll-lock,
-body.ghj-tour-scroll-lock {
-  overflow: hidden !important;
-  overscroll-behavior: none;
-}
-
-/* ── Directional arrow SVG ──────────────────────────────── */
-.ghj-tour-arrow {
-  position: absolute;
-  width: 26px; height: 26px;
-  overflow: visible;
-  pointer-events: none;
-  display: none;
-}
-.ghj-tour-popover[data-arrow] .ghj-tour-arrow { display: block; }
-.ghj-tour-popover[data-arrow="right"] .ghj-tour-arrow {
-  right: -13px; top: 50%;
-  transform: translateY(-50%);
-}
-.ghj-tour-popover[data-arrow="left"] .ghj-tour-arrow {
-  left: -13px; top: 50%;
-  transform: translateY(-50%) scaleX(-1);
-}
-.ghj-tour-popover[data-arrow="bottom"] .ghj-tour-arrow {
-  bottom: -13px; left: 50%;
-  transform: translateX(-50%) rotate(90deg);
-}
-.ghj-tour-popover[data-arrow="top"] .ghj-tour-arrow {
-  top: -13px; left: 50%;
-  transform: translateX(-50%) rotate(-90deg);
-}
-
-/* ── Smart search sidebar — extra room on wide layout ───── */
-@media (min-width: 900px) {
-  .ghj-tour-popover[data-view="smartsearch"] {
-    max-width: 260px;
-  }
-}
-
-/* ── Reduced motion ─────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  .ghj-tour-ring    { animation: none !important; }
-  .ghj-tour-popover {
-    transition: opacity 0.2s ease !important;
-    transform: none !important;
-  }
-}
-
-/* ── Tablet (481–768px) ─────────────────────────────────── */
-@media (min-width: 481px) and (max-width: 768px) {
-  .ghj-tour-popover {
-    max-width: 220px;
-  }
-}
-
-/* ── Mobile (≤480px) ────────────────────────────────────── */
-@media (max-width: 480px) {
-  .ghj-tour-popover {
-    max-width: 195px;
-    min-width: 160px;
-    padding: 12px 14px 11px;
-    /* Keep popovers away from screen edges */
-    border-radius: 12px;
-  }
-  .ghj-tour-text {
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .ghj-tour-step-pill {
-    font-size: 9px;
-    padding: 2px 7px;
-  }
-  .ghj-tour-close-btn {
-    min-height: 36px;
-    padding: 8px 14px;
-    font-size: 11.5px;
-  }
-  /* On very small screens the arrow can clip — hide it */
-  .ghj-tour-popover[data-arrow="left"] .ghj-tour-arrow,
-  .ghj-tour-popover[data-arrow="right"] .ghj-tour-arrow {
-    display: none;
-  }
-}
-
-/* ── Very small screens (≤360px) ────────────────────────── */
-@media (max-width: 360px) {
-  .ghj-tour-popover {
-    max-width: 170px;
-    padding: 11px 13px 10px;
-  }
-  .ghj-tour-text { font-size: 11.5px; }
-}
-
-/* ============================================================
-   v6 additions — role picker, Finish button, account tour card
-   ============================================================ */
-
-/* Role picker inside the first landing helper text */
-.ghj-tour-roles {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-}
-.ghj-tour-role-btn {
-  display: block;
-  width: 100%;
-  min-height: 40px;
-  padding: 9px 12px;
-  border-radius: var(--radius);
-  border: 1.5px solid #C89B3C;
-  background: #fff;
-  color: #5a3e2b;
-  font: 700 12.5px/1.25 'Inter', sans-serif;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
-}
-.ghj-tour-role-btn:hover,
-.ghj-tour-role-btn:focus-visible { background: #C89B3C; color: #fff; outline: none; }
-.ghj-tour-role-btn:active { transform: scale(0.97); }
-.ghj-tour-role-link {
-  align-self: flex-start;
-  background: none;
-  border: none;
-  padding: 6px 2px;
-  font: 600 11.5px/1.2 'Inter', sans-serif;
-  color: #8a6a3e;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.ghj-tour-role-link:hover { color: #5a3e2b; }
-
-/* Finish — brand brown, so the last step has a clear, distinct end */
-.ghj-tour-btn-finish { background: #5a3e2b; }
-.ghj-tour-btn-finish:hover { background: #3f2b1e; }
-
-/* Keyboard focus visibility for all tour controls */
-.ghj-tour-btn:focus-visible,
-.ghj-tour-skip:focus-visible,
-.ghj-tour-close-btn:focus-visible,
-.ghj-tour-dismiss:focus-visible {
-  outline: 2px solid #C89B3C;
-  outline-offset: 2px;
-}
-
-/* My Account → Guided Tour card */
-.ghj-acct-tour-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-@media (max-width: 480px) {
-  .ghj-acct-tour-actions .btn { flex: 1 1 100%; }
-}
-
-/* The offline/connection banner (motion.css, z-index 10002) sits near
-   the top of the screen and would otherwise cover a helper text placed
-   there — keep it visible above the dimmed page but below the popover
-   while a helper text is open. */
-body.ghj-tour-scroll-lock #ghj-net-banner { z-index: 9190; }
