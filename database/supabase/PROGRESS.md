@@ -7,7 +7,7 @@ Last updated 25 December 2026.
 Owner's request, 25 December 2026. Branch `feature/brand-identity`. Merged (PR #17) and checked live on 26 December 2026. Nothing in the database changes.
 
 - One logo replaces the two old ones (the ✦ in the bar and the multicoloured map pin in `favicon.png`). Every version is drawn by `node scripts/brand.mjs` into `assets/brand/`; overview: `docs/brand-overview.png`.
-- The email colours now match (GamHub white, Jobs gold). Emails change only when the owner updates the email program and pastes the four templates into Supabase.
+- The email colours now match (GamHub white, Jobs gold). The owner updated the live email program (its checks passed) and reported pasting the four templates into live Supabase on 26 December 2026. No test email has been seen by Claude.
 - The course app keeps its own logo and icon; its build is unchanged.
 
 ## On this computer only: payment before submission
