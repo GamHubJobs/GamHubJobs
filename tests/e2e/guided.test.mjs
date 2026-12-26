@@ -55,7 +55,7 @@ test('every kind of text reads well, with all answers and with only the required
     return { name, all: k.build({ ...all, company: 'Example Ltd', role: 'Officer', org: 'Example Ltd', person: 'Awa Ceesay', location: 'Banjul', industry: all.industry || 'Tourism', job: all.job || 'Clerk' }), some: k.build(some),
       typedAgain: k.build(Object.fromEntries(k.steps.flatMap((s) => s.ask.map((x) => [x.name, x.start ? x.start.replace('…', ' ') + x.example + '.' : x.choose ? '' : x.example + '.'])))) };
   }));
-  assert.equal(out.length, 15);
+  assert.equal(out.length, 17);
   for (const o of out) {
     if (process.env.SHOW) console.log(`\n### ${o.name}\n${o.all}\n--- required only\n${o.some}\n--- typed the start again\n${o.typedAgain}`);
     checkText(o.all, o.name); checkText(o.typedAgain, o.name + ' (start typed again)');

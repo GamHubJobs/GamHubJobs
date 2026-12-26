@@ -42,3 +42,5 @@ Points for: chosen fields, topics, place and job type; the person's talent profi
 ## Later, not built
 
 Following contributors, several countries (nothing in the list is tied to one country, but there is no country choice yet), prices for sponsored posts (the label, the dates and the approval exist).
+
+Both text boxes (video and post) have "Answer a few questions to generate": kinds `discover-video` and `discover-post` in `js/ghj-guided.js`. The helper opens inside the `<dialog>` window, because such a window lies above the rest of the page.

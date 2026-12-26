@@ -331,3 +331,48 @@ test('before play the picture is not covered: the real player says it is ready o
   assert.ok(await t.page.isVisible('.disc-window .tt iframe'));
   await t.page.context().close();
 });
+
+for (const mobile of [false, true]) test(`the question helper writes the video text and the post (${mobile ? 'phone' : 'computer'})`, async () => {
+  const b = await makeBackend(), t = await visit(b, { mobile }), p = t.page;
+  const top = () => p.evaluate(() => { const g = document.querySelector('#ghj-guide .qa-step-title'), r = g.getBoundingClientRect(); return g.contains(document.elementFromPoint(r.x + 5, r.y + r.height / 2)); });
+  const closed = () => p.waitForSelector('#ghj-guide', { state: 'detached' });
+  await preview(t, link(1).split('/').pop());
+  await p.click('[data-guide-for="disc-text"]');
+  await p.waitForSelector('#ghj-guide form');
+  assert.ok(await top(), 'the questions are on top of the window');
+  assert.ok(await p.evaluate(() => { const g = document.getElementById('ghj-guide'); return g.scrollWidth <= g.clientWidth && g.clientWidth >= innerWidth - 20; }), 'full width, no sideways scrolling');
+  await p.waitForTimeout(700);
+  await p.screenshot({ path: path.join(OUT, `helper-${mobile ? 'phone' : 'computer'}.png`) });
+  await p.addScriptTag({ content: AXE });
+  assert.deepEqual(await p.evaluate(async () => (await axe.run('#ghj-guide', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((v) => v.id)), []);
+  await p.keyboard.press('Escape'); await closed();
+  assert.ok(await p.isVisible('#disc-text'), 'Escape closes the questions only');
+  await p.waitForTimeout(300);
+  await p.click('[data-guide-for="disc-text"]'); await p.waitForSelector('#ghj-guide form');
+  await p.evaluate(() => history.back()); await closed();
+  assert.ok(await p.isVisible('#disc-text'), 'Back closes the questions only');
+  await p.click('[data-guide-for="disc-text"]');
+  await p.fill('#ghj-guide [name=about]', 'It shows part-time and short contract roles');
+  await p.fill('#ghj-guide [name=helps]', 'find work during the election season');
+  await p.fill('#ghj-guide [name=who]', 'students, job seekers');
+  await p.click('#ghj-guide .btn-gold'); await closed();
+  const text = 'This video shows part-time and short contract roles. It helps you find work during the election season. It is useful for students and job seekers.';
+  assert.equal(await p.inputValue('#disc-text'), text);
+  assert.match(await p.textContent('.disc-window'), new RegExp(text.length + ' of 500 letters'));
+  await p.selectOption('#disc-cat', { index: 1 });
+  await p.click('.disc-window button:text-is("Send for review")');
+  await p.waitForSelector('text=Thank you, we have your video');
+  assert.equal((await b.sql("select body from public.discover_posts where kind = 'video'"))[0].body, text, 'saved as written');
+  await p.click('.disc-window [aria-label="Close"]');
+
+  await p.click('button:has-text("Write a post")');
+  await p.fill('#disc-title', 'Free computer training');
+  await p.click('[data-guide-for="disc-body"]');
+  await p.fill('#ghj-guide [name=main]', 'Free computer training starts in January');
+  await p.click('#ghj-guide .btn-gold');
+  await p.fill('#ghj-guide [name=points]', 'no experience needed, bring your ID card');
+  await p.click('#ghj-guide .btn-gold'); await closed();
+  assert.equal(await p.inputValue('#disc-body'), 'Free computer training starts in January.\n\nGood to know:\n• No experience needed\n• Bring your ID card');
+  assert.deepEqual(t.errors, []);
+  await p.context().close();
+});

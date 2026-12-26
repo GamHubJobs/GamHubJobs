@@ -21,6 +21,7 @@ function open(make: (close: () => void) => preact.JSX.Element) {
 }
 const Field = (p: { id: string; label: string; note?: string; children: preact.ComponentChildren }) =>
   <div class="disc-field"><label for={p.id}>{p.label}</label>{p.children}{p.note && <small>{p.note}</small>}</div>;
+const GuideButton = (p: { kind: string; id: string; max: number }) => <button type="button" class="btn btn-outline btn-sm ghj-guide-btn" data-guide={p.kind} data-guide-for={p.id} data-guide-max={p.max} onClick={(e) => ghjGuide(e.currentTarget)}>Answer a few questions to generate</button>;
 const Topics = ({ o, value, set }: { o: Options; value: string; set: (v: string) => void }) => <Field id="disc-cat" label="Category">
   <select id="disc-cat" class="form-control" required value={value} onChange={(e) => set(e.currentTarget.value)}><option value="">Choose a category</option>{o.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></Field>;
 const tagsOf = (s: string) => s.split(',').map((x) => x.replace(/^#/, '').trim()).filter(Boolean);
@@ -64,7 +65,7 @@ function ShareVideo({ o, close }: { o: Options; close: () => void }) {
     {step === 2 && video && <form onSubmit={send} class="disc-form">
       <TikTok id={video.id} url={video.url} creator={video.creator} open onState={setSeen} busyNote="You can still send it: our team watches every video before it is shown."><button type="button" class="btn btn-ghost btn-sm" onClick={() => setStep(1)}>Use another link</button></TikTok>
       <p class="disc-small">Made by <strong>@{video.creator}</strong> on TikTok. Their name stays with the video; you are the person who shares it.</p>
-      <Field id="disc-text" label="What is it about, and why is it useful?" note={`${text.length} of 500 letters`}><textarea id="disc-text" class="form-control" rows={3} required minLength={10} maxLength={500} value={text} onInput={(e) => setText(e.currentTarget.value)} /></Field>
+      <Field id="disc-text" label="What is it about, and why is it useful?" note={`${text.length} of 500 letters`}><textarea id="disc-text" class="form-control" rows={3} required minLength={10} maxLength={500} value={text} onInput={(e) => setText(e.currentTarget.value)} /><GuideButton kind="discover-video" id="disc-text" max={500} /></Field>
       <Topics o={o} value={cat} set={setCat} />
       <Field id="disc-tags" label="Tags (optional)" note="Up to 5, with commas between them. For example: interview, cv"><input id="disc-tags" class="form-control" maxLength={160} value={tags} onInput={(e) => setTags(e.currentTarget.value)} /></Field>
       {wrong}<div class="disc-row"><button type="button" class="btn btn-ghost" onClick={() => setStep(1)}>Back</button><button class="btn btn-gold" disabled={busy || seen === 'gone'}>{busy ? 'Sending…' : 'Send for review'}</button></div>
@@ -90,7 +91,7 @@ function WritePost({ o, company, close }: { o: Options; company: boolean; close:
     : <form class="disc-form" onSubmit={send}>
       <Field id="disc-kind" label="Kind of post" note={p.kind === 'announcement' && !company ? 'Only for companies that are listed on GamHub Jobs.' : undefined}><select id="disc-kind" class="form-control" value={p.kind} onChange={set('kind')}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
       <Field id="disc-title" label="Title"><input id="disc-title" class="form-control" required maxLength={140} value={p.title} onInput={set('title')} /></Field>
-      <Field id="disc-body" label="Text"><textarea id="disc-body" class="form-control" required rows={6} maxLength={3000} value={p.body} onInput={set('body')} /></Field>
+      <Field id="disc-body" label="Text"><textarea id="disc-body" class="form-control" required rows={6} maxLength={3000} value={p.body} onInput={set('body')} /><GuideButton kind="discover-post" id="disc-body" max={3000} /></Field>
       <Field id="disc-url" label="Link (optional)"><input id="disc-url" class="form-control" type="url" maxLength={500} placeholder="https://…" value={p.link} onInput={set('link')} /></Field>
       <Topics o={o} value={p.category} set={(category) => setP({ ...p, category })} />
       <Field id="disc-tags" label="Tags (optional)" note="Up to 5, with commas between them."><input id="disc-tags" class="form-control" maxLength={160} value={p.tags} onInput={set('tags')} /></Field>
