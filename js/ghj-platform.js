@@ -53,7 +53,8 @@
   async function settings(force) {
     if (settingsCache && !force) return settingsCache;
     const defaults = { platform_submissions: true, whatsapp_submissions: true, platform_applications: true,
-      online_payments: false, manual_payments: true, admin_mfa_required: false, email_notices: true };
+      online_payments: false, manual_payments: true, admin_mfa_required: false, email_notices: true,
+      discover: true, discover_submissions: true, discover_comments: false, contributor_rewards: true };
     const db = client();
     if (!db) return defaults;
     try {

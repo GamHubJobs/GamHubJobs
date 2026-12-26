@@ -324,6 +324,34 @@
         para(a.from && 'I am writing from ' + bare(a.from) + '.', 'We are looking for ' + rest(a.role, /^we are looking for\s+/i) + '.', a.why && 'I liked ' + rest(a.why, /^i liked\s+/i) + '.'),
         a.next ? 'If you are interested, please ' + rest(a.next, /^please\s+/i) + '.' : 'If you are interested, please answer this message.'),
     },
+
+    /* ── Discover ── */
+    'discover-video': {
+      title: 'About this video', what: 'the text for this video',
+      steps: [{ title: 'The video', ask: [
+        q('about', 'What does the video show?', 'how to answer the most common interview questions', { required: true, long: true, start: 'It shows…' }),
+        q('helps', 'Why is it useful?', 'prepare for your first interview', { required: true, long: true, start: 'It helps you…' }),
+        q('who', 'Who is it for?', 'students, people looking for their first job', { many: true }),
+        q('know', 'Anything people should know, such as a date or a place?', 'Applications close on 10 January')] }],
+      build: (a) => para('This video shows ' + rest(a.about, /^(it|this video|the video)\s+shows\s+/i) + '.', 'It helps you ' + rest(a.helps, /^(it\s+)?helps\s+you\s+(to\s+)?|^to\s+/i) + '.',
+        a.who && 'It is useful for ' + and(list(a.who).map(low)) + '.', sentence(a.know)),
+    },
+    'discover-post': {
+      title: 'Your post', what: 'the text of your post',
+      seed: () => ({ headline: byId('disc-title') }), about: (s) => s.headline,
+      steps: [
+        { title: 'Your news', ask: [
+          q('main', 'What do you want to tell people?', 'Free computer training starts in Serekunda in January', { required: true, long: true }),
+          q('why', 'Why does it matter to them?', 'Many office jobs ask for computer skills', long),
+          q('who', 'Who is it for?', 'school leavers, people looking for work', { many: true })] },
+        { title: 'The details', ask: [
+          q('points', 'What are the most important points?', 'no experience needed, bring your ID card, places are limited', { long: true, many: true }),
+          q('when', 'When and where?', 'Monday 12 January at 9am, Serekunda'),
+          q('next', 'What should people do next?', 'send your name to the organiser before Friday', { start: 'Please…' })] },
+      ],
+      build: (a) => blocks(para(sentence(a.main), sentence(a.why), a.who && 'This is for ' + and(list(a.who).map(low)) + '.'),
+        a.points && 'Good to know:\n' + bullets(list(a.points)), a.when && 'When and where: ' + bare(a.when) + '.', a.next && 'Please ' + rest(a.next, /^please\s+/i) + '.'),
+    },
   };
   function byIdIf(field, id, from) { return field.id === id ? byId(from) : ''; }
   function letterSeed() { return { job: byId('cl-job-title'), company: byId('cl-company'), source: byId('cl-job-source') }; }
@@ -355,7 +383,8 @@
     now.root.setAttribute('role', 'dialog'); now.root.setAttribute('aria-modal', 'true'); now.root.setAttribute('aria-labelledby', 'ghj-guide-title');
     now.root.addEventListener('click', onClick);
     now.root.addEventListener('submit', (e) => { e.preventDefault(); next(); });
-    document.body.appendChild(now.root);
+    // A form in a <dialog> window lies above everything else on the page, so the helper goes inside it.
+    (button.closest('dialog[open]') || document.body).appendChild(now.root);
     document.documentElement.classList.add('ghj-guide-open');
     history.pushState({ ghjGuide: true }, '', location.href); // the phone's Back button closes the helper, not the form
     draw();
@@ -497,6 +526,9 @@
     else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }, true);
+
+  /** Escape, or Back on a phone, while the helper is over a <dialog>: only the helper closes. */
+  document.addEventListener('cancel', (e) => { if (now && e.target.contains(now.root)) { e.preventDefault(); close(); } }, true);
 
   window.ghjGuide = open;
   /** Asked first by the site's Back handler (script.js): true means this Back only closed the helper. */

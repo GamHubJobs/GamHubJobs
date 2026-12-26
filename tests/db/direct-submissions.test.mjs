@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql',
-  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql'].map((f) => file(`../../database/supabase/${f}`));
+  '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql'].map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const SEEKER = id(1), EMPLOYER = id(2), OTHER = id(3), ADMIN = id(4);
@@ -458,7 +458,7 @@ test('choosing Free after all submits it as a free listing; a waiting profile fr
   await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Example Person' }]);
   await rpc(db, SEEKER, 'create_payment_order', ['talent', 'premium60', null]);
   await db.exec('alter table public.companies drop column awaiting_plan; alter table public.talent_profiles drop column awaiting_plan;');
-  await db.exec(MIGRATIONS.at(-1)); await db.exec(MIGRATIONS.at(-1));
+  await db.exec(MIGRATIONS.at(-2)); await db.exec(MIGRATIONS.at(-2)); await db.exec(MIGRATIONS.at(-1));   // 15 twice, then 16
   assert.equal(await value(db, 'select awaiting_plan from public.talent_profiles'), 'premium60');
   assert.equal(await value(db, 'select awaiting_plan from public.companies'), null);
   await denied(as(db, null, 'select awaiting_plan from public.companies'));

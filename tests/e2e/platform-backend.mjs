@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql'];
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql'];
 export const PASSWORD = 'test-password';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const PEOPLE = {
@@ -215,6 +215,9 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
         return r.fulfill({ status: 200, headers: cors, contentType: (rows[0].metadata && rows[0].metadata.mimetype) || 'image/png', body: PIXEL });
       }
       if (u.pathname.startsWith('/storage/v1/')) { const [status, body] = await storage(uid, req, u.pathname); return reply(status, body); }
+      // The short-link helper (supabase/functions/tiktok-link, tested in tests/db): one short link is known here.
+      if (u.pathname === '/functions/v1/tiktok-link') return !uid ? reply(401, { error: 'Please sign in first.', code: 'SIGN_IN' })
+        : /\/ZMknown\/?$/.test((req.postDataJSON() || {}).url || '') ? reply(200, { url: 'https://www.tiktok.com/@career.tips/video/7300000000000000001' }) : reply(400, { error: 'TikTok does not know that short link.', code: 'NOT_FOUND' });
       if (u.pathname.startsWith('/functions/v1/')) return reply(503, { error: 'Online payment is not set up yet.' });
       return reply(404, { message: 'not handled by the test backend' });
     } catch (e) {

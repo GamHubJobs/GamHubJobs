@@ -112,6 +112,7 @@ const CSS_FILES = [
   'css/auth.css',
   'update-request.css',
   'css/platform.css',
+  'css/discover.css',
   'motion.css',       // refines the styles above
   'css/ui.css',       // must stay last — the design system (2026)
 ];
@@ -377,7 +378,7 @@ function buildSitemap({ open, companyListings }, dbJobs = []) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0', lastmod: today },
-    ...['/job-search', '/companies', '/talent-board', '/post-a-job', '/cv-builder', '/cover-letter', '/smart-ai-search', '/add-company', '/post-my-profile']
+    ...['/job-search', '/discover', '/companies', '/talent-board', '/post-a-job', '/cv-builder', '/cover-letter', '/smart-ai-search', '/add-company', '/post-my-profile']
       .map(p => ({ loc: SITE_URL + p, changefreq: 'weekly', priority: '0.7', lastmod: today })),
     { loc: `${SITE_URL}/career-guidance`, changefreq: 'monthly', priority: '0.5', lastmod: today },
     ...['/privacy', '/terms'].map(p => ({ loc: SITE_URL + p, changefreq: 'yearly', priority: '0.2', lastmod: today })),

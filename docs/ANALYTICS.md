@@ -92,6 +92,13 @@ exists (`sign_up`, `login`, `share`, `begin_checkout`, `add_payment_info`, `purc
 | `company_profile_created`, `company_profile_updated`, `company_published` | Saved, changed, approved | `industry`; `plan` when published |
 | `applicants_viewed`, `application_status_set` | An employer opens or decides on applications | `status` |
 | `submission_handoff` | WhatsApp or email was opened with the details. **Not a submission** | `form, channel, plan` |
+| `feed_view`, `feed_impression`, `feed_scroll`, `feed_refresh`, `feed_category_selected` | Discover opened; items added to the list; 10, 25, 50 or 100 items reached; refreshed; tab chosen | `tab`, `items` |
+| `discovery_job_view` / `_click` / `_save` / `_apply`, `discovery_company_view` / `_click` / `_follow`, `discovery_talent_view` / `_click` / `_interest`, `discovery_post_view` | A Discover card was half on the screen (view), opened, or used | `item_type, category, job_id, sponsored` |
+| `discovery_video_impression`, `_embed_loaded`, `_play`, `_external_click` | The card was seen; TikTok's player loaded; TikTok reported that it plays; "Open on TikTok" | as above. Watch time is not measured |
+| `discovery_post_like`, `_save`, `_share`, `_comment`, `_report`, `_submitted`, `discovery_not_interested` | As named | `category`; `reason`; `post_kind` |
+| `tiktok_submission_started`, `_completed` | The sharing window opened; the database accepted the link | `category, status` |
+| `tiktok_submission_approved`, `_rejected`, `contributor_reward_milestone_reached`, `contributor_credit_issued`, `contributor_badge_earned` | Decided on the server; told once, at the contributor's next visit (`claim_my_discover_analytics`) | `category`; `milestone`; `badge` |
+| `contributor_dashboard_view`, `contributor_credit_redeemed` | As named; the second only after the database used the credit | `plan` |
 | `file_uploaded`, `service_requested`, `content_reported` | As named | `file_kind`; `service`; `content_type, reason` |
 | `dashboard_tab_opened`, `employer_tab_switch` | As named | `tab` |
 | `action_failed` | The database refused an action | `action, error_code` |

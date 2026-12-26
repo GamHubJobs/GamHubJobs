@@ -404,7 +404,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
 /* ============================================================
    VIEW ROUTING
    ============================================================ */
-const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','career-guide','interview-prep','companies','company-profile','add-company','not-found','update-company','update-job','update-talent','dashboard','admin'];
+const VIEWS = ['landing','wizard','builder','preview','job-search','job-details','employer','coverletter','privacy','terms','talent-board','talent-post','talent-profile','smart-search','account','career-guide','interview-prep','companies','company-profile','add-company','not-found','update-company','update-job','update-talent','dashboard','admin','discover'];
 
 /* ── Known deep-linkable path patterns ──────────────────────────
    Everything else typed/linked into the address bar (typos, dead
@@ -458,7 +458,7 @@ const GHJ_LAST_VIEW_KEY = 'ghj_last_view';
 const GHJ_RESTORABLE_VIEWS = [
   'wizard', 'builder', 'preview', 'job-search', 'employer',
   'coverletter', 'privacy', 'terms', 'talent-board', 'talent-post',
-  'smart-search', 'account', 'career-guide', 'companies', 'dashboard', 'admin',
+  'smart-search', 'account', 'career-guide', 'companies', 'dashboard', 'admin', 'discover',
 ];
 
 /* ── Main-nav pages: one clean, shareable, bookmarkable path per
@@ -490,6 +490,7 @@ const VIEW_ROUTES = {
   'account':        '/account',
   'dashboard':      '/dashboard',
   'admin':          '/admin',
+  'discover':       '/discover',
 };
 const GHJ_PATH_TO_VIEW = Object.keys(VIEW_ROUTES).reduce((map, viewId) => {
   map[VIEW_ROUTES[viewId]] = viewId;
@@ -651,7 +652,9 @@ window.addEventListener('popstate', (e) => {
   // route) — return to the matching list view instead of leaving
   // the old entity content on screen under a bare '/' URL.
   if (ENTITY_VIEW_TYPE[currentView]) {
-    showView(ENTITY_LIST_VIEW[ENTITY_VIEW_TYPE[currentView]]);
+    // Opened from another page, such as Discover or Companies: Back returns there.
+    const from = GHJ_PATH_TO_VIEW[ghjNormalizedPathname(location.pathname)];
+    showView(from && from !== 'landing' && from !== 'account' ? from : ENTITY_LIST_VIEW[ENTITY_VIEW_TYPE[currentView]]);
     return;
   }
 
@@ -818,7 +821,8 @@ const NAV_GROUP_MAP = {
   'employer':       'employer',
   'companies':        'companies',
   'company-profile':  'companies',
-  'add-company':      'companies'
+  'add-company':      'companies',
+  'discover':         'discover'
 };
 function updateActiveNavLink(id) {
   const activeGroup = NAV_GROUP_MAP[id] || null;
@@ -4896,6 +4900,8 @@ document.addEventListener('DOMContentLoaded', () => {
     _ghjRestoringRoute = true;
     if (_navViewId === 'account') ghjOpenAccountPage(); else showView(_navViewId);
     _ghjRestoringRoute = false;
+    // A link to one section of the terms or the privacy policy
+    if (/^#(terms|priv)-\d+$/.test(location.hash)) setTimeout(() => { const s = document.querySelector(location.hash); if (s) s.scrollIntoView({ behavior: 'instant' }); }, 600);
   } else if (_navPath === '/interview-prep') {
     /* The standalone Interview Prep page was retired: interview
        practice now starts from a specific job listing. Send old

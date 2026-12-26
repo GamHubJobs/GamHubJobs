@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = (p) => new URL(p, import.meta.url);
 const file = (p) => readFileSync(here(p), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql']
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql']
   .map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -122,8 +122,9 @@ test('nobody can make themselves an administrator or write tables directly', asy
 test('every new function refuses visitors who are not signed in; server functions refuse browsers', async () => {
   const db = await makeDb();
   const { rows } = await db.query(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
-    and has_function_privilege('anon', p.oid, 'execute')`);
-  assert.deepEqual(rows, [], 'no owner-rights function is open to anonymous visitors');
+    and has_function_privilege('anon', p.oid, 'execute') order by 1`);
+  // Discover is public to read: approved posts and the topics, through these four and nothing else (tested in discover.test.mjs).
+  assert.deepEqual(rows.map((r) => r.proname), ['get_discover_comments', 'get_discover_options', 'get_discover_post', 'get_discover_posts'], 'no other owner-rights function is open to anonymous visitors');
   for (const fn of ['payment_confirm_online', 'payment_event_seen', 'emails_to_send', 'run_daily_tasks', 'payment_checkout_begin']) {
     assert.equal(await value(db, `select has_function_privilege('authenticated', oid, 'execute') from pg_proc where proname = $1`, [fn]), false, fn);
   }

@@ -346,6 +346,23 @@ test('a talent profile is submitted directly with a photo, a CV and a certificat
   await adm.ctx.close();
 });
 
+test('a free credit earned with videos pays for the profile in the form itself, and no payment is left open', async () => {
+  const b = await makeBackend();
+  await b.sql(`insert into public.talent_credits (user_id, source, plan) values ($1, 'correction', 'premium30')`, [PEOPLE.seeker.id]);
+  const t = await open(browser, { backend: b.handle });
+  await login(t.page, PEOPLE.seeker);
+  await fillTalent(t.page);
+  await t.page.click('#tb-plan-cards .plan-card[data-plan="premium30"]');
+  await t.page.click('#submit-talent-direct-btn');
+  await t.page.waitForSelector('#tp-free-credit:has-text("You have 1 free talent listing credit")');
+  await t.page.screenshot({ path: `${ARTIFACTS}/direct-talent-credit.png` });
+  await t.page.click('#tp-free-credit [data-act="use-credit"]');
+  await t.page.waitForSelector('#view-dashboard.active #ghj-dash-panel .ghj-pf-badge');
+  assert.deepEqual(await b.sql(`select plan, status, awaiting_plan from public.talent_profiles where owner_id = $1`, [PEOPLE.seeker.id]), [{ plan: 'premium30', status: 'pending', awaiting_plan: null }]);
+  assert.deepEqual(await b.sql(`select status from public.payments where user_id = $1`, [PEOPLE.seeker.id]), [{ status: 'cancelled' }]);
+  assert.deepEqual(t.errors, []);
+});
+
 test('the sharing rule for talent profiles still applies to the direct button, and WhatsApp still works', async () => {
   const b = await makeBackend();
   const t = await open(browser, { backend: b.handle });

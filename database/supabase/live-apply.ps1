@@ -8,7 +8,7 @@
     3. Reads only: counts the accounts and profiles, and runs 03_verify.sql, which must say ok everywhere
        (the 19 December protections must already be in place).
     4. Shows what it found and asks you to type UPDATE LIVE.
-    5. Runs 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql. Each one is all or nothing: on an
+    5. Runs 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql. Each one is all or nothing: on an
        error that file is undone and the script stops. They add tables, columns, functions and rules; they
        delete no table, column or row, and are safe to run again.
     6. Checks again: 03_verify.sql must say ok everywhere, and the number of accounts and profiles must not
@@ -77,7 +77,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $backupOk) { Stop-Apply "The backup $($latest.FullName) did not pass its check. Run backup.ps1 again." }
 Write-Host "Backup found and checked: $($latest.FullName)" -ForegroundColor Cyan
 
-foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '03_verify.sql') {
+foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '03_verify.sql') {
   if (-not (Test-Path -LiteralPath (Join-Path $sqlDir $f))) { Stop-Apply "$f is missing from $sqlDir." }
 }
 
@@ -138,7 +138,7 @@ Write-Host "  accounts (auth.users): $($before.Users)   profiles: $($before.Prof
 Write-Host '  the 19 December protections are in place (03_verify.sql: all ok)'
 if ($before.HasPlatform) { Write-Host '  the platform files were run before; running them again is safe' }
 Write-Host ''
-Write-Host 'Next: 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, then the check.'
+Write-Host 'Next: 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, then the check.'
 if (-not $testUrl) {
   $answer = "$(Read-Host 'Type UPDATE LIVE and press Enter to go ahead (anything else stops, nothing changed)')"
   if ($answer.Trim() -cne 'UPDATE LIVE') { Stop-Apply 'You chose to stop. Nothing was changed.' }
@@ -146,7 +146,7 @@ if (-not $testUrl) {
 
 # 5. The change.
 $done = @()
-foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql') {
+foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql') {
   Write-Host "Running $f ..."
   $r = Invoke-Psql @('-q', '-f', "/sql/$f")
   if ($r.Code -ne 0) {

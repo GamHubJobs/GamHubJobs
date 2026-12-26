@@ -191,10 +191,12 @@
 
   /** The payment comes first: everything is kept, but nothing is submitted until it is confirmed. */
   async function paymentStep(box, what, order, tab, live, formId) {
+    const free = tab === 'talent' ? await P().call('get_my_talent_credits').catch(() => null) : null;
     box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>' +
       '<h3>Pay to submit your ' + what + '</h3>' +
       '<p><strong>' + esc(order.label) + ': ' + money(order.amount, order.currency) + '</strong><br>Order ' + esc(order.code) + '</p>' +
       '<p><strong>Not submitted yet.</strong> Everything you filled in is saved. ' + (live ? 'Your live page stays as it is. The changes go' : 'It goes') + ' to our team for review as soon as your payment is confirmed.</p>' +
+      (free && free.left ? '<p id="tp-free-credit"><strong>You have ' + free.left + ' free talent listing credit' + (free.left > 1 ? 's' : '') + '.</strong> One credit pays for ' + esc(free.label) + ' for ' + esc(free.days) + ' days, with nothing to pay.<br><button class="btn btn-gold btn-sm" type="button" data-act="use-credit">Use a free credit instead</button></p>' : '') +
       await paymentButtons(order) +
       '<p class="ghj-pf-muted">Not ready to pay? Your ' + what + ' waits for you in <a href="/dashboard?tab=' + tab + '" data-act="go-dashboard">your dashboard</a>.</p>' +
       (formId ? '<p><button class="btn btn-ghost btn-sm" type="button" data-direct="back-to-form" data-form="' + formId + '" data-box="' + box.id + '">Change the plan or the details</button></p>' : '');

@@ -19,6 +19,8 @@ declare global {
   function getCompanyLogoHTML(name: string, size: number, cls: string): string;
   function trackJobSearchUsed(q: string, cat: string, type: string, count: number, location: string): void;
   function showView(id: string): void;
+  /** "Answer a few questions to generate" (js/ghj-guided.js). */
+  function ghjGuide(button: HTMLElement): void;
   interface Window { filterJobs: () => void; initJobSearchView: () => void; renderJobs: (jobs: Job[]) => void }
 }
 

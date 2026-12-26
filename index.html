@@ -104,6 +104,7 @@
 <link rel="stylesheet" href="/css/auth.css">
 <link rel="stylesheet" href="/update-request.css">
 <link rel="stylesheet" href="/css/platform.css">
+<link rel="stylesheet" href="/css/discover.css">
 <link rel="stylesheet" href="/motion.css">
 <link rel="stylesheet" href="/css/ui.css">
 
@@ -195,6 +196,7 @@
   <a class="nav-logo" href="/" data-go="landing"><svg class="nav-logo-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#C89B3C"/><path fill="#2A1B0A" transform="translate(4 8)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/></svg><span>GamHub <span class="nav-logo-jobs">Jobs</span></span></a>
   <div class="nav-links">
     <a href="/job-search" data-view="job-search" data-go="job-search">Jobs</a>
+    <a href="/discover" data-view="discover" data-go="discover">Discover</a>
     <a href="/companies" data-view="companies" data-go="companies">Companies</a>
     <a href="/talent-board" data-view="talent-board" data-go="talent-board">Talent</a>
     <a href="/career-guide" data-view="career-guide" data-go="career-guide">Career guide</a>
@@ -244,6 +246,7 @@
   <a href="#" id="drawer-account-btn" onclick="ghjShowAccount();closeMobileNav()" style="display:none"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> My Account</a>
   
   <a href="/job-search" data-view="job-search" data-go="job-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg> Find jobs</a>
+  <a href="/discover" data-view="discover" data-go="discover"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z"/></svg> Discover</a>
   <a href="/companies" data-view="companies" data-go="companies"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg> Companies</a>
   <a href="/talent-board" data-view="talent-board" data-go="talent-board"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg> Talent</a>
   <a href="/career-guide" data-view="career-guide" data-go="career-guide"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg> Career guide</a>
@@ -359,7 +362,7 @@
         <p>Jobs, companies and talent in The Gambia.</p>
       </div>
       <nav aria-label="Job seekers"><h3>Job seekers</h3>
-        <a href="/job-search" data-go="job-search">Find jobs</a><a href="/companies" data-go="companies">Companies</a><a href="/cv-builder" data-go="wizard">CV builder</a><a href="/career-guide" data-go="career-guide">Career guide</a></nav>
+        <a href="/job-search" data-go="job-search">Find jobs</a><a href="/discover" data-go="discover">Discover</a><a href="/companies" data-go="companies">Companies</a><a href="/cv-builder" data-go="wizard">CV builder</a><a href="/career-guide" data-go="career-guide">Career guide</a></nav>
       <nav aria-label="Employers"><h3>Employers</h3>
         <a href="/post-a-job" data-go="employer">Post a job</a><a href="/talent-board" data-go="talent-board">Browse talent</a><a href="#" onclick="showView('add-company')">List your company</a></nav>
       <nav aria-label="About"><h3>GamHub Jobs</h3>
@@ -677,6 +680,8 @@
 <!-- ============================================================
      VIEW 5b — JOB SEARCH
      ============================================================ -->
+<div id="view-discover" class="view"><div id="discover-root" class="disc"><h1>Discover</h1><p>Jobs, companies, talent and useful videos in one place.</p><p role="status">Loading…</p></div></div>
+
 <div id="view-job-search" class="view">
 
   <div class="js-topbar">
@@ -2401,12 +2406,12 @@
 <div id="view-privacy" class="view">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Privacy Policy</div>
-    <span class="legal-topbar-date">Last updated: 25 December 2026</span>
+    <span class="legal-topbar-date">Last updated: 26 December 2026</span>
     <button class="btn btn-ghost btn-sm" onclick="history.back();showView('landing')">← Back</button>
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">Last updated: 25 December 2026</div>
+      <div class="legal-last-updated">Last updated: 26 December 2026</div>
       <h1>Privacy Policy</h1>
       <p>GamHub Jobs is committed to protecting your personal information. This policy explains what data we collect, why we collect it, how it is stored, and your rights as a user operating in The Gambia and beyond.</p>
     </div>
@@ -2477,6 +2482,7 @@
       <ul>
         <li>Saved job listings (kept in your browser, and in your account when you are signed in)</li>
         <li>Career guide and interview practice progress. When you are signed in, a summary (such as scores and checklists, not your written answers) is also saved to your account so it follows you between devices</li>
+        <li>On Discover: the interests you choose, what you like, save, follow, hide, comment on and report, the TikTok links and posts you send, and the free credits you earn. Your interests and follows only order the page for you. Approved posts show the name you choose, never your email address</li>
         <li>Pages viewed and features used. Vercel Web Analytics counts page visits without cookies. If you choose Allow, Google Analytics also records which pages, searches, forms and services are used, the kind of account (job seeker or employer), and orders by their code and amount. We do not send it your name, email address, phone number, messages, CV or files. Google Analytics data about visits is kept for 14 months, then deleted</li>
         <li>Design preferences: colour palette, font choice, and CV theme (stored locally)</li>
       </ul>
@@ -2519,6 +2525,7 @@
         <li><strong>gamhubjobs_postjob_draft</strong>, <strong>gamhubjobs_addcompany_draft</strong>, <strong>gamhubjobs_talent_post_draft</strong> — forms you started and have not sent</li>
         <li><strong>ghj_share_unlock_count</strong> — how many times you shared GamHub Jobs to unlock a download or your profile</li>
         <li><strong>folio_saved_jobs</strong> — jobs you have saved</li>
+        <li><strong>ghj_discover</strong> — the interests you chose and what you hid on Discover</li>
         <li><strong>folio_cookie_consent</strong> — records whether you allowed Google Analytics</li>
         <li><strong>_ga</strong> cookies, <strong>ghj_analytics_once</strong>, <strong>ghj_user_type</strong> — set only if you allow Google Analytics: they tell a returning visit from a new one, and stop an order being counted twice</li>
         <li><strong>ghj_session_alive</strong> — a cookie set only if you sign in with "Remember me" unticked. It is removed when you close your browser, so you are signed out</li>
@@ -2533,6 +2540,7 @@
         <li><strong>Supabase</strong> (supabase.com) — Database, authentication, and Edge Functions hosting. EU-based servers.</li>
         <li><strong>WhatsApp (Meta)</strong> — Opens when you submit or share a listing. WhatsApp's own privacy policy applies to messages you send.</li>
         <li><strong>Google</strong> — Google Analytics (only after you choose Allow), and Google sign-in if you choose it.</li>
+        <li><strong>TikTok</strong> — Videos on Discover play in TikTok's own player. It loads only after you press play (or preview a video you share). TikTok then receives your IP address and may set its own cookies, and its privacy policy applies. We store only the link to the video, never the video.</li>
         <li><strong>ModemPay</strong> — Online payments. You pay on ModemPay's own page, and its privacy policy applies there.</li>
         <li><strong>Brevo</strong> — Sends our account emails and notices. It receives your email address and the content of the email.</li>
         <li><strong>Vercel</strong> — Website hosting and Vercel Web Analytics.</li>
@@ -2583,12 +2591,12 @@
 <div id="view-terms" class="view">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Terms of Service</div>
-    <span class="legal-topbar-date">Last updated: 24 December 2026</span>
+    <span class="legal-topbar-date">Last updated: 26 December 2026</span>
     <button class="btn btn-ghost btn-sm" onclick="history.back();showView('landing')">← Back</button>
   </div>
   <div class="legal-body">
     <div class="legal-hero">
-      <div class="legal-last-updated">Last updated: 24 December 2026</div>
+      <div class="legal-last-updated">Last updated: 26 December 2026</div>
       <h1>Terms of Service</h1>
       <p>These terms govern your use of GamHub Jobs, including the CV builder, cover letter generator, job search and applications, company pages, Talent Board, and employer features. By using GamHub Jobs you agree to these terms.</p>
     </div>
@@ -2608,6 +2616,7 @@
         <li><a href="#terms-11">Governing Law</a></li>
         <li><a href="#terms-12">Payments and Refunds</a></li>
         <li><a href="#terms-13">Contact</a></li>
+        <li><a href="#terms-14">Discover and the Contributor Programme</a></li>
       </ol>
     </div>
     <div class="legal-section" id="terms-1">
@@ -2630,6 +2639,20 @@
         <li><strong>Employer Portal:</strong> A dashboard for businesses to post jobs, receive applications and manage their company page. Listings are reviewed by GamHub Jobs before going live.</li>
       </ul>
       <p>We reserve the right to modify, suspend, or discontinue any part of the service at any time, with or without notice.</p>
+    </div>
+    <div class="legal-section" id="terms-14">
+      <div class="legal-section-num">Section 14</div>
+      <h2>Discover and the Contributor Programme</h2>
+      <p>On Discover you can share links to public TikTok videos and write posts. Everything is checked by our team before it is shown.</p>
+      <ul>
+        <li><strong>What you may share:</strong> videos and posts that are useful for work, learning or business and that follow section 5. Do not share private, misleading, hateful, sexual or dangerous content.</li>
+        <li><strong>The maker's rights:</strong> a video stays the property of the person who made it. Sharing a link does not make it yours, and their TikTok name is always shown. Videos play from TikTok; we do not copy them. Makers can ask us to take a link down at gamhubjobs@gmail.com.</li>
+        <li><strong>The reward:</strong> every 10 unique TikTok videos you submit that our team verifies and approves earn 1 free talent listing credit. Counting continues, so 20 videos earn 2 credits, 30 earn 3, and so on.</li>
+        <li><strong>What does not count:</strong> videos that are waiting, rejected, withdrawn, already shared by anyone, or not available, and written posts.</li>
+        <li><strong>Using a credit:</strong> one credit gives your own talent profile the plan and the days shown with the credit. The profile is still reviewed. A credit cannot be used for job or company listings, given or sold to someone else, or exchanged for money.</li>
+        <li><strong>Fair use:</strong> one person takes part with one account. If videos were counted by mistake or through cheating, we can remove them from the count, withdraw unused credits and stop an account from earning. We tell you the reason, and you can ask us to look again.</li>
+        <li><strong>Changes:</strong> we may change or end the programme for later videos. Credits you have already earned fairly stay yours.</li>
+      </ul>
     </div>
     <div class="legal-section" id="terms-3">
       <div class="legal-section-num">Section 03</div>
@@ -2703,7 +2726,7 @@
   <ul>
     <li><strong>When a plan starts:</strong> when the payment is confirmed. With a paid plan, payment comes first: your job, company profile or talent profile is saved, and is submitted to us for review once the payment is confirmed. A company or talent listing runs from the day it is approved or, if it is already live, from the day of payment.</li>
     <li><strong>Job posts:</strong> posts bought with a job plan have no end date. Posts included in a company plan can be used until that plan ends.</li>
-    <li><strong>Free listings are one time only:</strong> each account has one free job listing, one free company listing and one free talent profile. When a free listing ends, it cannot be renewed for free. To continue, choose a paid plan.</li>
+    <li><strong>Free listings are one time only:</strong> each account has one free job listing, one free company listing and one free talent profile. When a free listing ends, it cannot be renewed for free. To continue, choose a paid plan. A talent profile can also continue with a free listing credit earned in the Contributor Programme (section 14).</li>
     <li><strong>No automatic renewal:</strong> plans are paid once and are not renewed or charged again by themselves.</li>
     <li><strong>Receipts:</strong> you find them in your dashboard, under Payments.</li>
     <li><strong>Refunds:</strong> email us to ask for one. We look at each request, pay approved refunds back by hand, and may withdraw what the payment unlocked.</li>
@@ -3685,6 +3708,7 @@
 <nav id="tabbar" aria-label="Quick navigation">
   <a href="/" data-view="landing" data-go="landing"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
   <a href="/job-search" data-view="job-search" data-go="job-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span>Jobs</span></a>
+  <a href="/discover" data-view="discover" data-go="discover"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z"/></svg><span>Discover</span></a>
   <a href="/post-a-job" data-view="employer" data-go="employer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Post</span></a>
   <a href="/cv-builder" data-view="wizard" data-go="wizard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>CV</span></a>
   <a href="/dashboard" data-view="dashboard" data-go="dashboard"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Account</span></a>

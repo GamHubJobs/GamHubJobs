@@ -24,7 +24,7 @@
     expired: 'Expired', change_pending: 'Changes waiting for review', paid: 'Paid', cancelled: 'Cancelled', failed: 'Failed',
     refunded: 'Refunded', partially_refunded: 'Partly refunded', hidden: 'Hidden', open: 'Open', resolved: 'Resolved', dismissed: 'Dismissed',
     new: 'New', contacted: 'Contacted', done: 'Done', awaiting_payment: 'Waiting for payment', changes_requested: 'Corrections requested',
-    removed: 'Removed' };
+    removed: 'Removed', unavailable: 'Not available', duplicate: 'Duplicate' };
   const REQUEST_LABEL = { social_media: 'Social media', update_company: 'Company update', update_job: 'Job update', update_talent: 'Talent profile update' };
   const KIND_LABEL = { cv: 'CV', certificate: 'Certificate', portfolio: 'Portfolio', job_attachment: 'Job document', company_document: 'Company document', other: 'Other' };
   /** A picture from public-media (checked by the database), or nothing. */
@@ -48,9 +48,9 @@
   /** With a paid plan the payment comes first; until then nothing is submitted. */
   const unpaid = (x, type, what) => (x.awaiting_plan ? '<p class="ghj-pf-note"><b>Not submitted yet.</b> Your ' + what + ' ' + (x.pending_change ? 'changes are' : 'is') + ' saved, and waiting for the ' + esc(planName(x.awaiting_plan)) + ' payment. The confirmed payment sends it to our team for review. <button class="btn btn-gold btn-sm" data-act="pay-job" data-type="' + type + '" data-plan="' + esc(x.awaiting_plan) + '">Pay now</button></p>' : '');
   const premiumNote = (what) => '<p class="ghj-pf-note">' + what + ' <button class="btn btn-ghost btn-sm" data-act="dash-tab" data-tab="payments">See the Premium plan</button></p>';
-  /** The page a notice is about. Links come from the database; only our own two pages are followed. */
+  /** The page a notice is about. Links come from the database; only our own pages are followed. */
   function noticeLink(n) {
-    if (!/^\/(dashboard|admin)([/?]|$)/.test(n.link || '')) return '';
+    if (!/^\/(dashboard|admin|discover)([/?]|$)/.test(n.link || '')) return '';
     if (n.link !== '/dashboard') return n.link;
     const about = /company/i.test(n.title) ? 'company' : /talent/i.test(n.title) ? 'talent' : 'jobs';
     return '/dashboard?tab=' + (n.kind === 'application' ? (/^New application/.test(n.title) ? 'jobs' : 'applications') : n.kind === 'service' ? 'company' : n.kind === 'review' ? about : 'notifications');
@@ -280,11 +280,11 @@
     });
   }
 
-  function reportDialog(type, target) {
-    if (!P().signedIn()) { showAuthModal(() => reportDialog(type, target)); return; }
+  function reportDialog(type, target, reason) {
+    if (!P().signedIn()) { showAuthModal(() => reportDialog(type, target, reason)); return; }
     const m = modal('<h2>Report this ' + esc(type) + '</h2><form><label class="ghj-auth-label" for="ghj-in-reason">Reason</label><select id="ghj-in-reason" name="reason" class="ghj-auth-input">' +
       [['scam', 'Looks like a scam or asks for money'], ['wrong_information', 'Wrong information'], ['offensive', 'Offensive'], ['duplicate', 'Duplicate'],
-        ['expired', 'No longer available'], ['other', 'Something else']].map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('') +
+        [type === 'post' ? 'unavailable' : 'expired', type === 'post' ? 'The video does not work any more' : 'No longer available'], ['other', 'Something else']].map(([v, l]) => '<option value="' + v + '"' + (v === reason ? ' selected' : '') + '>' + l + '</option>').join('') +
       '</select><label class="ghj-auth-label" for="ghj-in-detail">Details (optional)</label><textarea id="ghj-in-detail" name="detail" rows="4" maxlength="2000" class="ghj-auth-input"></textarea>' +
       '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Send report</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
     m.querySelector('form').addEventListener('submit', async (e) => {
@@ -312,8 +312,8 @@
   }
 
   /* ════════════════ Dashboard ════════════════ */
-  const DASH_TABS = [['overview', 'Overview'], ['applications', 'Applications'], ['documents', 'CVs and documents'], ['saved', 'Saved jobs'],
-    ['jobs', 'My jobs'], ['company', 'Company'], ['talent', 'Talent profile'], ['payments', 'Payments and credits'], ['notifications', 'Notices'], ['settings', 'Settings']];
+  const DASH_TABS = [['overview', 'Overview'], ['applications', 'Applications'], ['documents', 'CVs and documents'], ['saved', 'Saved'],
+    ['jobs', 'My jobs'], ['company', 'Company'], ['talent', 'Talent profile'], ['contributor', 'Videos and rewards'], ['payments', 'Payments and credits'], ['notifications', 'Notices'], ['settings', 'Settings']];
   let dashTab = 'overview';
   // Icons: Lucide (lucide.dev, ISC licence).
   const TAB_ICON = {
@@ -334,6 +334,8 @@
     service_requests: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"/>',
     audit: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     research: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    contributor: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z"/>',
+    discover: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m10 8 6 4-6 4Z"/>',
     arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   };
   const icon = (k) => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (TAB_ICON[k] || '') + '</svg>';
@@ -362,8 +364,8 @@
     let acct;
     try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card"><p>' + esc(err.message) + '</p></div>'; return; }
     const employer = acct.profile && acct.profile.account_type === 'employer';
-    const order = employer ? ['overview', 'jobs', 'company', 'payments', 'notifications', 'applications', 'documents', 'saved', 'talent', 'settings']
-      : ['overview', 'applications', 'documents', 'saved', 'talent', 'payments', 'notifications', 'jobs', 'company', 'settings'];
+    const order = employer ? ['overview', 'jobs', 'company', 'payments', 'notifications', 'applications', 'documents', 'saved', 'talent', 'contributor', 'settings']
+      : ['overview', 'applications', 'documents', 'saved', 'talent', 'contributor', 'payments', 'notifications', 'jobs', 'company', 'settings'];
     const tabs = order.map((k) => DASH_TABS.find((t) => t[0] === k));
     root.innerHTML = '<div class="ghj-acct-heading"><h1>My dashboard</h1><p>' + esc(acct.email) + (acct.profile.is_admin ? ' · <a href="/admin" data-act="go-admin">Admin dashboard</a>' : '') + ' · <a href="#" data-guides>Guides</a></p></div>' +
       '<div class="ghj-pf-shell"><div class="ghj-pf-tabs" role="tablist" aria-label="Dashboard">' + tabs.map(([k, l]) => '<button role="tab" class="ghj-pf-tab' + (k === dashTab ? ' active' : '') + '" aria-selected="' + (k === dashTab) + '" data-act="dash-tab" data-tab="' + k + '">' + icon(k) + l +
@@ -375,6 +377,9 @@
   }
 
   const statTile = (n, label) => '<div class="ghj-pf-stat"><b>' + esc(n) + '</b><span>' + esc(label) + '</span></div>';
+
+  /** Credits earned by sharing videos. None when the database does not know them yet. */
+  const freeCredits = () => P().call('get_my_talent_credits').then((c) => c || { left: 0 }, () => ({ left: 0 }));
 
   const DASH = {
     async overview(el, acct) {
@@ -429,10 +434,13 @@
       el._saved = saved;
     },
     async saved(el) {
-      const list = await P().call('get_saved_jobs');
+      const [list, posts] = await Promise.all([P().call('get_saved_jobs'), P().call('get_saved_posts').catch(() => [])]);
       el.innerHTML = '<div class="ghj-profile-card"><h3>Saved jobs</h3>' + (list.length ? '<ul class="ghj-pf-list">' + list.map((s) => '<li><a href="/job/' + encodeURIComponent(s.job_ref) + '" data-act="open-job" data-ref="' + esc(s.job_ref) + '">' + esc(s.title || s.job_ref) + '</a>' +
         '<span><small>' + day(s.saved_at) + '</small><button class="btn btn-ghost btn-sm" data-act="unsave" data-ref="' + esc(s.job_ref) + '">Remove</button></span></li>').join('') + '</ul>'
-        : '<p>Use "Save job" on any job page to keep it here.</p>') + '</div>';
+        : '<p>Use "Save job" on any job page to keep it here.</p>') + '</div>' +
+        '<div class="ghj-profile-card"><h3>Saved videos and posts</h3>' + (posts.length ? '<ul class="ghj-pf-list">' + posts.map((s) => '<li><a href="/discover?post=' + esc(s.id) + '" data-act="notice">' + esc((s.title || s.body || '').slice(0, 100)) + '</a>' +
+          '<button class="btn btn-ghost btn-sm" data-act="unsave-post" data-id="' + esc(s.id) + '">Remove</button></li>').join('') + '</ul>'
+        : '<p>Use the save button on <a href="/discover" data-act="view" data-view="discover">Discover</a> to keep a video or post here.</p>') + '</div>';
     },
     async jobs(el, acct) {
       const jobs = await P().call('get_my_jobs');
@@ -491,9 +499,12 @@
         el._gallery = window.GHJDirect.picker(el.querySelector('#ghj-co-gallery'), { kind: 'picture', max: 6 });
       }
     },
+    contributor: (el) => window.ghjPanel('contributor', el),
     async talent(el, acct) {
       const t = acct.talent || {};
-      el.innerHTML = '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(statusOf(t)) : '') + '</div>' + (acct.talent ? unpaid(t, 'talent', 'talent profile') + ended(t, 'profile') : '') +
+      const free = await freeCredits();
+      el.innerHTML = (free.left ? '<div class="ghj-profile-card" id="ghj-free-credit"><h3>You have ' + free.left + ' free talent listing credit' + (free.left > 1 ? 's' : '') + '</h3><p>One credit pays for ' + esc(free.label) + ' for ' + duration(free.days) + ', with nothing to pay. You earned it by sharing videos.</p>' +
+        (acct.talent ? '<button class="btn btn-gold btn-sm" data-act="use-credit">Use one free credit</button>' : '<p class="ghj-pf-muted">Create your profile below first. Then you can use the credit here.</p>') + '</div>' : '') + '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(statusOf(t)) : '') + '</div>' + (acct.talent ? unpaid(t, 'talent', 'talent profile') + ended(t, 'profile') : '') +
         (acct.talent ? '<p class="ghj-pf-muted">Shown on the talent board: ' + (t.visibility === 'public' && statusOf(t) === 'approved' ? 'yes' : 'no') + ' · ' + esc(planName(t.plan)) + ' plan' + (t.expires_at ? ' until ' + day(t.expires_at) : '') +
           ' <button class="btn btn-ghost btn-sm" data-act="talent-visibility" data-on="' + (t.visibility !== 'public') + '">' + (t.visibility === 'public' ? 'Hide my profile' : 'Show my profile') + '</button></p>' : '') +
         (t.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(t.review_note) + '</p>' : '') + (t.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
@@ -512,9 +523,9 @@
       if (window.GHJDirect && t.plan === 'premium60') el._photo = window.GHJDirect.picker(el.querySelector('#ghj-tp-photo'), { kind: 'picture', max: 1 });
     },
     async payments(el) {
-      const [mine, settings, plans] = await Promise.all([P().call('get_my_payments'), P().settings(true), loadPlans()]);
+      const [mine, settings, plans, free] = await Promise.all([P().call('get_my_payments'), P().settings(true), loadPlans(), freeCredits()]);
       const subs = mine.subscriptions || {};
-      el.innerHTML = '<div class="ghj-pf-stats">' + statTile(mine.credits.reduce((n, c) => n + (c.left || 0), 0), 'Job posting credits left') +
+      el.innerHTML = '<div class="ghj-pf-stats">' + statTile(mine.credits.reduce((n, c) => n + (c.left || 0), 0), 'Job posting credits left') + (free.left ? statLink(free.left, 'Free talent listing credits', 'dash-tab', 'talent') : '') +
         (subs.company ? statTile(planName(subs.company.plan) + (subs.company.expires_at ? ' to ' + day(subs.company.expires_at) : ''), 'Company plan') : '') +
         (subs.talent ? statTile(planName(subs.talent.plan) + (subs.talent.expires_at ? ' to ' + day(subs.talent.expires_at) : ''), 'Talent plan') : '') + '</div>' +
         '<div class="ghj-profile-card"><h3>Buy a plan</h3><p class="ghj-pf-muted">Prices are set by GamHub Jobs. ' + (settings.online_payments && settings.manual_payments ? 'Pay online with ModemPay, or arrange payment on WhatsApp.' : settings.online_payments ? 'Pay online with ModemPay.' : settings.manual_payments ? 'Payment is arranged on WhatsApp; your plan starts when our team confirms it.' : 'Payments are paused at the moment.') + ' Paying for the plan you already have adds its days to the days you have left.</p>' +
@@ -571,8 +582,10 @@
   /** An order was made: pay online, arrange it on WhatsApp, or later. Only the ways that are switched on. */
   async function payDialog(order, next) {
     const s = await P().settings();
+    const free = order.listing_type === 'talent' ? await freeCredits() : { left: 0 };
     modal('<h2>' + esc(order.label) + '</h2><p><strong>' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '</p><p>' + esc(next) + '</p>' +
       (s.online_payments || s.manual_payments ? '' : '<p>Payments are paused at the moment. Your order is kept under Payments in your dashboard.</p>') +
+      (free.left ? '<p>You have a free credit for ' + esc(free.label) + ' (' + duration(free.days) + ').</p><button class="btn btn-gold btn-sm" data-act="use-credit">Use a free credit instead</button>' : '') +
       '<div class="ghj-pf-row">' + (s.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(order.id) + '">Pay online (ModemPay)</button>' : '') +
       (s.manual_payments ? '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify(order)) + '">Arrange payment on WhatsApp</button>' : '') +
       '<button class="btn btn-ghost btn-sm" data-act="close-modal">Later</button></div>');
@@ -636,7 +649,7 @@
 
   /* ════════════════ Admin dashboard ════════════════ */
   const ADMIN_TABS = [['overview', 'Overview'], ['jobs', 'Jobs'], ['companies', 'Companies'], ['talent', 'Talent'], ['users', 'Users'], ['payments', 'Payments'],
-    ['credits', 'Credits'], ['applications', 'Applications'], ['reports', 'Reports'], ['service_requests', 'Service requests'], ['audit', 'Activity log'], ['research', 'Research'], ['settings', 'Switches and prices']];
+    ['credits', 'Credits'], ['applications', 'Applications'], ['discover', 'Discover'], ['reports', 'Reports'], ['service_requests', 'Service requests'], ['audit', 'Activity log'], ['research', 'Research'], ['settings', 'Switches and prices']];
   const ADMIN_FILTERS = { jobs: ['pending', 'awaiting_payment', 'changes_requested', 'changes', 'live', 'rejected'], companies: ['pending', 'awaiting_payment', 'changes', 'approved', 'rejected', 'hidden'], talent: ['pending', 'awaiting_payment', 'changes', 'approved', 'rejected', 'hidden'],
     users: ['job_seeker', 'employer', 'admin', 'suspended'], payments: ['pending', 'problem', 'paid', 'cancelled', 'refunded'], applications: ['submitted', 'reviewing', 'shortlisted', 'hired', 'rejected'],
     reports: ['open', 'resolved', 'dismissed'], service_requests: ['new', 'contacted', 'done', 'cancelled'] };
@@ -659,6 +672,7 @@
     try {
       if (adminTab === 'overview') await adminOverview(panel);
       else if (adminTab === 'settings') await adminSettings(panel);
+      else if (adminTab === 'discover') await window.ghjPanel('admin', panel);
       else if (adminTab === 'research') await ghjRenderResearch(panel, { esc, bars, csv, call: P().call });
       else await adminList(panel, adminTab);
     } catch (err) { panel.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; }
@@ -693,9 +707,9 @@
   }
 
   async function adminOverview(el) {
-    const o = await P().call('admin_overview');
+    const [o, videos] = await Promise.all([P().call('admin_overview'), P().call('admin_discover_waiting').catch(() => 0)]);
     const n = (k) => Number(o.applications[k] || 0);
-    const queue = [['jobs', 'Jobs to review', o.jobs.pending + o.jobs.changes], ['companies', 'Companies to review', o.companies.pending], ['talent', 'Talent profiles to review', o.talent.pending],
+    const queue = [['jobs', 'Jobs to review', o.jobs.pending + o.jobs.changes], ['companies', 'Companies to review', o.companies.pending], ['talent', 'Talent profiles to review', o.talent.pending], ['discover', 'Videos and posts to review', Number(videos) || 0],
       ['payments', 'Payments with a problem', o.payments.problems], ['payments', 'Unpaid orders', o.payments.pending], ['reports', 'Open reports', o.reports_open],
       ['service_requests', 'New service requests', o.service_requests_new]].filter((q) => q[2] > 0);
     const flow = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'].filter(n).map((k) => [STATUS_LABEL[k], n(k)]);
@@ -831,6 +845,8 @@
   const SWITCHES = { platform_submissions: 'Save job, company and talent submissions to the database', whatsapp_submissions: 'Offer WhatsApp as another way to send a submission',
     platform_applications: 'Allow "Apply on GamHub Jobs" on jobs that accept it', online_payments: 'Online payment with ModemPay',
     manual_payments: 'Payment by arrangement on WhatsApp, confirmed by an administrator', email_notices: 'Send notices by email as well',
+    discover: 'Show videos and posts on Discover', discover_submissions: 'Accept new TikTok links and posts for Discover', discover_comments: 'Allow comments on Discover posts',
+    contributor_rewards: 'Count approved videos towards free talent listing credits',
     admin_mfa_required: 'Administrators must confirm sign-in with an authenticator app' };
   /* Two-step sign-in for administrators. Setting it up and testing it never turns the requirement on; the switch below
      stays locked until this sign-in has been confirmed with a code (the database checks the same). */
@@ -927,13 +943,21 @@
     const reload = () => renderDashboard(dashTab);
     switch (a) {
       case 'dash-tab': GHJAnalytics.track('dashboard_tab_opened', { tab: t.dataset.tab }); history.replaceState(null, '', '/dashboard?tab=' + t.dataset.tab); return renderDashboard(t.dataset.tab);
-      case 'notice': { const to = new URL(t.getAttribute('href'), location.origin); const admin = to.pathname.startsWith('/admin'); history.replaceState(null, '', to.pathname + to.search);
+      case 'notice': { const to = new URL(t.getAttribute('href'), location.origin); const admin = to.pathname.startsWith('/admin');
+        if (to.pathname === '/discover') { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); history.pushState({ ghjView: 'discover' }, '', to.pathname + to.search); return showView('discover'); }
+        history.replaceState(null, '', to.pathname + to.search);
         if (currentView !== (admin ? 'admin' : 'dashboard')) return showView(admin ? 'admin' : 'dashboard');
         return admin ? renderAdmin() : renderDashboard(); }
       case 'admin-tab': history.replaceState(null, '', '/admin?tab=' + t.dataset.tab); return renderAdmin(t.dataset.tab);
       case 'apply': return applyDialog(t.dataset.job, t.dataset.title);
       case 'save-job': return toggleSave(t);
-      case 'report': return reportDialog(t.dataset.type, t.dataset.target);
+      case 'report': return reportDialog(t.dataset.type, t.dataset.target, t.dataset.reason);
+      case 'use-credit': return guarded(t, async () => {
+        const r = await P().call('use_talent_credit');
+        P().resetAccount();
+        closeModal(); say('Free credit used. ' + (r.approved_at ? 'Your profile is shown until ' + day(r.expires_at) + '.' : 'Our team reviews your profile next. Nothing to pay.'), 'success');
+        if (currentView !== 'dashboard') { history.replaceState(null, '', '/dashboard?tab=talent'); showView('dashboard'); } else renderDashboard('talent');
+      });
       case 'withdraw': if (!window.confirm('Withdraw this application?')) return; return guarded(t, async () => { await P().call('withdraw_my_application', { p_id: id }); reload(); });
       case 'open-doc': return guarded(t, () => P().openDocument(id));
       case 'delete-doc': if (!window.confirm('Delete this file?')) return; return guarded(t, async () => { await P().deleteDocument(id); reload(); });
@@ -951,6 +975,7 @@
       }
       case 'delete-saved-doc': if (!window.confirm('Delete this saved document?')) return; return guarded(t, async () => { await P().call('delete_my_saved_document', { p_id: id }); reload(); });
       case 'unsave': return guarded(t, async () => { await P().call('unsave_job', { p_ref: t.dataset.ref }); setLocalSaved(localSaved().filter((s) => s.ref !== t.dataset.ref)); savedRefs = null; reload(); });
+      case 'unsave-post': return guarded(t, async () => { await P().call('mark_post', { p_id: id, p_mark: 'save', p_on: false }); reload(); });
       case 'open-job': { const job = JOB_LISTINGS.find((j) => String(j.id) === t.dataset.ref); if (job) openJobPage(job); else say('This job is no longer listed.'); return; }
       case 'applicants': return guarded(t, () => showApplicants(id, t.closest('.ghj-profile-card')));
       case 'edit-job': { const j = ($('#ghj-dash-panel')._jobs || []).find((x) => x.id === id); if (j) editJobDialog(j); return; }

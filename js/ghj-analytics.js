@@ -206,7 +206,11 @@ window.GHJAnalytics = (function () {
     contact_talent: () => track('talent_message_sent'),
     register_document: (a) => track('file_uploaded', { file_kind: a.p_kind }),
     request_service: (a) => track('service_requested', { service: a.p_service }),
-    report_content: (a) => track('content_reported', { content_type: a.p_type, reason: a.p_reason }),
+    report_content: (a) => track(a.p_type === 'post' ? 'discovery_post_report' : 'content_reported', { content_type: a.p_type, reason: a.p_reason }),
+    submit_tiktok: (a, r) => track('tiktok_submission_completed', { category: r && r.category, status: r && r.status }),
+    submit_post: (a) => track('discovery_post_submitted', { post_kind: a.p && a.p.kind, category: a.p && a.p.category }),
+    add_discover_comment: () => track('discovery_post_comment'),
+    use_talent_credit: (a, r) => track('contributor_credit_redeemed', { plan: r && r.plan }),
     update_my_account: (a) => { if (a.p && a.p.account_type) track('account_type_set', { account_type: a.p.account_type }); },
     create_payment_order: (a, r) => checkout(r),
     get_my_payments: (a, r) => ((r && r.payments) || []).forEach((p) => { orders[p.id] = p; }),
@@ -248,6 +252,14 @@ window.GHJAnalytics = (function () {
         else if (x.kind === 'job') track('job_published', { job_category: x.category, job_location: x.location, plan: x.plan });
         else if (x.kind === 'company') track('company_published', { industry: x.category, plan: x.plan });
         else if (x.kind === 'talent') track('talent_profile_published', { category: x.category, plan: x.plan });
+      });
+      // What a reviewer decided about shared videos, and credits earned (database/supabase/16_discover.sql)
+      const news = await p.call('claim_my_discover_analytics');
+      (Array.isArray(news) ? news : []).forEach((x) => {
+        if (x.kind === 'video_approved') track('tiktok_submission_approved', { category: x.what });
+        else if (x.kind === 'video_rejected') track('tiktok_submission_rejected', { category: x.what });
+        else if (x.kind === 'credit') { track('contributor_reward_milestone_reached', { milestone: Number(x.what) }); track('contributor_credit_issued', { milestone: Number(x.what) }); }
+        else if (x.kind === 'level') track('contributor_badge_earned', { badge: x.what });
       });
     } catch (e) { /* the next visit asks again */ }
     claiming = false;
