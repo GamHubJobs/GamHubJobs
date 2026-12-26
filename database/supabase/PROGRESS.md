@@ -2,12 +2,23 @@
 
 Last updated 26 December 2026.
 
-## On this computer only: Discover and the contributor rewards
+## Not uploaded yet: CV and cover letter pages, and every page on a phone
+
+Owner's request, 26 December 2026. Branch `feature/documents-and-mobile`. No database or server program change.
+
+- **CV and cover letter:** `js/ghj-documents.js` and `css/documents.css` divide the text into real A4 pages. The preview, the PDF and the printed copy are the same pages. Long letters continue on page 2 instead of being cut. The words in the PDF can be searched and copied.
+- **Phones:** the shared causes are fixed in the last part of `css/ui.css`. The "Answer a few questions" helper is a window of its own (`js/ghj-guided.js`), so the window below cannot cut it.
+- **`hidden` always hides:** a member was shown the "Admin dashboard" button on My Account. It opened nothing: the database refuses anyone who is not an administrator.
+- **Tests:** `documents.test.mjs` reads real PDFs; `mobile.test.mjs` checks pages and windows at phone sizes with the rules in `layout.mjs`; `tests/repo/course-app.test.mjs` checks that everything the course app copies is still here.
+- **For the owner to confirm:** the helper on a real iPhone. The cut-off could not be reproduced on this computer, also not in WebKit, the engine Safari uses.
+
+## Live since 26 December 2026 (pull request #20): Discover and the contributor rewards
 
 Owner's request, 26 December 2026. Branch `feature/discover`. How it works: `docs/DISCOVER.md`.
 
-- **Database:** new file `16_discover.sql`. Not run anywhere yet (GamHub Dev first, then live after a fresh backup).
-- **Server program:** new `tiktok-link` (opens short TikTok links). Not uploaded yet; `payments-setup.ps1 -CodeOnly` uploads it with the others.
+- **Database:** new file `16_discover.sql`. Run by the owner on GamHub Dev and the live project on 26 December 2026 (backup `2026-12-26_1725`, 57 accounts before and after).
+- **Server program:** new `tiktok-link` (opens short TikTok links), installed in both projects.
+- **Checked:** sharing and approval by the owner in GamHub Dev. Sharing works on the live site (owner, 26 December 2026). Not tried yet there: a real credit; Discover events in Google Analytics.
 - **Order:** database, server program, then the website.
 - **Comments are off** until an administrator turns them on under Switches and prices.
 
