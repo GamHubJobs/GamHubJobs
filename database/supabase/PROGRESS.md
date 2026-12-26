@@ -2,12 +2,13 @@
 
 Last updated 26 December 2026.
 
-## On this computer only: Discover and the contributor rewards
+## Live since 26 December 2026 (pull request #20): Discover and the contributor rewards
 
 Owner's request, 26 December 2026. Branch `feature/discover`. How it works: `docs/DISCOVER.md`.
 
-- **Database:** new file `16_discover.sql`. Not run anywhere yet (GamHub Dev first, then live after a fresh backup).
-- **Server program:** new `tiktok-link` (opens short TikTok links). Not uploaded yet; `payments-setup.ps1 -CodeOnly` uploads it with the others.
+- **Database:** new file `16_discover.sql`. Run by the owner on GamHub Dev and the live project on 26 December 2026 (backup `2026-12-26_1725`, 57 accounts before and after).
+- **Server program:** new `tiktok-link` (opens short TikTok links), installed in both projects.
+- **Checked:** sharing and approval by the owner in GamHub Dev. Not tried yet on the live site: sharing, the TikTok preview in the share window, a real credit; Discover events in Google Analytics.
 - **Order:** database, server program, then the website.
 - **Comments are off** until an administrator turns them on under Switches and prices.
 
