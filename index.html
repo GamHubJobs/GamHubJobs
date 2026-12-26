@@ -90,7 +90,7 @@
 <!-- Main styles -->
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/companies.css">
-<!-- Tour hint system styles -->
+<!-- Guides (tour-system.js) -->
 <link rel="stylesheet" href="/tour-system.css">
 <link rel="stylesheet" href="/unlock-share.css">
 <link rel="stylesheet" href="/talent-board.css">
@@ -188,11 +188,6 @@
 <div id="toast-container"></div>
 
 <!-- ============================================================
-     TOUR OVERLAY — shared dim layer (re-used by GHJTour)
-     ============================================================ -->
-<div id="tour-overlay" onclick="GHJTour.dismissAll()"></div>
-
-<!-- ============================================================
      STICKY NAVBAR
      ============================================================ -->
 <a class="skip-link" href="#main" onclick="var v=document.querySelector('.view.active');if(v){v.tabIndex=-1;v.focus()}return false">Skip to content</a>
@@ -209,6 +204,7 @@
         <a href="/cv-builder" data-view="wizard" data-go="wizard"><strong>CV builder</strong><span>Make a CV and download it</span></a>
         <a href="/cover-letter" data-view="coverletter" data-go="coverletter"><strong>Cover letter</strong><span>Write one from your CV</span></a>
         <a href="/smart-ai-search" data-view="smart-search" data-go="smart-search"><strong>Job matching</strong><span>See which jobs fit your skills</span></a>
+        <a href="#" data-guides><strong>Guides</strong><span>Step-by-step help on the page</span></a>
       </div>
     </details>
     <a href="/post-a-job" data-view="employer" data-go="employer">Post a job</a>
@@ -255,7 +251,7 @@
   <a href="/cover-letter" data-view="coverletter" data-go="coverletter"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg> Cover letter</a>
   <a href="/smart-ai-search" data-view="smart-search" data-go="smart-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg> Job matching</a>
   <a href="/post-a-job" data-view="employer" data-go="employer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Post a job</a>
-  <a href="#" id="drawer-tour-link" onclick="closeMobileNav();GHJTour.restart();return false">Guided tour of this page</a>
+  <a href="#" id="drawer-tour-link" data-guides><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg> Guides</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
       <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -367,7 +363,7 @@
       <nav aria-label="Employers"><h3>Employers</h3>
         <a href="/post-a-job" data-go="employer">Post a job</a><a href="/talent-board" data-go="talent-board">Browse talent</a><a href="#" onclick="showView('add-company')">List your company</a></nav>
       <nav aria-label="About"><h3>GamHub Jobs</h3>
-        <a href="mailto:gamhubjobs@gmail.com">Contact</a><a href="#" id="footer-tour-link" onclick="GHJTour.restartAll()">Take a tour</a><a href="#" onclick="openDeveloper()">Meet the developer</a><a href="#" onclick="showView('privacy')">Privacy</a><a href="#" onclick="showView('terms')">Terms</a></nav>
+        <a href="mailto:gamhubjobs@gmail.com">Contact</a><a href="#" id="footer-tour-link" data-guides>Guides</a><a href="#" onclick="openDeveloper()">Meet the developer</a><a href="#" onclick="showView('privacy')">Privacy</a><a href="#" onclick="showView('terms')">Terms</a></nav>
     </div>
     <div class="home-wrap footer-copy">© 2026 GamHub Jobs. Made in The Gambia.</div>
   </footer>
@@ -382,7 +378,7 @@
   <div class="wizard-header">
     <div class="wizard-header-inner">
       <div class="wizard-title">Design Setup Wizard</div>
-      <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Back</button>
+      <div style="display:flex;gap:8px"><button type="button" class="btn btn-ghost btn-sm" data-guide-start="cv">Show me how</button><button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Back</button></div>
     </div>
     <div class="wizard-progress-strip">
       <div class="wizard-progress-fill" id="wizard-progress-fill" style="width:33%"></div>
@@ -609,7 +605,6 @@
     <div class="preview-topbar-title">CV</div>
 
     <div class="preview-topbar-group">
-      <!-- id="preview-download-btn" is used by tour-system.js to target this button -->
       <button class="btn btn-gold btn-sm" id="preview-download-btn" onclick="downloadPDF()" title="Download CV as PDF">
         Download CV
       </button>
@@ -635,7 +630,6 @@
     <div class="preview-topbar-group">
       <button class="btn btn-ghost btn-sm" onclick="showView('builder')">Edit</button>
       <button class="btn btn-ghost btn-sm" onclick="showView('coverletter')">Cover Letter</button>
-      <!-- id="cust-gear-btn-target" used by tour-system.js -->
       <button class="btn btn-ghost btn-sm cust-gear-btn" id="cust-gear-btn-target" onclick="toggleCustomizer()" title="Customise — change theme, share" aria-label="Customise CV">
         <span class="cust-gear-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></span>
         <span class="cust-gear-label">Customise</span>
@@ -702,7 +696,6 @@
       <div class="js-search-row">
         <div class="js-search-input-wrap">
           <span class="js-search-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <!-- id="js-keyword" used by tour-system.js -->
           <input
             class="js-search-input"
             id="js-keyword"
@@ -992,6 +985,7 @@
   <div class="co-add-topbar">
     <h2>List Your Company</h2>
     <div style="display:flex;gap:10px;align-items:center;">
+      <button type="button" class="btn btn-ghost btn-sm" data-guide-start="list-company">Show me how</button>
       <button class="btn btn-ghost btn-sm" onclick="showView('companies')">← Back to Companies</button>
     </div>
   </div>
@@ -1609,6 +1603,7 @@
 
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
       <button class="btn btn-ghost btn-sm" id="ep-update-job-btn" onclick="showView('update-job')">Change a job you already posted</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-guide-start="post-job">Show me how</button>
     </div>
 
     <!-- TAB 1: Post a Job -->
@@ -1933,7 +1928,6 @@
         </div>
 
         <!-- Sidebar -->
-        <!-- id="post-job-sidebar" used by tour-system.js -->
         <div class="post-job-sidebar" id="post-job-sidebar">
           <div class="sidebar-card">
             <h4>Live Preview</h4>
@@ -2214,7 +2208,6 @@
 
     <div class="cl-builder">
 
-      <!-- id="cl-import-bar" used by tour-system.js -->
       <div class="import-cv-bar" id="cl-import-bar">
         <span>Auto-fill from your CV? <strong id="cl-cv-name">No CV found</strong></span>
         <button class="btn btn-gold btn-sm" onclick="importFromCV()">Import CV ↓</button>
@@ -2348,7 +2341,6 @@
           </div>
         </div>
         <div style="margin-top:16px">
-          <!-- id="ai-write-all-btn" used by tour-system.js -->
           <button class="btn btn-gold btn-full" id="ai-write-all-btn" onclick="aiWriteAll()">
             Write the whole letter for me
           </button>
@@ -2859,6 +2851,7 @@
         <p class="tb-topbar-sub">Let employers find you on the Talent Board</p>
       </div>
       <div class="tb-topbar-right">
+        <button type="button" class="btn btn-ghost btn-sm" data-guide-start="be-found">Show me how</button>
         <button class="btn btn-ghost btn-sm" onclick="showView('talent-board')">← Talent Board</button>
       </div>
     </div>
@@ -3475,7 +3468,6 @@
           <span class="cg-intro-meta-item">No account needed</span>
           <span class="cg-intro-meta-item">20 careers covered</span>
         </div>
-        <!-- id="cg-start-btn" used by tour-system.js -->
         <button class="btn btn-gold btn-lg" id="cg-start-btn" onclick="cgStartAssessment()">Start Assessment</button>
       </div>
     </section>
@@ -3966,15 +3958,13 @@
     </div>
     <button class="btn btn-outline btn-sm" onclick="authSignOut()">Sign Out</button>
   </div>
-  <div class="ghj-acct-section-label" style="margin-top:22px">Guided Tour</div>
-  <div class="ghj-profile-card ghj-acct-tour-card" id="ghj-acct-tour-card">
-    <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px">Replay the guided tour</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose the tour that fits you. It starts again on the home page and continues on each page you visit.</div>
-    <div class="ghj-acct-tour-actions" role="group" aria-label="Restart the guided tour">
-      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('seeker')">Job seeker tour</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('employer')">Employer tour</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="showView('landing');GHJTour.restartAll('all')">Show everything</button>
+  <div class="ghj-acct-section-label" style="margin-top:22px">Guides</div>
+  <div class="ghj-profile-card" id="ghj-acct-tour-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px">Step-by-step help</div>
+      <div style="font-size:12px;color:var(--muted)">Start, continue or repeat a guide.</div>
     </div>
+    <button type="button" class="btn btn-outline btn-sm" data-guides>Open guides</button>
   </div>
   <div class="ghj-acct-section-label" style="margin-top:22px">Danger Zone</div>
   <div class="ghj-danger-zone">
@@ -4057,8 +4047,7 @@
 <!-- ============================================================
      SCRIPTS — order matters:
      1. Main app logic
-     2. Tour system (depends on GHJTour being available when
-        DOMContentLoaded fires in script.js)
+     2. Guides: the small part, then the guides themselves
      ============================================================ -->
 <script src="/js/ghj-analytics.js" defer></script>
 <script src="/js/ghj-router.js" defer></script>
@@ -4078,6 +4067,7 @@
 <script src="/career-paths-data.js" defer></script>
 <script src="/career-hub.js" defer></script>
 <script src="/js/auth.js" defer></script>
+<script src="/js/ghj-tour-start.js" defer></script>
 <script src="/tour-system.js" defer></script>
 <script src="/unlock-share-feature.js" defer></script>
 <script src="/talent-board-data.js" defer></script>

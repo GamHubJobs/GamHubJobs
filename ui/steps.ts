@@ -2,8 +2,6 @@
 // Every field, draft, check and submit button stays exactly the site's own: this only shows one part at a time.
 import { ICONS } from './icons';
 
-declare const GHJTour: { triggerView(view: string): void } | undefined;
-declare const currentView: string;
 declare const GHJAnalytics: { track(name: string, params: Record<string, unknown>): void };
 
 interface Step { title: string; from: string; need?: [id: string, message: string, ok?: (v: string) => boolean][] }
@@ -83,7 +81,6 @@ function build(f: Form) {
     (nav.querySelector('[data-back]') as HTMLElement).hidden = i === 0;
     (nav.querySelector('[data-next]') as HTMLElement).hidden = i === boxes.length - 1;
     if (move) { boxes[i].focus({ preventScroll: true }); bar.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      if (typeof GHJTour !== 'undefined') GHJTour.triggerView(currentView); // the guided tour's hints for this step
       GHJAnalytics.track('form_step', { form: f.name, step: i + 1, step_name: f.steps[i].title }); }
   };
   /** Marks every missing answer in a step; true when there is none. */

@@ -32,8 +32,8 @@ Turning a new feature off brings back the earlier way. Nothing is deleted.
 Prices live in the `plans` table, set by the migration to the site's prices: jobs D2,500 (5 posts) and D5,000 (10 posts),
 companies D2,500 and D5,000, talent D500 and D900, each with a free tier. The browser never sends a price, a payment status or a
 credit balance: the database works them out. The plan cards on Post a Job, Add Company and the talent form show the prices in this
-table, so a price changed in the admin page shows there too, and a plan taken off sale is hidden. The guided tour's text still names
-the original prices; change it in `tour-system.js` if you change a price.
+table, so a price changed in the admin page shows there too, and a plan taken off sale is hidden. The guides
+(`tour-system.js`) name no prices or days, so they stay right when these change.
 
 ## Files
 

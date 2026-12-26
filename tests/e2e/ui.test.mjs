@@ -110,7 +110,7 @@ test('forms in steps: Continue checks the step, Back keeps the answers, and a mi
 
 test('navigation: links have real addresses, the menu works by keyboard, and each page module loads', async () => {
   const { ctx, page, errors } = await open(browser);
-  const hrefs = await page.$$eval('.nav-links a, #mobile-drawer a[data-view], #tabbar a', (e) => e.map((x) => x.getAttribute('href')));
+  const hrefs = await page.$$eval('.nav-links a:not([data-guides]), #mobile-drawer a[data-view], #tabbar a', (e) => e.map((x) => x.getAttribute('href')));
   assert.ok(hrefs.every((h) => /^\/[a-z-]*$/.test(h)), hrefs.join(' '));
   await page.focus('.nav-menu summary');
   await page.keyboard.press('Enter');
@@ -121,8 +121,10 @@ test('navigation: links have real addresses, the menu works by keyboard, and eac
   await page.waitForSelector('#view-career-guide.active .ch-card'); // its code is downloaded now, not before
   await page.click('.nav-links > a[data-view=companies]');
   await page.waitForSelector('#view-companies.active');
-  assert.equal(await page.evaluate(() => GHJTour.isActive()), false, 'no tour starts by itself');
-  await page.evaluate(() => GHJTour.restart());
+  assert.equal(await page.evaluate(() => GHJTour.isActive()), false, 'no guide starts by itself');
+  await page.click('.nav-menu summary');
+  await page.click('.nav-menu-panel [data-guides]');
+  await page.click('#ghj-guides [data-run="list-company"], #ghj-guides [data-run]');
   await page.waitForFunction(() => GHJTour.isActive());
   assert.deepEqual(errors, []);
   await ctx.close();

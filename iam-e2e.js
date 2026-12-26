@@ -15,7 +15,7 @@ async function setup(browser, w, h) {
     if (rel === '/' || !fs.existsSync(fp) || !fs.statSync(fp).isFile()) { if (path.extname(rel)) return r.fulfill({ status: 404, body: '' }); fp = path.join(ROOT, 'index.html'); }
     return r.fulfill({ path: fp, contentType: { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html' }[path.extname(fp)] || 'text/plain' });
   });
-  await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.ghj-tour-popover,.ghj-tour-ring,#tour-overlay,#wa-channel-overlay,#cookie-banner{display:none!important}'; document.head.appendChild(st); }); });
+  await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#wa-channel-overlay,#cookie-banner{display:none!important}'; document.head.appendChild(st); }); });
   return { ctx, page };
 }
 async function openPractice(page, jobId) {

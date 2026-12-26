@@ -615,9 +615,6 @@ function showView(id) {
   if (['wizard', 'builder', 'preview', 'coverletter'].includes(id)) ghjLoadCvFonts();
   document.dispatchEvent(new CustomEvent('ghj:view', { detail: id }));
 
-  /* ── fire tour hints for every view ── */
-  if (typeof GHJTour !== 'undefined') GHJTour.triggerView(id);
-
   /* ── SEO: sync title/meta/canonical for this view (no-op for
      job-details/company-profile/talent-profile — those get their
      meta from openJobPage()/openCompanyProfile()/tbOpenProfilePage()
@@ -3202,11 +3199,6 @@ function renderJobs(list) {
     grid.appendChild(createJobCard(job, idx));
   });
 
-  /* Stamp the first Apply Now button so GHJTour can observe it */
-  requestAnimationFrame(() => {
-    const firstApply = grid.querySelector('.js-btn-apply');
-    if (firstApply && !firstApply.id) firstApply.id = 'ghj-first-apply-btn';
-  });
 }
 
 function getJobUrl(job) {
@@ -4918,19 +4910,12 @@ document.addEventListener('DOMContentLoaded', () => {
        to whatever the last visited page happened to be. */
     showView('not-found');
   } else {
-    /* ── Restore the page the user was on before a refresh ──────
-       This never
-       fires the initial landing tour trigger below — showView()
-       already does that itself for whichever view it lands on. */
+    /* ── Restore the page the user was on before a refresh ────── */
     let _savedView = null;
     try { _savedView = localStorage.getItem(GHJ_LAST_VIEW_KEY); } catch {}
 
     if (_savedView && _savedView !== 'landing' && GHJ_RESTORABLE_VIEWS.includes(_savedView)) {
       showView(_savedView);
-    } else if (typeof GHJTour !== 'undefined') {
-      /* Staying on the default landing view — fire its tour hint
-         the same way this always used to happen. */
-      GHJTour.triggerView('landing');
     }
   }
 

@@ -42,10 +42,11 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
   // Two-step sign-in, as Supabase Auth answers it: authenticator entries per person, and the sign-in level (aal1 after a
   // password, aal2 after a code). The code that works here is MFA_CODE.
   const factors = new Map();
+  const metadata = new Map();     // what people keep on their own account (the finished guides)
   const level = new Map();
   const newPasswords = [];   // who saved a new password
   const user = (p) => ({ id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: '2026-01-01T00:00:00Z',
-    created_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date(at).toISOString(), app_metadata: { provider: 'email' }, user_metadata: {}, identities: [], factors: factors.get(p.id) || [] });
+    created_at: '2026-01-01T00:00:00Z', last_sign_in_at: new Date(at).toISOString(), app_metadata: { provider: 'email' }, user_metadata: metadata.get(p.id) || {}, identities: [], factors: factors.get(p.id) || [] });
   const session = (p) => {
     const exp = Math.floor(at / 1000) + 3600;
     return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: p.id, email: p.email, exp, role: 'authenticated', aal: level.get(p.id) || 'aal1' })}.c2ln`,
@@ -192,6 +193,7 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
         }
         newPasswords.push(uid);
       }
+      if (u.pathname === '/auth/v1/user' && req.method() === 'PUT' && uid && (req.postDataJSON() || {}).data) metadata.set(uid, { ...metadata.get(uid), ...req.postDataJSON().data });
       if (u.pathname === '/auth/v1/user') return uid ? reply(200, user(byId(uid))) : reply(401, { msg: 'no user' });
       if (u.pathname === '/auth/v1/logout') return r.fulfill({ status: 204, headers: cors });
       if (u.pathname.startsWith('/rest/v1/rpc/')) {

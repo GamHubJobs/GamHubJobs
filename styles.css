@@ -3345,7 +3345,7 @@ footer {
   .cl-letter-closing { page-break-before: avoid; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   #cookie-banner, .wa-widget, .wa-channel-overlay,
-  .tour-overlay, .ghj-tour-popover, .ghj-tour-ring { display: none !important; }
+  .ghj-guide-card, .ghj-guide-ring { display: none !important; }
 }
 
 /* ============================================================
@@ -4208,22 +4208,6 @@ body.cookie-visible .wa-widget { bottom: 100px; }
   .wac-cta          { padding: 11px 16px; font-size: 14px; }
 }
 
-/* ============================================================
-   TOUR OVERLAY (shared element — re-used by GHJTour)
-   ============================================================ */
-#tour-overlay {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0);
-  z-index: 9100;
-  pointer-events: none;
-  transition: background 0.35s ease, opacity 0.35s ease;
-  opacity: 0;
-}
-#tour-overlay.active {
-  pointer-events: all;
-  opacity: 1;
-  background: rgba(0, 0, 0, 0.48);
-}
 
 
 /* ============================================================

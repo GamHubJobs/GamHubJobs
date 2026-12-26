@@ -44,7 +44,7 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
     if (theme) localStorage.setItem('ghj_theme', theme);
     document.addEventListener('DOMContentLoaded', () => {
       const s = document.createElement('style');
-      s.textContent = (consent ? '#cookie-banner,' : '') + '.ghj-tour-popover,.ghj-tour-ring,#tour-overlay,#wa-channel-overlay,#ghj-boot,.ghj-boot{display:none!important}html,body{overflow:auto!important}';
+      s.textContent = (consent ? '#cookie-banner,' : '') + '#wa-channel-overlay,#ghj-boot,.ghj-boot{display:none!important}html,body{overflow:auto!important}';
       document.head.appendChild(s);
     });
   }, { theme, consent });

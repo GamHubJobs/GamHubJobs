@@ -42,8 +42,8 @@ to the live Supabase project.
 ### Tests
 From `tests/`: `npm install`, then `npm run test:db` and `npm run test:e2e` (run
 `npm run build` in the project root first; needs Chrome).
-Older suites: `node legacy-runner.cjs tour-e2e.js desktop`, likewise `mobile`,
-`timerbar-e2e.js` and `iam-e2e.js`.
+Older suites: `node legacy-runner.cjs timerbar-e2e.js desktop`, likewise `mobile`,
+and `iam-e2e.js`.
 
 ## P1: API (`backend/`) (19 December 2026)
 - Accounts, jobs, companies, talent profiles, applications, private CVs, notifications,

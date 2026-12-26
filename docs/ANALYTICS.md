@@ -127,7 +127,8 @@ number of dalasis. Read `amount_gmd` in reports, not Google's revenue columns.
 
 `cv_builder_started`, `cv_generated` (`profession`), `cover_letter_started`, `ai_write_all`, `cv_download`, `cover_letter_download`, `bundle_download`,
 `social_share_click` (`platform`), `share_unlock_started`, `share_progress`, `share_unlock_completed` (`unlock_type`), `career_guide_*`, `ch_*` (career hub),
-`ip_*` (interview practice), `tour_*` (guided tour). Interview answers are never sent, only the score.
+`ip_*` (interview practice), `tour_started` (`guide`, `from`), `tour_completed` (`guide`),
+`tour_skipped` and `tour_closed` (`guide`, `step`) for the guides. Interview answers are never sent, only the score.
 
 ### User properties
 
