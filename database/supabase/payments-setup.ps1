@@ -132,6 +132,9 @@ if ($LASTEXITCODE -ne 0) { Stop-Payments 'The upload of "payments-webhook" did n
 # Shares code with the two above, so it is kept at the same version. Its own secrets stay as they are.
 & supabase functions deploy scheduled --no-verify-jwt --use-api --project-ref $ref --workdir $repo
 if ($LASTEXITCODE -ne 0) { Stop-Payments 'The upload of "scheduled" (emails) did not work; the message is above.' }
+# Turns TikTok's short share links into full ones for the Discover page. For signed-in people only; it needs no secret.
+& supabase functions deploy tiktok-link --use-api --project-ref $ref --workdir $repo
+if ($LASTEXITCODE -ne 0) { Stop-Payments 'The upload of "tiktok-link" did not work; the message is above.' }
 
 # 5. They must be there and refuse strangers. New secrets can take a few seconds to arrive.
 function Wait-Status([string]$url, [hashtable]$headers, [string]$body, [int]$want) {
@@ -159,6 +162,9 @@ Write-Host '  ok      messages signed with your key are accepted'
 $s = Wait-Status "$functions/scheduled" @{} '{}' 403
 if ($s -ne 403) { Stop-Payments "The email program should refuse strangers (403), but the answer was $s." }
 Write-Host '  ok      the email program is in place and refuses strangers'
+$s = Wait-Status "$functions/tiktok-link" @{} '{}' 401
+if ($s -ne 401) { Stop-Payments "The TikTok link program should refuse a visitor who is not signed in (401), but answered $s." }
+Write-Host '  ok      the TikTok link program is in place and refuses visitors who are not signed in'
 Clear-Access
 Write-Host ''
 if ($CodeOnly) {
