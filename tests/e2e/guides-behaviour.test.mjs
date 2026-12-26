@@ -144,6 +144,34 @@ test('Continue opens the right page first, and goes back a step when that page w
   await ctx.close();
 });
 
+test('on a slow connection the guide waits until the form is divided into its parts', async () => {
+  const { ctx, page, errors } = await open(browser);
+  let release; const held = new Promise((r) => { release = r; });
+  let asked = 0;
+  await page.route(/assets\/ui\/steps/, async (r) => { asked++; await held; await r.fallback(); });
+  await page.evaluate(() => GHJTour.start('post-job'));
+  await page.waitForFunction(() => currentView === 'employer');
+  await page.waitForTimeout(1800);
+  assert.equal(asked, 1);
+  assert.equal(await page.evaluate(() => GHJTour.stepId()), 'post-job:0:moving');
+  release();
+  await at(page, 'post-job', 0);
+  await press(page, 'next');
+  await at(page, 'post-job', 1, 'wait');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('if that code never arrives, the guide still works on the undivided form', async () => {
+  const { ctx, page } = await open(browser);
+  await page.route(/assets\/ui\/steps/, (r) => r.abort());
+  await page.evaluate(() => GHJTour.start('post-job'));
+  await at(page, 'post-job', 0);
+  await press(page, 'next');
+  await at(page, 'post-job', 1);
+  await ctx.close();
+});
+
 test('each account keeps its own list, also on another device', async () => {
   const b = await makeBackend();
   const one = await open(browser, { backend: b.handle });

@@ -207,8 +207,11 @@ window.GHJGuides = (function () {
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   }
   const onPage = (s) => [].concat(s.view).includes(page()) && (!s.part || !!$('#view-' + s.view + ' .ghj-pf-tab.active[data-tab="' + s.part + '"]'));
+  /** The long forms are divided into short parts by code that may still be downloading. Waits up to five seconds for it. */
+  let early = 0;
+  const undivided = () => early < 25 && ['#post-job-form', '#add-company-form', '#tp-page-form'].some((f) => shown($(f)) && !$(f).matches('[data-steps]') && !$('[data-steps]', $(f)));
   function target(s) {
-    if (!onPage(s)) return null;
+    if (!onPage(s) || undivided()) return null;
     for (const sel of s.at.split(', ')) {
       const el = [...document.querySelectorAll(sel)].find(shown);
       if (el && !el.querySelector('[role="status"][aria-label="Loading"]')) return el;
@@ -241,6 +244,7 @@ window.GHJGuides = (function () {
     await learn();
     if (!allowed(g)) { open(); return; }
     if (now) stop();
+    early = 0;
     opener = before;
     now = { id, i: 0, mode: 'moving', focus: true };
     draw();
@@ -359,6 +363,7 @@ window.GHJGuides = (function () {
     ui.card.hidden = hide;
     ui.ring.hidden = hide || now.mode !== 'step';
     if (hide) return;
+    if (undivided()) early++;
     const s = steps()[now.i], el = applies(s) ? target(s) : null;
     if (now.mode === 'step') {
       if (el) {
@@ -388,7 +393,7 @@ window.GHJGuides = (function () {
     }
     // Next was pressed. Pages and lists take a moment; what never comes is passed over.
     const view = $('#view-' + page());
-    const busy = ![].concat(s.view).includes(page()) || !view.innerText.trim() || $('[role="status"][aria-label="Loading"]', view);
+    const busy = ![].concat(s.view).includes(page()) || !view.innerText.trim() || undivided() || $('[role="status"][aria-label="Loading"]', view);
     now.tries = (now.tries || 0) + 1;
     if (now.tries < (busy ? 40 : 7)) { place(); return; }
     if (s.wait && (!onPage(s) || !s.open)) { now.mode = 'wait'; now.focus = false; paint(); return; }
