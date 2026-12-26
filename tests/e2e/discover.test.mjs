@@ -9,7 +9,7 @@ import { makeBackend, PASSWORD, PEOPLE } from './platform-backend.mjs';
 
 const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 const OUT = path.join(ARTIFACTS, 'discover');
-const GONE = '7300000000000000999';
+const GONE = '7300000000000000999', LIMIT = '7300000000000000998', SLOW = '7300000000000000997';
 const link = (n, who = 'career.tips') => `https://www.tiktok.com/@${who}/video/73000000000000${String(n).padStart(5, '0')}`;
 let browser;
 before(async () => { mkdirSync(OUT, { recursive: true }); browser = await launch(); });
@@ -21,9 +21,12 @@ async function visit(b, o = {}) {
   await t.page.route('https://www.tiktok.com/**', (r) => {
     const u = new URL(r.request().url()); t.tiktok.push(u.pathname);
     const gone = u.pathname.includes(GONE);
+    // What the real player sent on 26 December 2026 when TikTok's limit was reached: ready first, then the error.
+    if (u.pathname.includes(LIMIT)) return r.fulfill({ contentType: 'text/html', body: `<script>const tell = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
+      setTimeout(() => { tell('onPlayerReady'); tell('onError', 1); tell('onPlayerError', { errorCode: 2005, errorType: 'TOO_MANY_REQUESTS' }); }, 60);</script>` });
     return r.fulfill({ contentType: 'text/html', body: `<body style="background:#123;color:#fff">stand-in player<script>
       const tell = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
-      setTimeout(() => ${gone ? "tell('onPlayerError', { errorCode: 1001, errorType: 'INVALID_VIDEO' })" : "{ tell('onPlayerReady'); tell('onStateChange', 1); }"}, 60);</script>` });
+      setTimeout(() => ${gone ? "tell('onPlayerError', { errorCode: 1001, errorType: 'INVALID_VIDEO' })" : "{ tell('onPlayerReady'); tell('onStateChange', 1); }"}, ${u.pathname.includes(SLOW) ? 22000 : 60});</script>` });
   });
   return t;
 }
@@ -285,3 +288,33 @@ for (const [name, size] of [['phone', { width: 360, height: 740 }], ['tablet', {
     }
   });
 }
+
+async function preview(t, id) {
+  await enter(t.page, 'seeker');
+  await t.page.click('button:has-text("Share a TikTok Video")');
+  await t.page.fill('#disc-link', `https://www.tiktok.com/@career.tips/video/${id}`);
+  await t.page.click('.disc-window button:text-is("Continue")');
+}
+test('TikTok refuses to play (its limit is reached): the reason is shown, and the video can still be sent', async () => {
+  const b = await makeBackend(), t = await visit(b);
+  await preview(t, LIMIT);
+  await t.page.waitForSelector('.tt-off');
+  const says = await t.page.textContent('.tt-off');
+  assert.match(says, /TikTok limits how many videos/);
+  assert.match(says, /You can still send it/);
+  await t.page.locator('.tt-off').screenshot({ path: path.join(OUT, 'limit.png') });
+  await t.page.fill('#disc-text', 'Shows how to greet people at an interview');
+  await t.page.selectOption('#disc-cat', { index: 1 });
+  await t.page.click('.disc-window button:text-is("Send for review")');
+  await t.page.waitForSelector('text=Thank you, we have your video');
+  assert.deepEqual(t.errors, []);
+  await t.page.context().close();
+});
+test('a slow connection: the player is not taken away while it loads', async () => {
+  const b = await makeBackend(), t = await visit(b);
+  await preview(t, SLOW);
+  await t.page.waitForSelector('text=Still loading. TikTok is slow on this connection');
+  await t.page.waitForSelector('.tt-ready iframe', { timeout: 30000 });
+  assert.equal(t.tiktok.filter((x) => x.includes(SLOW)).length, 1, 'opened once');
+  await t.page.context().close();
+});

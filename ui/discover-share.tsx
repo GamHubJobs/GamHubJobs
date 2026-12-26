@@ -62,7 +62,7 @@ function ShareVideo({ o, close }: { o: Options; close: () => void }) {
       {wrong}<button class="btn btn-gold btn-full" disabled={busy}>{busy ? 'Checking the link…' : 'Continue'}</button>
       <Reward o={o} /></form>}
     {step === 2 && video && <form onSubmit={send} class="disc-form">
-      <TikTok id={video.id} url={video.url} creator={video.creator} open onState={setSeen}><button type="button" class="btn btn-ghost btn-sm" onClick={() => setStep(1)}>Use another link</button></TikTok>
+      <TikTok id={video.id} url={video.url} creator={video.creator} open onState={setSeen} busyNote="You can still send it: our team watches every video before it is shown."><button type="button" class="btn btn-ghost btn-sm" onClick={() => setStep(1)}>Use another link</button></TikTok>
       <p class="disc-small">Made by <strong>@{video.creator}</strong> on TikTok. Their name stays with the video; you are the person who shares it.</p>
       <Field id="disc-text" label="What is it about, and why is it useful?" note={`${text.length} of 500 letters`}><textarea id="disc-text" class="form-control" rows={3} required minLength={10} maxLength={500} value={text} onInput={(e) => setText(e.currentTarget.value)} /></Field>
       <Topics o={o} value={cat} set={setCat} />

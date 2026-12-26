@@ -18,7 +18,8 @@ Jobs, companies and talent are the site's own lists: nothing is copied, and an e
 ## TikTok
 
 - The only video provider. We store the link, the video number and the maker's TikTok name. No video is uploaded, copied, converted or stored.
-- The player is TikTok's own (`https://www.tiktok.com/player/v1/<number>`). It loads after a person presses play, one at a time, and closes when scrolled away.
+- The player is TikTok's own (`https://www.tiktok.com/player/v1/<number>`). It loads after a person presses play, one at a time, and closes when scrolled away. On a slow connection it stays while it loads.
+- TikTok limits how many videos can be opened. Then the player sends `onPlayerError` 2005 `TOO_MANY_REQUESTS` (seen 26 December 2026) and the page says so. The video can still be sent, and an administrator can watch it on TikTok and tick the box. oEmbed sent no picture or title at that moment, so neither is shown.
 - The address of the player is built from the checked number. HTML from people is never used.
 - TikTok has no free way to ask whether a video exists: its oEmbed service also answers for numbers that do not exist (tried 26 December 2026). So an administrator must have seen the video in the player, or confirm that they watched it on TikTok, before Approve works.
 - A video that is deleted later shows "not available". Visitors can report it. Nothing checks old videos automatically.
