@@ -2,7 +2,7 @@
 
 Last updated 27 December 2026.
 
-## Ready, not uploaded: every page checked for overlaps, sizes and readability
+## Live since 27 December 2026 (pull request #23): every page checked for overlaps, sizes and readability
 
 Owner's request, 27 December 2026. Branch `feature/ui-audit`. No database or server program change.
 
