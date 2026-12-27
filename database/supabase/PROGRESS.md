@@ -2,7 +2,7 @@
 
 Last updated 27 December 2026.
 
-## Not uploaded yet: TikTok videos show themselves
+## Live since 27 December 2026 (pull request #22): TikTok videos show themselves
 
 Owner's request, 27 December 2026. Branch `feature/tiktok-previews`. No database or server program change. Existing videos profit without being sent again.
 
