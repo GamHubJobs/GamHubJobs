@@ -252,8 +252,18 @@ function ssRunSearchFromForm() {
   requestAnimationFrame(() => setTimeout(() => ssRunSearch(prefs), 0));
 }
 
-function ssRunSearch(prefs) {
+async function ssRunSearch(prefs) {
   if (typeof JOB_LISTINGS === 'undefined') { ssShowNoResults(); return; }
+  // Jobs that are not on this device yet: the ones that mention the skills, title, field or place that was typed.
+  if (window.GHJPlatform) {
+    const run = ssRunSearch.latest = {};
+    const words = (prefs.skills || '').split(',').concat(ssTokenize(prefs.title).filter(w => w.length > 2), prefs.industry || '').map(w => w.trim()).filter(Boolean).slice(0, 30);
+    const wanted = [words.length ? { any: words, sort: 'match' } : { sort: 'latest' }];
+    if (prefs.industry) wanted.push({ cat: [prefs.industry], sort: 'latest' });
+    const found = Promise.all(wanted.map(p => GHJPlatform.fetchJobs(p, 50))).catch(() => {});
+    await Promise.race([found, new Promise(done => setTimeout(done, 8000))]);
+    if (ssRunSearch.latest !== run) return; // a newer search has started
+  }
 
   const scored = ghjOpenJobs()
     .map(job => ({ job, result: ssComputeScore(job, prefs) }))
@@ -449,6 +459,11 @@ function ssToggleBookmarksPanel() {
   ssRenderBookmarksList();
 }
 function ssRenderBookmarksList() {
+  const wanted = ssGet(SS_STORAGE.bookmarks, []);
+  if (window.GHJPlatform && !ssRenderBookmarksList.asked && wanted.some(id => !JOB_LISTINGS.some(j => j.id === id))) {
+    ssRenderBookmarksList.asked = true; // once: a job that is gone stays gone
+    GHJPlatform.find('jobs', wanted).then(ssRenderBookmarksList, () => { ssRenderBookmarksList.asked = false; });
+  }
   const ids = ssGet(SS_STORAGE.bookmarks, []);
   const wrap = document.getElementById('ss-bookmarks-list');
   if (!wrap) return;

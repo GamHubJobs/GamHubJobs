@@ -976,7 +976,7 @@
       case 'delete-saved-doc': if (!window.confirm('Delete this saved document?')) return; return guarded(t, async () => { await P().call('delete_my_saved_document', { p_id: id }); reload(); });
       case 'unsave': return guarded(t, async () => { await P().call('unsave_job', { p_ref: t.dataset.ref }); setLocalSaved(localSaved().filter((s) => s.ref !== t.dataset.ref)); savedRefs = null; reload(); });
       case 'unsave-post': return guarded(t, async () => { await P().call('mark_post', { p_id: id, p_mark: 'save', p_on: false }); reload(); });
-      case 'open-job': { const job = JOB_LISTINGS.find((j) => String(j.id) === t.dataset.ref); if (job) openJobPage(job); else say('This job is no longer listed.'); return; }
+      case 'open-job': return guarded(t, async () => { const [job] = await P().find('jobs', [t.dataset.ref]); if (job) openJobPage(job); else say('This job is no longer listed.'); });
       case 'applicants': return guarded(t, () => showApplicants(id, t.closest('.ghj-profile-card')));
       case 'edit-job': { const j = ($('#ghj-dash-panel')._jobs || []).find((x) => x.id === id); if (j) editJobDialog(j); return; }
       case 'close-job': if (!window.confirm('Close this job? It stops taking applications.')) return; return guarded(t, async () => { await P().call('close_my_job', { p_id: id }); reload(); });
@@ -1190,16 +1190,11 @@
 
     applyPlanPrices().catch(() => {});
     applyWhatsAppSwitch().catch(() => {});
-    P().loadDirectory().then((any) => {
-      if (!any) return;
-      if (currentView === 'companies' && typeof filterCompanies === 'function') filterCompanies();
-      if (typeof tbLoadLocalProfiles === 'function') tbLoadLocalProfiles();
-      if (currentView === 'talent-board' && typeof tbFilterProfiles === 'function') tbFilterProfiles();
-    }).catch(() => {});
+    // These two pages load their own list when they are opened; one that was drawn before this script was ready is drawn again.
+    if (currentView === 'companies' && typeof filterCompanies === 'function') filterCompanies();
+    if (currentView === 'talent-board' && typeof tbFilterProfiles === 'function') tbFilterProfiles();
     P().loadDatabaseJobs().then((added) => {
       if (!added) return;
-      if (currentView === 'companies' && typeof filterCompanies === 'function') filterCompanies();
-      if (currentView === 'job-search' && typeof filterJobs === 'function') filterJobs();
       document.dispatchEvent(new CustomEvent('ghj:jobs'));
       const m = location.pathname.match(/^\/job\/([^/]+)/);
       if (m && currentView === 'not-found') {

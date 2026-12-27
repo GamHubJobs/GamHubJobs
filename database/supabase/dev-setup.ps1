@@ -4,7 +4,7 @@
   What it sends to the development project, in this order:
     1. schema.sql from your newest backup folder: the live tables, functions and rules, with nobody's data.
     2. The two sign-up triggers on auth.users (copied from that folder's auth_storage_schema.reference.sql).
-    3. 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql from this folder.
+    3. 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql from this folder.
        All four are safe to run again, so a development project that already has them simply gets the newest.
     4. 03_verify.sql, which only reads, and every row must say ok.
   It never reads or sends data.sql, so no real person's details reach the development project.
@@ -16,12 +16,16 @@
 
   Run from the repository folder, with Docker Desktop running:
     powershell -ExecutionPolicy Bypass -File database\supabase\dev-setup.ps1
+  Add -SampleListings to fill the lists with 300 made-up jobs, 70 companies and 120 profiles (dev_sample_lists.sql),
+  or -RemoveSampleListings to take exactly those away again.
 #>
 param(
   [string]$BackupRoot = (Join-Path $env:USERPROFILE 'GamHubBackups'),
   [string]$BackupFolder,
   [string]$LiveRef = 'whrlhlssojgpbcwregmf',
   [string]$DevEnvFile,
+  [switch]$SampleListings,
+  [switch]$RemoveSampleListings,
   [string]$Image = 'public.ecr.aws/supabase/postgres:17.6.1.095'
 )
 $ErrorActionPreference = 'Stop'
@@ -182,6 +186,9 @@ $steps += @{ Name = '13_analytics.sql';      Args = @('-q', '-f', '/sql/13_analy
 $steps += @{ Name = '14_no_free_renewal.sql';      Args = @('-q', '-f', '/sql/14_no_free_renewal.sql') }
 $steps += @{ Name = '15_pay_before_submission.sql';      Args = @('-q', '-f', '/sql/15_pay_before_submission.sql') }
 $steps += @{ Name = '16_discover.sql';      Args = @('-q', '-f', '/sql/16_discover.sql') }
+$steps += @{ Name = '17_paged_lists.sql';      Args = @('-q', '-f', '/sql/17_paged_lists.sql') }
+if ($SampleListings) { $steps += @{ Name = 'made-up listings (dev_sample_lists.sql)'; Args = @('-q', '-f', '/sql/dev_sample_lists.sql') } }
+if ($RemoveSampleListings) { $steps += @{ Name = 'removing the made-up listings'; Args = @('-q', '--single-transaction', '-c', "delete from public.jobs where slug like 'demo-%'", '-c', "delete from auth.users where email like 'demo%@example.test'") } }
 foreach ($s in $steps) {
   Write-Host "Running $($s.Name) ..."
   $r = Invoke-Psql $s.Args

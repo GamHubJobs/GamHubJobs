@@ -326,12 +326,16 @@ function cgRenderResults() {
   if (browseBtn) browseBtn.onclick = () => cgBrowseJobs(top.careerId);
 }
 
-function cgRenderMatchingJobs(career) {
+function cgRenderMatchingJobs(career, asked) {
   const grid = document.getElementById('cg-jobs-preview');
   const section = document.getElementById('cg-jobs-preview-section');
   if (!grid || typeof JOB_LISTINGS === 'undefined') return;
 
   const kw = (career.searchKeyword || '').toLowerCase();
+  if (!asked && window.GHJPlatform) {
+    const more = [career.categoryMatch && { cat: [career.categoryMatch] }, kw && { any: [kw], sort: 'match' }].filter(Boolean).map(p => GHJPlatform.fetchJobs(p, 3));
+    Promise.all(more).then(() => cgRenderMatchingJobs(career, true), () => {});
+  }
   const matches = ghjOpenJobs().filter(job => {
     const inCat = career.categoryMatch && job.category === career.categoryMatch;
     const inText = kw && (

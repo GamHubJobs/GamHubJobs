@@ -735,11 +735,9 @@ function ghjOpenEntityFromRoute(route, opts) {
       const path = location.pathname;
       window.ghjEntityPending = true; // the page view is counted once the page has its real title
       const retry = () => { setTimeout(() => { window.ghjEntityPending = false; }, 500); if (location.pathname === path) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
-      // A company page lists its jobs, so wait for them too (4 seconds at most).
-      // Someone opening a job's own address waits longer: that job is what they came for.
-      const jobs = type === 'talent' ? null
-        : Promise.race([GHJPlatform.loadDatabaseJobs(), new Promise((r) => setTimeout(r, type === 'job' ? 10000 : 4000))]);
-      Promise.all([type === 'job' ? null : GHJPlatform.loadDirectory(), jobs]).then(retry, retry);
+      // Only this one entry is fetched. A slow answer is waited for: it is what the person came for.
+      const kind = { job: 'jobs', company: 'companies', talent: 'talent' }[type];
+      Promise.race([GHJPlatform.find(kind, [id]), new Promise((r) => setTimeout(r, 10000))]).then(retry, retry);
       return;
     }
   }

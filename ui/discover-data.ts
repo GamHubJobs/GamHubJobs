@@ -1,9 +1,9 @@
 // What the Discover page shows and remembers. Jobs, companies and talent are the site's own lists, already loaded and already
 // public; posts and videos come from the database (database/supabase/16_discover.sql) a page at a time.
-import { type Job } from './bridge';
+import { type Job, lists } from './bridge';
 import { type Item, type Me, NOBODY } from './discover-rank';
 
-export interface Company { id: string; name: string; industry?: string; location?: string; description?: string; logo?: string; featured?: boolean; plan?: string; _db?: { id: string } }
+export interface Company { id: string; name: string; industry?: string; location?: string; description?: string; logo?: string; featured?: boolean; plan?: string; openJobs?: number; _db?: { id: string } }
 export interface Talent { id: string; name: string; title: string; category: string; location: string; experience: string; skills: string; summary: string; educationHistory: { degree: string }[];
   portfolio: { projects: unknown[]; featured: unknown }; image?: string; submitted_at?: string; plan?: string; featured?: boolean; _db: { id: string } }
 export interface Post { id: string; kind: 'video' | 'career' | 'opportunity' | 'announcement' | 'community'; title?: string; body: string; link?: string; category: string; category_label: string;
@@ -48,6 +48,7 @@ export async function whoAmI(): Promise<{ me: Me; hidden: Set<string>; company: 
   const l = local();
   let refs: string[] = [];
   try { refs = (JSON.parse(localStorage.getItem('folio_saved_jobs') || '[]') as { ref: string }[]).map((s) => s.ref); } catch { /* none */ }
+  if (refs.length) await lists().find('jobs', refs.slice(-50)).catch(() => {});
   const saved = [...new Set(JOB_LISTINGS.filter((j) => refs.includes(String(j.id))).map((j) => j.category).filter(Boolean))];
   const me: Me = { ...NOBODY, ...l.interests, saved };
   if (!signedIn()) return { me, hidden: new Set(l.hidden), company: false };
@@ -67,7 +68,7 @@ export const jobCards = (): Card[] => ghjOpenJobs().map((job) => ({ key: 'job:' 
 export function companyCards(): Card[] {
   const open = ghjOpenJobs();
   return companyListings.map((firm) => ({ key: 'company:' + firm.id, type: 'company', firm, field: firm.industry, location: firm.location, text: firm.description, company: firm.id,
-    verified: !!firm._db, paid: !!firm.plan && firm.plan !== 'free', jobs: open.filter((j) => j.companyId === firm.id || j.company === firm.name).length }));
+    verified: !!firm._db, paid: !!firm.plan && firm.plan !== 'free', jobs: Math.max(firm.openJobs || 0, open.filter((j) => j.companyId === firm.id || j.company === firm.name).length) }));
 }
 /** Real profiles only: the talent board's examples are not people. */
 export const talentCards = (): Card[] => (window.TB_DB_PROFILES || []).map((person) => ({ key: 'talent:' + person.id, type: 'talent', person, field: person.category, location: person.location,
