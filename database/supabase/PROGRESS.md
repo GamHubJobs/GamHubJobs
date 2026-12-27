@@ -2,10 +2,11 @@
 
 Last updated 27 December 2026.
 
-## Practice restore: prepared, not yet run on a real backup
+## Practice restore: done on a real backup, 27 December 2026
 
 `restore-test.ps1` and `restore-test.sh` (27 December 2026). Tried with 120 made-up people (764 rows, 72 tables): all restored.
-A changed file, a broken row, profiles without accounts and a missing folder are each refused. The owner runs it on the real backup.
+A changed file, a broken row, profiles without accounts and a missing folder are each refused.
+The owner ran it on `2026-12-27_1823`: 68 tables, 514 rows, 57 accounts, 57 profiles, every check ok. No uploaded files existed then (`storage.objects` 0). Next one: end of March 2027.
 
 ## Uptime alert
 
