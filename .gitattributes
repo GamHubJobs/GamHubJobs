@@ -1,1 +1,3 @@
 database/supabase/11_*.sql text eol=lf
+
+database/supabase/restore-test.sh text eol=lf

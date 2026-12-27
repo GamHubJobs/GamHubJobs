@@ -2,6 +2,11 @@
 
 Last updated 27 December 2026.
 
+## Practice restore: prepared, not yet run on a real backup
+
+`restore-test.ps1` and `restore-test.sh` (27 December 2026). Tried with 120 made-up people (764 rows, 72 tables): all restored.
+A changed file, a broken row, profiles without accounts and a missing folder are each refused. The owner runs it on the real backup.
+
 ## Uptime alert
 
 Set up by the owner on 27 December 2026 with UptimeRobot (free plan): the home page is checked every 5 minutes for the words "GamHub Jobs", and an email is sent when they are missing. The test email arrived. It does not watch sign-in, payments or the database.
