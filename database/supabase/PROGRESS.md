@@ -1,8 +1,17 @@
 # GamHub Jobs platform: progress report
 
-Last updated 26 December 2026.
+Last updated 27 December 2026.
 
-## Not uploaded yet: CV and cover letter pages, and every page on a phone
+## Not uploaded yet: TikTok videos show themselves
+
+Owner's request, 27 December 2026. Branch `feature/tiktok-previews`. No database or server program change. Existing videos profit without being sent again.
+
+- **Player** (`ui/tiktok.tsx`): opens by itself near the screen, shows the real picture, plays with sound after one press, one at a time, and stops when scrolled away.
+- **Privacy Policy, section 6:** says that TikTok is contacted when a video comes near the screen, no longer only after a press.
+- **Checked with the real player** under the website's address, in Chrome on this computer: loading, playing, stopping. A video that does not exist is reported by itself.
+- **To watch:** TikTok's limit per website; see `docs/DISCOVER.md`.
+
+## Live since 27 December 2026 (pull request #21): CV and cover letter pages, and every page on a phone
 
 Owner's request, 26 December 2026. Branch `feature/documents-and-mobile`. No database or server program change.
 
@@ -10,7 +19,7 @@ Owner's request, 26 December 2026. Branch `feature/documents-and-mobile`. No dat
 - **Phones:** the shared causes are fixed in the last part of `css/ui.css`. The "Answer a few questions" helper is a window of its own (`js/ghj-guided.js`), so the window below cannot cut it.
 - **`hidden` always hides:** a member was shown the "Admin dashboard" button on My Account. It opened nothing: the database refuses anyone who is not an administrator.
 - **Tests:** `documents.test.mjs` reads real PDFs; `mobile.test.mjs` checks pages and windows at phone sizes with the rules in `layout.mjs`; `tests/repo/course-app.test.mjs` checks that everything the course app copies is still here.
-- **For the owner to confirm:** the helper on a real iPhone. The cut-off could not be reproduced on this computer, also not in WebKit, the engine Safari uses.
+- **Confirmed by the owner:** the documents on the practice site, and the preview on a real iPhone (27 December 2026). The cut-off could not be reproduced on this computer, also not in WebKit.
 
 ## Live since 26 December 2026 (pull request #20): Discover and the contributor rewards
 

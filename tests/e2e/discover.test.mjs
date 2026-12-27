@@ -16,10 +16,10 @@ before(async () => { mkdirSync(OUT, { recursive: true }); browser = await launch
 after(() => browser.close());
 
 async function visit(b, o = {}) {
-  const t = await open(browser, { backend: b && b.handle, url: '/discover', now: new Date().toISOString(), ...o });
+  const { url = '/discover', ...rest } = o, t = await open(browser, { backend: b && b.handle, url: '/privacy', now: new Date().toISOString(), ...rest });
   t.tiktok = [];
   await t.page.route('https://www.tiktok.com/**', (r) => {
-    const u = new URL(r.request().url()); t.tiktok.push(u.pathname);
+    const u = new URL(r.request().url()); t.tiktok.push(u.pathname + u.search);
     const gone = u.pathname.includes(GONE);
     if (u.pathname.includes(SLOW)) return new Promise((f) => setTimeout(f, 22000)).then(() => r.fulfill({ contentType: 'text/html', body: '<body>picture' })).catch(() => {});
     if (u.pathname.includes(UNPLAYED)) return r.fulfill({ contentType: 'text/html', body: '<body>picture' });
@@ -28,10 +28,19 @@ async function visit(b, o = {}) {
       setTimeout(() => { tell('onPlayerReady'); tell('onError', 1); tell('onPlayerError', { errorCode: 2005, errorType: 'TOO_MANY_REQUESTS' }); }, 60);</script>` });
     return r.fulfill({ contentType: 'text/html', body: `<body style="background:#123;color:#fff">stand-in player<script>
       const tell = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
-      setTimeout(() => ${gone ? "tell('onPlayerError', { errorCode: 1001, errorType: 'INVALID_VIDEO' })" : "{ tell('onPlayerReady'); tell('onStateChange', 1); }"}, 60);</script>` });
+      ${gone ? "setTimeout(() => tell('onPlayerError', { errorCode: 1001, errorType: 'INVALID_VIDEO' }), 60);" : `
+      // As the real one (27 December 2026): ready and playing only after a press, or at once with autoplay=1; it obeys pause.
+      const play = () => { tell('onPlayerReady'); tell('onStateChange', 1); };
+      addEventListener('click', play); addEventListener('message', (e) => { if (e.data.type === 'pause') tell('onStateChange', 2); });
+      if (new URLSearchParams(location.search).get('autoplay')) play();`}
+      </script>` });
   });
+  await t.page.addInitScript(() => { window.heard = []; addEventListener('message', (e) => { if (e.data?.type === 'onStateChange') heard.push([e.data.value, [...document.querySelectorAll('.tt iframe')].find((f) => f.contentWindow === e.source)?.title]); }); });
+  await t.page.goto('http://app.local' + url);   // only now: videos load by themselves, so the stand-in must be there first
   return t;
 }
+/** Press play inside the player, as a person does. */
+const play = async (video) => { await video.locator('iframe').scrollIntoViewIfNeeded(); await video.locator('iframe.seen').waitFor(); await video.frameLocator('iframe').locator('body').click(); };
 async function enter(page, who) {
   await page.evaluate(() => showAuthModal());
   await page.fill('#ghj-li-email', PEOPLE[who].email);
@@ -48,7 +57,7 @@ async function approved(b, n, from = 100, who = 'seeker') {
   }
 }
 
-test('a visitor scrolls: only open jobs, more are added below, nothing twice, and nothing is asked from TikTok before play', async () => {
+test('a visitor scrolls: only open jobs, more are added below, nothing twice, and few players are open at once', async () => {
   const b = await makeBackend();
   await approved(b, 14);
   const t = await visit(b);
@@ -65,14 +74,10 @@ test('a visitor scrolls: only open jobs, more are added below, nothing twice, an
   assert.equal(new Set(refs).size, refs.length, 'nothing twice');
   const openRefs = await t.page.evaluate(() => ghjOpenJobs().map((j) => '/job/' + encodeURIComponent(j.id)));
   assert.ok(refs.filter((r) => r.startsWith('/job/')).every((r) => openRefs.includes(r)), 'only open jobs');
-  assert.deepEqual(t.tiktok, [], 'TikTok hears nothing before play');
-
-  await t.page.locator('.tt-poster').nth(0).click();
-  await t.page.waitForSelector('.tt-ready iframe');
-  await t.page.locator('.tt-poster').nth(0).scrollIntoViewIfNeeded();
-  await t.page.locator('.tt-poster').nth(0).click();
-  await t.page.waitForSelector('.tt-ready iframe');
-  assert.equal(await t.page.locator('.tt iframe').count(), 1, 'one player at a time');
+  assert.ok(await t.page.locator('.tt iframe').count() <= 6, 'players far from the screen are taken away');
+  await t.page.locator('.disc-video').nth(0).scrollIntoViewIfNeeded();
+  await play(t.page.locator('.disc-video').nth(0));
+  await t.page.waitForFunction(() => heard.some(([v]) => v === 1));
   const names = (await events(t.page)).map((e) => e[0]);
   for (const n of ['feed_view', 'feed_impression', 'feed_scroll', 'discovery_job_view', 'discovery_video_impression', 'discovery_video_embed_loaded', 'discovery_video_play']) assert.ok(names.includes(n), n);
   assert.deepEqual(t.errors, []);
@@ -131,8 +136,7 @@ test('interests change the order and say why; a deleted video says so and can be
   assert.deepEqual((await b.sql(`select fields from public.discover_interests where user_id = $1`, [PEOPLE.seeker.id]))[0].fields, [field.trim()]);
 
   await t.page.click('#disc-tab-videos');
-  await t.page.click('.tt-poster');
-  await t.page.waitForSelector('.tt-gone');
+  await t.page.waitForSelector('.tt-gone');   // it says so by itself
   await t.page.click('.tt-gone button:text("Tell us it is gone")');
   assert.equal(await t.page.inputValue('#ghj-in-reason'), 'unavailable');
   await t.page.click('button:text("Send report")');
@@ -163,6 +167,7 @@ test('from sharing to a free listing: links are checked, an administrator approv
   }
   await s.page.fill('#disc-link', 'https://vm.tiktok.com/ZMknown/');
   await s.page.click('.disc-window button:text-is("Continue")');
+  await play(s.page.locator('.disc-window .tt'));
   await s.page.waitForSelector('.disc-window .tt-ready');
   assert.match(await s.page.textContent('.disc-window'), /Made by @career\.tips/);
   await s.page.fill('#disc-text', 'Three clear tips for your first job interview');
@@ -192,6 +197,9 @@ test('from sharing to a free listing: links are checked, an administrator approv
   const card = a.page.locator(`[data-post="${d.id}"]`);
   assert.ok(await card.locator('button:text-is("Approve")').isDisabled(), 'not before the video was watched');
   await card.locator('button:text("Preview the video")').click();
+  await card.locator('.tt iframe').waitFor();
+  assert.ok(await card.locator('button:text-is("Approve")').isDisabled(), 'the picture alone is not watching');
+  await play(card);
   await card.locator('.tt-ready').waitFor();
   await a.page.screenshot({ path: path.join(OUT, 'admin-review.png'), fullPage: true });
   await card.locator('button:text-is("Approve")').click();
@@ -375,4 +383,62 @@ for (const mobile of [false, true]) test(`the question helper writes the video t
   assert.equal(await p.inputValue('#disc-body'), 'Free computer training starts in January.\n\nGood to know:\n• No experience needed\n• Bring your ID card');
   assert.deepEqual(t.errors, []);
   await p.context().close();
+});
+
+for (const [name, size] of [['small phone', { width: 320, height: 640 }], ['phone', { width: 390, height: 844 }], ['phone on its side', { width: 740, height: 360 }], ['tablet', { width: 820, height: 1180 }], ['computer', { width: 1366, height: 768 }]])
+  test(`the video shows itself without a press, silent and in its own shape, on a ${name}`, async () => {
+    const b = await makeBackend(); await approved(b, 5);
+    const t = await visit(b, { url: '/discover?tab=videos', mobile: size.width < 800 }); await t.page.setViewportSize(size);
+    await t.page.waitForSelector('.disc-video .tt iframe.seen');
+    assert.equal(await t.page.locator('.tt-poster').count(), 0, 'no placeholder to press');
+    assert.ok(t.tiktok.length && t.tiktok.every((u) => !u.includes('autoplay')), 'nothing plays by itself');
+    assert.deepEqual(await t.page.evaluate(() => heard), []);
+    const box = await t.page.evaluate(() => { const f = document.querySelector('.tt iframe').getBoundingClientRect(), c = document.querySelector('.disc-video').getBoundingClientRect(); return { w: f.width, h: f.height, in: f.left >= c.left && f.right <= c.right, side: document.documentElement.scrollWidth - innerWidth }; });
+    assert.ok(Math.abs(box.h / box.w - 16 / 9) < .02 && box.w >= 230 && box.w <= 325 && box.in && box.side <= 0, JSON.stringify(box));
+    await t.page.locator('.disc-video .tt-box').first().scrollIntoViewIfNeeded();
+    await t.page.screenshot({ path: path.join(OUT, `preview-${name.replace(/ /g, '-')}.png`) });
+    assert.deepEqual(t.errors, []); await t.ctx.close();
+  });
+test('one video plays at a time, it pauses when it leaves the screen, and nothing on the page moves when players come and go', async () => {
+  const b = await makeBackend(); await approved(b, 8);
+  const t = await visit(b, { url: '/discover?tab=videos' });
+  await t.page.waitForSelector('.disc-video .tt iframe.seen');
+  const cards = t.page.locator('.disc-video'), heard = () => t.page.evaluate(() => window.heard.map((x) => x[0]));
+  await play(cards.nth(0)); await t.page.waitForFunction(() => heard.length === 1);
+  await cards.nth(1).locator('iframe').waitFor(); await play(cards.nth(1));
+  await t.page.waitForFunction(() => heard.filter(([v]) => v === 1).length === 2 && heard.some(([v]) => v === 2));
+  const stops = (await heard()).filter((v) => v === 2).length;
+  assert.equal(new Set(t.tiktok).size, t.tiktok.length, 'no player is loaded twice');
+  const before = await t.page.evaluate(() => [...document.querySelectorAll('.disc-video')].slice(0, 8).map((e) => e.offsetHeight).join());
+  await t.page.evaluate(() => scrollBy(0, document.querySelectorAll('.disc-video .tt-box')[1].getBoundingClientRect().bottom - 40));   // the line under the video can still be read
+  await t.page.waitForFunction((n) => heard.filter(([v]) => v === 2).length > n, stops);
+  await cards.nth(7).scrollIntoViewIfNeeded();
+  assert.equal((await heard()).filter((v) => v === 1).length, 2, 'nothing starts again by itself');
+  await cards.nth(7).locator('iframe').waitFor(); await cards.nth(0).locator('iframe').waitFor({ state: 'detached' });
+  assert.equal(await t.page.evaluate(() => [...document.querySelectorAll('.disc-video')].slice(0, 8).map((e) => e.offsetHeight).join()), before, 'the cards keep their size');
+  await cards.nth(0).scrollIntoViewIfNeeded(); await cards.nth(0).locator('iframe').waitFor();
+  assert.deepEqual(t.errors, []); await t.ctx.close();
+});
+test('when TikTok says its limit is reached, the other cards do not ask again by themselves; a person can', async () => {
+  const b = await makeBackend(); await approved(b, 6);
+  const { id } = await b.rpc(PEOPLE.employer.id, 'submit_tiktok', { p: { url: `https://www.tiktok.com/@career.tips/video/${LIMIT}`, description: 'The newest video in this list', category: 'career-advice', tags: [] } });
+  await b.rpc(PEOPLE.admin.id, 'admin_review_post', { p_id: id, p_decision: 'approve', p_note: null, p_checked: 'by_hand' });
+  const t = await visit(b, { url: '/discover?tab=videos' });
+  await t.page.waitForSelector('.tt-busy a:text("Open on TikTok")');
+  const asked = t.tiktok.length;
+  for (let i = 0; i < 8; i++) { await t.page.mouse.wheel(0, 700); await t.page.waitForTimeout(350); }
+  assert.equal(t.tiktok.length, asked, 'TikTok is left alone');
+  const last = t.page.locator('.tt-busy').last(); await last.locator('button:text("Try again")').click();
+  await t.page.waitForFunction(() => document.querySelector('.tt iframe')); assert.equal(t.tiktok.length, asked + 1);
+  assert.deepEqual(t.errors, []); await t.ctx.close();
+});
+test('a browser that saves data gets a button instead, and one press plays the video', async () => {
+  const b = await makeBackend(); await approved(b, 2);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+  const t = await visit(b, { url: '/discover?tab=videos', context: ctx });
+  await t.page.waitForSelector('.tt-poster'); await t.page.waitForTimeout(900);
+  assert.deepEqual(t.tiktok, [], 'nothing is loaded before the press');
+  await t.page.locator('.tt-poster').first().click(); await t.page.waitForSelector('.tt-ready iframe');
+  assert.match(t.tiktok[0], /autoplay=1/); await ctx.close();
 });

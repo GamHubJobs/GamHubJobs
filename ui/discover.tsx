@@ -116,7 +116,7 @@ function View({ c, x, n }: { c: Card; x: Ctx; n: number }) {
     body = <>{p.kind === 'video' ? <p class="disc-by">Shared by {from}{p.level && <span class="disc-level">{{ featured: 'Featured Contributor', community: 'Community Contributor', active: 'Active Contributor', trusted: 'Trusted Contributor' }[p.level]}</span>} · {ago(p.published_at)}</p>
       : <div class="disc-head">{p.company && <Logo name={p.company.name} logo={p.company.logo} />}<div class="disc-main"><h3>{p.title}</h3><p>{from} · {ago(p.published_at)}</p></div></div>}
       <PostBody c={c} />
-      {p.video && <TikTok id={p.video.id} url={p.video.url} creator={p.video.creator} onState={(s) => { if (s === 'ready') track('discovery_video_embed_loaded', about(c)); }} onPlay={() => track('discovery_video_play', about(c))}
+      {p.video && <TikTok id={p.video.id} url={p.video.url} creator={p.video.creator} onLoaded={() => track('discovery_video_embed_loaded', about(c))} onPlay={() => track('discovery_video_play', about(c))}
         onLeave={() => track('discovery_video_external_click', about(c))}><button type="button" class="btn btn-ghost btn-sm" data-act="report" data-type="post" data-target={p.id} data-reason="unavailable">Tell us it is gone</button></TikTok>}
       {p.company && <div class="disc-row"><button type="button" class="btn btn-ghost btn-sm" onClick={go(() => openCompanyProfile(p.company!.ref))}>See the company</button><Follow /></div>}</>;
   }
@@ -249,7 +249,7 @@ function Feed() {
         <div ref={end} />
       </div>
       <aside class="disc-side"><Reward o={o} />{o.top && <p class="disc-small"><strong>Top Discoverer this month:</strong> {o.top.name}, {plural(o.top.videos, 'approved video')}</p>}
-        <p class="disc-small">Videos play from TikTok, in TikTok's own player, after you press play. GamHub Jobs does not copy or store them.</p></aside>
+        <p class="disc-small">Videos play from TikTok, in TikTok's own player. GamHub Jobs does not copy or store them.</p></aside>
     </div></div>;
 }
 
