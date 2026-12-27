@@ -155,8 +155,8 @@ function createCompanyCard(company) {
 
   const jobCount = company.jobCount;
   const badgeHTML = jobCount > 0
-    ? '<span class="co-badge co-badge-open">' + jobCount + ' Open Position' + (jobCount === 1 ? '' : 's') + '</span>'
-    : '<span class="co-badge co-badge-closed">No Open Positions</span>';
+    ? '<span class="co-badge co-badge-open">' + jobCount + ' open position' + (jobCount === 1 ? '' : 's') + '</span>'
+    : '<span class="co-badge co-badge-closed">No open positions</span>';
 
   card.innerHTML =
     ghjPlanTag(company) +
@@ -164,10 +164,9 @@ function createCompanyCard(company) {
       logoHTML +
       '<div class="co-card-title-wrap">' +
         '<h3 class="co-card-name">' + escHtml(company.name) + '</h3>' +
-        (company.industry ? '<p class="co-card-industry">' + escHtml(company.industry) + '</p>' : '') +
+        '<p class="co-card-industry">' + escHtml([company.industry, String(company.location || '').replace(/, Gambia$/, '')].filter(Boolean).join(' · ')) + '</p>' +
       '</div>' +
     '</div>' +
-    (company.location ? '<div class="co-card-loc">' + CO_ICON.pin + ' ' + escHtml(company.location) + '</div>' : '') +
     (company.description ? '<p class="co-card-desc">' + escHtml(company.description) + '</p>' : '') +
     '<div class="co-card-footer">' +
       badgeHTML +
@@ -201,7 +200,7 @@ function openCompanyProfile(companyId, opts) {
   if (!company) {
     showView('companies');
     if (window.GHJFeedback) GHJFeedback.unavailable('company');
-    else toast('Company not found — showing all companies.', 'default', 4000);
+    else toast('That company is no longer listed. Here are the others.', 'default', 4000);
     if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     return;
   }
@@ -221,7 +220,7 @@ function openCompanyProfile(companyId, opts) {
   if (ghjPlanTag(company)) chips.push(ghjPlanTag(company));
   if (company.industry) chips.push('<span class="jd-chip">' + escHtml(company.industry) + '</span>');
   if (company.location) chips.push('<span class="jd-chip">' + CO_ICON.pin + ' ' + escHtml(company.location) + '</span>');
-  chips.push('<span class="jd-chip">' + company.jobCount + ' Open Position' + (company.jobCount === 1 ? '' : 's') + '</span>');
+  chips.push('<span class="jd-chip">' + company.jobCount + ' open position' + (company.jobCount === 1 ? '' : 's') + '</span>');
   document.getElementById('cop-chips').innerHTML = chips.join('');
 
   const actionsEl = document.getElementById('cop-actions');
@@ -232,18 +231,18 @@ function openCompanyProfile(companyId, opts) {
     websiteBtn.href = company.website;
     websiteBtn.target = '_blank';
     websiteBtn.rel = 'noopener noreferrer';
-    websiteBtn.textContent = 'Visit Website ↗';
+    websiteBtn.textContent = 'Visit website ↗';
     websiteBtn.addEventListener('click', () => trackCompanyWebsiteClicked(company.name));
     actionsEl.appendChild(websiteBtn);
   }
   const shareBtn = document.createElement('button');
   shareBtn.className = 'jd-apply-btn jd-apply-btn-ghost';
-  shareBtn.textContent = 'Share Company';
+  shareBtn.textContent = 'Share';
   shareBtn.addEventListener('click', () => shareCompanyWhatsApp(company));
   actionsEl.appendChild(shareBtn);
   const copyBtn = document.createElement('button');
   copyBtn.className = 'jd-apply-btn jd-apply-btn-ghost';
-  copyBtn.textContent = 'Copy Link';
+  copyBtn.textContent = 'Copy link';
   copyBtn.addEventListener('click', () => copyCompanyLink(company));
   actionsEl.appendChild(copyBtn);
 
@@ -736,7 +735,7 @@ function acCheckFreeLimit(plan) {
     return false;
   }
   if (companySlotsLeft === 1) {
-    toast('Heads up — this is your one free company listing. When it ends, a paid plan keeps it online.', 'gold', 5000);
+    toast('This is your one free company listing. When it ends, a paid plan keeps it online.', 'gold', 5000);
   }
   return true;
 }

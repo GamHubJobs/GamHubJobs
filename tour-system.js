@@ -53,7 +53,7 @@ window.GHJGuides = (function () {
     ] },
     account: { for: 'all', name: 'Your account and password', about: 'Change your password, sign out or ask us to delete your account.', pages: ['account'], when: (w) => w.signedIn, steps: [
       { view: 'account', open: () => ghjShowAccount(), at: '#ghj-pf-account-links', title: 'Your dashboard', text: 'Your applications, jobs, profiles and payments are on your dashboard, not on this page.' },
-      { view: 'account', at: '#view-account .ghj-pw-change', title: 'Change your password', text: 'Type the new password twice, then press Update Password.' },
+      { view: 'account', at: '#view-account .ghj-pw-change', title: 'Change your password', text: 'Type the new password twice, then press Update password.' },
       { view: 'account', at: '#view-account button[onclick="authSignOut()"]', title: 'Sign out', text: 'Always sign out on a shared phone or computer.' },
       { view: 'account', at: '#view-account .ghj-btn-danger', title: 'Delete your account', text: 'This prepares an email to our team. Nothing is deleted until you send it and we reply.' },
     ] },

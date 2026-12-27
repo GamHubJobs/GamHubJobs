@@ -217,7 +217,6 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
 /* Detail-page section tabs swap with a quick fade */
 [data-ghj-panel] { animation: ghjFadeIn 220ms ease backwards; }
 
-
 /* ============================================================
    3. TOP PROGRESS BAR  (#ghj-progress — created by motion.js)
    Shows only for REAL work: page switches and network requests
@@ -532,8 +531,7 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
    .ghj-state is the shared component (built by GHJFeedback.state);
    the existing empty-state blocks below adopt the same look.
    ============================================================ */
-.ghj-state,
-.js-empty, .co-empty, .tb-empty, .ss-no-results, .manage-empty, .co-jobs-empty {
+.ghj-state, .js-empty, .co-empty, .tb-empty, .ss-no-results, .co-jobs-empty {
   text-align: center;
   animation: ghjRiseIn 380ms var(--m-ease) backwards;
 }
@@ -543,8 +541,7 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
   border: 1px dashed rgba(200,155,60,0.28);
   border-radius: var(--radius-xl);
 }
-.ghj-state-icon,
-.js-empty-icon, .co-empty-icon, .tb-empty-icon, .ss-empty-icon, .manage-empty-icon, .co-jobs-empty-icon {
+.ghj-state-icon, .js-empty-icon, .co-empty-icon, .tb-empty-icon, .ss-empty-icon, .co-jobs-empty-icon {
   animation: ghjPop 520ms var(--m-spring) 80ms backwards;
 }
 .ghj-state-icon {

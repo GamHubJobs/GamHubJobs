@@ -19,7 +19,7 @@
 [data-theme="light"] { --line: #E3E5EA; --line-strong: #8D94A1; --tint: rgba(184, 134, 11, .10); --soon: #A8480B; --muted: #5B6472; --text2: #4B5563; }
 
 /* ── Text ── */
-h1, h2, h3 { letter-spacing: -.015em; text-wrap: balance; }
+h1, h2, h3 { letter-spacing: -.01em; word-spacing: .06em; text-wrap: balance; } /* tight letters need wider gaps, or words run together */
 .section-label, .tb-form-section-label { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--text); }
 .section-label::before { display: none; }
 .icon { width: 18px; height: 18px; vertical-align: -4px; }
@@ -103,10 +103,10 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 @media (max-width: 480px) { #cookie-banner { right: 16px; max-width: none; } }
 
 /* ── Page headers: one quiet style ── */
-.js-topbar, .employer-topbar, .tb-topbar, .co-topbar, .co-add-topbar, .cl-topbar, .js-search-section, .ss-topbar { background: none; background-image: none !important; }
-.js-topbar, .employer-topbar, .tb-topbar, .co-topbar, .co-add-topbar, .ss-topbar { border-bottom: 0; }
-.js-topbar-title, .tb-topbar-title, .employer-topbar h2, .co-add-topbar h2, .co-topbar h2 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; color: var(--text); }
-.js-topbar-title, .employer-topbar h1 { letter-spacing: -.02em; }
+.js-topbar, .employer-topbar, .tb-topbar, .co-add-topbar, .cl-topbar, .js-search-section, .ss-topbar { background: none; background-image: none !important; }
+.js-topbar, .employer-topbar, .tb-topbar, .co-add-topbar, .ss-topbar { border-bottom: 0; }
+.js-topbar-title, .tb-topbar-title, .employer-topbar h2, .co-add-topbar h2 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; color: var(--text); }
+.js-topbar-title, .employer-topbar h1 { letter-spacing: -.01em; }
 .employer-topbar h1 { font-size: clamp(26px, 3vw, 34px); }
 .page-sub { font-size: 15px; color: var(--text2); }
 .employer-topbar, .employer-body { max-width: 1248px; margin-left: auto; margin-right: auto; }
@@ -133,7 +133,7 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 .home-hero { border-bottom: 1px solid var(--line); }
 .home-hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 64px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
 .home-hero-main { max-width: none; text-align: left; padding: 0; margin: 0; }
-.home-hero .hero-title { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; margin: 0 0 20px; }
+.home-hero .hero-title { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.06; letter-spacing: -.02em; font-weight: 800; margin: 0 0 20px; }
 .home-hero .hero-sub { font-size: 18px; line-height: 1.6; color: var(--text2); max-width: 34em; margin: 0 0 28px; }
 .home-search { display: grid; grid-template-columns: 1.5fr 1fr auto; align-items: end; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; padding: 8px; }
 .home-search:focus-within { border-color: var(--gold); }
@@ -290,14 +290,18 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
   .explorer-sort span { display: none; }
 }
 @media (max-width: 640px) {
-  .js-topbar, .tb-topbar, .co-topbar { padding: 0 16px; }
+  .js-topbar, .tb-topbar { padding: 0 16px; }
   .js-topbar-inner, .tb-topbar-inner { padding-top: 20px; }
   .js-topbar-inner .js-topbar-right .btn-gold { display: none; }
   .js-search-section { padding: 8px 16px 0; }
   .js-list-wrap { padding: 16px 16px 40px; }
-  .js-card { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
+  /* The date sits beside the title only; everything below uses the whole width. */
+  .js-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 16px; padding: 16px; }
+  .js-card-main { display: contents; }
+  .js-card-main > * { grid-column: 1 / -1; }
+  .js-card-main > :is(.js-card-title, .js-card-company) { grid-column: 1; }
+  .js-card > .due { grid-area: 1 / 2 / span 2; }
   .js-card > :first-child:not(.js-card-main) { display: none; }
-  .js-card > .due { align-self: start; }
   .js-card-actions { grid-column: 1 / -1; }
   .js-card-actions > .js-btn-apply { flex: 1; }
   .js-card-actions .js-btn-apply, .js-card-actions .js-btn-save, .js-card-actions .js-btn-share { min-height: 44px; }
@@ -314,6 +318,14 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 .jd-section:not(.jd-section-apply) { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 24px 0; box-shadow: none; }
 .jd-section-title { font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--text); font-family: var(--font-display); }
 .jd-section-icon { display: none; }
+/* The facts of a job or company: a list to scan, not a box for each one */
+.jd-detail-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px 24px; }
+.jd-detail-item { background: none; border: 0; border-radius: 0; padding: 0; transition: none; }
+.jd-detail-value { font-size: 15.5px; line-height: 1.45; }
+#jd-page-chips:empty { display: none; }
+/* Less often needed, so not in the bar that stays in sight */
+.jd-page-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding-bottom: 24px; }
+.jd-page-more:empty { display: none; }
 .jd-detail-label { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--muted); }
 .jd-body-text, .jd-list-text { font-size: 16px; line-height: 1.7; color: var(--text); max-width: 68ch; }
 .jd-list-bullet { font-size: 0; width: 6px; height: 6px; margin-top: 9px; border-radius: 50%; background: var(--gold-fill); flex: none; }
@@ -322,8 +334,10 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 .jd-apply-btn:hover { transform: none; box-shadow: none; }
 @media (max-width: 768px) {
   /* Apply stays in reach while reading */
-  .jd-page-actions { position: sticky; bottom: var(--tab-h); z-index: 50; margin: 16px -16px 0; padding: 10px 16px; background: var(--bg2); border-top: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .jd-page-actions .jd-apply-btn { flex: none; padding: 0 16px; }
+  .jd-page-actions { position: sticky; bottom: var(--tab-h); z-index: 50; margin: 16px -16px 0; padding: 10px 16px; background: var(--bg2); border-top: 1px solid var(--line); gap: 8px; }
+  .jd-page-actions .jd-apply-btn { flex: 1 1 auto; padding: 0 12px; justify-content: center; text-align: center; }
+  .jd-page-actions .jd-apply-btn-primary { flex-grow: 3; }
+  .jd-detail-grid { grid-template-columns: 1fr 1fr; gap: 14px 16px; }
   .jd-page-content { padding: 0 16px 0; }
   .jd-page-hero { padding: 20px 16px; }
 }
@@ -381,7 +395,11 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 .ghj-pf-stat span { font-size: 13.5px; }
 button.ghj-pf-stat:hover { background: var(--tint); }
 .ghj-pf-badge { border-radius: 6px; }
-.ghj-pf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ghj-pf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.ghj-pf-cols > .ghj-profile-card, .ghj-pf-cols > div > .ghj-profile-card:last-child { margin-bottom: 0; }
+.ghj-pf-panel > .ghj-profile-card { margin-bottom: 16px; }
+.ghj-pf-h2 { font-size: 20px; margin: 32px 0 4px; }
+.ghj-pf-h2 + p { margin-bottom: 16px; line-height: 1.5; }
 .ghj-pf-todo { list-style: none; margin: 8px 0 0; }
 .ghj-pf-todo button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 4px; background: none; border: 0; border-top: 1px solid var(--line); color: var(--text); font-size: 15px; text-align: left; }
 .ghj-pf-todo li:first-child button { border-top: 0; }
@@ -404,6 +422,12 @@ button.ghj-pf-stat:hover { background: var(--tint); }
 }
 @media (max-width: 640px) {
   #view-dashboard, #view-admin { padding: calc(var(--navbar-space) + 20px) 16px 32px; }
+  /* Eleven or fourteen sections do not fit in a row: one field names the open one and lists the rest. */
+  .ghj-pf-tabs { display: none; }
+  .ghj-pf-pick { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+  .ghj-pf-pick .ghj-auth-input { width: 100%; margin: 0; min-height: 48px; font-weight: 600; }
+  .ghj-pf-shell { gap: 16px; }
+  .ghj-profile-card { padding: 18px 16px; }
   .ghj-pf-stats { grid-template-columns: 1fr 1fr; }
   .ghj-pf-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .ghj-pf-stat { padding: 14px 16px; }
@@ -413,6 +437,14 @@ button.ghj-pf-stat:hover { background: var(--tint); }
 .co-card, .tb-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
 .co-card:hover, .tb-card:hover { transform: none; box-shadow: none; border-color: var(--gold); }
 .co-card::before, .tb-card::before { display: none; }
+.co-card { padding: 20px; gap: 10px; }
+.tb-card { padding: 20px; gap: 12px; }
+.co-card-name, .tb-card-name { font-size: 17px; }
+.co-card-industry, .tb-card-title { font-size: 13.5px; }
+.co-card-desc, .tb-card-summary { font-size: 14px; line-height: 1.55; }
+.tb-meta-item { font-size: 13px; }
+.co-badge { padding: 4px 10px; }
+.co-badge-closed { padding: 4px 0; font-weight: 500; }
 
 @media (prefers-reduced-motion: reduce) { .sheet[open], .row-skel { animation: none; } }
 @media print { #tabbar, .skip-link { display: none !important; } }
@@ -438,6 +470,13 @@ button.ghj-pf-stat:hover { background: var(--tint); }
 .js-topbar, .js-search-section { padding-left: 24px; padding-right: 24px; }
 .js-list-wrap { max-width: 1248px; padding-left: 24px; padding-right: 24px; }
 .ghj-tabs { margin-left: 0; margin-right: 0; border-color: var(--line); }
+/* A row of tabs that goes on past the edge fades out there, so it is clear that there is more. */
+:is(.ghj-tabs, .ip-tabs, .disc-tabs [role="tablist"])::after { content: ''; position: sticky; right: 0; flex: 0 0 28px; background: linear-gradient(to right, transparent, var(--bg)); pointer-events: none; }
+.ghj-tabs::after { right: -16px; }
+#view-career-guide .ip-page-wrap { max-width: 1248px; padding-left: 24px; padding-right: 24px; }
+.wizard-step-header h2 { font-size: clamp(24px, 3.4vw, 34px); }
+/* What only Premium has: one line says so. The button that cannot be pressed and its fine print wait until it can. */
+.ghj-up:has(.ghj-up-lock:not([hidden])) .ghj-up-pick, .form-group:has(.ghj-up-lock:not([hidden])) .ghj-up-hint { display: none; }
 #ghj-net-banner { max-width: min(92vw, 560px); width: max-content; border-radius: 12px; }
 @media (max-width: 640px) {
   .co-hero, .co-search-section, .tb-search-section, .co-list-wrap, .tb-list-wrap, .js-topbar, .js-search-section, .js-list-wrap, .tb-topbar, .ss-topbar, .ss-layout, #view-career-guide .js-topbar { padding-left: 16px; padding-right: 16px; }
@@ -450,6 +489,10 @@ button.ghj-pf-stat:hover { background: var(--tint); }
 .ss-bookmark-btn .icon { width: 20px; height: 20px; }
 .ss-bookmark-btn.active .icon { fill: currentColor; }
 @media (max-width: 640px) {
+  #view-career-guide .ip-page-wrap { padding-left: 16px; padding-right: 16px; }
+  /* One row to slide through instead of four rows of choices */
+  #view-career-guide .ip-filters .ip-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  #view-career-guide .ip-filters .ip-chip { flex: none; }
   .co-hero-actions { flex-direction: row; }
   .co-hero-actions .btn { width: auto; flex: 1; padding-left: 10px; padding-right: 10px; }
 }
@@ -465,7 +508,7 @@ button.ghj-pf-stat:hover { background: var(--tint); }
 [data-theme="light"] .ghj-pf-count { color: #fff; }
 [data-theme="light"] .hamburger .hamburger-label, [data-theme="light"] .hamburger:hover .hamburger-label, [data-theme="light"] .hamburger.open .hamburger-label { background: none; }
 .ghj-pf-cols { margin-top: 16px; }
-.ghj-profile-card > h3 { margin-bottom: 10px; }
+.ghj-profile-card > h3 { margin-bottom: 8px; font-size: 17px; line-height: 1.35; }
 @media (max-width: 1100px) {
   /* The buttons sit together on the right instead of spreading across the bar */
   #navbar .nav-actions { margin-left: auto; }
@@ -473,7 +516,6 @@ button.ghj-pf-stat:hover { background: var(--tint); }
   #navbar .hamburger { margin-left: 10px; }
 }
 @media (max-width: 480px) {
-  .tb-avail-badge { order: 0; }
   .tb-search-btn { display: none; } /* the list already filters while typing */
 }
 @media (min-width: 641px) { .jd-page-topbar, #jd-tabs, #cop-tabs, #tp-tabs { padding-left: max(24px, calc((100% - 812px) / 2)); padding-right: max(24px, calc((100% - 812px) / 2)); } }
@@ -540,7 +582,6 @@ button.ghj-pf-stat:hover { background: var(--tint); }
   .cl-para-label, .cl-para-label > span { font-size: 13px; }
 
   .ch-skill-ctrl .ip-chip { min-height: 40px; padding: 6px 12px; font-size: 13px; }
-  .disc-window .tt iframe { max-height: 52vh; width: auto; max-width: 100%; }
   .wizard-header-inner { height: auto; min-height: 60px; padding: 8px 0; gap: 12px; }
   .legal-topbar { height: auto; min-height: 56px; padding: 8px 16px; }
   .legal-topbar-date { display: none; } /* written again just below, at the top of the text */
@@ -576,8 +617,6 @@ button.ghj-pf-stat:hover { background: var(--tint); }
   .jd-page-hero-info > :is(.jd-page-title, .jd-page-company) { grid-column: 2; }
   .jd-page-hero-info .jd-chips-row { padding-top: 14px; }
 
-  .tb-card-head .tb-avail-badge { order: 3; flex: 0 0 auto; margin-left: 66px; }
-  .tb-card-head .tb-card-info { flex: 1 1 calc(100% - 70px); }
   .explorer-bar, .co-hero-actions, .disc-title .disc-row, .disc-window .disc-row { flex-wrap: wrap; }
   .co-hero-actions .btn { flex: 1 1 auto; }
 }

@@ -303,7 +303,7 @@ function ssRenderResults({ best, recommended, related, topCategory }) {
   if (bestGrid) {
     bestGrid.innerHTML = '';
     if (best.length) best.forEach(({ job, result }) => bestGrid.appendChild(ssCreateJobCard(job, result)));
-    else bestGrid.innerHTML = '<p style="color:var(--muted);font-size:13px">No high-confidence matches — see Recommended below.</p>';
+    else bestGrid.innerHTML = '<p style="color:var(--muted);font-size:13px">Nothing fits closely. The jobs below come nearest.</p>';
   }
 
   const recSection = document.getElementById('ss-section-recommended');
@@ -446,7 +446,7 @@ function ssToggleBookmark(jobId, btnEl) {
   ssUpdateBookmarkCount();
   ssRenderBookmarksList();
   if (typeof toast === 'function') {
-    toast(action === 'add' ? 'Job saved — find it under Saved jobs.' : 'Removed from saved jobs.', action === 'add' ? 'success' : 'default', 2500);
+    toast(action === 'add' ? 'Job saved. Find it under Saved jobs.' : 'Removed from saved jobs.', action === 'add' ? 'success' : 'default', 2500);
   }
 }
 function ssUpdateBookmarkCount() {

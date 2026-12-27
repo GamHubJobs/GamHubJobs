@@ -40,7 +40,7 @@ export function score(i: Item, me: Me, now: number): { points: number; why: stri
     if (hits.length) add(Math.min(6 * hits.length, 18), `Matches your skills: ${hits.slice(0, 2).join(', ')}`);
   }
   if (i.at) add(Math.max(0, 15 - (now - i.at) / DAY / 2));                 // new things first; after a month it no longer matters
-  if (i.closes !== undefined && i.closes >= 0 && i.closes <= 7) add(8, 'Closing soon');
+  if (i.closes !== undefined && i.closes >= 0 && i.closes <= 7) add(8);
   if (i.verified) add(3);
   if (i.jobs) add(Math.min(i.jobs * 2, 8));
   if (i.likes) add(Math.min(Math.log2(i.likes + 1) * 2, 8));

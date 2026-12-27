@@ -11,6 +11,9 @@ const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.m
 const OUT = path.join(ARTIFACTS, 'discover');
 const GONE = '7300000000000000999', LIMIT = '7300000000000000998', SLOW = '7300000000000000997', UNPLAYED = '7300000000000000996';
 const link = (n, who = 'career.tips') => `https://www.tiktok.com/@${who}/video/73000000000000${String(n).padStart(5, '0')}`;
+// As TikTok's player (27 December 2026): it fills its frame and tells its size, as text, when it loads and whenever that changes.
+const SIZE = `<style>html,body{margin:0;height:100%}</style><script>const size = () => parent.postMessage(JSON.stringify({ signalSource: '', width: innerWidth, height: innerHeight }), '*'); addEventListener('load', size); addEventListener('resize', size);</script>`;
+const PICTURE = SIZE + '<body>picture', EMPTY = '7300000000000008888';
 let browser;
 before(async () => { mkdirSync(OUT, { recursive: true }); browser = await launch(); });
 after(() => browser.close());
@@ -20,13 +23,14 @@ async function visit(b, o = {}) {
   t.tiktok = [];
   await t.page.route('https://www.tiktok.com/**', (r) => {
     const u = new URL(r.request().url()); t.tiktok.push(u.pathname + u.search);
+    if (u.pathname.includes(EMPTY)) return r.fulfill({ contentType: 'text/html', body: 'Please wait...' });
     const gone = u.pathname.includes(GONE);
-    if (u.pathname.includes(SLOW)) return new Promise((f) => setTimeout(f, 22000)).then(() => r.fulfill({ contentType: 'text/html', body: '<body>picture' })).catch(() => {});
-    if (u.pathname.includes(UNPLAYED)) return r.fulfill({ contentType: 'text/html', body: '<body>picture' });
+    if (u.pathname.includes(SLOW)) return new Promise((f) => setTimeout(f, 22000)).then(() => r.fulfill({ contentType: 'text/html', body: PICTURE })).catch(() => {});
+    if (u.pathname.includes(UNPLAYED)) return r.fulfill({ contentType: 'text/html', body: PICTURE });
     // What the real player sent on 26 December 2026 when TikTok's limit was reached: ready first, then the error.
     if (u.pathname.includes(LIMIT)) return r.fulfill({ contentType: 'text/html', body: `<script>const tell = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
       setTimeout(() => { tell('onPlayerReady'); tell('onError', 1); tell('onPlayerError', { errorCode: 2005, errorType: 'TOO_MANY_REQUESTS' }); }, 60);</script>` });
-    return r.fulfill({ contentType: 'text/html', body: `<body style="background:#123;color:#fff">stand-in player<script>
+    return r.fulfill({ contentType: 'text/html', body: SIZE + `<body style="background:#123;color:#fff">stand-in player<script>
       const tell = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
       ${gone ? "setTimeout(() => tell('onPlayerError', { errorCode: 1001, errorType: 'INVALID_VIDEO' }), 60);" : `
       // As the real one (27 December 2026): ready and playing only after a press, or at once with autoplay=1; it obeys pause.
@@ -301,7 +305,7 @@ for (const [name, size] of [['phone', { width: 360, height: 740 }], ['tablet', {
 
 async function preview(t, id) {
   await enter(t.page, 'seeker');
-  await t.page.click('button:has-text("Share a TikTok Video")');
+  await t.page.click('button:has-text("Share a TikTok video")');
   await t.page.fill('#disc-link', `https://www.tiktok.com/@career.tips/video/${id}`);
   await t.page.click('.disc-window button:text-is("Continue")');
 }
@@ -320,6 +324,41 @@ test('TikTok refuses to play (its limit is reached): the reason is shown, and th
   assert.deepEqual(t.errors, []);
   await t.page.context().close();
 });
+test('the player fills its box exactly, whatever the post and the screen, and the window has no empty space', async () => {
+  const b = await makeBackend();
+  for (const [w, h] of [[320, 568], [390, 664], [428, 821], [844, 390], [820, 1180], [1366, 768]]) {
+    const t = await visit(b); await t.page.setViewportSize({ width: w, height: h });
+    await enter(t.page, 'seeker');
+    for (const [kind, shape] of [['video', 9 / 16], ['photo', 3 / 4]]) {
+      await t.page.locator('button:has-text("Share a TikTok"):visible').first().click();
+      await t.page.fill('#disc-link', `https://www.tiktok.com/@career.tips/${kind}/${UNPLAYED}`);
+      await t.page.click('.disc-window .btn-gold');
+      await t.page.waitForSelector('.disc-window iframe.seen');
+      const m = await t.page.evaluate(() => { const r = (s) => document.querySelector('.disc-window ' + s).getBoundingClientRect(), b = r('.tt-box'), f = r('.tt iframe'), g = r('.tt-bar'), w = r('.disc-form');
+        return { gap: Math.max(Math.abs(b.width - f.width), Math.abs(b.height - f.height), Math.abs(b.left - f.left), Math.abs(b.top - f.top)), shape: b.width / b.height, h: b.height, under: g.top - b.bottom, off: Math.abs((b.left + b.right) / 2 - (w.left + w.right) / 2), inside: b.left >= w.left - 1 && b.right <= w.right + 1 }; });
+      const at = `${kind} on ${w}x${h}: ${JSON.stringify(m)}`;
+      assert.ok(m.gap <= 1, 'no empty space beside or under the player, ' + at);
+      assert.ok(Math.abs(m.shape - shape) < .01, 'its own shape, ' + at);
+      assert.ok(m.off <= 1 && m.inside && m.under < 20, 'in the middle, with its line right under it, ' + at);
+      assert.ok(m.h <= Math.max(h * .6, 428), 'not taller than the window needs, ' + at);
+      await t.page.keyboard.press('Escape'); await t.page.waitForSelector('.disc-window', { state: 'detached' });
+    }
+    await t.ctx.close();
+  }
+});
+
+test('an empty frame from TikTok becomes a small message with a way to the video, not a large blank box', async () => {
+  const b = await makeBackend(), t = await visit(b, {});
+  await enter(t.page, 'seeker');
+  await t.page.locator('button:has-text("Share a TikTok"):visible').first().click();
+  await t.page.fill('#disc-link', `https://www.tiktok.com/@career.tips/video/${EMPTY}`);
+  await t.page.click('.disc-window .btn-gold');
+  await t.page.waitForSelector('.disc-window .tt-off', { timeout: 30000 });
+  assert.ok((await t.page.locator('.disc-window .tt').boundingBox()).height < 330);
+  assert.ok(await t.page.isVisible('.disc-window a:has-text("Open on TikTok")'));
+  await t.ctx.close();
+});
+
 test('a slow connection: the player is not taken away while it loads', async () => {
   const b = await makeBackend(), t = await visit(b);
   await preview(t, SLOW);

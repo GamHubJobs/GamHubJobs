@@ -18,6 +18,8 @@ let _tbSelectedProfile = null;   // currently open profile page
 
 /* Line icons for the Talent Board UI (inline SVG; inherit text colour).
    WhatsApp / share message bodies deliberately keep their emoji. */
+/* When someone can start, as a visitor reads it. */
+const TB_WHEN = { 'Immediately': 'Available now', '2 Weeks': 'Available in 2 weeks', '1 Month': 'Available in 1 month', 'Open to Offers': 'Open to offers' };
 const TB_ICON = {
   target: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -434,7 +436,7 @@ function tbAddPortfolioProject(d, listId) {
           placeholder="e.g. Marketing Campaign">
       </div>
       <div class="form-group">
-        <label>Your Role</label>
+        <label>Your role</label>
         <input type="text" class="form-control pf-role" value="${tbEsc(d.role || '')}"
           placeholder="e.g. Campaign Lead">
       </div>
@@ -1028,16 +1030,19 @@ function tbCreateCard(profile) {
       <div class="tb-card-info">
         <h3 class="tb-card-name">${tbEsc(profile.name)}</h3>
         <p class="tb-card-title">${tbEsc(profile.title)}</p>
-        ${tbIsSample(profile) ? '<span class="tb-sample-tag">Sample profile</span>' : ''}
       </div>
-      <div class="tb-avail-badge ${availClass}">${tbEsc(profile.availability || 'Open')}</div>
+    </div>
+    <div class="tb-card-state">
+      <span class="tb-avail-badge ${availClass}">${tbEsc(TB_WHEN[profile.availability] || profile.availability || 'Open')}</span>
+      ${tbIsSample(profile) ? '<span class="tb-sample-tag">Sample profile</span>' : ''}
+      <span class="tb-posted-ago">${postedAgo}</span>
     </div>
     <div class="tb-card-meta">
       ${profile.category   ? `<span class="tb-meta-item">${TB_ICON.target} ${tbEsc(profile.category)}</span>` : ''}
       ${profile.experience ? `<span class="tb-meta-item">${TB_ICON.clock} ${tbEsc(profile.experience)}</span>` : ''}
       ${profile.location   ? `<span class="tb-meta-item">${TB_ICON.pin} ${tbEsc(profile.location)}</span>`  : ''}
       ${profile.job_type   ? `<span class="tb-meta-item">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`  : ''}
-      ${portfolioCount > 0 ? `<span class="tb-meta-item tb-portfolio-indicator">${TB_ICON.layers} ${portfolioCount} Project${portfolioCount === 1 ? '' : 's'}</span>` : ''}
+      ${portfolioCount > 0 ? `<span class="tb-meta-item tb-portfolio-indicator">${TB_ICON.layers} ${portfolioCount} project${portfolioCount === 1 ? '' : 's'}</span>` : ''}
     </div>
     <p class="tb-card-summary">${tbEsc(profile.summary || '')}</p>
     ${skills.length ? `
@@ -1046,7 +1051,6 @@ function tbCreateCard(profile) {
         ${extraCount > 0 ? `<span class="tb-skill-more">+${extraCount} more</span>` : ''}
       </div>` : ''}
     <div class="tb-card-footer">
-      <span class="tb-posted-ago">${postedAgo}</span>
       <div class="tb-card-actions">
         <button class="tb-btn-view"
           onclick="event.stopPropagation();tbOpenProfilePage(TB_PROFILES.find(p=>p.id==='${tbEsc(profile.id)}'))">
@@ -1082,7 +1086,7 @@ function tbCreateCard(profile) {
             </button>
             <button class="js-share-item" role="menuitem" data-action="copy" data-id="${tbEsc(profile.id)}">
               
-              <span class="js-share-item-label">Copy Link</span>
+              <span class="js-share-item-label">Copy link</span>
             </button>
             <button class="js-share-item" role="menuitem" data-action="email" data-id="${tbEsc(profile.id)}">
               
@@ -1188,7 +1192,7 @@ function tbOpenProfilePage(profile, opts) {
   if (chipsEl) chipsEl.innerHTML = [
     tbIsSample(profile) && '<span class="jd-chip jd-chip-closed">Sample profile — not a real candidate</span>',
     ghjPlanTag(profile),
-    profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">${tbEsc(profile.availability)}</span>`,
+    profile.availability && `<span class="jd-chip jd-chip-type ${availClass}">${tbEsc(TB_WHEN[profile.availability] || profile.availability)}</span>`,
     profile.job_type     && `<span class="jd-chip jd-chip-type">${TB_ICON.briefcase} ${tbEsc(profile.job_type)}</span>`,
     profile.salary       && `<span class="jd-chip jd-chip-salary">${TB_ICON.cash} ${tbEsc(profile.salary)}</span>`,
   ].filter(Boolean).join('');
@@ -1280,7 +1284,7 @@ function tbOpenProfilePage(profile, opts) {
     // Share Profile dropdown on the talent card exactly.
     const shareBtn = document.createElement('button');
     shareBtn.className   = 'jd-apply-btn jd-apply-btn-ghost';
-    shareBtn.textContent = 'Share Profile';
+    shareBtn.textContent = 'Share';
     shareBtn.addEventListener('click', () =>
       tbShareProfileWhatsApp(profile, tbGetProfileUrl(profile.id))
     );
@@ -1715,7 +1719,7 @@ function tbCollectProfileForm() {
     if (talentSlotsLeft === 1) {
       if (typeof toast === 'function') {
         toast(
-          'Heads up — this is your one free talent profile. When it ends, a paid plan keeps it online.',
+          'This is your one free talent profile. When it ends, a paid plan keeps it online.',
           'gold',
           5000
         );

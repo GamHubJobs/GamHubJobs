@@ -14,7 +14,9 @@
 .ghj-pf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .ghj-pf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .ghj-pf-head h3 { margin: 0 0 4px; }
+.ghj-pf-head > div { line-height: 1.5; }
 
+.ghj-pf-pick { display: none; }
 .ghj-pf-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); margin-bottom: 20px; scrollbar-width: thin; }
 .ghj-pf-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text2); padding: 10px 14px; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
 .ghj-pf-tab:hover { color: var(--text); }
@@ -47,7 +49,20 @@
 .ghj-pf-form .ghj-auth-label { display: block; margin-top: 12px; }
 .ghj-pf-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .ghj-pf-inline .ghj-auth-input { flex: 1 1 180px; width: auto; margin: 0; }
-.ghj-pf-check { display: flex; gap: 8px; align-items: center; margin: 10px 0; font-size: 14px; cursor: pointer; }
+/* Fields that choose what is shown, side by side; their buttons together in one row under them. */
+.ghj-pf-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; margin-bottom: 16px; }
+.ghj-pf-filter label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.ghj-pf-filter .ghj-auth-input { width: 100%; min-width: 0; margin: 0; }
+.ghj-pf-filter > :is(p, .ghj-pf-acts) { grid-column: 1 / -1; margin: 0; }
+.ghj-pf-filter > .ghj-auth-input:first-child:nth-last-child(2) { grid-column: 1 / -1; }
+.ghj-profile-card > .ghj-pf-filter { margin: 16px 0 0; }
+.ghj-pf-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* An empty date field collapses on an iPhone unless it is told its size. */
+input[type="date"].ghj-auth-input { appearance: none; -webkit-appearance: none; min-height: 44px; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value { min-height: 1.3em; text-align: left; }
+.ghj-pf-check { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 9px 0; font-size: 14.5px; line-height: 1.45; cursor: pointer; }
+.ghj-pf-check input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--gold-fill); }
+.ghj-pf-check small { display: block; }
 .ghj-pf-file { cursor: pointer; }
 
 .ghj-pf-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; }
@@ -55,6 +70,11 @@
 .ghj-pf-table th { color: var(--muted); font-weight: 600; }
 .ghj-pf-table .ghj-auth-input { width: 90px; margin: 0; padding: 6px 8px; }
 .ghj-pf-table .btn { margin: 2px; }
+.ghj-pf-facts { margin: 4px 0 0; display: grid; gap: 6px; font-size: 13.5px; }
+.ghj-pf-facts div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.ghj-pf-facts dt { color: var(--muted); }
+.ghj-pf-facts dt::first-letter { text-transform: uppercase; }
+.ghj-pf-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 
 .ghj-pf-plans { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .ghj-pf-plan { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
@@ -79,8 +99,35 @@ details summary { cursor: pointer; font-size: 13px; color: var(--text2); padding
 
 @media (max-width: 640px) {
   #view-dashboard, #view-admin { padding: 72px 12px 48px; }
-  .ghj-pf-table { display: block; overflow-x: auto; }
-  .ghj-pf-head { flex-direction: column; }
+  /* A wide table becomes one block per row, each figure beside its name. */
+  .ghj-pf-stack, .ghj-pf-stack tbody { display: block; }
+  .ghj-pf-stack thead { display: none; }
+  .ghj-pf-stack tr { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .ghj-pf-stack tr:last-child { border-bottom: 0; }
+  .ghj-pf-stack td { border: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .ghj-pf-stack td:not([data-l]) { display: block; }
+  .ghj-pf-stack td:empty { display: none; }
+  .ghj-pf-stack td[data-l]::before { content: attr(data-l); color: var(--muted); }
+  /* Three figures with their names above, then the two choices and Save */
+  .ghj-pf-prices tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+  .ghj-pf-prices td[data-l] { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; }
+  .ghj-pf-prices td:first-child { grid-column: 1 / -1; }
+  .ghj-pf-prices td:last-child { align-self: end; }
+  .ghj-pf-prices input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--gold-fill); }
+  .ghj-pf-prices td:last-child .btn { width: 100%; margin: 0; }
+  .ghj-pf-prices .ghj-auth-input { width: 100%; }
+  .ghj-pf-filter { grid-template-columns: 1fr 1fr; }
+  .ghj-pf-filter > :is(.ghj-pf-wide, select:only-of-type:first-child:last-child) { grid-column: 1 / -1; }
+  .ghj-pf-filter select.ghj-auth-input { padding-right: 30px; background-position: right 10px center; }
+  .ghj-pf-admin-card > .ghj-pf-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .ghj-pf-admin-card > .ghj-pf-row .btn { padding-left: 8px; padding-right: 8px; white-space: normal; line-height: 1.25; }
+  .ghj-pf-admin-card > .ghj-pf-row > .btn:only-child { grid-column: 1 / -1; }
+  /* A plan is one row: what it is, then its price above its button. */
+  .ghj-pf-plans { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ghj-pf-plan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 14px 0; }
+  .ghj-pf-plan > * { grid-column: 1; }
+  .ghj-pf-plan > strong { grid-area: 1 / 2; text-align: right; }
+  .ghj-pf-plan > .btn { grid-area: 2 / 2 / span 2; align-self: center; justify-self: end; margin: 0; }
 }
 
 /* Receipt: printing shows only the receipt */

@@ -351,7 +351,7 @@ function getCompanyLogoHTML(companyName, size, cssClass) {
   const sz       = size     || 40;
   const cls      = cssClass || 'job-card-logo';
   const safeSlg  = slug(companyName || 'company');
-  const initials = (companyName || 'CO').split(' ')
+  const initials = ((companyName || 'CO').match(/[\p{L}\p{N}]+/gu) || ['CO'])
     .slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('');
 
   /* Resolve base path relative to where index.html lives, so it
@@ -773,7 +773,7 @@ function ghjOpenEntityFromRoute(route, opts) {
       }, 200);
     } else {
       if (window.GHJFeedback) GHJFeedback.unavailable('job');
-      else toast('Job not found — showing all available jobs.', 'default', 4000);
+      else toast('That job is no longer listed. Here are the open jobs.', 'default', 4000);
       if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     }
     return;
@@ -798,7 +798,7 @@ function ghjOpenEntityFromRoute(route, opts) {
       setTimeout(() => tbOpenProfilePage(profile, { isRestore, section }), 300);
     } else {
       if (window.GHJFeedback) GHJFeedback.unavailable('talent');
-      else toast('Profile not found — showing all profiles.', 'default', 4000);
+      else toast('That profile is no longer listed. Here are the others.', 'default', 4000);
       if (typeof GHJRouter !== 'undefined') GHJRouter.clearEntityUrl();
     }
   }
@@ -1449,7 +1449,7 @@ function handleProfilePhotoUpload(event) {
     return;
   }
   if (file.size > CV_PHOTO_MAX_BYTES) {
-    toast('That photo is too large — please choose an image under 2MB.', 'error');
+    toast('That photo is too large. Choose one under 2 MB.', 'error');
     return;
   }
 
@@ -1508,13 +1508,13 @@ function setProfilePhoto(dataUrl) {
     img.src = cvPhotoDataUrl;
     img.style.display = 'block';
     if (placeholder) placeholder.style.display = 'none';
-    if (uploadBtn) uploadBtn.textContent = 'Replace Photo';
+    if (uploadBtn) uploadBtn.textContent = 'Replace photo';
     if (removeBtn) removeBtn.style.display = '';
   } else {
     img.removeAttribute('src');
     img.style.display = 'none';
     if (placeholder) placeholder.style.display = '';
-    if (uploadBtn) uploadBtn.textContent = 'Upload Photo';
+    if (uploadBtn) uploadBtn.textContent = 'Upload photo';
     if (removeBtn) removeBtn.style.display = 'none';
   }
 }
@@ -1821,7 +1821,7 @@ function addExperience(d={}) {
       <span class="dynamic-item-title">Work Experience</span>
       <button class="btn-remove" onclick="this.closest('.exp-entry').remove()">✕ Remove</button>
     </div>
-    <div class="form-group"><label>Job Title</label><input type="text" class="form-control exp-title" value="${h(d.title||'')}" placeholder="e.g. Marketing Manager"></div>
+    <div class="form-group"><label>Job title</label><input type="text" class="form-control exp-title" value="${h(d.title||'')}" placeholder="e.g. Marketing Manager"></div>
     <div class="form-group"><label>Organisation</label><input type="text" class="form-control exp-org" value="${h(d.org||'')}" placeholder="e.g. Trust Bank Gambia"></div>
     <div class="form-group"><label>Duration</label><input type="text" class="form-control exp-dur" value="${h(d.duration||'')}" placeholder="e.g. 2021 – Present"></div>
     <div class="form-group">
@@ -1916,8 +1916,8 @@ function addCertification(d={}) {
       <span class="dynamic-item-title">Certification</span>
       <button class="btn-remove" onclick="this.closest('.cert-entry').remove()">✕ Remove</button>
     </div>
-    <div class="form-group"><label>Certification Name</label><input type="text" class="form-control cert-name" value="${h(d.name||'')}" placeholder="e.g. Google Analytics Individual Qualification"></div>
-    <div class="form-group"><label>Issuing Organisation</label><input type="text" class="form-control cert-org" value="${h(d.org||'')}" placeholder="e.g. Google, HubSpot, Coursera"></div>
+    <div class="form-group"><label>Name of the certificate</label><input type="text" class="form-control cert-name" value="${h(d.name||'')}" placeholder="e.g. Google Analytics Individual Qualification"></div>
+    <div class="form-group"><label>Issued by</label><input type="text" class="form-control cert-org" value="${h(d.org||'')}" placeholder="e.g. Google, HubSpot, Coursera"></div>
     <div class="form-group"><label>Year</label><input type="text" class="form-control cert-year" value="${h(d.year||'')}" placeholder="e.g. 2023"></div>
   `;
   list.appendChild(div);
@@ -1935,10 +1935,10 @@ function addReference(d={}) {
       <span class="dynamic-item-title">Reference</span>
       <button class="btn-remove" onclick="this.closest('.ref-entry').remove()">✕ Remove</button>
     </div>
-    <div class="form-group"><label>Full Name</label><input type="text" class="form-control ref-name" value="${h(d.name||'')}" placeholder="e.g. Omar Touray"></div>
+    <div class="form-group"><label>Full name</label><input type="text" class="form-control ref-name" value="${h(d.name||'')}" placeholder="e.g. Omar Touray"></div>
     <div class="form-group"><label>Position / Title</label><input type="text" class="form-control ref-pos" value="${h(d.pos||'')}" placeholder="e.g. Head of Marketing"></div>
     <div class="form-group"><label>Organisation</label><input type="text" class="form-control ref-company" value="${h(d.company||'')}" placeholder="e.g. Gambia National Brewery"></div>
-    <div class="form-group"><label>Contact Info</label><input type="text" class="form-control ref-contact" value="${h(d.contact||'')}" placeholder="e.g. omar@gnb.gm or +220 XXX XXXX"></div>
+    <div class="form-group"><label>Phone or email</label><input type="text" class="form-control ref-contact" value="${h(d.contact||'')}" placeholder="e.g. omar@gnb.gm or +220 XXX XXXX"></div>
   `;
   list.appendChild(div);
 }
@@ -3264,21 +3264,14 @@ function openJobPage(job, opts) {
   trackJobView(job);
 
   _selectedJobId = job.id;
-  const initials = job.company.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
   document.getElementById('jd-page-logo').innerHTML = job.logo
     ? '<img class="js-logo ghj-lightbox-trigger" src="'+escHtml(job.logo)+'" alt="'+escHtml(job.company)+' logo" loading="lazy">'
     : getCompanyLogoHTML(job.company, 64, 'js-logo');
   document.getElementById('jd-page-title').textContent   = job.title;
   document.getElementById('jd-page-company').textContent = job.company+(job.industry?' · '+job.industry:'');
-  const typeClass={'Remote':'remote','Part-Time':'part','Internship':'intern','Contract':'contract'}[job.type]||'';
   const isClosed = ghjJobIsClosed(job);
-  let chips='';
-  if(isClosed)     chips+='<span class="jd-chip jd-chip-closed">Closed</span>';
-  chips+=ghjPlanTag(job);
-  if(job.type)     chips+='<span class="jd-chip jd-chip-type '+typeClass+'">'+escHtml(job.type)+'</span>';
-  if(job.deadline) chips+='<span class="jd-chip jd-chip-deadline">Deadline: '+escHtml(job.deadline)+'</span>';
-  if(job.salary)   chips+='<span class="jd-chip jd-chip-salary">'+escHtml(job.salary)+'</span>';
-  document.getElementById('jd-page-chips').innerHTML=chips;
+  // Only what the facts right below do not say already.
+  document.getElementById('jd-page-chips').innerHTML=(isClosed?'<span class="jd-chip jd-chip-closed">Closed</span>':'')+ghjPlanTag(job);
   const ci=[
     {label:'Company',value:job.company},
     {label:'Industry',value:job.industry},
@@ -3288,9 +3281,9 @@ function openJobPage(job, opts) {
   document.getElementById('jd-page-company-grid').innerHTML=ci.map(i=>'<div class="jd-detail-item"><div class="jd-detail-label">'+escHtml(i.label)+'</div><div class="jd-detail-value">'+(i.link?'<a href="'+escHtml(i.link)+'" target="_blank" rel="noopener noreferrer">'+escHtml(i.value)+'</a>':escHtml(i.value))+'</div></div>').join('');
   document.getElementById('jd-page-sec-company').style.display=ci.length?'':'none';
   const ji=[
-    {label:'Job Title',value:job.title},{label:'Location',value:job.location},
-    {label:'Job Type',value:job.type},{label:'Experience',value:job.experience},
+    {label:'Location',value:job.location},{label:'Job type',value:job.type},
     {label:'Salary',value:job.salary},{label:'Deadline',value:job.deadline},
+    {label:'Experience',value:job.experience},
   ].filter(i=>i.value);
   document.getElementById('jd-page-details-grid').innerHTML=ji.map(i=>'<div class="jd-detail-item"><div class="jd-detail-label">'+escHtml(i.label)+'</div><div class="jd-detail-value">'+escHtml(i.value)+'</div></div>').join('');
   document.getElementById('jd-page-sec-details').style.display=ji.length?'':'none';
@@ -3308,6 +3301,8 @@ function openJobPage(job, opts) {
 
   const ae=document.getElementById('jd-page-actions');
   ae.innerHTML='';
+  const more=document.getElementById('jd-page-more');
+  more.innerHTML='';
 
   const applyBtn=document.createElement('button');
   applyBtn.className='jd-apply-btn jd-apply-btn-primary';
@@ -3332,12 +3327,13 @@ function openJobPage(job, opts) {
     pb.textContent=(typeof ipPracticeButtonLabel==='function')?ipPracticeButtonLabel(job.id):'Practice interview';
     pb.setAttribute('aria-label','Practice an interview for '+job.title+(job.company?' at '+job.company:''));
     pb.addEventListener('click',()=>ipOpenForJob(job.id));
-    ae.appendChild(pb);
+    more.appendChild(pb);
   }
 
   const sb=document.createElement('button');
   sb.className='jd-apply-btn jd-apply-btn-ghost';
-  sb.textContent='Share Job';
+  sb.textContent='Share';
+  sb.setAttribute('aria-label','Share this job');
   sb.addEventListener('click',()=>shareWhatsApp(job, jobUrl, job.title+' at '+job.company));
   ae.appendChild(sb);
 
@@ -4185,7 +4181,7 @@ async function sendMagicLink() {
     var msg = err.message || 'Something went wrong. Please try again.';
     if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
     if (sendBtn) sendBtn.disabled = false;
-    if (label)   label.textContent = 'Send Magic Link';
+    if (label)   label.textContent = 'Send magic link';
   }
 }
 
@@ -4627,7 +4623,7 @@ document.addEventListener('DOMContentLoaded', () => {
     _ghjRestoringRoute = true;
     showView('job-search');
     _ghjRestoringRoute = false;
-    setTimeout(() => toast('Interview practice now starts from a job: open any vacancy and select “Practice Interview”.', 'default', 7000), 600);
+    setTimeout(() => toast('Interview practice now starts from a job: open any vacancy and select “Practice interview”.', 'default', 7000), 600);
   } else if (!ghjIsKnownPath(window.location.pathname)) {
     /* Unrecognised path (typo, dead/removed link, bad share URL,
        etc) — show the 404 view instead of silently falling back

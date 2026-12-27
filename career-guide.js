@@ -266,7 +266,7 @@ function cgRenderResults() {
 
   if (!top || top.maxScore === 0) {
     const wrap = document.getElementById('cg-results-content');
-    if (wrap) wrap.innerHTML = '<p class="cg-empty-note">We could not calculate a result — please retake the assessment.</p>';
+    if (wrap) wrap.innerHTML = '<p class="cg-empty-note">We could not work out a result. Please take the quiz again.</p>';
     return;
   }
 
@@ -406,7 +406,7 @@ function cgShareResults() {
     return;
   }
 
-  const doFeedback = () => toast('Results copied — paste it anywhere to share ✓', 'success', 3000);
+  const doFeedback = () => toast('Results copied', 'success', 3000);
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(text).then(doFeedback).catch(() => legacyCopy(text, doFeedback));
   } else {

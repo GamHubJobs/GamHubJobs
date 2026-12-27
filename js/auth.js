@@ -528,7 +528,7 @@ async function authSignOut() {
   if (typeof currentView !== 'undefined' && currentView === 'account') {
     showView('landing');
   }
-  toast('Signed out — see you again soon!', 'default', 3000);
+  toast('You are signed out.', 'default', 3000);
 }
 
 /* ============================================================

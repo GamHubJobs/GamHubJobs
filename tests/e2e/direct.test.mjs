@@ -454,7 +454,7 @@ test('approved companies and profiles appear on the public pages; pending ones d
   const v = await open(browser, { backend: jobsLate, url: '/company/river-example' });
   await v.page.waitForSelector('#view-company-profile.active #cop-name:text("River Example Ltd"), #cop-name:visible:text("River Example Ltd")');
   assert.equal(await v.page.locator('#cop-gallery img').count(), 1);
-  assert.match(await v.page.textContent('#cop-chips'), /Premium.*1 Open Position/);
+  assert.match(await v.page.textContent('#cop-chips'), /Premium.*1 open position/);
   await v.page.evaluate(() => showView('companies'));
   await v.page.waitForSelector('#co-grid :text("River Example Ltd")');
   assert.equal(await v.page.locator('#co-grid :text("Pending Example Ltd")').count(), 0);

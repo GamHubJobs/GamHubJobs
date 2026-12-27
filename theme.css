@@ -65,15 +65,7 @@
    ============================================================ */
 :root { --theme-transition: 0.35s ease; }
 
-body,
-#navbar, #mobile-drawer, .wizard-header, .wizard-nav, .builder-header, .builder-nav,
-.card, .bento-card, .js-card, .tb-card, .ss-job-card, .how-step,
-.form-control, textarea.form-control, .btn, .toast,
-.dynamic-item, .type-pill, .perk-chip, .plan-card,
-.profession-card, .palette-card, .font-card,
-.legal-toc, .legal-contact-card, .legal-highlight,
-.sidebar-card, .manage-job-card, .admin-job-row,
-.context-badge, .bp-step, .theme-toggle-btn, .hamburger {
+body, #navbar, #mobile-drawer, .wizard-header, .wizard-nav, .builder-header, .builder-nav, .card, .bento-card, .js-card, .tb-card, .ss-job-card, .how-step, .form-control, textarea.form-control, .btn, .toast, .dynamic-item, .type-pill, .perk-chip, .plan-card, .profession-card, .palette-card, .font-card, .legal-toc, .legal-contact-card, .legal-highlight, .sidebar-card, .context-badge, .bp-step, .theme-toggle-btn, .hamburger {
   transition: background-color var(--theme-transition),
               color var(--theme-transition),
               border-color var(--theme-transition);
@@ -213,13 +205,7 @@ body,
   background: rgba(17,24,39,0.03);
   border-color: rgba(17,24,39,0.1);
 }
-[data-theme="light"] .context-badge,
-[data-theme="light"] .bp-step,
-[data-theme="light"] .wsi-num,
-[data-theme="light"] .preview-meta-item,
-[data-theme="light"] .job-card-logo-placeholder,
-[data-theme="light"] .js-badge-cat,
-[data-theme="light"] .sidebar-stat {
+[data-theme="light"] .context-badge, [data-theme="light"] .bp-step, [data-theme="light"] .wsi-num, [data-theme="light"] .preview-meta-item, [data-theme="light"] .job-card-logo-placeholder, [data-theme="light"] .sidebar-stat {
   background: rgba(17,24,39,0.035);
   border-color: rgba(17,24,39,0.1);
 }

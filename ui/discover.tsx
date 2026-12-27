@@ -92,20 +92,20 @@ function View({ c, x, n }: { c: Card; x: Ctx; n: number }) {
     const j = c.job, db = (j as { _db?: { mode: string; closed: boolean } })._db, here = db && db.mode !== 'external' && !db.closed;
     label = 'Job';
     body = <><div class="disc-head"><Logo name={j.company} logo={j.logo} /><div class="disc-main"><h3><AppLink href={'/job/' + encodeURIComponent(j.id)} go={go(() => openJobPage(j))}>{j.title}</AppLink></h3><p>{j.company}</p></div><Due job={j} /></div>
-      <p class="disc-facts">{[place(j), j.type, j.salary].filter(Boolean).map((f) => <span key={f}>{f}</span>)}</p><p class="disc-text">{cut(j.description, 170)}</p>
+      <p class="disc-facts">{[place(j), j.type, j.salary].filter(Boolean).map((f) => <span key={f}>{f}</span>)}</p><p class="disc-text is-short">{cut(j.description, 170)}</p>
       <div class="disc-row">{here ? <button type="button" class="btn btn-gold btn-sm" onClick={() => { track('discovery_job_apply', about(c)); GHJDashboards.apply(j); }}>Apply</button> : null}
         <button type="button" class={'btn btn-sm ' + (here ? 'btn-ghost' : 'btn-gold')} onClick={go(() => openJobPage(j))}>{here ? 'See the job' : 'See the job and apply'}</button><Follow />
         <button type="button" class="btn btn-ghost btn-sm" data-act="save-job" data-ref={j.id} data-title={j.title} aria-pressed={GHJDashboards.isSaved(String(j.id))} onClick={(e) => { if (e.currentTarget.getAttribute('aria-pressed') !== 'true') track('discovery_job_save', about(c)); }}>{GHJDashboards.isSaved(String(j.id)) ? 'Saved' : 'Save job'}</button></div></>;
   } else if (c.firm) {
     const f = c.firm; label = 'Company';
     body = <><div class="disc-head"><Logo name={f.name} logo={f.logo} /><div class="disc-main"><h3><AppLink href={'/company/' + encodeURIComponent(f.id)} go={go(() => openCompanyProfile(f.id))}>{f.name}</AppLink></h3><p>{[f.industry, f.location].filter(Boolean).join(' · ')}</p></div></div>
-      <p class="disc-text">{cut(f.description, 200)}</p><div class="disc-row"><button type="button" class="btn btn-gold btn-sm" onClick={go(() => openCompanyProfile(f.id))}>{c.jobs ? `See ${plural(c.jobs, 'open job')}` : 'See the company'}</button><Follow /></div></>;
+      <p class="disc-text is-short">{cut(f.description, 200)}</p><div class="disc-row"><button type="button" class="btn btn-gold btn-sm" onClick={go(() => openCompanyProfile(f.id))}>{c.jobs ? `See ${plural(c.jobs, 'open job')}` : 'See the company'}</button><Follow /></div></>;
   } else if (c.person) {
     const t = c.person, pf = t.portfolio, work = (pf.featured ? 1 : 0) + pf.projects.length; label = 'Talent';
     body = <><div class="disc-head">{t.image ? <span class="disc-logo round"><img src={t.image} alt="" width="44" height="44" loading="lazy" decoding="async" /></span> : <span class="disc-logo round" aria-hidden="true">{t.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>}
       <div class="disc-main"><h3><AppLink href={'/talent/' + encodeURIComponent(t.id)} go={go(() => tbOpenProfilePage(t))}>{t.name}</AppLink></h3><p>{t.title}</p></div></div>
       <p class="disc-facts">{[t.location.replace(/, (The )?Gambia$/, ''), t.experience, t.educationHistory[0]?.degree, work ? plural(work, 'project') : ''].filter(Boolean).map((f) => <span key={f}>{f}</span>)}</p>
-      {t.skills && <p class="disc-tags">{t.skills.split(', ').slice(0, 6).map((s) => <span key={s}>{s}</span>)}</p>}<p class="disc-text">{cut(t.summary, 170)}</p>
+      {t.skills && <p class="disc-tags">{t.skills.split(', ').slice(0, 6).map((s) => <span key={s}>{s}</span>)}</p>}<p class="disc-text is-short">{cut(t.summary, 170)}</p>
       <div class="disc-row"><button type="button" class="btn btn-gold btn-sm" onClick={go(() => tbOpenProfilePage(t))}>See the profile</button><button type="button" class="btn btn-ghost btn-sm" onClick={() => { track('discovery_talent_interest', about(c)); GHJDashboards.contactTalent(t); }}>Write to them</button></div></>;
   } else if (c.tool) {
     const t = c.tool; label = 'Career tool';
@@ -242,7 +242,7 @@ function Feed() {
   return <div class="disc">
     {pull > 0 && <p class="disc-pull" role="status">{pull >= 90 ? 'Let go to refresh' : 'Pull down to refresh'}</p>}
     <header class="disc-title"><div><h1>Discover</h1><p>Jobs, companies, talent and useful videos, chosen for you.</p></div>
-      <div class="disc-row">{o.submissions && <button type="button" class="btn btn-gold" id="disc-share" onClick={() => shareVideo(o)}><Icon name="plus" /> Share a TikTok Video</button>}
+      <div class="disc-row">{o.submissions && <button type="button" class="btn btn-gold" id="disc-share" onClick={() => shareVideo(o)}><Icon name="plus" /> Share a TikTok video</button>}
         {o.submissions && <button type="button" class="btn btn-ghost" onClick={() => writePost(o, r.company)}>Write a post</button>}</div></header>
     <div class="disc-tabs"><div role="tablist" aria-label="Discover">{TABS.map(([k, l]) => <button key={k} type="button" role="tab" id={'disc-tab-' + k} aria-selected={k === tab} aria-controls="disc-feed" onClick={() => choose(k)}>{l}</button>)}</div>
       <button type="button" class="icon-btn" aria-label="Refresh" title="Refresh" onClick={refresh}><Icon name="refresh" /></button>
@@ -258,7 +258,7 @@ function Feed() {
         {state === 'more' && <button type="button" class="btn btn-ghost btn-full" onClick={() => more(tab)}>Show more</button>}
         {state === 'end' && (shown.length ? <p class="disc-end">You have seen everything here for now.</p> : <div class="blank"><h3>{tab === 'videos' ? 'No videos yet' : tab === 'talent' ? 'No talent profiles yet' : 'Nothing here yet'}</h3>
           <p>{tab === 'videos' ? 'Be the first to share a useful TikTok video.' : tab === 'talent' ? 'Approved profiles appear here.' : 'New things are added all the time.'}</p>
-          {tab === 'videos' && o.submissions && <button type="button" class="btn btn-gold btn-sm" onClick={() => shareVideo(o)}>Share a TikTok Video</button>}
+          {tab === 'videos' && o.submissions && <button type="button" class="btn btn-gold btn-sm" onClick={() => shareVideo(o)}>Share a TikTok video</button>}
           {tab === 'talent' && <a class="btn btn-gold btn-sm" href="/post-my-profile" data-go="talent-post">Post your profile</a>}</div>)}
         <div ref={end} />
       </div>
