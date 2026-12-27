@@ -238,7 +238,16 @@ do not use.
 If Docker Desktop cannot run on this computer, for example because virtualization is off, say so. The alternative is
 PostgreSQL's own `pg_dump` with the same settings, which has not been prepared or tested.
 
-### Restoring, and trying it in a separate project
+### A practice restore on this computer (free, 27 December 2026)
+
+`restore-test.ps1` restores the newest backup into a temporary database in Docker Desktop, counts every table, runs the
+protections and platform files on it, checks accounts, rules and a made-up sign-up, and removes it. The database has no
+network and keeps its rows in memory only; the script asks for no password and prints only names of tables and numbers.
+Repeat it every three months and after big database changes. **Add every new numbered SQL file to the list in `restore-test.sh`.**
+
+It does not test: uploaded files, Edge Functions, sign-in settings, email designs, keys, or Supabase's own servers.
+
+### Restoring into another Supabase project (a real emergency)
 
 Never restore into the live project (`whrlhlssojgpbcwregmf`), nor into the development project (DEVELOPMENT.md), which
 holds made-up data only: a practice restore with real data goes into its own temporary project. These are Supabase's restore steps. A practice restore is worth

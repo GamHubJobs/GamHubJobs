@@ -2,6 +2,16 @@
 
 Last updated 27 December 2026.
 
+## Practice restore: done on a real backup, 27 December 2026
+
+`restore-test.ps1` and `restore-test.sh` (27 December 2026). Tried with 120 made-up people (764 rows, 72 tables): all restored.
+A changed file, a broken row, profiles without accounts and a missing folder are each refused.
+The owner ran it on `2026-12-27_1823`: 68 tables, 514 rows, 57 accounts, 57 profiles, every check ok. No uploaded files existed then (`storage.objects` 0). Next one: end of March 2027.
+
+## Uptime alert
+
+Set up by the owner on 27 December 2026 with UptimeRobot (free plan): the home page is checked every 5 minutes for the words "GamHub Jobs", and an email is sent when they are missing. The test email arrived. It does not watch sign-in, payments or the database.
+
 ## Live: lists one page at a time
 
 Live since 27 December 2026 (PR #24). Backup `2026-12-27_1823`, then `live-apply.ps1` with file 17, 57 accounts before and after; checked on the live site the same day. From the capacity report.
@@ -10,7 +20,7 @@ Live since 27 December 2026 (PR #24). Backup `2026-12-27_1823`, then `live-apply
 - **Database:** new file `17_paged_lists.sql` (read-only functions and four indexes). On GamHub Dev and live. GamHub Dev still holds the made-up listings (`dev-setup.ps1 -RemoveSampleListings` clears them).
 - **Loader:** `load`, `browse`, `find`, `fetchJobs`, `extend` in `js/ghj-platform.js`. While a whole list fits in one page, the browser searches it itself, as before.
 - **Smart Search and Discover** rank up to 100 fitting jobs fetched from the whole list, not every job.
-- **Fixed after going live (branch `fix/job-count`, not uploaded yet):** the job search said "18 jobs of 28" with no filter on; the second number wrongly counted jobs past their deadline.
+- **Fixed after going live (PR #25, live 27 December 2026):** the job search said "18 jobs of 28" with no filter on; the second number wrongly counted jobs past their deadline.
 - **Tests:** `tests/db/paged-lists.test.mjs`, `tests/e2e/paged-lists.test.mjs`.
 
 ## Live since 27 December 2026 (pull request #23): every page checked for overlaps, sizes and readability
