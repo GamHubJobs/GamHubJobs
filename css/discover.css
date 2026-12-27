@@ -32,11 +32,12 @@
 .disc-card h3 a { color: inherit; }
 .disc-card h3 a:hover { text-decoration: underline; }
 .disc-card p { margin: 10px 0; }
-.disc-top { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: -6px -8px 8px 0; font-size: 13px; color: var(--muted); }
+.disc-top { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: -8px -8px 2px 0; font-size: 13px; color: var(--muted); }
 .disc-kind { font-weight: 700; color: var(--gold); }
 .disc-topic { margin-left: auto; text-align: right; }
 .disc-top .disc-act { padding: 0; margin-right: -8px; }
 .disc-ad, .disc-level { border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 8px; font-size: 12.5px; color: var(--text2); }
+.disc-card .disc-by { margin: 0 0 8px; }
 .disc-by .disc-level { margin-left: 6px; }
 .disc-head { display: flex; gap: 12px; align-items: flex-start; }
 .disc-head p, .disc-by { margin: 2px 0 0; font-size: 14px; color: var(--text2); }
@@ -73,10 +74,12 @@
 
 /* TikTok's own player. The box keeps its size, so nothing jumps. */
 .tt { margin: 12px 0; }
-.tt iframe { display: block; width: 100%; max-width: 325px; aspect-ratio: 9 / 16; max-height: 76vh; margin: 0 auto; border: 0; border-radius: 12px; background: #000; }
-.tt-loading, .tt-ready { position: relative; }
-.tt-wait { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: #fff; pointer-events: none; }
-.tt-poster { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 190px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: #2A1B0A; color: #fff; font: inherit; cursor: pointer; }
+.tt-box { position: relative; width: min(100%, 325px, max(240px, 43vh)); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #2A1B0A linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .07) 50%, transparent 70%) 0 0 / 300% 100%; animation: tt-wait 1.6s linear infinite; }
+.tt-box:has(> iframe.seen) { animation: none; }
+@keyframes tt-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.tt iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+.tt-wait { position: absolute; top: 40%; left: 12px; right: 12px; margin: 0; text-align: center; color: #fff; pointer-events: none; }
+.tt-poster { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; padding: 20px; border: 0; background: #2A1B0A; color: #fff; font: inherit; cursor: pointer; }
 .tt-poster:hover .tt-play { background: #fff; }
 .tt-play { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--gold-fill); color: #2A1B0A; margin-bottom: 6px; }
 .tt-play .icon { width: 28px; height: 28px; fill: currentColor; }
@@ -84,7 +87,9 @@
 .tt-from { font-size: 13px; color: #E7DCCB; }
 .tt-off { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 20px; text-align: center; }
 .tt-off .disc-row { justify-content: center; }
-.tt-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.tt-bar span { min-width: 0; overflow-wrap: anywhere; }
+.tt-bar a { flex: none; }
+.tt-bar { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 
 /* Windows */
 .disc-window { width: min(540px, 100vw - 24px); max-height: min(92dvh, 900px); padding: 0; margin: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); }
@@ -128,4 +133,4 @@
   .disc-card { padding: 14px; }
   .disc-window-in { padding: 14px 16px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .disc-bones i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .disc-bones i, .tt-box { animation: none; } }

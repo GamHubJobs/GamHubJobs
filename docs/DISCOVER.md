@@ -18,8 +18,10 @@ Jobs, companies and talent are the site's own lists: nothing is copied, and an e
 ## TikTok
 
 - The only video provider. We store the link, the video number and the maker's TikTok name. No video is uploaded, copied, converted or stored.
-- The player is TikTok's own (`https://www.tiktok.com/player/v1/<number>`). It loads after a person presses play, one at a time, and closes when scrolled away. On a slow connection it stays while it loads.
+- The player is TikTok's own (`https://www.tiktok.com/player/v1/<number>`). It loads by itself when its card comes near the screen (at most 75% of a screen away), shows the video's picture, and never plays or makes a sound before a press. One plays at a time; it pauses when it leaves the screen, and the player is removed when it is 1.5 screens away. The box keeps its size, so nothing moves. On a slow connection it stays while it loads.
 - The player sends `onPlayerReady` only after the video is played (seen 26 December 2026). Before that it shows the cover picture, so the waiting text goes when the frame has loaded.
+- Automatic loading uses more of TikTok's limit than play-on-press did. When the limit is reached, no other card asks for 10 minutes unless a person presses "Try again"; every card keeps "Open on TikTok". With the browser's data saver on, a card shows a play button and loads nothing before the press.
+- TikTok's oEmbed answer has no cover picture (tried 27 December 2026), so the picture can only come from the player.
 - TikTok counts player use per website address (developers.tiktok.com/doc/embed-player). `localhost` is shared by developers everywhere and was refused, while gamhubjobs.com was accepted. Then the player sends `onPlayerError` 2005 `TOO_MANY_REQUESTS` (seen 26 December 2026) and the page says so. The video can still be sent, and an administrator can watch it on TikTok and tick the box. oEmbed sent no picture or title at that moment, so neither is shown.
 - The address of the player is built from the checked number. HTML from people is never used.
 - TikTok has no free way to ask whether a video exists: its oEmbed service also answers for numbers that do not exist (tried 26 December 2026). So an administrator must have seen the video in the player, or confirm that they watched it on TikTok, before Approve works.

@@ -2,6 +2,15 @@
 
 Last updated 27 December 2026.
 
+## Not uploaded yet: TikTok videos show themselves
+
+Owner's request, 27 December 2026. Branch `feature/tiktok-previews`. No database or server program change. Existing videos profit without being sent again.
+
+- **Player** (`ui/tiktok.tsx`): opens by itself near the screen, shows the real picture, plays with sound after one press, one at a time, and stops when scrolled away.
+- **Privacy Policy, section 6:** says that TikTok is contacted when a video comes near the screen, no longer only after a press.
+- **Checked with the real player** under the website's address, in Chrome on this computer: loading, playing, stopping. A video that does not exist is reported by itself.
+- **To watch:** TikTok's limit per website; see `docs/DISCOVER.md`.
+
 ## Live since 27 December 2026 (pull request #21): CV and cover letter pages, and every page on a phone
 
 Owner's request, 26 December 2026. Branch `feature/documents-and-mobile`. No database or server program change.
