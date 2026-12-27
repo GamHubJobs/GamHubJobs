@@ -151,7 +151,7 @@
   letter-spacing: 0.03em;
 }
 .ghj-unlock-benefit-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: rgba(255,255,255,0.4);
 }
 
@@ -171,7 +171,7 @@
   margin-bottom: 12px;
 }
 .ghj-unlock-progress-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: rgba(255,255,255,0.4);
 }
@@ -254,7 +254,7 @@
   height: 28px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.08);
@@ -264,7 +264,7 @@
 .ghj-unlock-step.done {
   background: rgba(37,211,102,0.15);
   border-color: rgba(37,211,102,0.35);
-  color: #22C55E;
+  color: var(--success);
   animation: unlockStepPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
 }
 @keyframes unlockStepPop {
@@ -316,7 +316,7 @@
 .ghj-unlock-share-btn span.ghj-unlock-share-hint {
   position: absolute;
   right: 16px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   opacity: 0.75;
   white-space: nowrap;

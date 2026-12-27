@@ -144,14 +144,14 @@
   padding-top: 6px;
 }
 .co-badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 5px 12px;
   border-radius: var(--radius);
   white-space: nowrap;
 }
 .co-badge-open   { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: #6ee7b7; }
-.co-badge-closed { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); }
+.co-badge-closed { padding-left: 0; color: var(--muted); }
 .co-card-btn { white-space: nowrap; flex-shrink: 0; }
 
 /* ============================================================
@@ -239,7 +239,7 @@
   .co-card-btn { width: 100%; }
   .co-add-topbar { padding: 0 16px; height: auto; min-height: 56px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
   .co-add-body { padding: 24px 16px 60px; }
-  .co-profile-actions-row .jd-apply-btn { flex: 1; text-align: center; justify-content: center; }
+  .co-profile-actions-row .jd-apply-btn { flex: 1 1 150px; text-align: center; justify-content: center; }
 }
 
 @media (max-width: 480px) {

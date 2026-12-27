@@ -152,8 +152,7 @@ function toast(msg, type='default', duration=3500) {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  const icons = { success:'✅', error:'❌', gold:'✦', default:'ℹ️' };
-  el.innerHTML = `<span>${icons[type]||'ℹ️'}</span> ${h(msg)}`;
+  el.innerHTML = h(msg);
   container.appendChild(el);
   setTimeout(() => {
     el.style.opacity = '0';
@@ -826,7 +825,9 @@ const NAV_GROUP_MAP = {
   'companies':        'companies',
   'company-profile':  'companies',
   'add-company':      'companies',
-  'discover':         'discover'
+  'discover':         'discover',
+  'account':          'dashboard',
+  'admin':            'dashboard'
 };
 function updateActiveNavLink(id) {
   const activeGroup = NAV_GROUP_MAP[id] || null;
@@ -1320,7 +1321,7 @@ function renderFontGrid() {
     <div class="font-card" data-id="${f.id}" onclick="selectFont('${f.id}')">
       <div class="font-sample" style="font-family:${f.display}">${h(f.sample)}</div>
       <div class="font-meta-name">${h(f.label)}</div>
-      <div class="font-meta-style" style="font-family:${f.display};font-size:11px">${h(f.style)}</div>
+      <div class="font-meta-style" style="font-family:${f.display};font-size:12px">${h(f.style)}</div>
     </div>
   `).join('');
 }
@@ -2388,7 +2389,7 @@ if (logoWrap) {
 function updateCharCount(inputId, countId, max) {
   const val = document.getElementById(inputId)?.value || '';
   document.getElementById(countId).textContent = `${val.length} / ${max}`;
-  document.getElementById(countId).style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
+  document.getElementById(countId).style.color = val.length > max * 0.9 ? 'var(--error)' : 'var(--muted)';
 }
 
 function selectPill(radio) {
@@ -2983,7 +2984,7 @@ function applyNowEmail(jobId) {
     return;
   }
 
-  toast('📎 Make sure you have downloaded your CV and attach it before sending.', 'gold', 6000);
+  toast('Make sure you have downloaded your CV and attach it before sending.', 'gold', 6000);
 
   const subject = encodeURIComponent(wanted.get('subject') || 'Job Application for ' + job.title);
   const cc = wanted.get('cc') ? '&cc=' + encodeURIComponent(wanted.get('cc')) : '';
@@ -3808,7 +3809,7 @@ async function aiWriteParagraph(type) {
   if (textarea.value.trim() && !window.confirm('This replaces the text you already have in this paragraph. Continue?')) return;
 
   btn.classList.add('loading');
-  btn.textContent = '⏳';
+  btn.textContent = 'Writing…';
   textarea.value = '';
   textarea.placeholder = 'Writing…';
   textarea.style.background = 'rgba(200,155,60,0.04)';
@@ -3848,7 +3849,7 @@ async function aiWriteAll() {
   if (Array.from(document.querySelectorAll('.cl-para-item textarea')).some((x) => x.value.trim()) &&
     !window.confirm('This replaces the paragraphs you already have. Continue?')) return;
   btn.disabled = true;
-  btn.textContent = '⏳ Writing…';
+  btn.textContent = 'Writing…';
 
   const types = ['opening','skills','achievement','company','closing'];
   const idMap = {
@@ -4158,7 +4159,7 @@ async function sendMagicLink() {
 
   if (errEl) errEl.style.display = 'none';
   if (sendBtn) sendBtn.disabled = true;
-  if (label)   label.textContent = '⏳ Sending…';
+  if (label)   label.textContent = 'Sending…';
 
   try {
     var redirectTo = window.location.href.split('?')[0].split('#')[0];
@@ -4186,7 +4187,7 @@ async function sendMagicLink() {
     var msg = err.message || 'Something went wrong. Please try again.';
     if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
     if (sendBtn) sendBtn.disabled = false;
-    if (label)   label.textContent = '✉ Send Magic Link';
+    if (label)   label.textContent = 'Send Magic Link';
   }
 }
 

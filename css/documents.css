@@ -85,6 +85,9 @@
 .doc-bar button { width: 44px; height: 44px; border: 1px solid #a9a597; border-radius: 8px; background: #fff; color: #1f1f1f; font-size: 20px; line-height: 1; cursor: pointer; }
 .doc-bar button:disabled { opacity: .45; cursor: default; }
 .doc-bar button[hidden] { display: none; }
+/* The desk under the paper is pale in the light and the dark look, so what lies on it is dark in both. */
+.cl-preview-actions .btn:not(.btn-gold) { background: #fff; border-color: #a9a597; color: #1f1f1f; }
+.cl-theme-switcher, .cl-theme-switcher span { color: #33302a; }
 .doc-count { min-width: 84px; text-align: center; }
 .doc-pct { min-width: 46px; text-align: center; }
 .doc-view { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }

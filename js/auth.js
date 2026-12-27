@@ -57,11 +57,11 @@ function ghjPwStrength(pw) {
   if (/[^A-Za-z0-9]/.test(pw)) score++;
   const levels = [
     { label: '',          color: '' },
-    { label: 'Weak',      color: '#EF4444' },
-    { label: 'Fair',      color: '#F59E0B' },
+    { label: 'Weak',      color: 'var(--error)' },
+    { label: 'Fair',      color: 'var(--warning)' },
     { label: 'Good',      color: '#C89B3C' },
-    { label: 'Strong',    color: '#22C55E' },
-    { label: 'Very Strong', color: '#22C55E' },
+    { label: 'Strong',    color: 'var(--success)' },
+    { label: 'Very Strong', color: 'var(--success)' },
   ];
   return { score, ...levels[Math.min(score, 5)] };
 }
@@ -157,16 +157,16 @@ function ghjPhoneInput() {
 function ghjPhoneCountryChanged() {
   const inp = $id('ghj-su-phone');
   const cc  = $id('ghj-su-phone-cc')?.value || '220';
-  if (inp) inp.placeholder = cc === '220' ? '+220 XXX XXXX'
-                           : cc === 'other' ? '+ country code and number'
-                           : '+' + cc + ' phone number';
+  if (inp) inp.placeholder = cc === '220' ? 'XXX XXXX'
+                           : cc === 'other' ? '+ code and number'
+                           : 'Phone number';
   if (inp && inp.value.trim()) ghjValidateSignupPhone();
 }
 function ghjResetPhoneField() {
   const sel = $id('ghj-su-phone-cc');
   if (sel) sel.value = '220';
   const inp = $id('ghj-su-phone');
-  if (inp) inp.placeholder = '+220 XXX XXXX';
+  if (inp) inp.placeholder = 'XXX XXXX';
 }
 
 /* ── Helpers ────────────────────────────────────────────────── */

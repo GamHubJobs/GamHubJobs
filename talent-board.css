@@ -177,7 +177,7 @@
 
 /* Availability badge */
 .tb-avail-badge {
-  font-size: 10px; font-weight: 800;
+  font-size: 12px; font-weight: 800;
   padding: 4px 10px;
   border-radius: var(--radius);
   white-space: nowrap;
@@ -185,18 +185,14 @@
   align-self: flex-start;
 }
 .avail-now   { background: rgba(52,211,153,0.12);  border: 1px solid rgba(52,211,153,0.35);  color: #6ee7b7; }
-.avail-soon  { background: rgba(245,158,11,0.12);   border: 1px solid rgba(245,158,11,0.35);  color: #F59E0B; }
+.avail-soon  { background: rgba(245,158,11,0.12);   border: 1px solid rgba(245,158,11,0.35);  color: var(--warning); }
 .avail-month { background: rgba(63,162,224,0.12);   border: 1px solid rgba(63,162,224,0.35);  color: #7ec8f0; }
 .avail-open  { background: rgba(200,155,60,0.1);    border: 1px solid rgba(200,155,60,0.3);   color: var(--gold2); }
 
-.tb-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-card-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .tb-meta-item {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.07);
-  border-radius: var(--radius);
-  padding: 3px 10px;
   display: inline-flex; align-items: center; gap: 6px;
 }
 .tb-meta-item .icon { width: 13px; height: 13px; }
@@ -211,7 +207,7 @@
 }
 .tb-card-skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .tb-skill-tag {
-  font-size: 11px;
+  font-size: 12px;
   background: rgba(200,155,60,0.08);
   border: 1px solid rgba(200,155,60,0.2);
   color: var(--gold2);
@@ -219,7 +215,7 @@
   padding: 3px 9px;
 }
 .tb-skill-more {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   padding: 3px 9px;
   border: 1px solid rgba(255,255,255,0.07);
@@ -234,7 +230,7 @@
   margin-top: auto;
   padding-top: 4px;
 }
-.tb-posted-ago { font-size: 11px; color: var(--muted); }
+.tb-posted-ago { font-size: 12px; color: var(--muted); }
 .tb-card-actions { display: flex; gap: 8px; }
 .tb-btn-view {
   background: none; border: 1px solid var(--border);
@@ -370,7 +366,7 @@
   font-size: 12px; font-weight: 600;
 }
 .tb-chip.avail-now   { background: rgba(52,211,153,0.1);  border:1px solid rgba(52,211,153,0.3);  color:#6ee7b7; }
-.tb-chip.avail-soon  { background: rgba(245,158,11,0.1);   border:1px solid rgba(245,158,11,0.3);  color:#F59E0B; }
+.tb-chip.avail-soon  { background: rgba(245,158,11,0.1);   border:1px solid rgba(245,158,11,0.3);  color:var(--warning); }
 .tb-chip.avail-month { background: rgba(63,162,224,0.1);   border:1px solid rgba(63,162,224,0.3);  color:#7ec8f0; }
 .tb-chip.avail-open  { background: rgba(200,155,60,0.1);   border:1px solid rgba(200,155,60,0.3);  color:var(--gold2); }
 .tb-chip-cat    { background: rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:var(--text2); }
@@ -395,7 +391,7 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 10px;
 }
 .tb-detail-label {
-  font-size: 10px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
   color: var(--muted); margin-bottom: 3px;
 }
 .tb-detail-val { font-size: 13px; color: var(--text); font-weight: 500; }
@@ -535,7 +531,7 @@
 
 .tb-form-section-label {
   font-family: var(--font-mono, monospace);
-  font-size: 10px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
   color: var(--gold); margin-bottom: 16px;
   display: flex; align-items: center; gap: 10px;
 }
@@ -597,7 +593,7 @@
 }
 
 .tb-plan-badge-featured {
-  font-size: 10px; font-weight: 800;
+  font-size: 12px; font-weight: 800;
   padding: 3px 10px; border-radius: var(--radius);
   background: rgba(200,155,60,0.12);
   border: 1px solid rgba(200,155,60,0.35);
@@ -630,7 +626,7 @@
 /* ── Share button size adjustment on talent cards ── */
 .tb-share-btn {
   padding: 7px 12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tb-share-btn svg {
   width: 13px;
@@ -770,6 +766,6 @@
   padding: 2px 8px;
   border: 1px solid rgba(148,163,184,0.45);
   border-radius: 100px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text2);
 }

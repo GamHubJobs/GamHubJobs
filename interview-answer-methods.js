@@ -38,10 +38,10 @@
    ============================================================ */
 
 const IAM_METHODS = [
-  { id: 'write',     icon: '✍️', label: 'Write my own',      sub: 'Type your answer freely' },
-  { id: 'guided',    icon: '🧩', label: 'Guided builder',    sub: 'Answer step by step' },
-  { id: 'suggested', icon: '💡', label: 'Suggested answers', sub: 'Pick a sample, then personalise' },
-  { id: 'mcq',       icon: '☑️', label: 'Best approach',     sub: 'Multiple choice practice' },
+  { id: 'write',     icon: '<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>', label: 'Write my own',      sub: 'Type your answer freely' },
+  { id: 'guided',    icon: '<svg class="icon" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>', label: 'Guided builder',    sub: 'Answer step by step' },
+  { id: 'suggested', icon: '<svg class="icon" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M15.1 14c.2-1 .6-1.700 1.400-2.500A4.600 4.600 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .2 2.200 1.500 3.500.7.700 1.200 1.500 1.400 2.500"/></svg>', label: 'Suggested answers', sub: 'Pick a sample, then personalise' },
+  { id: 'mcq',       icon: '<svg class="icon" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>', label: 'Best approach',     sub: 'Multiple choice practice' },
 ];
 const IAM_METHOD_NAME = { write: 'Written from scratch', guided: 'Guided builder', suggested: 'Suggested answer', mcq: 'Best-approach choice' };
 const IAM_PLACEHOLDER_RE = /\[[^\]\n]{2,160}\]/g;
@@ -308,7 +308,7 @@ function iamHintsHTML(q, act) {
   const c = iamCtx(q, act);
   const st = iamState(act, q.id);
   return `<details class="ip-hint iam-hints" id="iam-hints" ${st.hints ? 'open' : ''} ontoggle="iamHintsToggled(this)">
-    <summary>💡 Reveal hints &amp; talking points</summary>
+    <summary>Reveal hints &amp; talking points</summary>
     <div class="iam-hints-grid">
       <div><h5>Talking points</h5><ul>${(q.include || []).map(x => `<li>${ipEsc(x)}</li>`).join('')}</ul></div>
       <div><h5>The interviewer listens for</h5><ul>${(q.keys || []).map(k => `<li>${ipEsc(k.label)}</li>`).join('')}</ul>
@@ -354,7 +354,7 @@ function iamPanelHTML(q, act) {
       <div class="iam-samples">${samples.map((s, i) => {
         const ev = s.weak ? null : ipEvaluate(q, s.text, { ignorePlaceholders: true });
         return `<article class="iam-sample${s.weak ? ' iam-sample-weak' : ''}">
-          <header><span class="iam-sample-label">${s.weak ? '⚠️ ' : ''}${ipEsc(s.label)}</span>${s.style ? `<span class="ip-tag">${ipEsc(s.style)}</span>` : ''}${ev ? `<span class="ip-score-pill ip-band-${ev.band.cls}" title="Practice score once the placeholders are filled in with real details">${ev.band.name}</span>` : ''}</header>
+          <header><span class="iam-sample-label">${ipEsc(s.label)}</span>${s.style ? `<span class="ip-tag">${ipEsc(s.style)}</span>` : ''}${ev ? `<span class="ip-score-pill ip-band-${ev.band.cls}" title="Practice score once the placeholders are filled in with real details">${ev.band.name}</span>` : ''}</header>
           <p class="iam-sample-text">${iamMarkPlaceholders(s.text)}</p>
           <details class="iam-why"><summary>${s.weak ? 'Why this answer is weaker' : 'Why this works'}</summary><ul>${s.why.map(w => `<li>${ipEsc(w)}</li>`).join('')}</ul></details>
           ${s.weak ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="iamUseSample(${i})">Use &amp; personalise ↓</button>`}

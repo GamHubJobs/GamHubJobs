@@ -10,8 +10,10 @@
   position: fixed; inset: 0;
   z-index: 10001;
   display: none;               /* toggled to flex via JS */
-  align-items: center;
+  align-items: flex-start;     /* the card centres itself with margin:auto, so a tall one can still be scrolled */
   justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 20px;
   background: rgba(0,0,0,0.78);
   backdrop-filter: blur(6px);
@@ -29,6 +31,7 @@
   border-radius: var(--radius-xl);
   padding: 44px 40px 36px;
   width: 100%; max-width: 440px;
+  margin: auto;
   position: relative;
   animation: ghjAuthSlideUp 0.32s cubic-bezier(0.34,1.56,0.64,1);
   box-shadow: 0 32px 96px rgba(0,0,0,0.5), 0 0 0 1px rgba(200,155,60,0.08);
@@ -40,8 +43,8 @@
 
 /* ── Close button ───────────────────────────────────────────── */
 .ghj-auth-close {
-  position: absolute; top: 14px; right: 14px;
-  width: 32px; height: 32px;
+  position: absolute; top: 10px; right: 10px;
+  width: 40px; height: 40px;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 50%;
@@ -77,7 +80,7 @@
   padding: 4px; margin-bottom: 22px;
 }
 .ghj-auth-tab {
-  flex: 1; padding: 9px;
+  flex: 1; min-height: 40px; padding: 9px;
   font-size: 13px; font-weight: 600;
   border: none; background: none;
   border-radius: calc(var(--radius) - 2px);
@@ -94,7 +97,7 @@
 .ghj-auth-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .ghj-auth-field[hidden] { display: none; }
 .ghj-auth-label {
-  font-size: 11px; font-weight: 600;
+  font-size: 13px; font-weight: 600;
   color: var(--text2);
 }
 .ghj-auth-input-wrap { position: relative; }
@@ -109,7 +112,7 @@
   transition: border-color 0.18s, background 0.18s;
   -webkit-appearance: none;
 }
-.ghj-auth-input:focus       { border-color: var(--gold); background: rgba(200,155,60,0.04); box-shadow: 0 0 0 3px rgba(200,155,60,0.12); }
+.ghj-auth-input:focus       { border-color: var(--gold); background-color: rgba(200,155,60,0.04); box-shadow: 0 0 0 3px rgba(200,155,60,0.12); }
 .ghj-auth-input.invalid     { border-color: var(--error); }
 .ghj-auth-input.invalid:focus { box-shadow: 0 0 0 3px rgba(239,68,68,0.14); }
 .ghj-auth-input.valid       { border-color: var(--success); }
@@ -118,7 +121,7 @@
 
 /* Password toggle eye button */
 .ghj-auth-eye {
-  position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+  position: absolute; right: 4px; top: 50%; width: 40px; height: 40px; display: grid; place-items: center; transform: translateY(-50%);
   background: none; border: none; color: var(--muted); cursor: pointer;
   font-size: 15px; padding: 6px; transition: color 0.15s; line-height: 1;
 }
@@ -142,7 +145,7 @@
   transition: width 0.3s ease, background 0.3s ease;
 }
 .ghj-pw-strength-label {
-  font-size: 10.5px; color: var(--muted);
+  font-size: 12px; color: var(--muted);
   text-align: right; margin-top: 3px; min-height: 14px;
 }
 
@@ -164,8 +167,8 @@
 
 /* Text links */
 .ghj-auth-link {
-  font-size: 12px; color: var(--gold);
-  background: none; border: none; cursor: pointer; padding: 0;
+  font-size: 13px; color: var(--gold);
+  background: none; border: none; cursor: pointer; padding: 10px 0; margin: -10px 0;
   font-family: var(--font-body);
   text-decoration: underline; text-underline-offset: 2px;
   transition: color 0.15s;
@@ -210,8 +213,8 @@
   display: none; align-items: flex-start; gap: 8px;
 }
 .ghj-auth-banner.show   { display: flex; }
-.ghj-auth-banner.error   { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #EF4444; }
-.ghj-auth-banner.success { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.3); color: #22C55E; }
+.ghj-auth-banner.error   { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--error); }
+.ghj-auth-banner.success { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.3); color: var(--success); }
 .ghj-auth-banner.info    { background: rgba(200,155,60,0.07); border: 1px solid rgba(200,155,60,0.2); color: var(--gold2); }
 .ghj-banner-icon { flex-shrink: 0; }
 
@@ -286,7 +289,7 @@
 .ghj-acct-heading p { font-size: 13px; color: var(--muted); }
 
 .ghj-acct-section-label {
-  font-size: 10.5px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
   color: var(--muted); margin-bottom: 10px;
 }
 
@@ -312,11 +315,11 @@
 
 .ghj-verified-badge {
   display: inline-flex; align-items: center; gap: 3px;
-  font-size: 11px; font-weight: 700; padding: 1px 7px;
+  font-size: 12px; font-weight: 700; padding: 1px 7px;
   border-radius: var(--radius); margin-left: 5px;
 }
-.ghj-verified-badge.ok  { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #22C55E; }
-.ghj-verified-badge.no  { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #EF4444; }
+.ghj-verified-badge.ok  { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: var(--success); }
+.ghj-verified-badge.no  { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: var(--error); }
 
 /* Change-password section */
 .ghj-pw-change { display: flex; flex-direction: column; gap: 12px; }
@@ -332,7 +335,7 @@
 .ghj-btn-danger {
   background: rgba(239,68,68,0.1);
   border: 1px solid rgba(239,68,68,0.3);
-  color: #EF4444;
+  color: var(--error);
   border-radius: var(--radius);
   padding: 9px 18px; font-size: 13px; font-weight: 600;
   cursor: pointer; font-family: var(--font-body);
@@ -372,10 +375,10 @@
   box-shadow: 0 16px 64px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.06);
 }
 [data-theme="light"] .ghj-auth-input {
-  background: rgba(0,0,0,0.03);
+  background-color: rgba(0,0,0,0.03);
   border-color: rgba(0,0,0,0.12);
 }
-[data-theme="light"] .ghj-auth-input:focus { background: rgba(200,155,60,0.04); }
+[data-theme="light"] .ghj-auth-input:focus { background-color: rgba(200,155,60,0.04); }
 [data-theme="light"] .ghj-auth-tabs       { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); }
 [data-theme="light"] .ghj-auth-divider::before,
 [data-theme="light"] .ghj-auth-divider::after { background: rgba(0,0,0,0.1); }

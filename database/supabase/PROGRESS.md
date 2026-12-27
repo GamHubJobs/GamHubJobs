@@ -2,7 +2,17 @@
 
 Last updated 27 December 2026.
 
-## Not uploaded yet: TikTok videos show themselves
+## Ready, not uploaded: every page checked for overlaps, sizes and readability
+
+Owner's request, 27 December 2026. Branch `feature/ui-audit`. No database or server program change.
+
+- **Covered things:** side panels (saved jobs, CV options) lie above the top bar; the phone menu ends above the bottom bar; messages appear above the bottom bar and the WhatsApp button; a tall sign-in window scrolls.
+- **Colours:** `--error`, `--success` and `--warning` have their own light-look values (`theme.css`). Use these names, not fixed colours, for words.
+- **Fields:** give `.form-control` and `.ghj-auth-input` a `background-color`, never `background`: the short form removes the arrow of a drop-down.
+- **Tests:** `layout.mjs` also finds buttons covered by something else and words under 11.5px; `mobile.test.mjs` also checks inner pages, side panels and every form step at 320, 768 and 1440 pixels.
+- **Left as they are:** the small colour circles on the CV and letter pages (28px; the area to press is larger).
+
+## Live since 27 December 2026 (pull request #22): TikTok videos show themselves
 
 Owner's request, 27 December 2026. Branch `feature/tiktok-previews`. No database or server program change. Existing videos profit without being sent again.
 

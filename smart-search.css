@@ -45,7 +45,7 @@
 
 .ss-recent { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
 .ss-recent-title {
-  font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 10px;
+  font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 10px;
 }
 .ss-recent-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .ss-recent-chip {
@@ -53,6 +53,7 @@
   border: 1px solid rgba(255,255,255,0.1);
   color: var(--text2);
   border-radius: var(--radius);
+  min-height: 36px;
   padding: 6px 14px;
   font-size: 12px;
   cursor: pointer;
@@ -135,27 +136,27 @@
 .ss-score-low  .ss-score-fg { stroke: #EF4444; }
 .ss-score-num {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 800; font-family: var(--font-mono); color: var(--text);
+  font-size: 12px; font-weight: 800; font-family: var(--font-mono); color: var(--text);
 }
 
 .ss-bookmark-btn {
   background: none; border: 1px solid var(--border);
-  color: var(--muted); width: 32px; height: 32px; border-radius: 50%;
+  color: var(--muted); width: 40px; height: 40px; border-radius: 50%;
   font-size: 15px; cursor: pointer; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   transition: all 0.2s;
 }
 .ss-bookmark-btn.active { color: var(--gold); border-color: var(--gold); background: rgba(200,155,60,0.08); }
 
-.ss-job-card-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.ss-job-card-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 
 .ss-skill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ss-skill-row-label {
-  font-size: 10px; font-weight: 700; color: var(--muted); margin-right: 4px;
+  font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 4px;
 }
-.ss-tag { font-size: 11px; border-radius: var(--radius); padding: 3px 10px; }
-.ss-tag-match   { background: rgba(34,197,94,0.1);  border: 1px solid rgba(34,197,94,0.3);  color: #22C55E; }
-.ss-tag-missing { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #EF4444; }
+.ss-tag { font-size: 12px; border-radius: var(--radius); padding: 3px 10px; }
+.ss-tag-match   { background: rgba(34,197,94,0.1);  border: 1px solid rgba(34,197,94,0.3);  color: var(--success); }
+.ss-tag-missing { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: var(--error); }
 
 .ss-job-card-actions { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 
@@ -169,7 +170,7 @@
   display: flex; flex-direction: column; gap: 2px;
 }
 .ss-improve-skill { font-size: 13px; font-weight: 700; color: var(--text); }
-.ss-improve-count { font-size: 11px; color: var(--muted); }
+.ss-improve-count { font-size: 12px; color: var(--muted); }
 
 /* ── Career path ── */
 .ss-career-path { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -183,7 +184,7 @@
 .ss-career-num {
   width: 20px; height: 20px; border-radius: 50%;
   background: rgba(200,155,60,0.15); border: 1px solid rgba(200,155,60,0.35);
-  color: var(--gold); font-size: 11px; font-weight: 800;
+  color: var(--gold); font-size: 12px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
 }
 .ss-career-label { font-size: 13px; color: var(--text2); }
@@ -192,13 +193,13 @@
 /* ── Bookmarks panel ── */
 .ss-bookmarks-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-  z-index: 499; display: none;
+  z-index: 10040; display: none;
 }
 .ss-bookmarks-overlay.open { display: block; }
 .ss-bookmarks-panel {
   position: fixed; right: 0; top: 0; bottom: 0; width: 340px;
   background: var(--bg2); border-left: 1px solid var(--border);
-  z-index: 500; transform: translateX(100%);
+  z-index: 10041; transform: translateX(100%);
   transition: transform 0.35s var(--ease);
   display: flex; flex-direction: column;
 }
@@ -215,7 +216,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .ss-bookmark-title { font-size: 13px; font-weight: 600; }
-.ss-bookmark-company { font-size: 11px; color: var(--muted); }
+.ss-bookmark-company { font-size: 12px; color: var(--muted); }
 .ss-bookmarks-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 40px 10px; }
 
 /* ── Responsive ── */

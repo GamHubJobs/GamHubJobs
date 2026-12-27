@@ -430,14 +430,14 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
    7. TOASTS  (rebuilt by motion.js; same #toast-container)
    ============================================================ */
 #toast-container {
-  bottom: 24px; right: 24px; left: auto;
+  bottom: 96px; right: 24px; left: auto; /* above the WhatsApp button */
   align-items: flex-end;
   max-width: calc(100vw - 32px);
 }
 .toast.ghj-toast {
   position: relative; overflow: hidden;
   max-width: 380px; min-width: 260px;
-  padding: 14px 40px 14px 14px;
+  padding: 14px 46px 14px 14px;
   gap: 12px; align-items: flex-start;
   line-height: 1.45;
   border-left-width: 3px;
@@ -472,13 +472,13 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
   margin-top: 8px;
   background: none; border: 1px solid var(--gold); color: var(--gold);
   font: inherit; font-size: 12.5px; font-weight: 600;
-  padding: 5px 12px; border-radius: 20px; cursor: pointer;
+  min-height: 36px; padding: 5px 14px; border-radius: 20px; cursor: pointer;
   transition: background-color var(--m-base) ease, color var(--m-base) ease;
 }
 .ghj-toast-action:hover { background: var(--gold-fill); color: #0E1117; }
 .ghj-toast-close {
-  position: absolute; top: 8px; right: 8px;
-  width: 26px; height: 26px; border-radius: 50%;
+  position: absolute; top: 4px; right: 4px;
+  width: 40px; height: 40px; border-radius: 50%;
   background: none; border: 0; color: var(--muted); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   transition: background-color var(--m-fast) ease, color var(--m-fast) ease;
@@ -496,7 +496,7 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
 .toast.ghj-toast:hover .ghj-toast-timer { animation-play-state: paused; }
 @keyframes ghjToastTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (max-width: 640px) {
-  #toast-container { right: 12px; left: 12px; bottom: 16px; align-items: stretch; max-width: none; }
+  #toast-container { right: 12px; left: 12px; bottom: calc(var(--tab-h) + 12px); align-items: stretch; max-width: none; }
   .toast.ghj-toast { max-width: none; min-width: 0; }
   @keyframes ghjToastIn  { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
   @keyframes ghjToastOut { to { opacity: 0; transform: translate3d(0, 18px, 0); } }
