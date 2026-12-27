@@ -378,13 +378,14 @@
     const answers = Object.assign({}, known, before);
     Object.keys(known).forEach((k) => { if (!asked.has(k)) answers[k] = known[k]; });
     now = { kind, field, button, answers, known, step: 0, max: Number(button.dataset.guideMax) || (field.maxLength > 0 ? field.maxLength : 0) };
-    now.root = document.createElement('div');
+    now.root = document.createElement('dialog');
     now.root.id = 'ghj-guide'; now.root.className = 'ghj-guide';
-    now.root.setAttribute('role', 'dialog'); now.root.setAttribute('aria-modal', 'true'); now.root.setAttribute('aria-labelledby', 'ghj-guide-title');
+    now.root.setAttribute('aria-labelledby', 'ghj-guide-title');
     now.root.addEventListener('click', onClick);
     now.root.addEventListener('submit', (e) => { e.preventDefault(); next(); });
-    // A form in a <dialog> window lies above everything else on the page, so the helper goes inside it.
-    (button.closest('dialog[open]') || document.body).appendChild(now.root);
+    // A window of its own, above any other. Inside the form's window an iPhone cuts it off at that window's edges.
+    document.body.appendChild(now.root);
+    now.root.showModal();
     document.documentElement.classList.add('ghj-guide-open');
     history.pushState({ ghjGuide: true }, '', location.href); // the phone's Back button closes the helper, not the form
     draw();
@@ -527,8 +528,8 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }, true);
 
-  /** Escape, or Back on a phone, while the helper is over a <dialog>: only the helper closes. */
-  document.addEventListener('cancel', (e) => { if (now && e.target.contains(now.root)) { e.preventDefault(); close(); } }, true);
+  /** Escape, or Back on a phone: only the helper closes, not a window under it. */
+  document.addEventListener('cancel', (e) => { if (now && e.target === now.root) { e.preventDefault(); close(); } }, true);
 
   window.ghjGuide = open;
   /** Asked first by the site's Back handler (script.js): true means this Back only closed the helper. */

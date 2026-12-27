@@ -69,6 +69,9 @@
      that reserved space collapses too, instead of leaving a blank
      gap where the hidden navbar used to be. */
   --navbar-h: 72px;
+  /* The room pages leave at their top. It stays the same while the bar is hidden: a page that got shorter
+     jumped while reading, and at its end sprang back with the last buttons behind the bottom bar. */
+  --navbar-space: var(--navbar-h);
 }
 body.nav-hidden { --navbar-h: 0px; }
 
@@ -162,8 +165,8 @@ input, textarea, select { font-family: var(--font-body); }
 .qa-nav-row { display: flex; gap: 10px; margin-top: 24px; }
 .qa-nav-row .btn { flex: 1; }
 .ghj-guide-btn { width: 100%; margin-top: 10px; text-align: left; justify-content: flex-start; }
-/* js/ghj-guided.js: over everything, also over a dialog; the form stays as it is underneath. */
-.ghj-guide { position: fixed; inset: 0; z-index: 10060; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--text); }
+/* js/ghj-guided.js: a <dialog> over everything; the form stays as it is underneath. */
+.ghj-guide { position: fixed; inset: 0; z-index: 10060; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; padding: 0 0 env(safe-area-inset-bottom); overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--text); }
 .ghj-guide-open { overflow: hidden; }
 .ghj-guide .qa-page-wrap { padding-top: 24px; }
 .ghj-guide-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 18px; align-items: end; }
@@ -519,7 +522,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 /* ============================================================
    VIEW 1 — LANDING PAGE
    ============================================================ */
-#view-landing { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+#view-landing { padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
 
 /* ─────────────────────────────────────────────────────────────
    HERO SECTION — Background Image
@@ -846,7 +849,7 @@ footer {
    VIEW 2 — DESIGN WIZARD
    ============================================================ */
 #view-wizard {
-  padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease);
+  padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease);
   min-height: 100vh;
   display: none;
 }
@@ -1023,7 +1026,7 @@ footer {
 /* ============================================================
    VIEW 3 — CV BUILDER
    ============================================================ */
-#view-builder { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); display: none; }
+#view-builder { padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); display: none; }
 #view-builder.active { display: block; }
 
 .builder-header {
@@ -1220,7 +1223,7 @@ footer {
 /* ============================================================
    VIEW 4 — CV PREVIEW
    ============================================================ */
-#view-preview { display: none; background: #e8e5dc; min-height: 100vh; padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+#view-preview { display: none; background: #e8e5dc; min-height: 100vh; padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
 #view-preview.active { display: block; }
 
 .preview-topbar {
@@ -1540,7 +1543,7 @@ footer {
 /* ============================================================
    VIEW 5b — JOB SEARCH
    ============================================================ */
-#view-job-search { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+#view-job-search { padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
 
 .js-topbar {
   background: var(--bg2);
@@ -1862,7 +1865,7 @@ footer {
 /* ============================================================
    VIEW 4b — JOB DETAILS (FULL PAGE)
    ============================================================ */
-#view-job-details { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); min-height: 100vh; }
+#view-job-details { padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); min-height: 100vh; }
 
 .jd-page-topbar {
   position: sticky; top: var(--navbar-h); z-index: 100; transition: top 0.35s var(--ease);
@@ -2443,7 +2446,7 @@ footer {
 /* ============================================================
    VIEW 6 — EMPLOYER PORTAL
    ============================================================ */
-#view-employer { display: none; padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+#view-employer { display: none; padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
 #view-employer.active { display: block; }
 
 /* ─────────────────────────────────────────────────────────────
@@ -2877,7 +2880,7 @@ footer {
 /* ============================================================
    VIEW 7 — COVER LETTER GENERATOR
    ============================================================ */
-#view-coverletter { display: none; padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+#view-coverletter { display: none; padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
 #view-coverletter.active { display: block; }
 
 /* ─────────────────────────────────────────────────────────────
@@ -3630,7 +3633,7 @@ footer {
 #view-privacy,
 #view-terms {
   display: none;
-  padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease);
+  padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease);
   min-height: 100vh;
 
   /* Subtle architectural grid / formal document feel */
@@ -3837,7 +3840,7 @@ footer {
 @media (max-width: 480px) {
   .preview-topbar-divider { display: none; }
   .preview-topbar-title   { font-size: 12px; }
-  #view-preview { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+  #view-preview { padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
   .cv-wrapper { padding: 24px 12px 100px; }
   .profession-grid { grid-template-columns: repeat(2, 1fr); }
   .palette-grid    { grid-column: 1fr 1fr; }

@@ -356,7 +356,7 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 }
 
 /* ── Dashboards ── */
-#view-dashboard, #view-admin { padding-top: calc(var(--navbar-h) + 32px); }
+#view-dashboard, #view-admin { padding-top: calc(var(--navbar-space) + 32px); }
 .ghj-pf-page { max-width: 1200px; }
 .ghj-acct-heading { text-align: left; }
 .ghj-acct-heading h1 { font-size: clamp(26px, 3vw, 34px); }
@@ -397,7 +397,7 @@ button.ghj-pf-stat:hover { background: var(--tint); }
   .ghj-pf-cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  #view-dashboard, #view-admin { padding: calc(var(--navbar-h) + 20px) 16px 32px; }
+  #view-dashboard, #view-admin { padding: calc(var(--navbar-space) + 20px) 16px 32px; }
   .ghj-pf-stats { grid-template-columns: 1fr 1fr; }
   .ghj-pf-stat { padding: 14px 16px; }
 }
@@ -495,3 +495,100 @@ button.ghj-pf-stat:hover { background: var(--tint); }
   .submission-success h3 { font-size: 24px; }
   .submission-success p { margin-bottom: 14px; }
 }
+
+/* ── Phones first: shared parts (tests/e2e/mobile.test.mjs measures every page from 320px) ──
+   A button is as wide as its words. `overflow: hidden` let a row squeeze it narrower and cut them; `clip` does not. */
+.btn { overflow: clip; }
+.ghj-guide-btn { white-space: normal; height: auto; line-height: 1.35; }
+/* Closed side panels are gone, not only out of sight */
+:is(.customizer-panel, .ss-bookmarks-panel):not(.open) { visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; }
+#mobile-drawer { background: var(--bg) !important; } /* the page showed through behind the menu */
+.wizard-header-btns { display: flex; gap: 8px; }
+.wizard-title { line-height: 1.3; }
+.builder-nav { gap: 12px; }
+.builder-nav > div { white-space: nowrap; }
+.import-cv-bar { gap: 12px; }
+.tb-card-info, .co-card :is(h3, p) { overflow-wrap: anywhere; }
+.btn-remove, .btn-ai { min-height: 36px; }
+.theme-btn { position: relative; }
+.cl-theme-switcher { gap: 10px; }
+.cl-tbtn { width: 28px; height: 28px; position: relative; }
+/* Colour dots stay small; the place to press around them is bigger. */
+.cl-tbtn::after, .theme-btn::after { content: ''; position: absolute; inset: -6px -4px; }
+.ghj-pf-muted, .ghj-pf-note, .ghj-pf-pre, .ip-guide-title { overflow-wrap: anywhere; }
+
+@media (max-width: 768px) {
+  /* The WhatsApp button lay over buttons and dates. On phones it is in the menu and at the foot of the home page. */
+  .wa-widget { display: none; }
+  /* Under 16px an iPhone zooms the whole page when the field is touched. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea), .js-select, .tb-select, .form-control { font-size: 16px !important; }
+  .home-search-field :is(input, select) { min-height: 40px; }
+  :is(.js-btn-share, .js-btn-save, .tb-btn-view, .tb-btn-contact, .tb-share-btn, .ip-chip) { min-height: 40px; }
+  :is(.ghj-auth-eye, .ghj-auth-link, .ip-link-btn) { min-height: 32px; }
+  .btn-remove { min-width: 40px; min-height: 40px; }
+  .btn-ai { padding: 6px 12px; font-size: 13px; }
+  .cl-para-label { flex-wrap: wrap; gap: 8px; }
+  .cl-para-label, .cl-para-label > span { font-size: 13px; }
+
+  .ch-skill-ctrl .ip-chip { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+  .disc-window .tt iframe { max-height: 52vh; width: auto; max-width: 100%; }
+  .wizard-header-inner { height: auto; min-height: 60px; padding: 8px 0; gap: 12px; }
+  .legal-topbar { height: auto; min-height: 56px; padding: 8px 16px; }
+  .legal-topbar-date { display: none; } /* written again just below, at the top of the text */
+
+  /* CV and letter bars: one tidy row of actions, then the choices */
+  .cl-topbar { display: flex; gap: 8px; }
+  .cl-topbar-title { flex: 1 1 auto; }
+  .cl-topbar .btn { padding-left: 12px; padding-right: 12px; }
+  .preview-topbar { justify-content: space-between; }
+  .preview-topbar .theme-switcher { gap: 10px; }
+}
+@media (max-width: 480px) {
+  .cl-topbar-title { flex: 1 0 calc(100% - 40px); }
+  .cl-topbar .btn { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; }
+  /* Download and CV are already in the bar above */
+  .cl-preview-actions .btn:not([onclick^="print"]) { display: none; }
+  .wizard-header-inner { flex-wrap: wrap; gap: 8px; }
+  .builder-nav { padding-left: 16px; padding-right: 16px; }
+  .builder-nav .btn { padding-left: 14px; padding-right: 14px; }
+  .preview-topbar-title { display: none; }
+  .preview-topbar-group:has(#preview-download-btn), .preview-topbar-group:has(#cust-gear-btn-target) { flex: 1 1 100%; }
+  .preview-topbar-group .btn { flex: 1 1 auto; }
+  .cust-gear-btn { flex-direction: row; gap: 6px; min-height: 38px; }
+  .cust-gear-label { font-size: 13px; }
+  .import-cv-bar { flex-wrap: wrap; }
+  .import-cv-bar .btn { width: 100%; }
+
+  /* Name beside the picture; labels and buttons use the whole width below them */
+  .jd-page-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 16px; }
+  .jd-page-hero-info { display: contents; }
+  .jd-page-hero > .jd-page-logo { grid-row: 1 / span 2; }
+  .jd-page-hero-info > * { grid-column: 1 / -1; }
+  .jd-page-hero-info > :is(.jd-page-title, .jd-page-company) { grid-column: 2; }
+  .jd-page-hero-info .jd-chips-row { padding-top: 14px; }
+
+  .tb-card-head .tb-avail-badge { order: 3; flex: 0 0 auto; margin-left: 66px; }
+  .tb-card-head .tb-card-info { flex: 1 1 calc(100% - 70px); }
+  .explorer-bar, .co-hero-actions, .disc-title .disc-row, .disc-window .disc-row { flex-wrap: wrap; }
+  .co-hero-actions .btn { flex: 1 1 auto; }
+}
+/* A phone on its side: little height, so bars give way to the page */
+@media (max-height: 480px) and (max-width: 950px) {
+  .wizard-header, .cl-topbar, .preview-topbar, .builder-header, .legal-topbar { position: static; }
+  .doc-bar { margin-bottom: 8px; }
+}
+
+/* "hidden" always wins over a class that sets display: a member was shown the "Admin dashboard" button */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+/* A choice field looks like one: the arrow the other forms already have */
+select.ghj-auth-input:not(.ghj-phone-cc) {
+  cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239CA3AF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+/* Dashboards: one step of space between a line of text and the buttons after it */
+:is(#view-dashboard, #view-admin) .ghj-profile-card > p + .btn, :is(#view-dashboard, #view-admin) .ghj-profile-card > p + .ghj-pf-row { margin-top: 12px; }
+:is(#view-dashboard, #view-admin) .ghj-profile-card > .btn + p, .ghj-pf-form .btn + p { margin-top: 12px; }
+:is(#view-dashboard, #view-admin) .ghj-profile-card > .ghj-pf-muted + p { margin-top: 8px; }
+:is(#view-dashboard, #view-admin) form + .ghj-pf-muted { margin-top: 12px; }
+.bars li { grid-template-columns: minmax(96px, 128px) minmax(0, 1fr); overflow-wrap: anywhere; }

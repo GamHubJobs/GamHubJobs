@@ -59,6 +59,7 @@ const JS_FILES = [
   'js/ghj-dashboards.js', // /dashboard and /admin; adds to the submission flows above
   'js/ghj-research.js',   // the administrators' research report
   'js/ghj-direct.js',     // "Submit directly on GamHub Jobs" on Post a Job and Add Company (database/supabase/10)
+  'js/ghj-documents.js',  // CV and cover letter pages: preview, PDF and print
   'motion.js',        // must stay last — wraps globals defined by the files above
 ];
 
@@ -114,6 +115,7 @@ const CSS_FILES = [
   'css/platform.css',
   'css/discover.css',
   'motion.css',       // refines the styles above
+  'css/documents.css', // CV and cover letter pages
   'css/ui.css',       // must stay last — the design system (2026)
 ];
 

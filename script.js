@@ -537,6 +537,10 @@ function showView(id) {
     ipTeardown();
   }
 
+  // Leaving a form: keep what was typed since the last automatic save, so the preview and the PDF have it.
+  if (currentView === 'builder' && id !== 'builder' && autoSaveTimer) autoSave();
+  if (currentView === 'coverletter' && id !== 'coverletter' && _clLoaded) saveCoverLetterData();
+
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (!el) return;
@@ -908,7 +912,8 @@ function updateActiveNavLink(id) {
   // 'nav-hidden' class, so --navbar-h (styles.css) collapses to 0 at
   // the same time the navbar translates out of view — otherwise views
   // and their sticky sub-headers keep reserving 72px for a navbar
-  // that's no longer there, leaving a blank gap at the top.
+  // that's no longer there, leaving a blank gap at the top.  The room at the
+  // top of a page (--navbar-space) does not change, so the page never moves.
   function setNavHidden(hidden) {
     navbar.classList.toggle('nav-hidden', hidden);
     document.body.classList.toggle('nav-hidden', hidden);
@@ -1647,7 +1652,7 @@ function collectBuilderData() {
     const name  = el.querySelector('.cert-name')?.value  || '';
     const org   = el.querySelector('.cert-org')?.value   || '';
     const year  = el.querySelector('.cert-year')?.value  || '';
-    if (name.trim()) certifications.push({ name, org, year });
+    if ((name + org + year).trim()) certifications.push({ name, org, year });
   });
 
   const references = [];
@@ -1656,7 +1661,7 @@ function collectBuilderData() {
     const pos     = el.querySelector('.ref-pos')?.value     || '';
     const company = el.querySelector('.ref-company')?.value || '';
     const contact = el.querySelector('.ref-contact')?.value || '';
-    if (name.trim()) references.push({ name, pos, company, contact });
+    if ((name + pos + company + contact).trim()) references.push({ name, pos, company, contact });
   });
 
   return {
@@ -1704,13 +1709,13 @@ function sanitizeCVData(d) {
   if (!d) return d;
   return {
     ...d,
-    fullname:  sanitizeText(d.fullname,   100),
-    title:     sanitizeText(d.title,      100),
+    fullname:  sanitizeText(d.fullname,   200),
+    title:     sanitizeText(d.title,      200),
     email:     sanitizeEmail(d.email)   || '',
     phone:     sanitizeText(d.phone,       30),
     location:  sanitizeText(d.location,   100),
     linkedin:  sanitizeCVLink(d.linkedin),
-    summary:   sanitizeText(d.summary,   1000),
+    summary:   sanitizeText(d.summary,   6000),
     photo:     sanitizeCVPhoto(d.photo),
     refsOnRequest: !!d.refsOnRequest,
     languages: (d.languages || []).map(l => ({
@@ -1718,37 +1723,37 @@ function sanitizeCVData(d) {
       level: sanitizeText(l.level, 40),
     })),
     certifications: (d.certifications || []).map(c => ({
-      name: sanitizeText(c.name, 120),
-      org:  sanitizeText(c.org,  100),
+      name: sanitizeText(c.name, 200),
+      org:  sanitizeText(c.org,  200),
       year: sanitizeText(c.year,  20),
     })),
     references: (d.references || []).map(r => ({
-      name:    sanitizeText(r.name,    100),
-      pos:     sanitizeText(r.pos,     100),
-      company: sanitizeText(r.company, 100),
-      contact: sanitizeText(r.contact, 100),
+      name:    sanitizeText(r.name,    200),
+      pos:     sanitizeText(r.pos,     200),
+      company: sanitizeText(r.company, 200),
+      contact: sanitizeText(r.contact, 200),
     })),
     skills: (d.skills || []).map(s => ({
-      name: sanitizeText(s.name, 60),
+      name: sanitizeText(s.name, 200),
     })),
     competencies: (d.competencies || []).map(c => ({
-      name: sanitizeText(c.name, 60),
+      name: sanitizeText(c.name, 200),
     })),
     experience: (d.experience || []).map(e => ({
-      title:    sanitizeText(e.title,    100),
-      org:      sanitizeText(e.org,      100),
+      title:    sanitizeText(e.title,    200),
+      org:      sanitizeText(e.org,      200),
       duration: sanitizeText(e.duration,  60),
-      desc:     sanitizeText(e.desc,    1000),
+      desc:     sanitizeText(e.desc,    6000),
     })),
     education: (d.education || []).map(e => ({
-      institution:   sanitizeText(e.institution,   100),
-      qualification: sanitizeText(e.qualification, 100),
+      institution:   sanitizeText(e.institution,   200),
+      qualification: sanitizeText(e.qualification, 200),
       year:          sanitizeText(e.year,            20),
     })),
     achievements: (d.achievements || []).map(a => ({
-      title: sanitizeText(a.title, 100),
+      title: sanitizeText(a.title, 200),
       tools: sanitizeText(a.tools, 200),
-      desc:  sanitizeText(a.desc, 1000),
+      desc:  sanitizeText(a.desc, 6000),
       link:  sanitizeCVLink(a.link),
       link2: sanitizeCVLink(a.link2),
     })),
@@ -2029,17 +2034,13 @@ let currentTheme = loadData('theme') || 'classic';
 function setTheme(theme) {
   currentTheme = theme;
   saveData('theme', theme);
-  const paper = document.getElementById('cv-paper');
-  paper.className = `cv-paper theme-${theme}`;
+  document.querySelectorAll('#cv-paper .doc-page').forEach((p) => { p.className = p.className.replace(/theme-\S+/, 'theme-' + theme); });
   document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(`tbtn-${theme}`)?.classList.add('active');
 }
 
 function renderCV() {
-  const data = loadData('cvData') || {};
-  const paper = document.getElementById('cv-paper');
-  paper.className = `cv-paper theme-${currentTheme}`;
-  paper.innerHTML = buildCVHTML(data);
+  ghjDocRender('cv'); // js/ghj-documents.js
   setTheme(currentTheme);
 }
 
@@ -2073,8 +2074,8 @@ function cvNormalize(d) {
     education:      list(d.education).filter(e => cvHasText(e.institution, e.qualification, e.year)),
     achievements:   list(d.achievements).filter(a => cvHasText(a.title, a.tools, a.desc, a.link, a.link2)),
     languages:      list(d.languages).filter(l => cvHasText(l.lang)),
-    certifications: list(d.certifications).filter(c => cvHasText(c.name)),
-    references:     list(d.references).filter(r => cvHasText(r.name)),
+    certifications: list(d.certifications).filter(c => cvHasText(c.name, c.org)),
+    references:     list(d.references).filter(r => cvHasText(r.name, r.pos, r.company, r.contact)),
   };
 }
 
@@ -2212,7 +2213,7 @@ function buildCVHTML(raw) {
   if (d.references.length) {
     refHTML = `<div class="cv-ref-grid">${d.references.map(r => `
       <div class="cv-ref">
-        <div class="cv-ref-name">${h(String(r.name).trim())}</div>
+        ${cvHasText(r.name) ? `<div class="cv-ref-name">${h(String(r.name).trim())}</div>` : ''}
         ${cvHasText(r.pos, r.company) ? `<div class="cv-ref-role">${joinParts(', ', r.pos, r.company)}</div>` : ''}
         ${cvHasText(r.contact) ? `<div class="cv-ref-contact">${h(String(r.contact).trim())}</div>` : ''}
       </div>
@@ -2272,304 +2273,27 @@ function executePDFDownload(type, libraryFailed) {
     return;
   }
 
-  if (type === 'bundle') {
-    executePDFDownload('cv');
-    setTimeout(() => executePDFDownload('coverletter'), 3500);
-    return;
-  }
-
-  const isCL = type === 'coverletter';
-
-  if (isCL && currentView !== 'coverletter') {
-    showView('coverletter');
-    setTimeout(() => executePDFDownload(type, libraryFailed), 900);
-    return;
-  }
-  if (!isCL && currentView !== 'preview') {
-    showView('preview');
-    setTimeout(() => executePDFDownload(type, libraryFailed), 900);
-    return;
-  }
-
-  // Never export a blank CV page — send the user to the builder instead.
-  if (!isCL && !cvHasContent(loadData('cvData') || {})) {
-    toast('Your CV is empty. Add your details in the CV Builder first.', 'error');
-    return;
-  }
+  const types = type === 'bundle' ? ['cv', 'coverletter'] : [type];
+  const missing = types.map((t) => ghjDocMissing(t)).find(Boolean);
+  if (missing) { toast(missing, 'error', 6000); return; }
 
   if (typeof html2pdf === 'undefined') {
-    toast('PDF library not loaded. Using print instead.', 'default');
-    window.print();
+    toast('The PDF tool did not load. Your device can print or save the document instead.', 'default', 6000);
+    ghjDocPrint(types[0]);
     return;
   }
 
-  const cvData  = loadData('cvData') || {};
-  // Read the live form value: the autosaved copy can be up to 8s stale (or
-  // missing entirely for a first-time user), which produced "cover-letter-…".
-  const clName  = (document.getElementById('cl-fullname')?.value || '').trim();
-  const rawName = isCL ? clName : (cvData.fullname || '');
-  const name    = rawName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '');
-  const filename = isCL
-    ? (name ? name + '-cover-letter.pdf' : 'cover-letter.pdf')
-    : (name ? name + '-cv.pdf'           : 'cv.pdf');
-
-  toast('Preparing ' + (isCL ? 'cover letter' : 'CV') + ' PDF…', 'default', 6000);
-
-  const EXPORT_W = 794;
-  const shell = document.createElement('div');
-  shell.id = 'ghj-pdf-export-shell';
-  shell.setAttribute('aria-hidden', 'true');
-  shell.style.cssText = isCL
-    ? ('position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
-       'transform:translate3d(-12000px,0,0);pointer-events:none;overflow:visible;')
-    : ('position:fixed;left:0;top:0;width:' + EXPORT_W + 'px;margin:0;padding:0;' +
-       'z-index:-1;pointer-events:none;overflow:visible;' +
-       '-webkit-text-size-adjust:100%;text-size-adjust:100%;');
-
-  const styleEl = document.createElement('style');
-  styleEl.textContent =
-    '#ghj-pdf-export-shell .cv-paper,#ghj-pdf-export-shell .cl-paper{' +
-    'width:794px!important;max-width:794px!important;min-width:794px!important;' +
-    'overflow:visible!important;background:#fff!important;box-shadow:none!important;' +
-    'border-radius:0!important;-webkit-print-color-adjust:exact!important;' +
-    'print-color-adjust:exact!important;box-sizing:border-box!important;' +
-    '-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}' +
-    '#ghj-pdf-export-shell .cv-paper *,#ghj-pdf-export-shell .cl-paper *{' +
-    'max-width:100%!important;word-wrap:break-word!important;overflow-wrap:break-word!important;' +
-    'word-break:break-word!important;}' +
-    '#ghj-pdf-export-shell .cv-body{display:block!important;min-height:0!important;overflow:visible!important;}' +
-    '#ghj-pdf-export-shell .cv-header,' +
-    '#ghj-pdf-export-shell .cv-main,' +
-    '#ghj-pdf-export-shell .cv-side{' +
-    'overflow:visible!important;min-height:0!important;}' +
-    '#ghj-pdf-export-shell .cv-header{width:100%!important;display:block!important;box-sizing:border-box!important;}' +
-    '#ghj-pdf-export-shell .cv-exp-item,' +
-    '#ghj-pdf-export-shell .cv-edu-item,' +
-    '#ghj-pdf-export-shell .cv-entry-head,' +
-    '#ghj-pdf-export-shell .cv-keep,' +
-    '#ghj-pdf-export-shell .cv-ref-grid,' +
-    '#ghj-pdf-export-shell .cv-refs-note,' +
-    '#ghj-pdf-export-shell .cv-ref,' +
-    '#ghj-pdf-export-shell .cv-tag,' +
-    '#ghj-pdf-export-shell .cv-bullets li,' +
-    '#ghj-pdf-export-shell .cv-skill-grid li,' +
-    '#ghj-pdf-export-shell .cv-summary,' +
-    '#ghj-pdf-export-shell .cl-letter-para,' +
-    '#ghj-pdf-export-shell .cl-letter-closing,' +
-    '#ghj-pdf-export-shell p{page-break-inside:avoid!important;break-inside:avoid!important;}' +
-    '#ghj-pdf-export-shell .cv-section-title{page-break-after:avoid!important;break-after:avoid-page!important;page-break-inside:avoid!important;break-inside:avoid!important;}' +
-    '#ghj-pdf-export-shell p,#ghj-pdf-export-shell .cl-letter-para{orphans:3!important;widows:3!important;}' +
-    '#ghj-pdf-export-shell .cl-letter-sig{font-family:"Cormorant Garamond",Georgia,serif!important;font-style:italic!important;text-decoration:none!important;}' +
-    '#ghj-pdf-export-shell .cv-name{text-decoration:none!important;}';
-
-  let exportRoot;
-  if (isCL) {
-    renderCoverLetter();
-    const src = document.getElementById('cl-paper');
-    if (!src) {
-      toast('Could not find document to export. Please try again.', 'error');
-      return;
-    }
-    exportRoot = src.cloneNode(true);
-    exportRoot.removeAttribute('id');
-  } else {
-    if (!document.getElementById('cv-paper')) {
-      toast('Could not find document to export. Please try again.', 'error');
-      return;
-    }
-    renderCV();
-    exportRoot = document.createElement('div');
-    exportRoot.className = 'cv-paper theme-' + currentTheme;
-    exportRoot.innerHTML = buildCVHTML(loadData('cvData') || {});
-  }
-
-  shell.appendChild(styleEl);
-  shell.appendChild(exportRoot);
-  document.body.appendChild(shell);
-
-  const fontWait = document.fonts ? document.fonts.ready : Promise.resolve();
-
-  fontWait.then(() => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        // A4 page is 1123px tall in the export coordinate space. The
-        // CV export now reserves a 28px margin at the top and bottom
-        // of every page (see jsPDF margin below) for consistent page
-        // spacing, so the true single-page content budget is smaller
-        // than the raw page height. Cover letters keep a flush 0
-        // margin (their layout already bakes in its own padding), so
-        // their budget is the full page height.
-        const PAGE_H      = 1123;
-        const CV_MARGIN_V = 28;
-        const fitTarget   = isCL ? PAGE_H : (PAGE_H - CV_MARGIN_V * 2);
-
-        // Cover letters should always fit a single A4 page — shrink
-        // typography/spacing just enough to make that true before we
-        // measure and lock in the export height.
-        // CV clone: drop the on-screen A4 min-height (1123px) before
-        // measuring. It is taller than the 1067px printable area, so it
-        // made every CV look "too long" — forcing the shrink-to-fit to its
-        // floor and spilling a blank second page.
-        if (!isCL) exportRoot.style.minHeight = '0px';
-
-        if (isCL) fitCoverLetterToOnePage(exportRoot, fitTarget);
-        else       fitCVToOnePage(exportRoot, fitTarget);
-
-        // A CV that fits is padded to just under one printable page so
-        // sub-pixel rounding can never push an empty page out.
-        const exportH = isCL
-          ? Math.max(exportRoot.scrollHeight, fitTarget)
-          : (exportRoot.scrollHeight <= fitTarget ? fitTarget - 2 : exportRoot.scrollHeight);
-        exportRoot.style.minHeight = exportH + 'px';
-        exportRoot.style.height = 'auto';
-
-        html2pdf()
-          .set({
-            margin:   isCL ? 0 : [CV_MARGIN_V, 0, CV_MARGIN_V, 0],
-            filename: filename,
-            image:    { type: 'jpeg', quality: 0.98 },
-            html2canvas: isCL
-              ? {
-                  scale:           2,
-                  useCORS:         true,
-                  allowTaint:      true,
-                  logging:         false,
-                  windowWidth:     EXPORT_W,
-                  windowHeight:    fitTarget,
-                  height:          fitTarget,
-                  x:               0,
-                  y:               0,
-                  scrollX:         0,
-                  scrollY:         0,
-                  backgroundColor: '#ffffff',
-                }
-              : {
-                  scale:           2,
-                  useCORS:         true,
-                  allowTaint:      true,
-                  logging:         false,
-                  windowWidth:     EXPORT_W,
-                  x:               0,
-                  y:               0,
-                  scrollX:         0,
-                  scrollY:         0,
-                  backgroundColor: '#ffffff',
-                },
-            jsPDF: {
-              unit:        'px',
-              format:      [794, 1123],
-              orientation: 'portrait',
-              compress:    true,
-            },
-            pagebreak: {
-              // Entry-level avoidance for both documents. 'avoid-all' made
-              // every element atomic — including whole CV sections — so any
-              // section shorter than a page jumped to the next page and left
-              // large gaps. Entries (and heading + first entry, .cv-keep)
-              // are still never split.
-              mode:  ['css', 'legacy'],
-              avoid: [
-                '.cv-keep', '.cv-exp-item', '.cv-edu-item', '.cv-entry-head', '.cv-refs-note', '.cv-ref', '.cv-tag',
-                '.cv-bullets li', '.cv-skill-grid li', '.cv-summary', '.cv-section-title',
-                '.cl-letter-para', '.cl-letter-closing', 'p',
-              ],
-            },
-          })
-          .from(exportRoot)
-          .save()
-          .then(() => {
-            shell.remove();
-            toast(filename + ' downloaded', 'gold', 4000);
-          })
-          .catch((err) => {
-            shell.remove();
-            console.error('[PDF]', err);
-            toast('PDF export failed — using print fallback', 'error');
-            window.print();
-          });
-      });
-    });
-  });
-}
-
-/* ============================================================
-   Shrink a cloned cover letter (in the off-screen export shell)
-   just enough that its natural content height fits within a single
-   A4 page (1123px at the 794×1123 export scale used above), rather
-   than letting it spill onto a second page. Only ever shrinks —
-   never stretches — and only touches the export CLONE, never the
-   live editor. Stops at a readable floor so text never becomes
-   illegibly small; if content still doesn't fit at that floor (an
-   exceptionally long letter), it's left as-is and the existing
-   page-break-avoid rules keep paragraphs and the signature block
-   from being awkwardly split across the resulting second page.
-   ============================================================ */
-function fitCoverLetterToOnePage(root, targetHeight) {
-  const MIN_SCALE = 0.72;
-  const STEP      = 0.04;
-
-  const BASE = {
-    headerPadT: 26, headerPadX: 44, headerPadB: 20,
-    bodyPadT:   26, bodyPadX:   44, bodyPadB:   40,
-    fontSize:   12.5, lineHeight: 1.7, paraGap: 12,
-    closingMt:  20, closingMb: 24,
-  };
-
-  function applyScale(scale) {
-    root.style.setProperty('--cl-header-pad-t', (BASE.headerPadT * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cl-header-pad-x', (BASE.headerPadX * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cl-header-pad-b', (BASE.headerPadB * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cl-body-pad-t',   (BASE.bodyPadT   * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cl-body-pad-x',   (BASE.bodyPadX   * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cl-body-pad-b',   (BASE.bodyPadB   * scale).toFixed(1) + 'px');
-    root.style.setProperty('--cl-font-size',    (BASE.fontSize   * scale).toFixed(2) + 'px');
-    // Line-height shrinks a little faster than font-size so long
-    // letters gain real page-space, while short ones barely change.
-    root.style.setProperty('--cl-line-height',  Math.max(1.35, BASE.lineHeight - (1 - scale) * 0.9).toFixed(2));
-    root.style.setProperty('--cl-para-gap',     Math.round(BASE.paraGap    * scale) + 'px');
-    root.style.setProperty('--cl-closing-mt',   Math.round(BASE.closingMt * scale) + 'px');
-    root.style.setProperty('--cl-closing-mb',   Math.round(BASE.closingMb * scale) + 'px');
-  }
-
-  applyScale(1);
-  void root.offsetHeight; // force layout before the first measurement
-
-  let scale = 1;
-  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
-    scale = Math.max(MIN_SCALE, scale - STEP);
-    applyScale(scale);
-    void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
-  }
-}
-
-/* ============================================================
-   Shrink a cloned CV (in the off-screen export shell) just enough
-   that its natural content height fits within a single A4 page
-   (1123px at the 794×1123 export scale used above). Uses a single
-   --cv-scale custom property that every CV template rule (header
-   padding, section spacing, font sizes, line-height) is wired to via
-   calc(), so the whole document scales down as one coherent unit
-   rather than individual pieces drifting out of proportion. Only
-   ever shrinks — never stretches — and stops at a readable floor;
-   CVs with an unusually large amount of content are left at that
-   floor and spill onto additional pages — the page-break-avoid rules
-   on each entry (job, education, achievement, certification,
-   reference, skill, language) keep those entries from being
-   awkwardly split across the resulting page break.
-   ============================================================ */
-function fitCVToOnePage(root, targetHeight) {
-  const MIN_SCALE = 0.8;
-  const STEP      = 0.02;
-
-  root.style.setProperty('--cv-scale', '1');
-  void root.offsetHeight; // force layout before the first measurement
-
-  let scale = 1;
-  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
-    scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2));
-    root.style.setProperty('--cv-scale', String(scale));
-    void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
-  }
+  if (_pdfWaiting) return;
+  _pdfWaiting = true;
+  (async () => {
+    let at = types[0];
+    try { for (at of types) await ghjDocDownload(at); }
+    catch (err) {
+      console.error('[PDF]', err);
+      toast('The PDF could not be made. Your device can print or save the document instead.', 'error', 6000);
+      ghjDocPrint(at);
+    } finally { _pdfWaiting = false; }
+  })();
 }
 
 /* ============================================================
@@ -3861,13 +3585,44 @@ function clFirstSentence(str) {
 }
 
 function generateParagraph(type, data) {
+  // Inside, not beside: the course app (frontend/src/site/letter.js) copies this function by name.
+  // "a, b and c"
+  function clList(items) {
+    return items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1] : items[0] || '';
+  }
+
+  // One sentence about the job from its CV description, whichever way the person wrote it.
+  function clRoleSentence(exp) {
+    const first = clFirstSentence(exp.desc), role = `In my role as ${exp.title.trim()} at ${exp.org.trim()}`;
+    if (!first) return `${role}, I delivered key outcomes and built strong working relationships.`;
+    if (/^(as|in|at|during|while)\b.*\bI\b/i.test(first)) return first + '.';           // already a whole sentence
+    if (/^I\b/.test(first)) return `${role}, ${first}.`;
+    if (/^(was\s+)?responsible\s+for\s/i.test(first)) return `${role}, I was ${clLowerFirst(first.replace(/^was\s+/i, ''), true)}.`;
+    if (/^[a-z]+ing\b/i.test(first)) return `${role}, I was responsible for ${clLowerFirst(first, true)}.`;
+    if (/^[a-z]+ed\b|^(led|ran|built|made|wrote|taught|sold|grew|won|kept|oversaw|set)\b/i.test(first)) return `${role}, I ${clLowerFirst(first, true)}.`;
+    return `${role}, my work included the following: ${clLowerFirst(first)}.`;
+  }
+
+  // A CV summary often starts "Reliable accountant with …"; in a letter that needs "I am a".
+  function clSummarySentence(summary, title) {
+    const s = clFirstSentence(summary);
+    if (/\bI\b|\bmy\b/.test(s)) return s + '.';
+    if (/^an?\s/i.test(s)) return `I am ${clLowerFirst(s, true)}.`;
+    const at = s.toLowerCase().indexOf(String(title || '').toLowerCase());
+    if (title && at >= 0 && s.slice(0, at).trim().split(/\s+/).length <= 2 && /\bwith\b/i.test(s)) {
+      const text = at ? clLowerFirst(s, true) : s;
+      return `I am ${/^[aeiou]/i.test(text) ? 'an' : 'a'} ${text}.`;
+    }
+    return s + '.';
+  }
+
   const tone = CL_TONES[data.tone] || CL_TONES.professional;
   const jobTitle  = (data.jobTitle  && data.jobTitle.trim())  ? data.jobTitle.trim()  : 'this position';
   const company   = (data.company   && data.company.trim())   ? data.company.trim()   : 'your organisation';
   const myTitle   = (data.myTitle   && data.myTitle.trim())   ? data.myTitle.trim()   : 'professional';
   const source    = (data.jobSource && data.jobSource.trim()) ? `which I discovered through ${data.jobSource.trim()}` : 'advertised on GamHubJobs.com';
   const topSkills = (data.skills && data.skills.length)
-    ? data.skills.slice(0,3).map(s => s.name).filter(Boolean).join(', ') || 'communication, organisation, and leadership'
+    ? clList(data.skills.map(s => String(s.name || '').trim()).filter(Boolean).slice(0,3)) || 'communication, organisation, and leadership'
     : 'communication, organisation, and leadership';
   const topExp    = (data.experience || []).find(e => e && e.title && e.title.trim() && e.org && e.org.trim()) || null;
   const topAch    = (data.achievements || []).find(a => a && a.title && a.title.trim()) || null;
@@ -3876,18 +3631,18 @@ function generateParagraph(type, data) {
 
   switch(type) {
     case 'opening':
-      return `${tone.opener} the role of ${jobTitle} at ${company}, ${source}. As an experienced ${myTitle}, I am confident that my skills and background make me a strong candidate for this opportunity. ${summary ? clFirstSentence(summary) + '.' : `I am ${tone.energy} and eager to bring genuine value to your team.`}`;
+      return `${tone.opener} the role of ${jobTitle} at ${company}, ${source}. As an experienced ${myTitle}, I am confident that my skills and background make me a strong candidate for this opportunity. ${summary ? clSummarySentence(summary, data.myTitle && data.myTitle.trim()) : `I am ${tone.energy} and eager to bring genuine value to your team.`}`;
 
     case 'skills':
       return `${tone.fit} ${topSkills}. ${
         topExp && topExp.title && topExp.org
-          ? `In my role as ${topExp.title} at ${topExp.org}, I was responsible for ${clLowerFirst(clFirstSentence(topExp.desc).replace(/^(i\s+)?(was\s+)?responsible\s+for\s+/i, ''), true) || 'delivering key outcomes and building strong stakeholder relationships'}.`
+          ? clRoleSentence(topExp)
           : 'My professional journey has given me a hands-on understanding of what drives results in fast-paced environments.'
       } I am adept at working both independently and within teams, and I consistently prioritise quality, accuracy, and timely delivery.`;
 
     case 'achievement':
       if (topAch && topAch.title && topAch.title.trim()) {
-        return `One achievement I am particularly proud of is ${clLowerFirst(topAch.title)}. ${topAch.desc ? clFirstSentence(topAch.desc) + '.' : ''} This experience reinforced my ability to take initiative, manage complexity, and deliver outcomes that matter — skills I am eager to apply at ${company}.`;
+        return `One achievement I am particularly proud of is ${clLowerFirst(topAch.title)}. ${topAch.desc ? clFirstSentence(topAch.desc) + '. ' : ''}This experience reinforced my ability to take initiative, manage complexity, and deliver outcomes that matter — skills I am eager to apply at ${company}.`;
       }
       return `Throughout my career, I have consistently delivered results that exceed expectations. I am recognised for my ability to identify opportunities, mobilise resources, and execute with precision — an approach I will bring with me to ${company}.`;
 
@@ -3930,7 +3685,7 @@ function initCoverLetter() {
   const isMobile  = window.innerWidth <= 1000;
   if (toggleBtn) {
     toggleBtn.style.display = isMobile ? '' : 'none';
-    toggleBtn.textContent   = 'Preview Letter 👁';
+    toggleBtn.textContent   = 'Preview';
   }
   if (!_clResizeBound) {
     _clResizeBound = true;
@@ -4017,62 +3772,22 @@ function collectCLData() {
 }
 
 function renderCoverLetter() {
-  const d = collectCLData();
-  const paper = document.getElementById('cl-paper');
-  if (!paper) return;
+  clRefreshWritten();
+  ghjDocRender('coverletter'); // js/ghj-documents.js
+}
 
-  const contacts = [
-    d.email    && `<span>✉ ${h(d.email)}</span>`,
-    d.phone    && `<span>📱 ${h(d.phone)}</span>`,
-    d.location && `<span>📍 ${h(d.location)}</span>`,
-  ].filter(Boolean).join('');
-
-  const subject = d.jobTitle && d.company
-    ? `Re: Application for ${h(d.jobTitle)} — ${h(d.company)}`
-    : (d.jobTitle ? `Re: Application for ${h(d.jobTitle)}` : 'Cover Letter');
-
-  const salutation = d.hiringMgr
-    ? `Dear ${h(d.hiringMgr)},`
-    : 'Dear Hiring Manager,';
-
-  const paras = [
-    d.paraOpening  || CL_PLACEHOLDERS.opening,
-    d.paraSkills   || CL_PLACEHOLDERS.skills,
-    d.paraAchieve  || CL_PLACEHOLDERS.achievement,
-    d.paraCompany  || CL_PLACEHOLDERS.company,
-    d.paraClosing  || CL_PLACEHOLDERS.closing,
-  ];
-
-  const parasHTML = paras
-    .filter(p => p.trim())
-    .map(p => `<div class="cl-letter-para">${h(p)}</div>`)
-    .join('');
-
-  paper.className = `cl-paper ${clTheme}`;
-  paper.innerHTML = `
-    <div class="cl-letter-header">
-      <div class="cl-letter-name">${h(d.fullname || 'Your Name')}</div>
-      <div class="cl-letter-jobtitle">${h(d.myTitle || 'Professional Title')}</div>
-      ${contacts ? `<div class="cl-letter-contacts">${contacts}</div>` : ''}
-    </div>
-    <div class="cl-letter-body">
-      <div class="cl-letter-date">${h(d.date || new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))}</div>
-      ${(d.hiringMgr || d.company || d.companyAddr) ? `
-      <div class="cl-letter-recipient">
-        ${d.hiringMgr   ? `<div class="cl-letter-recipient-name">${h(d.hiringMgr)}</div>` : ''}
-        ${d.company     ? `<div class="cl-letter-recipient-sub">${h(d.company)}</div>` : ''}
-        ${d.companyAddr ? `<div class="cl-letter-recipient-sub">${h(d.companyAddr)}</div>` : ''}
-      </div>` : ''}
-      <div class="cl-letter-subject">${subject}</div>
-      <div class="cl-letter-salutation">${salutation}</div>
-      <div class="cl-letter-paragraphs">${parasHTML}</div>
-      <div class="cl-letter-closing">
-        <div class="cl-letter-closing-line">${h(d.closingPhrase || 'Yours sincerely,')}</div>
-        <div class="cl-letter-sig">${h(d.fullname || 'Your Name')}</div>
-        <div class="cl-letter-sig-sub">${h(d.myTitle || '')}</div>
-      </div>
-    </div>
-  `;
+/* Paragraphs from "Write it for me" follow later changes to the job, the company or the tone, for as long as the
+   person has not edited them. Without this a letter could name the company typed first. */
+let clWritten = {};
+const CL_PARA_IDS = { opening: 'cl-para-opening', skills: 'cl-para-skills', achievement: 'cl-para-achievement', company: 'cl-para-company', closing: 'cl-para-closing' };
+function clRefreshWritten() {
+  let data = null;
+  Object.keys(clWritten).forEach((type) => {
+    const field = document.getElementById(CL_PARA_IDS[type]);
+    if (!field || field.value !== clWritten[type]) return;
+    const text = generateParagraph(type, data || (data = collectCLData()));
+    if (text !== field.value) field.value = clWritten[type] = text;
+  });
 }
 
 async function aiWriteParagraph(type) {
@@ -4111,6 +3826,7 @@ async function aiWriteParagraph(type) {
     btn.innerHTML = 'Write it for me';
 
     await typewriterFill(textarea, generated);
+    clWritten[type] = generated;
     renderCoverLetter();
     saveCoverLetterData();
     toast(`${type.charAt(0).toUpperCase() + type.slice(1)} paragraph written ✦`, 'gold', 2000);
@@ -4134,7 +3850,6 @@ async function aiWriteAll() {
   btn.disabled = true;
   btn.textContent = '⏳ Writing…';
 
-  const data = collectCLData();
   const types = ['opening','skills','achievement','company','closing'];
   const idMap = {
     opening:'cl-para-opening', skills:'cl-para-skills',
@@ -4146,8 +3861,9 @@ async function aiWriteAll() {
       const ta = document.getElementById(idMap[type]);
       if (!ta) continue;
       await new Promise(r => setTimeout(r, 200));
-      const text = generateParagraph(type, data);
+      const text = generateParagraph(type, collectCLData());
       await typewriterFill(ta, text, 8);
+      clWritten[type] = text;
       renderCoverLetter();
     }
     saveCoverLetterData();
@@ -4187,7 +3903,7 @@ function toggleCLView() {
   const toggleBtn = document.getElementById('cl-toggle-btn');
   layout.classList.toggle('show-preview', clMobileShowPreview);
   if (toggleBtn) {
-    toggleBtn.textContent = clMobileShowPreview ? '✏ Edit Letter' : '👁 Preview Letter';
+    toggleBtn.textContent = clMobileShowPreview ? 'Edit' : 'Preview';
     toggleBtn.className   = clMobileShowPreview
       ? 'btn btn-outline btn-sm'
       : 'btn btn-ghost btn-sm';
@@ -4215,11 +3931,12 @@ function saveCoverLetterData() {
     // letter would keep showing the day it was first opened.
     date:         raw.date === todayCLDate() ? '' : sanitizeText(raw.date, 40),
     theme:        CL_THEMES.includes(raw.theme) ? raw.theme : 'clt-classic',
-    paraOpening:  sanitizeText(raw.paraOpening, 2000),
-    paraSkills:   sanitizeText(raw.paraSkills,  2000),
-    paraAchieve:  sanitizeText(raw.paraAchieve, 2000),
-    paraCompany:  sanitizeText(raw.paraCompany, 2000),
-    paraClosing:  sanitizeText(raw.paraClosing, 2000),
+    written:      clWritten,
+    paraOpening:  sanitizeText(raw.paraOpening, 6000),
+    paraSkills:   sanitizeText(raw.paraSkills,  6000),
+    paraAchieve:  sanitizeText(raw.paraAchieve, 6000),
+    paraCompany:  sanitizeText(raw.paraCompany, 6000),
+    paraClosing:  sanitizeText(raw.paraClosing, 6000),
   };
   try { localStorage.setItem(CL_STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
   if (dot) { dot.classList.add('saved'); }
@@ -4254,6 +3971,8 @@ function loadCoverLetterData() {
   set('cl-closing-phrase',    saved.closingPhrase);
   set('cl-date',              saved.date);
 
+  if (saved.written && typeof saved.written === 'object') clWritten = saved.written;
+
   if (saved.tone) {
     document.querySelectorAll('.tone-card').forEach(c => {
       c.classList.toggle('selected', c.dataset.tone === saved.tone);
@@ -4268,7 +3987,7 @@ function loadCoverLetterData() {
 }
 
 function printCoverLetter() {
-  window.print();
+  ghjDocPrint('coverletter');
 }
 
 /* ============================================================
@@ -4948,3 +4667,57 @@ document.addEventListener('DOMContentLoaded', () => {
 
   console.log('%c✦ GamHub Jobs — Gambia\'s Professional Job Platform', 'color:#C89B3C;font-size:14px;font-weight:bold');
 });
+
+// Not used by this website: js/ghj-documents.js makes the pages. The course app (frontend/src/site/pdf.js) copies
+// these two by name when it is built, so they stay here.
+function fitCoverLetterToOnePage(root, targetHeight) {
+  const MIN_SCALE = 0.72;
+  const STEP      = 0.04;
+
+  const BASE = {
+    headerPadT: 26, headerPadX: 44, headerPadB: 20,
+    bodyPadT:   26, bodyPadX:   44, bodyPadB:   40,
+    fontSize:   12.5, lineHeight: 1.7, paraGap: 12,
+    closingMt:  20, closingMb: 24,
+  };
+
+  function applyScale(scale) {
+    root.style.setProperty('--cl-header-pad-t', (BASE.headerPadT * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-header-pad-x', (BASE.headerPadX * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-header-pad-b', (BASE.headerPadB * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-body-pad-t',   (BASE.bodyPadT   * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-body-pad-x',   (BASE.bodyPadX   * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-body-pad-b',   (BASE.bodyPadB   * scale).toFixed(1) + 'px');
+    root.style.setProperty('--cl-font-size',    (BASE.fontSize   * scale).toFixed(2) + 'px');
+    // Line-height shrinks a little faster than font-size so long
+    // letters gain real page-space, while short ones barely change.
+    root.style.setProperty('--cl-line-height',  Math.max(1.35, BASE.lineHeight - (1 - scale) * 0.9).toFixed(2));
+    root.style.setProperty('--cl-para-gap',     Math.round(BASE.paraGap    * scale) + 'px');
+    root.style.setProperty('--cl-closing-mt',   Math.round(BASE.closingMt * scale) + 'px');
+    root.style.setProperty('--cl-closing-mb',   Math.round(BASE.closingMb * scale) + 'px');
+  }
+
+  applyScale(1);
+  void root.offsetHeight; // force layout before the first measurement
+
+  let scale = 1;
+  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
+    scale = Math.max(MIN_SCALE, scale - STEP);
+    applyScale(scale);
+    void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
+  }
+}
+function fitCVToOnePage(root, targetHeight) {
+  const MIN_SCALE = 0.8;
+  const STEP      = 0.02;
+
+  root.style.setProperty('--cv-scale', '1');
+  void root.offsetHeight; // force layout before the first measurement
+
+  let scale = 1;
+  while (root.scrollHeight > targetHeight && scale > MIN_SCALE) {
+    scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2));
+    root.style.setProperty('--cv-scale', String(scale));
+    void root.offsetHeight; // force reflow so scrollHeight reflects the new scale
+  }
+}

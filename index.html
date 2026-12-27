@@ -105,6 +105,7 @@
 <link rel="stylesheet" href="/update-request.css">
 <link rel="stylesheet" href="/css/platform.css">
 <link rel="stylesheet" href="/css/discover.css">
+<link rel="stylesheet" href="/css/documents.css">
 <link rel="stylesheet" href="/motion.css">
 <link rel="stylesheet" href="/css/ui.css">
 
@@ -255,6 +256,7 @@
   <a href="/smart-ai-search" data-view="smart-search" data-go="smart-search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg> Job matching</a>
   <a href="/post-a-job" data-view="employer" data-go="employer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Post a job</a>
   <a href="#" id="drawer-tour-link" data-guides><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg> Guides</a>
+  <a href="https://wa.me/2206371941" target="_blank" rel="noopener noreferrer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Chat on WhatsApp</a>
   <a href="#" onclick="toggleTheme()" class="drawer-theme-row">
     <span class="theme-icon-wrap">
       <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -366,7 +368,7 @@
       <nav aria-label="Employers"><h3>Employers</h3>
         <a href="/post-a-job" data-go="employer">Post a job</a><a href="/talent-board" data-go="talent-board">Browse talent</a><a href="#" onclick="showView('add-company')">List your company</a></nav>
       <nav aria-label="About"><h3>GamHub Jobs</h3>
-        <a href="mailto:gamhubjobs@gmail.com">Contact</a><a href="#" id="footer-tour-link" data-guides>Guides</a><a href="#" onclick="openDeveloper()">Meet the developer</a><a href="#" onclick="showView('privacy')">Privacy</a><a href="#" onclick="showView('terms')">Terms</a></nav>
+        <a href="mailto:gamhubjobs@gmail.com">Contact</a><a href="https://wa.me/2206371941" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="#" id="footer-tour-link" data-guides>Guides</a><a href="#" onclick="openDeveloper()">Meet the developer</a><a href="#" onclick="showView('privacy')">Privacy</a><a href="#" onclick="showView('terms')">Terms</a></nav>
     </div>
     <div class="home-wrap footer-copy">© 2026 GamHub Jobs. Made in The Gambia.</div>
   </footer>
@@ -381,7 +383,7 @@
   <div class="wizard-header">
     <div class="wizard-header-inner">
       <div class="wizard-title">Design Setup Wizard</div>
-      <div style="display:flex;gap:8px"><button type="button" class="btn btn-ghost btn-sm" data-guide-start="cv">Show me how</button><button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Back</button></div>
+      <div class="wizard-header-btns"><button type="button" class="btn btn-ghost btn-sm" data-guide-start="cv">Show me how</button><button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Back</button></div>
     </div>
     <div class="wizard-progress-strip">
       <div class="wizard-progress-fill" id="wizard-progress-fill" style="width:33%"></div>
@@ -641,7 +643,7 @@
   </div>
 
   <div class="cv-wrapper">
-    <div class="cv-paper theme-classic" id="cv-paper"></div>
+    <div class="doc" id="cv-paper"></div>
   </div>
 
   <div class="customizer-overlay" id="customizer-overlay" onclick="toggleCustomizer()"></div>
@@ -2222,26 +2224,26 @@
         <div class="cl-section-title">Your Details</div>
         <div class="form-group">
           <label for="cl-fullname">Full Name *</label>
-          <input type="text" class="form-control" id="cl-fullname" placeholder="e.g. Fatou Jallow" oninput="renderCoverLetter()">
+          <input type="text" class="form-control" id="cl-fullname" autocomplete="name" placeholder="e.g. Fatou Jallow" oninput="renderCoverLetter()">
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="cl-title">Professional Title</label>
-            <input type="text" class="form-control" id="cl-title" placeholder="e.g. Marketing Manager" oninput="renderCoverLetter()">
+            <input type="text" class="form-control" id="cl-title" autocomplete="organization-title" placeholder="e.g. Marketing Manager" oninput="renderCoverLetter()">
           </div>
           <div class="form-group">
             <label for="cl-email">Email</label>
-            <input type="email" class="form-control" id="cl-email" placeholder="you@email.com" oninput="renderCoverLetter()">
+            <input type="email" class="form-control" id="cl-email" autocomplete="email" placeholder="you@email.com" oninput="renderCoverLetter()">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="cl-phone">Phone</label>
-            <input type="text" class="form-control" id="cl-phone" placeholder="+220 XXX XXXX" oninput="renderCoverLetter()">
+            <input type="text" class="form-control" id="cl-phone" autocomplete="tel" placeholder="+220 XXX XXXX" oninput="renderCoverLetter()">
           </div>
           <div class="form-group">
             <label for="cl-location">Location</label>
-            <input type="text" class="form-control" id="cl-location" placeholder="Banjul, The Gambia" oninput="renderCoverLetter()">
+            <input type="text" class="form-control" id="cl-location" autocomplete="off" placeholder="Banjul, The Gambia" oninput="renderCoverLetter()">
           </div>
         </div>
       </div>
@@ -2250,25 +2252,25 @@
         <div class="cl-section-title">Job You're Applying For</div>
         <div class="form-group">
           <label for="cl-job-title">Job Title *</label>
-          <input type="text" class="form-control" id="cl-job-title" placeholder="e.g. Communications Officer" oninput="renderCoverLetter()">
+          <input type="text" class="form-control" id="cl-job-title" autocomplete="off" placeholder="e.g. Communications Officer" oninput="renderCoverLetter()">
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="cl-company">Company / Organisation *</label>
-            <input type="text" class="form-control" id="cl-company" placeholder="e.g. UNICEF Gambia" oninput="renderCoverLetter()">
+            <input type="text" class="form-control" id="cl-company" autocomplete="off" placeholder="e.g. UNICEF Gambia" oninput="renderCoverLetter()">
           </div>
           <div class="form-group">
             <label for="cl-hiring-manager">Hiring Manager's Name</label>
-            <input type="text" class="form-control" id="cl-hiring-manager" placeholder="e.g. Mr. Omar Ceesay" oninput="renderCoverLetter()">
+            <input type="text" class="form-control" id="cl-hiring-manager" autocomplete="off" placeholder="e.g. Mr. Omar Ceesay" oninput="renderCoverLetter()">
           </div>
         </div>
         <div class="form-group">
           <label for="cl-company-address">Company Address / Department</label>
-          <input type="text" class="form-control" id="cl-company-address" placeholder="e.g. Human Resources Department, Banjul" oninput="renderCoverLetter()">
+          <input type="text" class="form-control" id="cl-company-address" autocomplete="off" placeholder="e.g. Human Resources Department, Banjul" oninput="renderCoverLetter()">
         </div>
         <div class="form-group">
           <label for="cl-job-source">Where Did You See This Job?</label>
-          <input type="text" class="form-control" id="cl-job-source" placeholder="e.g. GamHubJobs.com, LinkedIn, referral from…" oninput="renderCoverLetter()">
+          <input type="text" class="form-control" id="cl-job-source" autocomplete="off" placeholder="e.g. GamHubJobs.com, LinkedIn, referral from…" oninput="renderCoverLetter()">
         </div>
       </div>
 
@@ -2393,7 +2395,7 @@
         <button class="btn btn-ghost" onclick="printCoverLetter()">Print</button>
         <button class="btn btn-outline" onclick="showView('preview')">View CV</button>
       </div>
-      <div class="cl-paper clt-classic" id="cl-paper"></div>
+      <div class="doc" id="cl-paper"></div>
     </div>
 
   </div><!-- /cl-layout -->
@@ -4107,6 +4109,7 @@
 <script src="/js/ghj-dashboards.js" defer></script>
 <script src="/js/ghj-research.js" defer></script>
 <script src="/js/ghj-direct.js" defer></script>
+<script src="/js/ghj-documents.js" defer></script>
 <script src="/motion.js" defer></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 
 /* Reserve space for the fixed site navbar, like every other view. (Was
    missing before, so the page's own header sat underneath the navbar.) */
-#view-career-guide { padding-top: var(--navbar-h); transition: padding-top 0.35s var(--ease); }
+#view-career-guide { padding-top: var(--navbar-space); transition: padding-top 0.35s var(--ease); }
 
 /* Goal banner */
 .ch-goal {
