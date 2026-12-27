@@ -481,3 +481,22 @@ test('a browser that saves data gets a button instead, and one press plays the v
   await t.page.locator('.tt-poster').first().click(); await t.page.waitForSelector('.tt-ready iframe');
   assert.match(t.tiktok[0], /autoplay=1/); await ctx.close();
 });
+
+test('a video that loads before the page has finished its own work is still shown', async () => {
+  const b = await makeBackend(), s = await visit(b);
+  await enter(s.page, 'seeker');
+  await s.page.click('button:has-text("Share a TikTok video")');
+  await s.page.fill('#disc-link', link(71));
+  // From here on the work a page does "after drawing" comes 1.5 seconds late, as on a busy phone.
+  await s.page.evaluate(() => {
+    const frame = requestAnimationFrame.bind(window), later = setTimeout.bind(window);
+    window.requestAnimationFrame = (f) => later(() => frame(f), 1500);
+    window.setTimeout = (f, ms, ...a) => later(f, ms > 0 && ms <= 100 ? 1500 : ms, ...a);
+  });
+  await s.page.click('.disc-window button:text-is("Continue")');
+  await s.page.waitForSelector('.disc-window iframe', { state: 'attached' });
+  await s.page.waitForTimeout(4500);
+  assert.equal(await s.page.locator('.disc-window iframe.seen').count(), 1, 'the video counts as loaded');
+  assert.equal(await s.page.locator('.disc-window .tt-small').count(), 0, 'and its box has its full size');
+  await s.ctx.close();
+});

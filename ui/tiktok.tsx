@@ -2,7 +2,7 @@
 // The player opens by itself when the card comes near the screen and shows the video's picture; nothing plays, and no
 // sound is heard, before the person presses play. One plays at a time; it pauses when it leaves the screen, and the
 // player is taken away when it is far from it, so a long list stays light.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './parts';
 
 export type PlayerState = 'idle' | 'loading' | 'ready' | 'gone' | 'busy';
@@ -33,7 +33,8 @@ export function TikTok(p: { id: string; url: string; creator: string; open?: boo
     return () => { clearTimeout(wait); seen.disconnect(); };
   }, [on, state === 'gone' || state === 'busy', p.id]);
 
-  useEffect(() => {
+  // Before the browser draws, not after: a player that loads at once would otherwise be forgotten, and wait for ever.
+  useLayoutEffect(() => {
     if (!on) return;
     const pause = () => frame.current?.contentWindow?.postMessage({ type: 'pause', 'x-tiktok-player': true }, ORIGIN);
     const hear = (e: MessageEvent) => {
