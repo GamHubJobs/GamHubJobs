@@ -2,12 +2,12 @@
 
 Last updated 27 December 2026.
 
-## Not live yet: lists one page at a time
+## Live: lists one page at a time
 
-Approved by the owner on 27 December 2026, for this computer only. Branch `feature/paged-lists`. From the capacity report.
+Live since 27 December 2026 (PR #24). Backup `2026-12-27_1823`, then `live-apply.ps1` with file 17, 57 accounts before and after; checked on the live site the same day. From the capacity report.
 
 - **Before:** every visitor downloaded up to 500 jobs, 500 companies and 500 profiles. **Now:** 24 at a time; companies and talent only when their page (or Discover) is opened.
-- **Database:** new file `17_paged_lists.sql` (read-only functions and four indexes). To run on GamHub Dev, then live before the merge.
+- **Database:** new file `17_paged_lists.sql` (read-only functions and four indexes). On GamHub Dev and live. GamHub Dev still holds the made-up listings (`dev-setup.ps1 -RemoveSampleListings` clears them).
 - **Loader:** `load`, `browse`, `find`, `fetchJobs`, `extend` in `js/ghj-platform.js`. While a whole list fits in one page, the browser searches it itself, as before.
 - **Smart Search and Discover** rank up to 100 fitting jobs fetched from the whole list, not every job.
 - **Tests:** `tests/db/paged-lists.test.mjs`, `tests/e2e/paged-lists.test.mjs`.
