@@ -36,7 +36,8 @@ function build(f: Form) {
   // Where each step begins: the heading right above its first field, when there is one.
   const starts = f.steps.map((s) => {
     let el = top(form.querySelector(s.from));
-    const prev = el?.previousElementSibling;
+    let prev = el?.previousElementSibling;
+    if (prev?.matches('.ghj-up-hint')) prev = prev.previousElementSibling; // a line of help under the heading
     if (prev?.matches('.section-label, .tb-form-section-label')) el = prev;
     return el;
   });

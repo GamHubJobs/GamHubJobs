@@ -1,7 +1,8 @@
 // Looks at the page as it is now and lists what a person on a phone would trip over. Used by mobile.test.mjs.
 /** Runs in the browser. `root`: only this part (a window). */
 export function layoutFaults(root) {
-  const vw = document.documentElement.clientWidth, vh = innerHeight, out = [];
+  // A phone zooms out when a page is too wide, and then the page itself reports the wider size.
+  const vw = Math.min(document.documentElement.clientWidth, screen.width), vh = innerHeight, out = [];
   const name = (e) => { const c = typeof e.className === 'string' ? e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''; return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (c ? '.' + c : '') + ' “' + (e.innerText || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 28) + '”'; };
   const top = root ? document.querySelector(root) : document.body;
   if (!top) return ['nothing at ' + root];
@@ -48,6 +49,30 @@ export function layoutFaults(root) {
     }
   }
   for (const f of all.filter((e) => css(e).position === 'fixed' && e.getBoundingClientRect().height > vh + 2 && css(e).overflowY === 'visible' && e.id !== 'customizer-panel')) out.push('taller than the screen and cannot be scrolled: ' + name(f));
+  return [...new Set(out)];
+}
+/** Brings everything one can press into view, one by one: is something else lying on it? Also words too small to read. */
+export function coveredOrTiny(root) {
+  const out = [], top = root ? document.querySelector(root) : document.body, vw = document.documentElement.clientWidth, y0 = scrollY;
+  const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '') + ' “' + (e.innerText || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 26) + '”';
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); };
+  for (const e of top.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=tab], [onclick]')) {
+    if (!seen(e) || e.disabled || getComputedStyle(e).pointerEvents === 'none' || e.closest('[aria-hidden=true], .doc-view, .doc-host, .skip-link')) continue;
+    e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const r = e.getClientRects()[0]; if (!r) continue;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || x > vw || y < 0 || y > innerHeight) { if (!e.closest('#navbar, #mobile-drawer, #customizer-panel, .ss-bookmarks-panel')) out.push('cannot be brought onto the screen: ' + name(e)); continue; }
+    const p = document.elementFromPoint(x, y);
+    if (p && !e.contains(p) && !p.contains(e) && ![...(e.labels || [])].some((l) => l.contains(p))) out.push('covered: ' + name(e) + ' by ' + name(p));
+  }
+  const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const e = n.parentElement;
+    if (!n.data.trim() || !seen(e) || e.closest('.doc-view, .doc-host, svg, [aria-hidden=true]')) continue;
+    const size = parseFloat(getComputedStyle(e).fontSize);
+    if (size > 0 && size < 11.5) out.push(`words of ${size}px: ` + name(e));
+  }
+  scrollTo({ top: y0, behavior: 'instant' });
   return [...new Set(out)];
 }
 /** At the end of the page: is anything to press hidden behind a bar fixed to the bottom? */

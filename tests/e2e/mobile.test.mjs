@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { launch, open } from './helpers.mjs';
-import { layoutFaults, hiddenAtTheEnd } from './layout.mjs';
+import { layoutFaults, coveredOrTiny, hiddenAtTheEnd } from './layout.mjs';
 import { makeBackend, PEOPLE, PASSWORD } from './platform-backend.mjs';
 
 let browser;
@@ -19,7 +19,7 @@ async function phone(size, who) {
     const job = await backend.rpc(PEOPLE.employer.id, 'submit_job', { p: { title: LONG, company: 'Made-up International Development Organisation Limited', email: 'hr@example.test', location: 'Banjul', type: 'Full Time', category: 'Finance', industry: 'Finance', description: 'Longwordwithoutanyspaces'.repeat(6) + ' text '.repeat(200), application_mode: 'both', plan: 'free' } });
     await backend.sql('update public.jobs set approved = true, slug = $2 where id = $1', [job.id, 'long-title']);
   }
-  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, isMobile: size[0] < 1000, hasTouch: size[0] < 1000, serviceWorkers: 'block' });
   const s = await open(browser, { context, backend: backend.handle, now: new Date().toISOString() });
   const page = s.page, faults = [];
   if (who) {
@@ -33,7 +33,7 @@ async function phone(size, who) {
     page, context, faults,
     async look(name, root) {
       await page.waitForTimeout(300);
-      const found = await page.evaluate(layoutFaults, root);
+      const found = [...await page.evaluate(layoutFaults, root), ...await page.evaluate(coveredOrTiny, root)];
       if (!root) found.push(...await hiddenAtTheEnd(page));
       faults.push(...found.map((f) => name + ': ' + f));
       await page.evaluate(() => scrollTo(0, 0));
@@ -54,13 +54,69 @@ for (const [name, size] of Object.entries(PHONES)) {
     await look('job');
     await page.evaluate(() => showView('landing'));
     await page.click('#hamburger');
-    await look('menu', '.nav-links, #mobile-nav, .mobile-nav');
+    await look('menu', '#mobile-drawer');
     await page.evaluate(() => { closeMobileNav(); showAuthModal(); });
     await look('sign in', '#ghj-auth-overlay');
     assert.deepEqual(faults, []);
     await context.close();
   });
 }
+
+for (const size of [[320, 640], [768, 1024], [1440, 900]]) {
+  test(`inner pages, side panels and every form step fit (${size.join('×')})`, async () => {
+    const { page, context, faults, look } = await phone(size);
+    for (const v of ['landing', 'job-search', 'companies', 'talent-board', 'update-job', 'update-company', 'update-talent']) { await page.evaluate((id) => showView(id), v); await look(v); }
+    for (const v of ['employer', 'add-company', 'talent-post']) {
+      await page.evaluate((id) => showView(id), v);
+      await page.waitForSelector('.view.active .step');
+      const n = await page.evaluate(() => document.querySelectorAll('.view.active .step').length);
+      assert.ok(n > 2, v + ' has steps');
+      for (let i = 0; i < n; i++) {
+        await page.evaluate((k) => document.querySelectorAll('.view.active .step').forEach((s, j) => { s.hidden = j !== k; }), i);
+        assert.ok(await page.evaluate((k) => { const last = [...document.querySelectorAll('.view.active .step')[k].children].filter((e) => e.checkVisibility()).pop(); return !last.matches('.section-label, .tb-form-section-label, .ghj-up-hint'); }, i), `${v}: step ${i + 1} does not end with the next step's heading`);
+        await look(`${v} step ${i + 1}`);
+      }
+    }
+    await page.evaluate(() => showView('smart-search'));
+    await page.waitForTimeout(700); // the page has finished sliding in
+    await page.evaluate(() => ssToggleBookmarksPanel());
+    await page.waitForTimeout(400);
+    await look('saved jobs', '.ss-bookmarks-panel');
+    await page.evaluate(() => { ssToggleBookmarksPanel(); showView('preview'); });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => toggleCustomizer());
+    await page.waitForTimeout(400);
+    await look('cv options', '#customizer-panel');
+    await page.evaluate(() => { toggleCustomizer(); ipOpenForJob(ghjOpenJobs()[0].id); });
+    await look('interview');
+    await page.evaluate(() => ipStartSession());
+    await look('interview question');
+    // A message never lies on the bottom bar or on the WhatsApp button.
+    await page.evaluate(() => { showView('job-search'); toast('A made-up message', 'success', 20000); });
+    await page.waitForSelector('.toast');
+    await page.waitForTimeout(500);
+    const hit = await page.evaluate(() => { const t = document.querySelector('.toast').getBoundingClientRect(); return [...document.querySelectorAll('#tabbar, .wa-btn')].filter((e) => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.height && r.top < t.bottom && r.bottom > t.top && r.left < t.right && r.right > t.left; }).map((e) => e.id || e.className); });
+    assert.deepEqual(hit, []);
+    assert.deepEqual(faults, []);
+    await context.close();
+  });
+}
+
+test('drop-down fields keep their arrow, empty, chosen and wrong, in the light and the dark look', async () => {
+  const { page, context } = await phone(PHONES.usual);
+  await page.evaluate(() => showView('employer'));
+  for (const theme of ['light', 'dark']) {
+    const got = await page.evaluate((t) => {
+      document.documentElement.setAttribute('data-theme', t);
+      const s = document.querySelector('#pj-industry, .view.active select.form-control');
+      const arrow = () => getComputedStyle(s).backgroundImage.includes('svg');
+      const all = [arrow()]; s.focus({ preventScroll: true }); all.push(arrow()); s.classList.add('invalid'); all.push(arrow()); s.blur(); s.classList.remove('invalid');
+      return all;
+    }, theme);
+    assert.deepEqual(got, [true, true, true], theme);
+  }
+  await context.close();
+});
 
 for (const who of ['employer', 'admin']) {
   test(`the ${who}'s dashboard fits a small phone, every tab`, async () => {

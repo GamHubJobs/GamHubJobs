@@ -445,7 +445,7 @@ function tbAddPortfolioProject(d, listId) {
         placeholder="Describe what you did, the objective, your contribution, results, and other relevant details..."
         oninput="tbPfDescCharCount(this)">${tbEsc(d.description || '')}</textarea>
       <span class="char-counter pf-desc-count"
-        style="position:static;display:block;text-align:right;margin-top:4px;font-size:11px;color:var(--muted)">
+        style="position:static;display:block;text-align:right;margin-top:4px;font-size:12px;color:var(--muted)">
         ${(d.description || '').length} / 1000
       </span>
       <button type="button" class="btn btn-outline btn-sm ghj-guide-btn" data-guide="project" data-guide-max="1000" onclick="ghjGuide(this)">Answer a few questions to generate</button>
@@ -622,7 +622,7 @@ function tbAddWorkEntry(d, listId) {
         placeholder="What did you own or manage in this role?"
         oninput="tbWhDescCharCount(this)">${tbEsc(d.description || '')}</textarea>
       <span class="char-counter wh-desc-count"
-        style="position:static;display:block;text-align:right;margin-top:4px;font-size:11px;color:var(--muted)">
+        style="position:static;display:block;text-align:right;margin-top:4px;font-size:12px;color:var(--muted)">
         ${(d.description || '').length} / 600
       </span>
       <button type="button" class="btn btn-outline btn-sm ghj-guide-btn" data-guide="work" data-guide-max="600" onclick="ghjGuide(this)">Answer a few questions to generate</button>
@@ -1629,7 +1629,7 @@ function tbCharCount(inputId, countId, max) {
   const el  = document.getElementById(countId);
   if (el) {
     el.textContent = `${val.length} / ${max}`;
-    el.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
+    el.style.color = val.length > max * 0.9 ? 'var(--error)' : 'var(--muted)';
   }
 }
 
@@ -1644,7 +1644,7 @@ function tbPfDescCharCount(textarea) {
   const countEl = textarea.parentElement?.querySelector('.pf-desc-count');
   if (countEl) {
     countEl.textContent = `${val.length} / ${max}`;
-    countEl.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
+    countEl.style.color = val.length > max * 0.9 ? 'var(--error)' : 'var(--muted)';
   }
 }
 
@@ -1654,7 +1654,7 @@ function tbWhDescCharCount(textarea) {
   const countEl = textarea.parentElement?.querySelector('.wh-desc-count');
   if (countEl) {
     countEl.textContent = `${val.length} / ${max}`;
-    countEl.style.color = val.length > max * 0.9 ? '#EF4444' : 'var(--muted)';
+    countEl.style.color = val.length > max * 0.9 ? 'var(--error)' : 'var(--muted)';
   }
 }
 

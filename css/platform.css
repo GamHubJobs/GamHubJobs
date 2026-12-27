@@ -9,6 +9,7 @@
 .ghj-pf-center { text-align: center; }
 .ghj-pf-center .btn { margin-top: 12px; }
 .ghj-pf-muted { color: var(--muted); font-size: 13px; }
+.ghj-pf-page small { font-size: 12px; }
 .ghj-pf-note { background: var(--bg3); border-left: 3px solid var(--gold); padding: 8px 12px; border-radius: 6px; font-size: 13px; margin: 8px 0; }
 .ghj-pf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .ghj-pf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -19,7 +20,7 @@
 .ghj-pf-tab:hover { color: var(--text); }
 .ghj-pf-tab.active { color: var(--text); border-bottom-color: var(--gold); font-weight: 600; }
 .ghj-pf-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.ghj-pf-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--gold); color: #111; font-size: 11px; line-height: 18px; text-align: center; }
+.ghj-pf-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--gold); color: #111; font-size: 12px; line-height: 18px; text-align: center; }
 
 .ghj-pf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .ghj-pf-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
@@ -55,7 +56,7 @@
 .ghj-pf-table .ghj-auth-input { width: 90px; margin: 0; padding: 6px 8px; }
 .ghj-pf-table .btn { margin: 2px; }
 
-.ghj-pf-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.ghj-pf-plans { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .ghj-pf-plan { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 4px; }
 .ghj-pf-plan span, .ghj-pf-plan small { color: var(--muted); font-size: 12px; }
 .ghj-pf-plan strong { font-size: 18px; color: var(--text); }
@@ -64,7 +65,7 @@
 .ghj-pf-applicant { border-top: 1px solid var(--border); padding: 12px 0; }
 .ghj-pf-letter { white-space: pre-wrap; font-size: 13px; color: var(--text2); background: var(--bg3); padding: 10px; border-radius: 6px; max-height: 260px; overflow: auto; }
 .ghj-pf-pre { white-space: pre-wrap; font-size: 12px; background: var(--bg3); padding: 8px; border-radius: 6px; overflow: auto; max-height: 240px; }
-details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin: 6px 0; }
+details summary { cursor: pointer; font-size: 13px; color: var(--text2); padding: 8px 0; }
 
 .ghj-pf-sync { margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: var(--radius); font-size: 14px; text-align: left; }
 #ghj-pf-job-actions { display: contents; }
@@ -74,6 +75,7 @@ details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin:
 .ghj-pf-modal { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; width: 100%; max-width: 520px; max-height: 90vh; overflow: auto; box-shadow: var(--shadow-sm); }
 .ghj-pf-modal h2 { font-size: 20px; margin: 0 0 12px; font-family: var(--font-display); }
 .ghj-pf-modal .ghj-auth-input { width: 100%; }
+.ghj-pf-modal .ghj-auth-label { display: block; margin: 14px 0 4px; }
 
 @media (max-width: 640px) {
   #view-dashboard, #view-admin { padding: 72px 12px 48px; }
@@ -104,9 +106,9 @@ details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin:
 .ghj-up-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--gold); border: 1px solid var(--border); }
 .ghj-up-name { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
 .ghj-up-name small { color: var(--muted); }
-.ghj-up-error { margin: 0; font-size: 13px; color: #EF4444; }
+.ghj-up-error { margin: 0; font-size: 13px; color: var(--error); }
 .ghj-up-error[hidden] { display: none; }
-.ghj-up-invalid .ghj-up-pick { border-color: #EF4444; }
+.ghj-up-invalid .ghj-up-pick { border-color: var(--error); }
 .ghj-up-lock { margin: 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ghj-up-lock[hidden] { display: none; }
 .ghj-up-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
@@ -117,7 +119,7 @@ details summary { cursor: pointer; font-size: 13px; color: var(--text2); margin:
 .ghj-up-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s ease; }
 .ghj-direct-error { padding: 12px 14px; border: 1px solid rgba(239,68,68,.4); border-left: 3px solid #EF4444; border-radius: var(--radius); background: rgba(239,68,68,.06); font-size: 13px; line-height: 1.6; color: var(--text2); }
 .ghj-direct-error[hidden] { display: none; }
-.ghj-direct-error strong { color: #EF4444; }
+.ghj-direct-error strong { color: var(--error); }
 .pj-submit-or { text-align: center; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
 .pj-submit-or::before, .pj-submit-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .ghj-direct-ref { font-size: 15px; }
