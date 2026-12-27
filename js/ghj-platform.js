@@ -269,7 +269,8 @@
       const l = all(), server = answered && !list.whole;
       b.items = l.slice(0, Math.min(want, ready(l)));
       b.total = server ? l.length - rows.length + Math.max(total, rows.length) : l.length;
-      b.of = list.pool().filter((x) => !x._db).length + (list.whole || !list.answer ? list.pool().filter((x) => x._db).length : list.answer.total);
+      const open = kind === 'jobs' ? ghjOpenJobs() : list.pool();   // closed jobs are not in the list, so not in its number
+      b.of = open.filter((x) => !x._db).length + (list.whole || !list.answer ? open.filter((x) => x._db).length : list.answer.total);
       b.facets = server ? facets : null;
       b.searching = b.busy && !list.whole && !answered;
       b.more = b.total > b.items.length;

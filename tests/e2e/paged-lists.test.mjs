@@ -59,6 +59,18 @@ test('job search: a small first page, the true total, and "Show more" reaches ev
   await ctx.close();
 });
 
+test('job search: jobs past their deadline are not counted in "of"', async () => {
+  // The day after some of the built-in jobs closed, with an empty and with a full database.
+  for (const change of [(r, u, cors) => u.pathname.endsWith('browse_jobs') && (r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: '{"rows":[],"total":0,"facets":{}}' }), true), undefined]) {
+    const { page, ctx } = await visit('/job-search', { change });
+    await page.evaluate(() => { JOB_LISTINGS.filter((j) => !j._db).slice(0, 3).forEach((j) => { j.expired = true; }); document.dispatchEvent(new CustomEvent('ghj:jobs')); });
+    assert.ok(await page.evaluate(() => JOB_LISTINGS.length > ghjOpenJobs().length), 'some jobs are closed');
+    const total = (change ? 0 : 300) + await own(page);
+    await page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.trim() === w, [STATUS, total + ' jobs'], { timeout: 10000 });
+    await ctx.close();
+  }
+});
+
 test('job search: finds a word that is only in jobs far down the list, without a question for every letter', async () => {
   const { page, got, ctx } = await visit('/job-search');
   await has(page, STATUS, 'jobs');
