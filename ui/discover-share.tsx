@@ -1,7 +1,7 @@
 // The three small windows of the Discover page: share a TikTok video, write a post, choose interests.
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { tally } from './bridge';
+import { allCounts } from './bridge';
 import { call, expandLink, keep, local, type Options, problem, readLink, say, signedIn, track } from './discover-data';
 import { Icon } from './parts';
 import { type PlayerState, TikTok } from './tiktok';
@@ -99,7 +99,7 @@ function WritePost({ o, company, close }: { o: Options; company: boolean; close:
 }
 
 function Interests({ o, now, close, saved }: { o: Options; now: { categories: string[]; fields: string[]; jobTypes: string[]; location: string }; close: () => void; saved: () => void }) {
-  const [s, setS] = useState(now), jobs = ghjOpenJobs();
+  const [s, setS] = useState(now);
   const pick = (k: 'categories' | 'fields' | 'jobTypes', v: string) => setS({ ...s, [k]: s[k].includes(v) ? s[k].filter((x) => x !== v) : [...s[k], v] });
   const Group = ({ name, k, list }: { name: string; k: 'categories' | 'fields' | 'jobTypes'; list: [string, string][] }) => <fieldset><legend>{name}</legend><div class="chips">
     {list.map(([v, l]) => <label key={v} class={'chip disc-pick' + (s[k].includes(v) ? ' on' : '')}><input type="checkbox" checked={s[k].includes(v)} onChange={() => pick(k, v)} />{l}</label>)}</div></fieldset>;
@@ -113,8 +113,8 @@ function Interests({ o, now, close, saved }: { o: Options; now: { categories: st
   async function showAll() { keep({ hidden: [] }); try { if (signedIn()) await call('hide_in_discover', { p_item: null }); say('Everything you hid is shown again.', 'success'); } catch (err) { problem(err); } saved(); close(); }
   return <Window title="Your interests" onClose={close}><form class="disc-form" onSubmit={send}>
     <p>For You is ordered by what you choose here, your talent profile, and what you save, follow and apply for on GamHub Jobs. Nothing else is used.</p>
-    <Group name="Job fields" k="fields" list={plain([...new Set([...s.fields, ...tally(jobs, (j) => j.category).slice(0, 14).map(([n]) => n)])])} />
-    <Group name="Job types" k="jobTypes" list={plain([...new Set([...s.jobTypes, ...tally(jobs, (j) => j.type).map(([n]) => n)])])} />
+    <Group name="Job fields" k="fields" list={plain([...new Set([...s.fields, ...allCounts('cat', (j) => j.category).slice(0, 14).map(([n]) => n)])])} />
+    <Group name="Job types" k="jobTypes" list={plain([...new Set([...s.jobTypes, ...allCounts('type', (j) => j.type).map(([n]) => n)])])} />
     <Group name="Topics" k="categories" list={o.categories.map((c): [string, string] => [c.id, c.label])} />
     <Field id="disc-place" label="Place"><input id="disc-place" class="form-control" maxLength={100} placeholder="For example Banjul" value={s.location} onInput={(e) => setS({ ...s, location: e.currentTarget.value })} /></Field>
     <button class="btn btn-gold btn-full">Save</button><button type="button" class="btn btn-ghost btn-full" onClick={showAll}>Show everything I hid again</button></form></Window>;

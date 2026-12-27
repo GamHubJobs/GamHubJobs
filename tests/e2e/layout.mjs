@@ -35,7 +35,7 @@ export function layoutFaults(root) {
 
   const inline = (e) => css(e).display === 'inline' && e.tagName === 'A';
   const press = all.filter((e) => e.matches('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=tab], [onclick]') && css(e).pointerEvents !== 'none');
-  const boxes = press.filter((e) => !inline(e)).map((e) => ({ e, r: e.getBoundingClientRect(), fix: fixed(e), sl: slider(e) }));
+  const boxes = press.filter((e) => !inline(e)).map((e) => ({ e, r: e.getBoundingClientRect(), fix: up(e, (p) => /fixed|sticky/.test(css(p).position)), sl: slider(e) }));
   for (let i = 0; i < boxes.length; i++) {
     const a = boxes[i];
     if (vw <= 600 && a.r.height < 32 && a.r.width < 400 && !a.e.matches('input[type=checkbox], input[type=radio], input[type=range], input[type=file]') && !a.e.closest('label') && a.e.matches('button:not(.cl-tbtn, .theme-btn), select, .btn, [role=tab], input')) out.push(`small to press (${Math.round(a.r.width)}×${Math.round(a.r.height)}): ${name(a.e)}`);

@@ -125,26 +125,6 @@
     };
   }
 
-  let databaseJobs = null;
-  /** Approved jobs from the database, added beside the listings in job-listings-data.js (which stay as they are).
-      Loaded once; safe to call from several places. */
-  function loadDatabaseJobs() { databaseJobs = databaseJobs || readDatabaseJobs(); return databaseJobs; }
-  async function readDatabaseJobs() {
-    const db = client();
-    if (!db || typeof JOB_LISTINGS === 'undefined') return 0;
-    try {
-      const { data, error } = await db.from('jobs').select(JOB_COLUMNS).eq('approved', true).eq('rejected', false)
-        .not('slug', 'is', null).order('submitted_at', { ascending: false }).limit(500);
-      if (error || !Array.isArray(data)) return 0;
-      let added = 0;
-      data.forEach((j) => {
-        if (JOB_LISTINGS.some((x) => String(x.id) === j.slug)) return;
-        JOB_LISTINGS.push(jobForBoard(j)); added++;
-      });
-      return added;
-    } catch (err) { return 0; }
-  }
-
   /* ── Approved companies and talent profiles, in the shapes the existing pages draw ── */
   const COMPANY_COLUMNS = 'id,slug,plan,name,industry,location,website,email,phone,size,description,logo_url,gallery,featured,approved_at,expires_at';
   const TALENT_COLUMNS = 'id,slug,plan,full_name,headline,category,location,experience_years,skills,bio,details,featured,photo_url,approved_at,expires_at';
@@ -174,26 +154,171 @@
       portfolio: { featured: rows([pf.featured]).map(project)[0] || null, projects: rows(pf.projects).map((p, i) => project(p, i + 1)) },
       image: picOnly(t.photo_url), featured: !!t.featured, plan: t.plan, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
   }
-  let directory = null;
-  /** Loads both lists once. Safe to call from several places; a failure leaves the pages with their present entries. */
-  function loadDirectory() {
-    directory = directory || (async () => {
-      const db = client();
-      if (!db) return false;
-      const current = (r) => !r.expires_at || new Date(r.expires_at) > new Date(); // administrators may read ended ones too
-      const read = async (table, columns) => {
-        try {
-          const { data, error } = await db.from(table).select(columns).eq('status', 'approved').order('approved_at', { ascending: false }).limit(500);
-          return error || !Array.isArray(data) ? [] : data.filter(current);
-        } catch (err) { return []; }
-      };
-      const [companies, talent] = await Promise.all([read('companies', COMPANY_COLUMNS), read('talent_profiles', TALENT_COLUMNS)]);
-      if (typeof companyListings !== 'undefined') companies.forEach((c) => { if (!companyListings.some((x) => x.id === c.slug)) companyListings.push(companyForBoard(c)); });
-      window.TB_DB_PROFILES = talent.map(talentForBoard);
-      return companies.length + talent.length > 0;
-    })();
-    return directory;
+
+  /* ── The public lists, a page at a time (database/supabase/17_paged_lists.sql) ──
+     Everything that has arrived is kept in the lists the pages already use (JOB_LISTINGS, companyListings, TB_DB_PROFILES).
+     When a whole list fits in the first page, the browser searches it itself and asks nothing more. */
+  const PAGE = 24;
+  const companyRow = (c) => Object.assign(companyForBoard(c), typeof c.jobs === 'number' ? { openJobs: c.jobs } : {});
+  const LISTS = {
+    jobs: { fn: 'browse_jobs', map: jobForBoard, pool: () => (typeof JOB_LISTINGS !== 'undefined' ? JOB_LISTINGS : []), table: 'jobs', columns: JOB_COLUMNS },
+    companies: { fn: 'browse_companies', map: companyRow, pool: () => (typeof companyListings !== 'undefined' ? companyListings : []), table: 'companies', columns: COMPANY_COLUMNS },
+    talent: { fn: 'browse_talent', map: talentForBoard, pool: () => (window.TB_DB_PROFILES = window.TB_DB_PROFILES || []), table: 'talent_profiles', columns: TALENT_COLUMNS },
+  };
+  /** Keeps what arrived, once each, and returns the kept entries in the order they came. */
+  function keep(kind, rows) {
+    const pool = LISTS[kind].pool(), known = new Map(pool.map((x) => [String(x.id), x]));
+    return rows.map((r) => {
+      const have = known.get(String(r.slug));
+      if (have) return have;
+      const item = LISTS[kind].map(r);
+      pool.push(item); known.set(String(item.id), item);
+      return item;
+    });
   }
+  async function ask(kind, p) {
+    const db = client(), list = LISTS[kind];
+    if (!db) throw friendly({ message: 'Failed to fetch' });
+    const { data, error } = await db.rpc(list.fn, { p });
+    // The website can be newer than the database for a short while: then the list is read the way it was before.
+    if (error && error.code === 'PGRST202') return { rows: await readWhole(kind), whole: true };
+    if (error || !data || !Array.isArray(data.rows)) throw friendly(error);
+    return data;
+  }
+  async function readWhole(kind) {
+    const list = LISTS[kind], from = client().from(list.table).select(list.columns);
+    const { data, error } = await (kind === 'jobs'
+      ? from.eq('approved', true).eq('rejected', false).not('slug', 'is', null).order('submitted_at', { ascending: false }).limit(500)
+      : from.eq('status', 'approved').order('approved_at', { ascending: false }).limit(500));
+    if (error || !Array.isArray(data)) throw friendly(error);
+    return kind === 'jobs' ? data : data.filter((r) => !r.expires_at || new Date(r.expires_at) > new Date());
+  }
+  /** The first page of a list, once. Resolves to how many entries were added; never fails (a later call tries again). */
+  function load(kind) {
+    const list = LISTS[kind];
+    list.first = list.first || (async () => {
+      try {
+        const before = list.pool().length, r = await ask(kind, { limit: PAGE, facets: kind === 'jobs' });
+        const items = keep(kind, r.rows);
+        Object.assign(list, { whole: !!r.whole || items.length >= r.total, answer: Object.assign({}, r, { items }), failed: false });
+        return list.pool().length - before;
+      } catch (err) { list.first = null; list.failed = true; return 0; }
+    })();
+    return list.first;
+  }
+  /** Entries by their address, for one that is not on this device yet. */
+  async function find(kind, ids) {
+    const list = LISTS[kind], missing = ids.map(String).filter((id) => /^[A-Za-z0-9_-]{1,120}$/.test(id) && !list.pool().some((x) => String(x.id) === id));
+    if (missing.length && !list.whole) {
+      for (let i = 0; i < missing.length; i += 50) {
+        const r = await ask(kind, { slugs: missing.slice(i, i + 50) });
+        keep(kind, r.rows);
+        if (r.whole) { list.whole = true; break; }
+      }
+    }
+    return ids.map((id) => list.pool().find((x) => String(x.id) === String(id))).filter(Boolean);
+  }
+  /** Adds jobs that fit a question (see browse_jobs) to the ones on this device. Nothing to do when all are here. */
+  async function fetchJobs(p, limit) {
+    await load('jobs');
+    if (LISTS.jobs.whole) return [];
+    const r = await ask('jobs', Object.assign({ limit: Math.min(limit || PAGE, 50) }, p));
+    return keep('jobs', r.rows);
+  }
+  /** A company's open jobs: all of them, for its own page. */
+  async function companyJobs(company) {
+    if (!company._db) return;
+    await load('jobs');
+    for (let offset = 0; !LISTS.jobs.whole && offset < 500; offset += 50) {
+      const r = await ask('jobs', { company: company._db.id, sort: 'latest', limit: 50, offset });
+      keep('jobs', r.rows);
+      if (offset + r.rows.length >= r.total || !r.rows.length) return;
+    }
+  }
+  /** The next newest entries, for pages that show a bit of everything (Discover). False when there are no more. */
+  async function extend(kind) {
+    const list = LISTS[kind];
+    await load(kind);
+    if (list.whole || list.end) return false;
+    if (list.failed) throw friendly({ message: 'Failed to fetch' });
+    const r = await ask(kind, { sort: 'latest', limit: PAGE, offset: list.at || 0 });
+    keep(kind, r.rows);
+    list.at = (list.at || 0) + r.rows.length;
+    if (!r.rows.length || list.at >= r.total) list.end = true;
+    return true;
+  }
+  /** Two ordered lists as one, without changing the order inside either. before(a, b): the site's own entry a comes first. */
+  function merge(own, rows, before) {
+    const out = [], a = own.slice(), b = rows.slice();
+    while (a.length && b.length) out.push(before(a[0], b[0]) ? a.shift() : b.shift());
+    return out.concat(a, b);
+  }
+  /** One search, shown a page at a time. o: ask (the question for the database), local() (this device's matches, in order),
+      own() (matches among the entries that are not in the database, in order), before(a, b), size, wait (ms, while typing).
+      changed(b) is called whenever there is something new to draw: b.items, b.total, b.of, b.facets, b.more, b.busy, b.failed. */
+  function browse(kind, o, changed) {
+    const list = LISTS[kind], size = o.size || PAGE, question = JSON.stringify(o.ask);
+    let want = size, at = 0, total = 0, facets = null, answered = false, live = true, rows = [];
+    const b = { items: [], total: 0, of: 0, facets: null, more: false, busy: false, failed: false, searching: true };
+    const ended = () => at >= total;
+    const all = () => (list.whole || !answered ? o.local() : merge(o.own(), rows, o.before));
+    /** Entries that are certainly in their final place: nothing still to come belongs before them. */
+    const ready = (l) => (list.whole || !answered || ended() ? l.length : l.lastIndexOf(rows[rows.length - 1]) + 1);
+    function show() {
+      if (!live) return;
+      const l = all(), server = answered && !list.whole;
+      b.items = l.slice(0, Math.min(want, ready(l)));
+      b.total = server ? l.length - rows.length + Math.max(total, rows.length) : l.length;
+      b.of = list.pool().filter((x) => !x._db).length + (list.whole || !list.answer ? list.pool().filter((x) => x._db).length : list.answer.total);
+      b.facets = server ? facets : null;
+      b.searching = b.busy && !list.whole && !answered;
+      b.more = b.total > b.items.length;
+      changed(b);
+    }
+    async function page() {
+      const first = at === 0 && question === '{}' && list.answer;   // the first page is already here
+      const r = first || await ask(kind, Object.assign({}, o.ask, { limit: PAGE, offset: at, facets: kind === 'jobs' && at === 0 }));
+      if (!live) return;
+      const items = r.items || keep(kind, r.rows);
+      if (r.whole) { list.whole = true; return; }
+      items.forEach((x) => { if (!rows.includes(x)) rows.push(x); });
+      at += items.length; total = items.length ? r.total : at; answered = true;
+      if (r.facets) facets = r.facets;
+    }
+    async function fill() {
+      if (b.busy) { show(); return; }
+      b.busy = true; b.failed = false; show();
+      try {
+        await load(kind);
+        if (list.failed) throw friendly({ message: 'Failed to fetch' });
+        if (live && !list.whole && !answered && o.wait) await new Promise((r) => setTimeout(r, o.wait));
+        while (live && !list.whole && (!answered || (!ended() && ready(all()) < want))) await page();
+      } catch (err) { b.failed = true; }
+      b.busy = false; show();
+    }
+    b.next = () => { want += size; fill(); };
+    b.retry = fill;
+    b.redraw = show;
+    b.stop = () => { live = false; };
+    fill();
+    return b;
+  }
+  /** The line under a list: "Show more", or what went wrong. */
+  function moreButton(host, b, noun) {
+    if (!host) return;
+    host.textContent = '';
+    const add = (label, press) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'btn btn-ghost btn-full'; e.textContent = label; e.disabled = b.busy; e.onclick = press; host.appendChild(e); };
+    if (b.failed) {
+      const p = document.createElement('p'); p.setAttribute('role', 'alert'); p.textContent = 'Some ' + noun + ' could not be loaded. Check your connection.'; host.appendChild(p);
+      add('Try again', b.retry);
+    }
+    if (b.more && b.items.length) add(b.busy ? 'Loading…' : 'Show more ' + noun, b.next);
+  }
+  const loadDatabaseJobs = () => load('jobs');
+  const loadDirectory = () => Promise.all([load('companies'), load('talent')]).then(([a, b]) => a + b > 0);
+  /** Numbers for the whole list of open jobs: from this device when all are here, otherwise from the database's first answer. */
+  const jobNumbers = () => (LISTS.jobs.whole || !LISTS.jobs.answer ? null : { total: LISTS.jobs.answer.total, facets: LISTS.jobs.answer.facets });
+  const isWhole = (kind) => !!LISTS[kind].whole;
 
   /* ── Files ── */
   /** The file's real type, read from its first bytes (the name and the browser's guess can be wrong). */
@@ -319,7 +444,8 @@
   }
 
   window.GHJPlatform = {
-    call, settings, account, signedIn, friendly, loadDatabaseJobs, loadDirectory, jobForBoard,
+    call, settings, account, signedIn, friendly, loadDatabaseJobs, loadDirectory, jobForBoard, load, find, fetchJobs, companyJobs, extend, browse, moreButton, jobNumbers, isWhole,
+    countJobs: async (groups) => { const { data, error } = await client().rpc('count_jobs', { p: groups }); if (error) throw friendly(error); return data; },
     resetAccount: () => { accountCache = null; },
     submitJob: (formPayload, extra) => call('submit_job', { p: Object.assign(jobFromForm(formPayload), extra || {}) }),
     saveCompany: (formPayload, media) => call('save_my_company', { p: companyFromForm(formPayload, media) }),

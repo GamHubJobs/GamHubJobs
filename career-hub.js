@@ -64,6 +64,21 @@ function chJobsFor(id) {
     return kws.some(k => hay.indexOf(k) !== -1);
   });
 }
+/* Numbers for all open jobs, also those that are not on this device (count_jobs in the database). */
+let chCounts = null;
+async function chLoadCounts() {
+  const P = window.GHJPlatform;
+  if (!P || chCounts) return;
+  chCounts = {};
+  try {
+    await P.load('jobs');
+    if (P.isWhole('jobs')) return;
+    chCounts = await P.countJobs(Object.fromEntries(Object.keys(CP_CAREERS).map(id => [id, CP_CAREERS[id].jobKeywords || []])));
+    if (currentView === 'career-guide' && CH_STATE.tab !== 'quiz' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) chRender();
+  } catch (e) { chCounts = null; }
+}
+const chOwn = (list) => list.filter(j => !j._db);
+const chJobCount = (id) => (chCounts && chCounts[id] !== undefined ? chOwn(chJobsFor(id)).length + chCounts[id] : chJobsFor(id).length);
 function chBrowseJobs(id) {
   const c = chCareer(id);
   if (typeof showView !== 'function') return;
@@ -108,6 +123,7 @@ function chInit() {
   if (!CH_STATE.roadmapId) CH_STATE.roadmapId = target || 'it';
   if (!CH_STATE.gapId) CH_STATE.gapId = target || 'it';
   chRender();
+  chLoadCounts();
 }
 
 GHJProgress.onChange((reason) => {
@@ -215,7 +231,7 @@ function chCareerCardsHTML() {
   if (!ids.length) return `<div class="ip-empty" style="grid-column:1/-1">No careers match “${chEsc(CH_STATE.search)}”. Try a broader word, or clear the filter.</div>`;
   const goal = chProg().target;
   return ids.map(id => {
-    const c = CP_CAREERS[id]; const n = chJobsFor(id).length;
+    const c = CP_CAREERS[id]; const n = chJobCount(id);
     return `<button type="button" class="ch-card" onclick="chOpenProfile('${id}')">
       <span class="ch-card-top"><span class="ch-card-icon" aria-hidden="true">${c.icon}</span>${goal === id ? '<span class="ip-tag ip-tag-level">My goal</span>' : ''}</span>
       <span class="ch-card-name">${chEsc(c.name)}</span>
@@ -231,6 +247,9 @@ function chOpenProfile(id) {
   CH_STATE.tab = 'explore'; CH_STATE.profile = id;
   GHJProgress.update('career', d => { d.viewed = d.viewed.filter(x => x !== id).concat(id).slice(-30); });
   chRender();
+  if (window.GHJPlatform && !GHJPlatform.isWhole('jobs')) {
+    GHJPlatform.fetchJobs({ starts: chCareer(id).jobKeywords || [], sort: 'latest' }).then(got => { if (got.length && CH_STATE.profile === id && CH_STATE.tab === 'explore') chRender(); }, () => {});
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   chTrack('ch_view_profile', { career: id });
 }
@@ -240,6 +259,7 @@ function chList(items) { return `<ul class="ch-list">${items.map(x => `<li>${chE
 function chProfileHTML(id) {
   const c = chCareer(id); if (!c) return chExploreHTML();
   const jobs = chJobsFor(id);
+  const open = chJobCount(id);
   const isGoal = chProg().target === id;
   const section = (title, inner, open) => `<details class="ch-sec"${open ? ' open' : ''}><summary>${chEsc(title)}</summary><div class="ch-sec-body">${inner}</div></details>`;
   return `
@@ -253,7 +273,7 @@ function chProfileHTML(id) {
       <button type="button" class="btn ${isGoal ? 'btn-ghost' : 'btn-gold'} btn-sm" onclick="chSetGoal('${id}')">${isGoal ? '✓ My career goal' : 'Set as my career goal'}</button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="CH_STATE.roadmapId='${id}';chSetTab('roadmap')">View roadmap</button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="CH_STATE.gapId='${id}';chSetTab('gap')">Check my skills gap</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="chBrowseJobs('${id}')">${jobs.length ? `Find jobs (${jobs.length} open)` : 'Search jobs'}</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="chBrowseJobs('${id}')">${open ? `Find jobs (${open} open)` : 'Search jobs'}</button>
     </div>
 
     <div class="ch-progression" aria-label="Typical career progression">
@@ -268,7 +288,7 @@ function chProfileHTML(id) {
           <button type="button" class="btn btn-ghost btn-sm" onclick="ghjOpenEntityFromRoute({type:'job',id:'${chEsc(String(j.id)).replace(/'/g, '&#39;')}'},{})">View job</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="ipOpenForJob('${chEsc(String(j.id)).replace(/'/g, '&#39;')}')">Practice Interview</button>
         </div>`).join('')}
-        ${jobs.length > 5 ? `<button type="button" class="ip-link-btn" onclick="chBrowseJobs('${id}')">See all ${jobs.length} related jobs</button>` : ''}`
+        ${open > 5 ? `<button type="button" class="ip-link-btn" onclick="chBrowseJobs('${id}')">See all ${open} related jobs</button>` : ''}`
         : '<p class="ip-muted">There are no open roles for this path on GamHub Jobs right now. When one is listed, you can practise an interview for it from its job page.</p>'}
     </section>
 
@@ -599,14 +619,15 @@ function chToggleGrowCheck(key, on) {
    GAMBIA & AFRICA — local relevance
    ============================================================ */
 function chLocalHTML() {
-  const open = chOpenJobs();
-  const total = open.length;
-  const interns = open.filter(j => /intern/i.test(j.type || '') || /intern|attachment|graduate trainee/i.test(j.title || '')).length;
-  const remote = open.filter(j => /remote/i.test((j.type || '') + ' ' + (j.location || ''))).length;
-  const byCat = {};
+  const n = window.GHJPlatform ? GHJPlatform.jobNumbers() : null, far = (n && chCounts) || {};
+  const open = n ? chOwn(chOpenJobs()) : chOpenJobs();
+  const total = open.length + (n ? n.total : 0);
+  const interns = open.filter(j => /intern/i.test(j.type || '') || /intern|attachment|graduate trainee/i.test(j.title || '')).length + (far._intern || 0);
+  const remote = open.filter(j => /remote/i.test((j.type || '') + ' ' + (j.location || ''))).length + (far._remote || 0);
+  const byCat = n ? Object.assign({}, n.facets.cat) : {};
   open.forEach(j => { const k = j.category || 'Other'; byCat[k] = (byCat[k] || 0) + 1; });
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-  const pathCounts = Object.keys(CP_CAREERS).map(id => [id, chJobsFor(id).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const pathCounts = Object.keys(CP_CAREERS).map(id => [id, chJobCount(id)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   const live = total ? `
     <div class="ip-stats">

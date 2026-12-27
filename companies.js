@@ -46,16 +46,17 @@
    job.companyId === company.id — no data is duplicated between
    the two arrays.
    ============================================================ */
+// Premium first, then Standard, then the rest by name (ghjPlanRank in script.js).
+const coOrder = (a, b) => ghjPlanRank(b) - ghjPlanRank(a) || a.name.localeCompare(b.name);
 function getCompanies() {
   const companies = (typeof companyListings !== 'undefined') ? companyListings : [];
   const jobs = ghjOpenJobs();
-
+  // openJobs is the database's own count: this device may not have all of a company's jobs yet.
   const merged = companies.map(c => Object.assign({}, c, {
     jobs: jobs.filter(job => job.companyId === c.id || (c._db && job._db && job._db.companyId === c._db.id)),
-  }));
+  })).map(c => Object.assign(c, { jobCount: Math.max(c.jobs.length, c.openJobs || 0) }));
 
-  // Premium first, then Standard, then the rest by name (ghjPlanRank in script.js).
-  return merged.sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a) || a.name.localeCompare(b.name));
+  return merged.sort(coOrder);
 }
 
 function getCompanyById(id) {
@@ -78,6 +79,7 @@ const CO_ICON = {
 };
 
 let _coSearchTrackTimer = null;
+let _coBrowse = null;
 
 function filterCompanies() {
   const kw       = (document.getElementById('co-keyword')?.value || '').toLowerCase().trim();
@@ -85,46 +87,60 @@ function filterCompanies() {
   const location = document.getElementById('co-location')?.value || '';
   const openOnly = document.getElementById('co-open-only')?.checked || false;
 
-  const filtered = getCompanies().filter(c => {
+  const matching = () => getCompanies().filter(c => {
     const inText     = !kw ||
       c.name.toLowerCase().includes(kw) ||
       (c.industry || '').toLowerCase().includes(kw) ||
       (c.location || '').toLowerCase().includes(kw);
     const inIndustry = !industry || c.industry === industry;
     const inLocation = !location || c.location === location;
-    const hasJobs     = !openOnly || c.jobs.length > 0;
+    const hasJobs     = !openOnly || c.jobCount > 0;
     return inText && inIndustry && inLocation && hasJobs;
   });
 
-  renderCompanyDirectory(filtered);
+  if (_coBrowse) _coBrowse.stop();
+  if (window.GHJPlatform) {
+    const ask = {};
+    if (kw) ask.q = kw;
+    if (industry) ask.industry = industry;
+    if (location) ask.location = location;
+    if (openOnly) ask.open = true;
+    _coBrowse = GHJPlatform.browse('companies', { ask, wait: kw ? 250 : 0, local: matching, own: () => matching().filter(c => !c._db),
+      before: (a, b) => coOrder(a, b) <= 0 }, renderCompanyDirectory);
+  } else renderCompanyDirectory({ items: matching(), total: matching().length, of: getCompanies().length });
 
   clearTimeout(_coSearchTrackTimer);
   if (kw || industry || location || openOnly) {
     _coSearchTrackTimer = setTimeout(() => {
-      trackCompanySearched(kw, industry, location, filtered.length);
+      trackCompanySearched(kw, industry, location, _coBrowse ? _coBrowse.total : matching().length);
     }, 800);
   }
 }
 
-function renderCompanyDirectory(list) {
+function renderCompanyDirectory(found) {
+  // Entries that came from the database are the plain records: give them their jobs.
+  const known = new Map(getCompanies().map(c => [c.id, c]));
+  const list = found.items.map(c => known.get(c.id) || c);
   const grid  = document.getElementById('co-grid');
   const empty = document.getElementById('co-empty');
   const meta  = document.getElementById('co-result-meta');
   if (!grid) return;
 
-  const total = getCompanies().length;
   grid.innerHTML = '';
+  if (window.GHJPlatform) GHJPlatform.moreButton(document.getElementById('co-more'), found, 'companies');
+  grid.setAttribute('aria-busy', String(!!found.searching));
 
   if (!list.length) {
     grid.style.display = 'none';
-    if (empty) empty.style.display = '';
-    if (meta) meta.innerHTML = 'Showing <strong>0</strong> companies';
+    if (empty) empty.style.display = found.searching || found.failed ? 'none' : '';
+    if (meta) meta.innerHTML = found.searching ? 'Searching…' : 'Showing <strong>0</strong> companies';
     return;
   }
 
   grid.style.display = '';
   if (empty) empty.style.display = 'none';
-  if (meta) meta.innerHTML = 'Showing <strong>' + list.length + '</strong> of <strong>' + total + '</strong> companies';
+  if (meta) meta.innerHTML = found.searching ? 'Searching…'
+    : 'Showing <strong>' + list.length + '</strong> of <strong>' + found.total + '</strong> ' + (found.total < found.of ? 'matching ' : '') + 'companies';
 
   list.forEach(company => grid.appendChild(createCompanyCard(company)));
 }
@@ -137,7 +153,7 @@ function createCompanyCard(company) {
     ? '<img class="js-logo ghj-lightbox-trigger" src="' + escHtml(company.logo) + '" alt="' + escHtml(company.name) + ' logo" loading="lazy" data-company="' + escHtml(company.name) + '" onerror="coLogoFailed(this, 56)">'
     : getCompanyLogoHTML(company.name, 56, 'js-logo');
 
-  const jobCount = company.jobs.length;
+  const jobCount = company.jobCount;
   const badgeHTML = jobCount > 0
     ? '<span class="co-badge co-badge-open">' + jobCount + ' Open Position' + (jobCount === 1 ? '' : 's') + '</span>'
     : '<span class="co-badge co-badge-closed">No Open Positions</span>';
@@ -177,6 +193,11 @@ function getCompanyUrl(company) {
 
 function openCompanyProfile(companyId, opts) {
   const company = getCompanyById(companyId);
+  if (!company && window.GHJPlatform && !(opts && opts.looked)) {
+    const again = () => openCompanyProfile(companyId, Object.assign({}, opts, { looked: true }));
+    GHJPlatform.find('companies', [companyId]).then(again, again);
+    return;
+  }
   if (!company) {
     showView('companies');
     if (window.GHJFeedback) GHJFeedback.unavailable('company');
@@ -200,7 +221,7 @@ function openCompanyProfile(companyId, opts) {
   if (ghjPlanTag(company)) chips.push(ghjPlanTag(company));
   if (company.industry) chips.push('<span class="jd-chip">' + escHtml(company.industry) + '</span>');
   if (company.location) chips.push('<span class="jd-chip">' + CO_ICON.pin + ' ' + escHtml(company.location) + '</span>');
-  chips.push('<span class="jd-chip">' + company.jobs.length + ' Open Position' + (company.jobs.length === 1 ? '' : 's') + '</span>');
+  chips.push('<span class="jd-chip">' + company.jobCount + ' Open Position' + (company.jobCount === 1 ? '' : 's') + '</span>');
   document.getElementById('cop-chips').innerHTML = chips.join('');
 
   const actionsEl = document.getElementById('cop-actions');
@@ -295,6 +316,11 @@ function openCompanyProfile(companyId, opts) {
   ).join('');
 
   renderCompanyOpenPositions(company);
+  // The company's other jobs may not be on this device yet.
+  if (company._db && window.GHJPlatform && (company.openJobs === undefined || company.jobs.length < company.jobCount)) {
+    const redraw = () => { if (_selectedCompanyId === company.id) renderCompanyOpenPositions(getCompanyById(company.id)); };
+    GHJPlatform.companyJobs(company).then(redraw, redraw);
+  }
 
   if (typeof GHJSEO !== 'undefined') GHJSEO.applyCompany(company);
   // Sync the address bar to this company's canonical URL — pushState
@@ -403,7 +429,7 @@ function shareCompanyWhatsApp(company) {
   const msg = encodeURIComponent(
     '🏢 *' + company.name + '*\n' +
     (company.industry ? company.industry : '') + (company.location ? '  |  ' + company.location : '') + '\n\n' +
-    (company.jobs.length ? company.jobs.length + ' open position' + (company.jobs.length === 1 ? '' : 's') + ' on GamHub Jobs\n\n' : '') +
+    (company.jobCount ? company.jobCount + ' open position' + (company.jobCount === 1 ? '' : 's') + ' on GamHub Jobs\n\n' : '') +
     '👉 ' + url
   );
   window.open('https://wa.me/?text=' + msg, '_blank', 'noopener,noreferrer');

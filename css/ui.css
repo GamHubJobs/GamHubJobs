@@ -601,3 +601,8 @@ select.ghj-auth-input:not(.ghj-phone-cc) {
 :is(#view-dashboard, #view-admin) .ghj-profile-card > .ghj-pf-muted + p { margin-top: 8px; }
 :is(#view-dashboard, #view-admin) form + .ghj-pf-muted { margin-top: 12px; }
 .bars li { grid-template-columns: minmax(96px, 128px) minmax(0, 1fr); overflow-wrap: anywhere; }
+
+/* Under a public list: "Show more", or what went wrong (moreButton in js/ghj-platform.js) */
+.list-more { margin: 20px auto 0; max-width: 420px; text-align: center; }
+.list-more:empty { display: none; }
+.list-more p { margin-bottom: 10px; color: var(--text2); }

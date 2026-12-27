@@ -1,8 +1,8 @@
 // Job search: filters with live counts, sorting, and an address that can be shared.
 // The results themselves are the site's own job cards (createJobCard in script.js).
 import { render } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { type Job, byDeadline, onJobs, place, plural, tally } from './bridge';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { type Found, type Job, addCounts, byDeadline, lists, onJobs, ownJobs, place, plural, tally } from './bridge';
 import { Icon } from './parts';
 import { toQuery } from './search-link';
 
@@ -46,11 +46,20 @@ function match(jobs: Job[], s: Search, skip?: Facet) {
   });
 }
 
-function Filters({ jobs, s, set }: { jobs: Job[]; s: Search; set: (p: Partial<Search>) => void }) {
+/** The order of the results; the database uses the same one (browse_jobs). */
+const newest = (a: Job, b: Job) => (b.postedDate || '').localeCompare(a.postedDate || '');
+const ORDER: Record<Sort, (a: Job, b: Job) => number> = { latest: newest, closing: byDeadline, title: (a, b) => a.title.localeCompare(b.title),
+  featured: (a, b) => ghjPlanRank(b) - ghjPlanRank(a) || newest(a, b) };   // paid listings first, newest first within each plan
+/** The question for the database: only what was chosen. */
+const question = (s: Search) => Object.fromEntries(Object.entries({ q: s.q.toLowerCase(), cat: s.cat, type: s.type, loc: s.loc, week: s.week, sort: s.sort === 'featured' ? '' : s.sort })
+  .filter(([, v]) => (Array.isArray(v) ? v.length : v)));
+const NOTHING: Found<Job> = { items: [], total: 0, of: 0, facets: null, more: false, busy: true, failed: false, searching: true, next() {}, retry() {}, stop() {}, redraw() {} };
+
+function Filters({ found, s, set }: { found: Found<Job>; s: Search; set: (p: Partial<Search>) => void }) {
   const toggle = (key: Facet, v: string) => set({ [key]: s[key].includes(v) ? s[key].filter((x) => x !== v) : [...s[key], v] });
   return <>
     {FACETS.map((f) => {
-      const rows = tally(match(jobs, s, f.key), f.of);
+      const rows = found.facets ? addCounts(tally(match(ownJobs(), s, f.key), f.of), found.facets[f.key]) : tally(match(ghjOpenJobs(), s, f.key), f.of);
       for (const v of s[f.key]) if (!rows.some(([r]) => r === v)) rows.push([v, 0]);
       return rows.length > 0 && <fieldset key={f.key}><legend>{f.title}</legend>
         {rows.map(([v, n]) => <label key={v} class="pick"><input type="checkbox" checked={s[f.key].includes(v)} onChange={() => toggle(f.key, v)} /><span>{v}</span><b>{n}</b></label>)}
@@ -70,22 +79,19 @@ function Card({ job, i }: { job: Job; i: number }) {
 
 function Explorer() {
   const [s, setAll] = useState<Search>(fromAddress);
-  const [jobs, setJobs] = useState<Job[]>(() => ghjOpenJobs());
-  const [shown, setShown] = useState(PAGE);
+  const [found, setFound] = useState(NOTHING), run = useRef(NOTHING), typed = useRef(false);
   const sheet = useRef<HTMLDialogElement>(null);
-  const set = (p: Partial<Search>) => { setAll((old) => ({ ...old, ...p })); setShown(PAGE); };
+  const set = (p: Partial<Search>) => { typed.current = Object.keys(p).join() === 'q'; setAll((old) => ({ ...old, ...p })); };
 
   useEffect(() => {
     // The search box above, and the career pages, use the site's original fields and function.
     window.filterJobs = () => {
       const cat = field('js-cat').value, type = field('js-type').value;
-      setJobs(ghjOpenJobs());
       set({ q: field('js-keyword').value.trim(), cat: cat ? [cat] : [], type: type ? [type] : [] });
     };
     field('js-keyword').oninput = () => set({ q: field('js-keyword').value.trim() });
-    window.initJobSearchView = () => { setJobs(ghjOpenJobs()); setAll(fromAddress()); setShown(PAGE); };
-    onJobs(() => setJobs(ghjOpenJobs()));
-    setJobs(ghjOpenJobs()); // Jobs can arrive between the first drawing and this moment.
+    window.initJobSearchView = () => { typed.current = false; setAll(fromAddress()); };
+    onJobs(() => run.current.redraw());
   }, []);
 
   // Before the screen is painted, so the address always matches the list the visitor sees.
@@ -100,22 +106,20 @@ function Explorer() {
     }
   }, [s]);
 
-  const found = useMemo(() => {
-    const list = match(jobs, s);
-    // Jobs posted on the website arrive after the built-in ones, so the date decides, not the position.
-    if (s.sort === 'latest' || s.sort === 'featured') list.sort((a, b) => (b.postedDate || '').localeCompare(a.postedDate || ''));
-    if (s.sort === 'featured') list.sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a)); // paid listings first, newest first within each plan
-    if (s.sort === 'closing') list.sort(byDeadline);
-    if (s.sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
-    return list;
-  }, [jobs, s]);
+  const asked = JSON.stringify(s);
+  useLayoutEffect(() => {
+    const compare = ORDER[s.sort];
+    run.current.stop();
+    run.current = lists().browse('jobs', { ask: question(s), size: PAGE, wait: typed.current ? 250 : 0, local: () => match(ghjOpenJobs(), s).sort(compare), own: () => match(ownJobs(), s).sort(compare),
+      before: (a, b) => compare(a, b) <= 0 }, (b) => setFound({ ...b }));
+  }, [asked]);
 
   const active = s.cat.length + s.type.length + s.loc.length + (s.week ? 1 : 0);
   useEffect(() => {
-    if (!s.q && !active) return;
-    const t = setTimeout(() => trackJobSearchUsed(s.q, s.cat.join(', '), s.type.join(', '), found.length, s.loc.join(', ')), 800);
+    if ((!s.q && !active) || found.searching) return;
+    const t = setTimeout(() => trackJobSearchUsed(s.q, s.cat.join(', '), s.type.join(', '), found.total, s.loc.join(', ')), 800);
     return () => clearTimeout(t);
-  }, [s, found.length]);
+  }, [asked, found.total, found.searching]);
 
   const clear = () => set({ ...EMPTY, sort: s.sort });
   const chips: [string, () => void][] = [
@@ -124,10 +128,10 @@ function Explorer() {
   ];
 
   return <div class="explorer">
-    <aside class="explorer-side" aria-label="Filters"><Filters jobs={jobs} s={s} set={set} /></aside>
+    <aside class="explorer-side" aria-label="Filters"><Filters found={found} s={s} set={set} /></aside>
     <div class="explorer-main">
       <div class="explorer-bar">
-        <p role="status"><strong>{plural(found.length, 'job')}</strong>{found.length < jobs.length ? ` of ${jobs.length}` : ''}</p>
+        <p role="status">{found.searching && active + s.q.length > 0 ? 'Searching…' : <><strong>{plural(found.total, 'job')}</strong>{found.total < found.of ? ` of ${found.of}` : ''}</>}</p>
         <button type="button" class="btn btn-ghost btn-sm explorer-open" onClick={() => sheet.current!.showModal()}><Icon name="filter" /> Filters{active ? ` (${active})` : ''}</button>
         <label class="explorer-sort"><span>Sort by</span>
           <select aria-label="Sort by" value={s.sort} onChange={(e) => set({ sort: e.currentTarget.value as Sort })}>
@@ -138,16 +142,17 @@ function Explorer() {
         {chips.map(([name, off]) => <button key={name} type="button" class="chip" onClick={off} aria-label={`Remove filter: ${name}`}>{name}<Icon name="x" /></button>)}
         <button type="button" class="chip chip-clear" onClick={clear}>Clear all</button>
       </div>}
-      {found.length > 0
-        ? <div class="card-list">{found.slice(0, shown).map((j, i) => <Card key={j.id} job={j} i={i} />)}</div>
-        : <div class="blank"><h3>No open jobs match this search</h3><p>Try a shorter word, or remove a filter.</p><button type="button" class="btn btn-gold btn-sm" onClick={clear}>Clear the search</button></div>}
-      {found.length > shown && <button type="button" class="btn btn-ghost btn-full" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, found.length - shown)} more</button>}
+      {found.items.length > 0
+        ? <div class="card-list">{found.items.map((j, i) => <Card key={j.id} job={j} i={i} />)}</div>
+        : !found.searching && !found.failed && <div class="blank"><h3>No open jobs match this search</h3><p>Try a shorter word, or remove a filter.</p><button type="button" class="btn btn-gold btn-sm" onClick={clear}>Clear the search</button></div>}
+      {found.failed && <div class="disc-tip" role="alert"><p>Some jobs could not be loaded. Check your connection.</p><button type="button" class="btn btn-ghost btn-sm" onClick={() => run.current.retry()}>Try again</button></div>}
+      {found.more && found.items.length > 0 && <button type="button" class="btn btn-ghost btn-full" disabled={found.busy && !found.searching} onClick={() => run.current.next()}>{found.busy && !found.searching ? 'Loading…' : `Show ${Math.min(PAGE, found.total - found.items.length)} more`}</button>}
     </div>
     <dialog class="sheet" ref={sheet} aria-label="Filters" onClick={(e) => { if (e.target === sheet.current) sheet.current!.close(); }}>
       <div class="sheet-in">
         <header><h2>Filters</h2><button type="button" class="icon-btn" aria-label="Close filters" onClick={() => sheet.current!.close()}><Icon name="x" /></button></header>
-        <div class="sheet-body"><Filters jobs={jobs} s={s} set={set} /></div>
-        <footer><button type="button" class="btn btn-ghost" onClick={clear}>Clear</button><button type="button" class="btn btn-gold" onClick={() => sheet.current!.close()}>Show {plural(found.length, 'job')}</button></footer>
+        <div class="sheet-body"><Filters found={found} s={s} set={set} /></div>
+        <footer><button type="button" class="btn btn-ghost" onClick={clear}>Clear</button><button type="button" class="btn btn-gold" onClick={() => sheet.current!.close()}>Show {plural(found.total, 'job')}</button></footer>
       </div>
     </dialog>
   </div>;

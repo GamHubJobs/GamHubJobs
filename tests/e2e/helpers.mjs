@@ -73,6 +73,7 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
       }
       if (u.pathname === '/auth/v1/user') return json(200, session(at).user);
       if (u.pathname === '/auth/v1/logout') return r.fulfill({ status: 204, headers: cors });
+      if (/\/rpc\/browse_/.test(u.pathname)) return json(200, { rows: [], total: 0 });   // empty lists (17_paged_lists.sql)
       return json(200, []);
     }
     return r.abort();

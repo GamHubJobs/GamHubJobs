@@ -878,8 +878,7 @@ function tbForceUnlockScroll() {
    ============================================================ */
 function initTalentBoard() {
   tbForceUnlockScroll();
-  tbLoadLocalProfiles();
-  tbRenderProfiles(TB_PROFILES);
+  tbFilterProfiles();
 }
 
 /* ============================================================
@@ -913,12 +912,13 @@ function tbSaveLocalProfile(profile) {
    FILTER
    ============================================================ */
 let _tbSearchTrackTimer = null;
+let _tbBrowse = null;
 function tbFilterProfiles() {
   const kw    = (document.getElementById('tb-keyword')?.value || '').toLowerCase().trim();
   const cat   = document.getElementById('tb-cat')?.value   || '';
   const avail = document.getElementById('tb-avail')?.value || '';
 
-  const filtered = TB_PROFILES.filter(p => {
+  const fits = p => {
     const inText = !kw ||
       (p.name   || '').toLowerCase().includes(kw) ||
       (p.title  || '').toLowerCase().includes(kw) ||
@@ -927,15 +927,27 @@ function tbFilterProfiles() {
     const inCat   = !cat   || p.category     === cat;
     const inAvail = !avail || p.availability === avail;
     return inText && inCat && inAvail;
-  });
+  };
+  // Premium, then Standard, then the rest; within each, the newest from the database first, examples last.
+  const inOrder = list => list.sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a) || (!!b._db - !!a._db)
+    || (a._db ? String(b.submitted_at || '').localeCompare(String(a.submitted_at || '')) : 0));
+  const matching = () => { tbLoadLocalProfiles(); return inOrder(TB_PROFILES.filter(fits)); };
 
-  tbRenderProfiles(filtered);
+  if (_tbBrowse) _tbBrowse.stop();
+  if (window.GHJPlatform) {
+    const ask = {};
+    if (kw) ask.q = kw;
+    if (cat) ask.cat = cat;
+    if (avail) ask.avail = avail;
+    _tbBrowse = GHJPlatform.browse('talent', { ask, wait: kw ? 250 : 0, local: matching, own: () => matching().filter(p => !p._db),
+      before: (a, b) => ghjPlanRank(a) > ghjPlanRank(b) }, tbRenderProfiles);
+  } else { const l = matching(); tbRenderProfiles({ items: l, total: l.length }); }
 
   clearTimeout(_tbSearchTrackTimer);
   if (kw || cat || avail) {
     _tbSearchTrackTimer = setTimeout(() => {
       if (typeof trackTalentSearchUsed === 'function') {
-        trackTalentSearchUsed(kw, filtered.length, cat, avail);
+        trackTalentSearchUsed(kw, _tbBrowse ? _tbBrowse.total : matching().length, cat, avail);
       }
     }, 800);
   }
@@ -944,31 +956,31 @@ function tbFilterProfiles() {
 /* ============================================================
    RENDER PROFILE GRID — Premium, then Standard, then the rest
    ============================================================ */
-function tbRenderProfiles(list) {
+function tbRenderProfiles(found) {
+  const list  = found.items;
   const grid  = document.getElementById('tb-profile-grid');
   const empty = document.getElementById('tb-empty');
   const meta  = document.getElementById('tb-result-meta');
   if (!grid) return;
 
   grid.innerHTML = '';
+  tbLoadLocalProfiles();   // profiles that just arrived can be opened by their address
+  grid.setAttribute('aria-busy', String(!!found.searching));
+  if (window.GHJPlatform) GHJPlatform.moreButton(document.getElementById('tb-more'), found, 'profiles');
 
   if (!list.length) {
     grid.style.display = 'none';
-    if (empty) empty.style.display = '';
-    if (meta)  meta.innerHTML = 'Showing <strong>0</strong> profiles';
+    if (empty) empty.style.display = found.searching || found.failed ? 'none' : '';
+    if (meta)  meta.innerHTML = found.searching ? 'Searching…' : 'Showing <strong>0</strong> profiles';
     return;
   }
 
-  const sorted = [
-    ...list,
-  ].sort((a, b) => ghjPlanRank(b) - ghjPlanRank(a));
-
   grid.style.display = '';
   if (empty) empty.style.display = 'none';
-  if (meta)  meta.innerHTML =
-    `Showing <strong>${sorted.length}</strong> of <strong>${TB_PROFILES.length}</strong> professionals`;
+  if (meta)  meta.innerHTML = found.searching ? 'Searching…'
+    : `Showing <strong>${list.length}</strong> of <strong>${found.total}</strong> professionals`;
 
-  sorted.forEach(profile => grid.appendChild(tbCreateCard(profile)));
+  list.forEach(profile => grid.appendChild(tbCreateCard(profile)));
 }
 
 /* ============================================================
@@ -1784,7 +1796,7 @@ function tbFinaliseProfileSubmit(payload) {
 
   trackHandoff('talent_profile', 'whatsapp', payload.plan);
   tbSendAdminNotification(payload);
-  tbRenderProfiles(TB_PROFILES);
+  tbFilterProfiles();
   tbToast('Press Send in WhatsApp to finish submitting your profile.', 'gold', 7000);
 }
 

@@ -362,11 +362,17 @@ async function readDatabaseJobs() {
   const url = process.env.GHJ_SUPABASE_URL || (/SUPABASE_URL:\s*'([^']+)'/.exec(config) || [])[1];
   const key = (/SUPABASE_ANON_KEY:\s*'([^']+)'/.exec(config) || [])[1];
   try {
-    const q = 'select=slug,deadline,expires_at,updated_at&approved=eq.true&rejected=eq.false&closed_at=is.null&slug=not.is.null&limit=2000';
-    const res = await fetch(`${url}/rest/v1/jobs?${q}`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const q = 'select=slug,deadline,expires_at,updated_at&approved=eq.true&rejected=eq.false&closed_at=is.null&slug=not.is.null&order=id&limit=1000';
+    const all = [];
+    for (let offset = 0; offset < 50000; offset += 1000) { // Supabase answers with 1,000 rows at most; a sitemap holds 50,000 addresses
+      const res = await fetch(`${url}/rest/v1/jobs?${q}&offset=${offset}`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const page = await res.json();
+      all.push(...page);
+      if (page.length < 1000) break;
+    }
     const today = new Date().toISOString().slice(0, 10);
-    const rows = (await res.json()).filter((j) => /^[a-z0-9-]+$/.test(j.slug || '')
+    const rows = all.filter((j) => /^[a-z0-9-]+$/.test(j.slug || '')
       && (!j.deadline || j.deadline >= today) && (!j.expires_at || j.expires_at > new Date().toISOString()));
     console.log(`  sitemap: ${rows.length} database job(s) added`);
     return rows;

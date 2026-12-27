@@ -2,7 +2,7 @@
 // What it shows and how it is ordered: ui/discover-data.ts and ui/discover-rank.ts.
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { onJobs, place, plural } from './bridge';
+import { onJobs, place, plural, lists } from './bridge';
 import { call, type Card, companyCards, isHidden, jobCards, keep, loadPosts, local, type Next, type Options, type Post, postCard, problem, say, signedIn, talentCards, TOOLS, track, whoAmI } from './discover-data';
 import { type ItemType, type Me, NOBODY, ranked, weave } from './discover-rank';
 import { chooseInterests, Reward, shareVideo, writePost } from './discover-share';
@@ -154,6 +154,14 @@ function Feed() {
       }
     } catch { failed = true; }
     if (no !== r.no) return;
+    // Near the end of what is on this device, the next newest ones are fetched.
+    const kinds = { job: ['jobs', jobCards], company: ['companies', companyCards], talent: ['talent', talentCards] } as const;
+    for (const type of ['job', 'company', 'talent'] as const) {
+      const [list, cards] = kinds[type];
+      const left = () => cards().filter((c) => !r.shown.some((x) => x.key === c.key) && !isHidden(c, r.hidden)).length;
+      try { while (mix.pattern.includes(type) && left() < STEP && await lists().extend(list)) if (no !== r.no) return; } catch { failed = true; }
+      if (no !== r.no) return;
+    }
     const all = [...(mix.pattern.includes('job') ? jobCards() : []), ...(mix.pattern.includes('company') ? companyCards() : []), ...(mix.pattern.includes('talent') ? talentCards() : []), ...r.posts]
       .filter((c) => !isHidden(c, t === 'foryou' ? r.hidden : new Set([...r.hidden].filter((h) => !h.startsWith('type:')))));
     const now = Date.now(), pools = { tool: TOOLS } as Partial<Record<ItemType, Card[]>>;
@@ -171,6 +179,12 @@ function Feed() {
     Object.assign(r, { posts: [], next: undefined, first: true, busy: false, shown: [], deep: 0 }); setShown([]); setState('busy');
     if (forget) { const w = await whoAmI(); if (no !== r.no) return; r.me = w.me; r.hidden = w.hidden; r.company = w.company; setMe(w.me); }
     if (t !== 'jobs' && t !== 'videos' && t !== 'career') await GHJPlatform.loadDirectory().catch(() => {});
+    // The newest jobs, and those that fit the person, wherever they are in the list. A slow answer does not hold the page up.
+    if (t === 'foryou' || t === 'jobs') {
+      const fits = [...r.me.fields, r.me.field, ...r.me.applied, ...r.me.saved, ...r.me.skills].filter(Boolean).slice(0, 30);
+      const jobs = Promise.all([lists().fetchJobs({ sort: 'latest' }), fits.length ? lists().fetchJobs({ any: fits, sort: 'match' }, 50) : null]).catch(() => {});
+      await Promise.race([jobs, new Promise((d) => setTimeout(d, 1500))]);
+    }
     if (no === r.no) more(t, no);
   }
   const choose = (t: Tab) => { if (t === tab) { refresh(); return; } history.replaceState(history.state, '', '/discover' + (t === 'foryou' ? '' : '?tab=' + t)); setPinned(null); setTab(t); track('feed_category_selected', { tab: t }); begin(t, false); };

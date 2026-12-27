@@ -6,6 +6,21 @@ export interface Job {
 }
 export interface Deadline { days: number; day: number; month: string; at: number; label: string; tone: 'open' | 'soon' | 'closed' }
 
+type Counts = Record<string, number>;
+/** One search of a public list, a page at a time (browse() in js/ghj-platform.js). */
+export interface Found<T> { items: T[]; total: number; of: number; facets: Record<'cat' | 'type' | 'loc' | 'company', Counts> | null; more: boolean; busy: boolean; failed: boolean; searching: boolean;
+  next(): void; retry(): void; stop(): void; redraw(): void }
+interface Lists {
+  browse(kind: 'jobs', o: { ask: Record<string, unknown>; local(): Job[]; own(): Job[]; before(a: Job, b: Job): boolean; size?: number; wait?: number }, changed: (b: Found<Job>) => void): Found<Job>;
+  jobNumbers(): { total: number; facets: NonNullable<Found<Job>['facets']> } | null;
+  fetchJobs(p: Record<string, unknown>, limit?: number): Promise<Job[]>;
+  find(kind: 'jobs' | 'companies' | 'talent', ids: string[]): Promise<unknown[]>;
+  extend(kind: 'jobs' | 'companies' | 'talent'): Promise<boolean>;
+  load(kind: 'jobs' | 'companies' | 'talent'): Promise<number>;
+  isWhole(kind: 'jobs' | 'companies' | 'talent'): boolean;
+}
+export const lists = () => (window as unknown as { GHJPlatform: Lists }).GHJPlatform;
+
 declare global {
   const JOB_LISTINGS: Job[];
   const currentView: string;
@@ -34,6 +49,21 @@ export function tally(jobs: Job[], of: (j: Job) => string): [string, number][] {
   for (const j of jobs) { const k = of(j); if (k) n.set(k, (n.get(k) || 0) + 1); }
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
+
+/** The entries written into the website itself; the rest live in the database. */
+export const ownJobs = () => ghjOpenJobs().filter((j) => !(j as Job & { _db?: unknown })._db);
+
+/** How often each value appears among all open jobs, also those that are not on this device. */
+export function allCounts(key: 'cat' | 'type' | 'loc' | 'company', of: (j: Job) => string): [string, number][] {
+  const n = lists()?.jobNumbers();
+  return n ? addCounts(tally(ownJobs(), of), n.facets[key]) : tally(ghjOpenJobs(), of);
+}
+export function addCounts(rows: [string, number][], more: Record<string, number>): [string, number][] {
+  const n = new Map(rows);
+  for (const [k, v] of Object.entries(more)) n.set(k, (n.get(k) || 0) + v);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+export const openTotal = () => { const n = lists()?.jobNumbers(); return n ? ownJobs().length + n.total : ghjOpenJobs().length; };
 
 /** Jobs that close first come first; jobs without a deadline come last. */
 export const byDeadline = (a: Job, b: Job) => (ghjDeadlineInfo(a)?.at ?? Infinity) - (ghjDeadlineInfo(b)?.at ?? Infinity);
