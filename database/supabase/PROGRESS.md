@@ -2,6 +2,10 @@
 
 Last updated 27 December 2026.
 
+## Uptime alert
+
+Set up by the owner on 27 December 2026 with UptimeRobot (free plan): the home page is checked every 5 minutes for the words "GamHub Jobs", and an email is sent when they are missing. The test email arrived. It does not watch sign-in, payments or the database.
+
 ## Live: lists one page at a time
 
 Live since 27 December 2026 (PR #24). Backup `2026-12-27_1823`, then `live-apply.ps1` with file 17, 57 accounts before and after; checked on the live site the same day. From the capacity report.
