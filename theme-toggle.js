@@ -32,7 +32,7 @@
     }
     const drawerLabel = document.getElementById('drawer-theme-label');
     if (drawerLabel) {
-      drawerLabel.textContent = theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode';
+      drawerLabel.textContent = theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
     }
   }
 

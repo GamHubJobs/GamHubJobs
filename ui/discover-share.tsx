@@ -56,7 +56,7 @@ function ShareVideo({ o, close }: { o: Options; close: () => void }) {
     setBusy(false);
   }
   const wrong = error && <p class="disc-error" role="alert">{error}</p>;
-  return <Window title="Share a TikTok Video" onClose={close}>
+  return <Window title="Share a TikTok video" onClose={close}>
     {step === 1 && <form onSubmit={check} class="disc-form">
       <p>Found something interesting on TikTok? Share it with the GamHub community.</p>
       <Field id="disc-link" label="TikTok link" note="In TikTok, open the video, press Share, then Copy link."><input id="disc-link" class="form-control" type="url" inputMode="url" required autocomplete="off" placeholder="https://www.tiktok.com/@name/video/…" value={link} onInput={(e) => setLink(e.currentTarget.value)} /></Field>

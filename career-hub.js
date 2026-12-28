@@ -141,7 +141,7 @@ function chSetTab(tab) {
 function chRender() {
   const root = chRoot(); if (!root) return;
   const quiz = document.getElementById('ch-quiz-panel');
-  const tabs = [['explore', 'Explore'], ['roadmap', 'Roadmaps'], ['gap', 'Skills Gap'], ['grow', 'Grow'], ['local', 'Gambia & Africa'], ['quiz', 'Match Quiz']];
+  const tabs = [['explore', 'Explore'], ['roadmap', 'Roadmaps'], ['gap', 'Skills gap'], ['grow', 'Grow'], ['local', 'Gambia & Africa'], ['quiz', 'Match quiz']];
   const tabsHTML = `<div class="ip-tabs" role="tablist" aria-label="Career Guide sections">${tabs.map(([k, l]) =>
     `<button type="button" role="tab" class="ip-tab${CH_STATE.tab === k ? ' active' : ''}" aria-selected="${CH_STATE.tab === k}" id="ch-tab-${k}" onclick="chSetTab('${k}')">${l}</button>`).join('')}</div>`;
 
@@ -200,10 +200,10 @@ function chExploreHTML() {
   return `
     <div class="ip-section-head">
       <h3>Explore careers</h3>
-      <p>Browse ${Object.keys(CP_CAREERS).length} career paths: what the work involves, the skills and qualifications needed, and how to get started. Not sure where to begin? <button type="button" class="ip-link-btn" id="ch-quiz-cta" onclick="chSetTab('quiz')">Take the Career Match Quiz</button>.</p>
+      <p>Browse ${Object.keys(CP_CAREERS).length} career paths: what the work involves, the skills and qualifications needed, and how to get started. Not sure where to begin? <button type="button" class="ip-link-btn" id="ch-quiz-cta" onclick="chSetTab('quiz')">Take the career match quiz</button>.</p>
     </div>
     <div class="ip-filters">
-      <input type="search" class="form-control ip-search" placeholder="Search careers, skills or tools — e.g. Excel, nursing, design" value="${chEsc(CH_STATE.search)}" oninput="chExploreFilter('search', this.value)" aria-label="Search careers">
+      <input type="search" class="form-control ip-search" placeholder="Career, skill or tool" value="${chEsc(CH_STATE.search)}" oninput="chExploreFilter('search', this.value)" aria-label="Search careers">
       <div class="ip-chips" role="group" aria-label="Filter by area">
         <button type="button" class="ip-chip${!CH_STATE.group ? ' on' : ''}" aria-pressed="${!CH_STATE.group}" onclick="chExploreFilter('group','')">All</button>
         ${Object.entries(CH_GROUPS).map(([k, g]) => `<button type="button" class="ip-chip${CH_STATE.group === k ? ' on' : ''}" aria-pressed="${CH_STATE.group === k}" onclick="chExploreFilter('group','${k}')">${chEsc(g.name)}</button>`).join('')}
@@ -286,7 +286,7 @@ function chProfileHTML(id) {
         ${jobs.slice(0, 5).map(j => `<div class="ip-cat-row">
           <span><strong>${chEsc(j.title)}</strong>${j.company ? ` <span class="ip-muted">· ${chEsc(j.company)}</span>` : ''}</span>
           <button type="button" class="btn btn-ghost btn-sm" onclick="ghjOpenEntityFromRoute({type:'job',id:'${chEsc(String(j.id)).replace(/'/g, '&#39;')}'},{})">View job</button>
-          <button type="button" class="btn btn-gold btn-sm" onclick="ipOpenForJob('${chEsc(String(j.id)).replace(/'/g, '&#39;')}')">Practice Interview</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="ipOpenForJob('${chEsc(String(j.id)).replace(/'/g, '&#39;')}')">Practice interview</button>
         </div>`).join('')}
         ${open > 5 ? `<button type="button" class="ip-link-btn" onclick="chBrowseJobs('${id}')">See all ${open} related jobs</button>` : ''}`
         : '<p class="ip-muted">There are no open roles for this path on GamHub Jobs right now. When one is listed, you can practise an interview for it from its job page.</p>'}

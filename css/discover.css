@@ -48,6 +48,7 @@
 .disc-logo.round img { object-fit: cover; }
 .disc-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--text2); }
 .disc-text { white-space: pre-line; line-height: 1.6; overflow-wrap: anywhere; }
+.disc-card .disc-text.is-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .disc-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .disc-tags span { background: var(--tint); border-radius: 6px; padding: 3px 8px; }
 .disc-card .disc-why { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
@@ -72,13 +73,19 @@
 .disc-bones i:first-child { width: 30%; } .disc-bones i:nth-child(2) { width: 70%; height: 20px; } .disc-bones i:last-child { width: 50%; }
 @keyframes disc-bone { to { opacity: .45; } }
 
-/* TikTok's own player. The box keeps its size, so nothing jumps. */
+/* TikTok's own player. It draws itself as large as its frame, so .tt-box alone decides the size and the frame always fills it:
+   never give the iframe a size of its own. TikTok does not tell a video's shape; photo posts are nearer 3:4. */
 .tt { margin: 12px 0; }
-.tt-box { position: relative; width: min(100%, 325px, max(240px, 43vh)); aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #2A1B0A linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .07) 50%, transparent 70%) 0 0 / 300% 100%; animation: tt-wait 1.6s linear infinite; }
-.tt-box:has(> iframe.seen) { animation: none; }
+.tt-box { --shape: .5625; position: relative; width: min(100%, 325px, max(240px, var(--tall, 76vh) * var(--shape))); aspect-ratio: var(--shape); margin: 0 auto; border-radius: 12px; overflow: hidden; background: #2A1B0A linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .07) 50%, transparent 70%) 0 0 / 300% 100%; animation: tt-wait 1.6s linear infinite; }
+.tt-photo { --shape: .75; }
+.disc-window { --tall: 58vh; }
+/* In a window: a small box while TikTok loads. The frame behind it already has its full size, so the player draws itself once. */
+.tt-small { max-height: 150px; }
+.tt-small iframe { height: auto; aspect-ratio: var(--shape); }
+.tt-box:has(> iframe.seen) { animation: none; background: #000; }
 @keyframes tt-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .tt iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
-.tt-wait { position: absolute; top: 40%; left: 12px; right: 12px; margin: 0; text-align: center; color: #fff; pointer-events: none; }
+.tt-wait { position: absolute; top: calc(50% - .8em); left: 12px; right: 12px; margin: 0; text-align: center; color: #fff; pointer-events: none; }
 .tt-poster { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; padding: 20px; border: 0; background: #2A1B0A; color: #fff; font: inherit; cursor: pointer; }
 .tt-poster:hover .tt-play { background: #fff; }
 .tt-play { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--gold-fill); color: #2A1B0A; margin-bottom: 6px; }

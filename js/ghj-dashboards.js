@@ -17,6 +17,7 @@
   const money = (n, cur) => (cur || 'GMD') + ' ' + Number(n || 0).toLocaleString('en-GB');
   const day = (iso) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   const say = (msg, kind) => { if (typeof toast === 'function') toast(msg, kind || 'gold', 5000); };
+  const LISTING = { job: 'Job posts', company: 'Company listing', talent: 'Talent profile' };
   const words = (s) => String(s || '').replace(/_/g, ' ');
   const $ = (sel, root) => (root || document).querySelector(sel);
   const STATUS_LABEL = { submitted: 'Submitted', reviewing: 'Reviewing', shortlisted: 'Shortlisted', interview: 'Interview', offered: 'Offered',
@@ -181,7 +182,7 @@
   let savedRefs = null;
 
   async function jobActions(job) {
-    // The action bar under the job (Apply Now, Practice, Share) stays visible on every tab of the job page.
+    // The action bar under the job (Apply now, Save, Share) stays visible on every tab of the job page.
     const host = document.getElementById('jd-page-actions');
     if (!host || !job) return;
     let box = document.getElementById('ghj-pf-job-actions');
@@ -201,8 +202,10 @@
       applyNow.replaceWith(fresh);
     }
     box.innerHTML = (canApply && job._db.mode !== 'platform' ? '<button class="jd-apply-btn jd-apply-btn-primary" data-act="apply" data-job="' + esc(job._db.id) + '" data-title="' + esc(job.title) + '">Apply on GamHub Jobs</button>' : '') +
-      '<button class="jd-apply-btn jd-apply-btn-ghost" data-act="save-job" data-ref="' + esc(job.id) + '" data-title="' + esc(job.title) + '" aria-pressed="' + isSaved + '">' + (isSaved ? 'Saved' : 'Save job') + '</button>' +
-      '<button class="jd-apply-btn jd-apply-btn-ghost" data-act="report" data-type="job" data-target="' + esc(job._db ? job._db.id : job.id) + '">Report</button>';
+      '<button class="jd-apply-btn jd-apply-btn-ghost" data-act="save-job" data-ref="' + esc(job.id) + '" data-title="' + esc(job.title) + '" aria-pressed="' + isSaved + '">' + (isSaved ? 'Saved' : 'Save job') + '</button>';
+    const more = document.getElementById('jd-page-more');
+    more.querySelector('[data-act="report"]')?.remove();
+    more.insertAdjacentHTML('beforeend', '<button class="jd-apply-btn jd-apply-btn-ghost" data-act="report" data-type="job" data-target="' + esc(job._db ? job._db.id : job.id) + '">Report this job</button>');
   }
 
   async function toggleSave(btn) {
@@ -349,7 +352,17 @@
     return '<ul class="bars">' + rows.map(([name, n]) => '<li><span>' + esc(name) + '</span><div><i style="--v:' + (n / top).toFixed(3) + '"></i><b>' + esc(n) + '</b></div></li>').join('') + '</ul>';
   };
 
-  /** On a phone the tabs are one row that scrolls sideways: bring the chosen one into sight. */
+  /** The sections of a dashboard: a list beside the page, and on a phone one choice field that shows where you are. */
+  const sections = (act, label, tabs, on, count) => '<label class="ghj-pf-pick"><span>Section</span><select class="ghj-auth-input" data-pick>' +
+      tabs.map(([k, l]) => '<option value="' + k + '"' + (k === on ? ' selected' : '') + '>' + l + (count[k] ? ' (' + count[k] + ')' : '') + '</option>').join('') + '</select></label>' +
+    '<div class="ghj-pf-tabs" role="tablist" aria-label="' + label + '">' + tabs.map(([k, l]) => '<button role="tab" class="ghj-pf-tab' + (k === on ? ' active' : '') + '" aria-selected="' + (k === on) + '" data-act="' + act + '" data-tab="' + k + '">' + icon(k) + l +
+      (count[k] ? ' <span class="ghj-pf-count">' + count[k] + '</span>' : '') + '</button>').join('') + '</div>';
+
+  /** What a record holds, in words: used for changes waiting for review and for the activity log. */
+  const inWords = (v) => (v === true ? 'yes' : v === false ? 'no' : v === null || v === '' ? 'empty' : Array.isArray(v) ? (v.length ? v.map(inWords).join(', ') : 'none') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ' ' + inWords(x)).join(', ') : String(v));
+  const facts = (o) => '<dl class="ghj-pf-facts">' + Object.entries(o).map(([k, v]) => '<div><dt>' + esc(words(k)) + '</dt><dd>' + esc(inWords(v)) + '</dd></div>').join('') + '</dl>';
+
+  /** On a tablet the sections are one row that scrolls sideways: bring the chosen one into sight. */
   function showActiveTab(root) {
     const row = root.querySelector('.ghj-pf-tabs'), on = root.querySelector('.ghj-pf-tab.active');
     if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
@@ -368,8 +381,7 @@
       : ['overview', 'applications', 'documents', 'saved', 'talent', 'contributor', 'payments', 'notifications', 'jobs', 'company', 'settings'];
     const tabs = order.map((k) => DASH_TABS.find((t) => t[0] === k));
     root.innerHTML = '<div class="ghj-acct-heading"><h1>My dashboard</h1><p>' + esc(acct.email) + (acct.profile.is_admin ? ' · <a href="/admin" data-act="go-admin">Admin dashboard</a>' : '') + ' · <a href="#" data-guides>Guides</a></p></div>' +
-      '<div class="ghj-pf-shell"><div class="ghj-pf-tabs" role="tablist" aria-label="Dashboard">' + tabs.map(([k, l]) => '<button role="tab" class="ghj-pf-tab' + (k === dashTab ? ' active' : '') + '" aria-selected="' + (k === dashTab) + '" data-act="dash-tab" data-tab="' + k + '">' + icon(k) + l +
-        (k === 'notifications' && acct.unread ? ' <span class="ghj-pf-count">' + acct.unread + '</span>' : '') + '</button>').join('') + '</div>' +
+      '<div class="ghj-pf-shell">' + sections('dash-tab', 'Dashboard', tabs, dashTab, { notifications: acct.unread }) +
       '<div id="ghj-dash-panel" class="ghj-pf-panel" role="tabpanel">' + loading() + '</div></div>';
     showActiveTab(root);
     try { await DASH[dashTab](document.getElementById('ghj-dash-panel'), acct); }
@@ -529,11 +541,11 @@
         (subs.company ? statTile(planName(subs.company.plan) + (subs.company.expires_at ? ' to ' + day(subs.company.expires_at) : ''), 'Company plan') : '') +
         (subs.talent ? statTile(planName(subs.talent.plan) + (subs.talent.expires_at ? ' to ' + day(subs.talent.expires_at) : ''), 'Talent plan') : '') + '</div>' +
         '<div class="ghj-profile-card"><h3>Buy a plan</h3><p class="ghj-pf-muted">Prices are set by GamHub Jobs. ' + (settings.online_payments && settings.manual_payments ? 'Pay online with ModemPay, or arrange payment on WhatsApp.' : settings.online_payments ? 'Pay online with ModemPay.' : settings.manual_payments ? 'Payment is arranged on WhatsApp; your plan starts when our team confirms it.' : 'Payments are paused at the moment.') + ' Paying for the plan you already have adds its days to the days you have left.</p>' +
-        '<div class="ghj-pf-plans">' + plans.filter((p) => p.price > 0).map((p) => '<div class="ghj-pf-plan"><b>' + esc(p.label) + '</b><span>' + esc({ job: 'Job posts', company: 'Company listing', talent: 'Talent profile' }[p.listing_type]) +
+        '<div class="ghj-pf-plans">' + plans.filter((p) => p.price > 0).map((p) => '<div class="ghj-pf-plan"><b>' + esc(p.label) + '</b><span>' + LISTING[p.listing_type] +
           '</span><strong>' + money(p.price, p.currency) + '</strong><small>' + (p.job_posts ? p.job_posts + ' job posts · ' : '') + duration(p.days) + (p.featured ? ' · featured' : '') + '</small>' +
           '<button class="btn btn-outline btn-sm" data-act="buy" data-type="' + esc(p.listing_type) + '" data-plan="' + esc(p.plan) + '">Choose</button></div>').join('') + '</div></div>' +
-        '<div class="ghj-profile-card"><h3>Payment history</h3>' + (mine.payments.length ? '<table class="ghj-pf-table"><thead><tr><th>Order</th><th>Item</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>' +
-          mine.payments.map((p) => '<tr><td>' + esc(p.code) + '<br><small>' + day(p.created_at) + '</small></td><td>' + esc(p.label || p.plan) + '</td><td>' + money(p.amount, p.currency) + '</td><td>' + badge(payStatus(p.status)) + '</td><td>' +
+        '<div class="ghj-profile-card"><h3>Payment history</h3>' + (mine.payments.length ? '<table class="ghj-pf-table ghj-pf-stack"><thead><tr><th>Order</th><th>Item</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>' +
+          mine.payments.map((p) => '<tr><td>' + esc(p.code) + '<br><small>' + day(p.created_at) + '</small></td><td data-l="Item">' + esc(p.label || p.plan) + '</td><td data-l="Amount">' + money(p.amount, p.currency) + '</td><td data-l="Status">' + badge(payStatus(p.status)) + '</td><td>' +
             (p.status === 'pending' ? (settings.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(p.id) + '">Pay online</button>' : '') +
               (settings.manual_payments ? '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify({ id: p.id, code: p.code, label: p.label, listing_type: p.listing_type, amount: p.amount, currency: p.currency })) + '">WhatsApp</button>' : '') +
               (p.provider === 'modempay' ? '<button class="btn btn-ghost btn-sm" data-act="check-payment" data-id="' + esc(p.id) + '">I have paid</button>' : '') +
@@ -556,7 +568,7 @@
       el.innerHTML = '<div class="ghj-profile-card"><h3>Account</h3><form data-form="account" class="ghj-pf-form">' + field('full_name', 'Your name', p.full_name) + field('phone', 'Phone, with country code', p.phone) +
         '<label class="ghj-auth-label" for="ghj-in-account_type">Account type</label><select id="ghj-in-account_type" name="account_type" class="ghj-auth-input"><option value="job_seeker"' + (p.account_type !== 'employer' ? ' selected' : '') + '>Job seeker</option><option value="employer"' + (p.account_type === 'employer' ? ' selected' : '') + '>Employer</option></select>' +
         '<label class="ghj-pf-check"><input type="checkbox" name="email_notices"' + (p.email_notices ? ' checked' : '') + '> Email me about applications, reviews and payments</label>' +
-        '<button class="btn btn-gold btn-sm" type="submit">Save</button></form><p class="ghj-pf-muted">Password, sign-out and account deletion are under <a href="#" data-act="account">My Account</a>.</p></div>';
+        '<button class="btn btn-gold btn-sm" type="submit">Save</button></form><p class="ghj-pf-muted">Password, sign-out and account deletion are under <a href="#" data-act="account">My account</a>.</p></div>';
     },
   };
 
@@ -665,7 +677,7 @@
     if (!acct.profile.is_admin) { root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2>Administrators only</h2><p>This page is for the GamHub Jobs team.</p></div>'; return; }
     if (acct.settings.admin_mfa_required && acct.mfa !== 'aal2') { await mfaGate(root); return; }
     root.innerHTML = '<div class="ghj-acct-heading"><h1>Admin dashboard</h1><p>Every action here is recorded in the activity log. <a href="#" data-guides>Guides</a></p></div>' +
-      '<div class="ghj-pf-shell"><div class="ghj-pf-tabs" role="tablist" aria-label="Admin">' + ADMIN_TABS.map(([k, l]) => '<button role="tab" class="ghj-pf-tab' + (k === adminTab ? ' active' : '') + '" aria-selected="' + (k === adminTab) + '" data-act="admin-tab" data-tab="' + k + '">' + icon(k) + l + '</button>').join('') + '</div>' +
+      '<div class="ghj-pf-shell">' + sections('admin-tab', 'Admin', ADMIN_TABS, adminTab, {}) +
       '<div id="ghj-admin-panel" class="ghj-pf-panel" role="tabpanel">' + loading() + '</div></div>';
     showActiveTab(root);
     const panel = document.getElementById('ghj-admin-panel');
@@ -706,6 +718,13 @@
     });
   }
 
+  /** An entry of the activity log ("job.create") as a sentence. A new kind of entry still reads as words. */
+  const LOG_WHAT = { job: 'Job', company: 'Company profile', talent: 'Talent profile', post: 'Discover post', payment: 'Payment', report: 'Report', service: 'Service request', setting: 'Switch', document: 'File', subscription: 'Plan', credits: 'Job posting credits', discover: 'Discover', contributor: 'Contributor', user: 'Account' };
+  const LOG_DID = { create: 'sent in', close: 'closed', delete: 'deleted', remove: 'taken down', approve: 'approved', reject: 'rejected', cancel: 'cancelled', refund: 'refunded', problem: 'has a problem', confirm: 'confirmed', change: 'changed', set: 'changed', adjust: 'changed',
+    open: 'opened', contact: 'contacted', edit: 'edited', withdraw: 'withdrawn', unavailable: 'marked as not available', changes_requested: 'sent back for corrections', rules: 'reward rules changed', credit: 'earned a free credit', credit_used: 'used a free credit',
+    credit_given: 'given a free credit', credit_withdrawn: 'free credit withdrawn', uncount: 'video no longer counts', category: 'category changed' };
+  const logged = (action) => { const [what, did] = String(action).split('.'); return (LOG_WHAT[what] || words(what)) + ' ' + (LOG_DID[did] || words(did)); };
+
   async function adminOverview(el) {
     const [o, videos] = await Promise.all([P().call('admin_overview'), P().call('admin_discover_waiting').catch(() => 0)]);
     const n = (k) => Number(o.applications[k] || 0);
@@ -728,15 +747,15 @@
     const status = el.dataset.status || '', search = el.dataset.search || '';
     adminRows = await P().call('admin_list', { p_kind: kind, p_status: status || null, p_search: search || null, p_limit: 200, p_offset: 0 });
     const filters = ADMIN_FILTERS[kind] || [];
-    el.innerHTML = '<form class="ghj-pf-inline" data-form="admin-filter">' + (filters.length ? '<select name="status" aria-label="Show" class="ghj-auth-input"><option value="">All</option>' + filters.map((f) => '<option value="' + f + '"' + (f === status ? ' selected' : '') + '>' + esc(STATUS_LABEL[kind === 'payments' ? payStatus(f) : f] || words(f)) + '</option>').join('') + '</select>' : '') +
-      '<input class="ghj-auth-input" name="search" aria-label="Search" value="' + esc(search) + '" placeholder="Search"><button class="btn btn-outline btn-sm" type="submit">Filter</button><button class="btn btn-ghost btn-sm" type="button" data-act="admin-csv">Download CSV</button></form>' +
+    el.innerHTML = '<form class="ghj-pf-filter" data-form="admin-filter">' + (filters.length ? '<select name="status" aria-label="Show" class="ghj-auth-input"><option value="">All</option>' + filters.map((f) => '<option value="' + f + '"' + (f === status ? ' selected' : '') + '>' + esc(STATUS_LABEL[kind === 'payments' ? payStatus(f) : f] || words(f)) + '</option>').join('') + '</select>' : '') +
+      '<input class="ghj-auth-input" name="search" aria-label="Search" value="' + esc(search) + '" placeholder="Search"><div class="ghj-pf-acts"><button class="btn btn-outline btn-sm" type="submit">Show</button><button class="btn btn-ghost btn-sm" type="button" data-act="admin-csv">Download CSV</button></div></form>' +
       (adminRows.length ? adminRows.map((r, i) => adminCard(kind, r, i)).join('') : '<div class="ghj-profile-card ghj-pf-center"><p>Nothing to show here.</p></div>');
   }
 
   function act(label, action, i, style) { return '<button class="btn ' + (style || 'btn-ghost') + ' btn-sm" data-act="admin-action" data-action="' + action + '" data-i="' + i + '">' + label + '</button>'; }
   function adminCard(kind, r, i) {
     const head = (title, sub, status) => '<div class="ghj-pf-head"><div><b>' + esc(title) + '</b><br><small>' + sub + '</small></div>' + (status ? badge(status) : '') + '</div>';
-    const change = r.pending_change ? '<details open><summary>Changes waiting for review</summary><pre class="ghj-pf-pre">' + esc(JSON.stringify(r.pending_change, null, 2)) + '</pre></details>' : '';
+    const change = r.pending_change ? '<details open><summary>Changes waiting for review</summary>' + facts(r.pending_change) + '</details>' : '';
     let body = '', actions = '';
     if (kind === 'jobs') {
       body = head(r.title, (r.reference ? '<b>' + esc(r.reference) + '</b> · ' : '') + esc(r.company) + ' · ' + esc(planName(r.plan)) + ' · ' + esc(r.owner_email || 'no account') + ' · ' + day(r.submitted_at) + ' · ' + r.applications + ' applications', r.pending_change ? 'change_pending' : r.status) +
@@ -762,7 +781,7 @@
           [r.headline, r.category, r.location, (r.skills || []).join(', '), r.email, r.phone, r.bio].filter(Boolean).join('\n')) + '</p></details>' + change;
       actions = (!r.awaiting_plan && (r.status !== 'approved' || r.pending_change) ? act('Approve', 'approve', i, 'btn-gold') : '') + (r.status !== 'rejected' ? act('Reject', 'reject', i) : '') + act('Set plan', 'subscription', i);
     } else if (kind === 'users') {
-      body = head(r.full_name || r.email, esc(r.email) + ' · ' + esc(words(r.account_type)) + ' · ' + r.credits_left + ' credits · joined ' + day(r.created_at), r.disabled_at ? 'hidden' : (r.role === 'admin' ? 'admin' : null));
+      body = head(r.full_name || r.email, (r.full_name ? esc(r.email) + ' · ' : '') + esc(words(r.account_type)) + ' · ' + r.credits_left + (r.credits_left === 1 ? ' credit' : ' credits') + ' · joined ' + day(r.created_at), r.disabled_at ? 'hidden' : (r.role === 'admin' ? 'admin' : null));
       actions = act(r.disabled_at ? 'Restore' : 'Suspend', r.disabled_at ? 'restore' : 'suspend', i) + act(r.role === 'admin' ? 'Remove admin' : 'Make admin', r.role === 'admin' ? 'demote' : 'promote', i) +
         act('Give or take credits', 'credits', i) + act(r.account_type === 'employer' ? 'Set as job seeker' : 'Set as employer', 'toggle-type', i);
     } else if (kind === 'payments') {
@@ -782,8 +801,10 @@
       body = head((r.company || r.email) + ' · ' + (REQUEST_LABEL[r.service] || words(r.service)), esc(r.reference || '') + ' · ' + esc(r.email) + ' · ' + day(r.created_at), r.status) + '<p class="ghj-pf-letter">' + esc(r.message) + '</p>' + (r.admin_note ? '<p class="ghj-pf-note">' + esc(r.admin_note) + '</p>' : '');
       actions = ['contacted', 'done', 'cancelled'].filter((s) => s !== r.status).map((s) => act('Mark ' + STATUS_LABEL[s].toLowerCase(), 'service-' + s, i)).join('');
     } else if (kind === 'audit') {
-      body = head(r.action, esc(r.actor_email || 'system') + ' · ' + esc(r.target_type || '') + ' ' + esc(r.target_id || '') + ' · ' + new Date(r.created_at).toLocaleString('en-GB'), null) +
-        (r.detail && Object.keys(r.detail).length ? '<pre class="ghj-pf-pre">' + esc(JSON.stringify(r.detail)) + '</pre>' : '');
+      const { note, ...more } = r.detail || {};
+      body = head(logged(r.action), esc(r.actor_email || 'Automatic') + ' · ' + new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), null) +
+        (note ? '<p class="ghj-pf-note">' + esc(note) + '</p>' : '') +
+        '<details><summary>Details</summary>' + facts({ action: r.action, ...(r.target_id ? { [r.target_type || 'record']: r.target_id } : {}), ...more }) + '</details>';
     }
     return '<div class="ghj-profile-card ghj-pf-admin-card">' + body + (actions ? '<div class="ghj-pf-row">' + actions + '</div>' : '') + '<div class="ghj-pf-applicants"></div></div>';
   }
@@ -919,12 +940,12 @@
     const [settings, plans, m] = await Promise.all([P().settings(true), supabaseClient.from('plans').select('*').order('listing_type').order('price'), mfaState()]);
     const locked = (k) => k === 'admin_mfa_required' && !settings[k] && !(m.confirmed && m.verified.length);
     el.innerHTML = mfaCard(m) + '<div class="ghj-profile-card"><h3>Switches</h3><p class="ghj-pf-muted">Turning a new feature off brings back the earlier way; nothing is deleted.</p>' +
-      Object.entries(SWITCHES).map(([k, l]) => '<label class="ghj-pf-check"><input type="checkbox" data-act="admin-switch" data-key="' + k + '"' + (settings[k] ? ' checked' : '') + (locked(k) ? ' disabled' : '') + '> ' + esc(l) +
-        (locked(k) ? ' <small class="ghj-pf-muted">(set up and confirm two-step sign-in above first)</small>' : '') + '</label>').join('') + '</div>' +
-      '<div class="ghj-profile-card"><h3>Prices and plans</h3><table class="ghj-pf-table"><thead><tr><th>Plan</th><th>Price (GMD)</th><th>Days</th><th>Job posts</th><th>Featured</th><th>On sale</th><th></th></tr></thead><tbody>' +
-      (plans.data || []).map((p, i) => '<tr data-i="' + i + '"><td>' + esc(p.listing_type + ' · ' + p.label) + '</td><td><input class="ghj-auth-input" type="number" min="0" name="price" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', price" value="' + p.price + '"' + (p.plan === 'free' ? ' disabled' : '') + '></td>' +
-        '<td><input class="ghj-auth-input" type="number" min="1" name="days" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', days" value="' + p.days + '"></td><td><input class="ghj-auth-input" type="number" min="0" name="job_posts" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', job posts" value="' + p.job_posts + '"></td>' +
-        '<td><input type="checkbox" name="featured" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', featured"' + (p.featured ? ' checked' : '') + '></td><td><input type="checkbox" name="active" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', on sale"' + (p.active ? ' checked' : '') + '></td>' +
+      Object.entries(SWITCHES).map(([k, l]) => '<label class="ghj-pf-check"><input type="checkbox" data-act="admin-switch" data-key="' + k + '"' + (settings[k] ? ' checked' : '') + (locked(k) ? ' disabled' : '') + '><span>' + esc(l) +
+        (locked(k) ? '<small class="ghj-pf-muted">First set up and confirm two-step sign-in above.</small>' : '') + '</span></label>').join('') + '</div>' +
+      '<div class="ghj-profile-card"><h3>Prices and plans</h3><table class="ghj-pf-table ghj-pf-stack ghj-pf-prices"><thead><tr><th>Plan</th><th>Price (GMD)</th><th>Days</th><th>Job posts</th><th>Featured</th><th>On sale</th><th></th></tr></thead><tbody>' +
+      (plans.data || []).map((p, i) => '<tr data-i="' + i + '"><td><b>' + esc(p.label) + '</b><br><small>' + LISTING[p.listing_type] + '</small></td><td data-l="Price (GMD)"><input class="ghj-auth-input" type="number" min="0" name="price" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', price" value="' + p.price + '"' + (p.plan === 'free' ? ' disabled' : '') + '></td>' +
+        '<td data-l="Days"><input class="ghj-auth-input" type="number" min="1" name="days" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', days" value="' + p.days + '"></td><td data-l="Job posts"><input class="ghj-auth-input" type="number" min="0" name="job_posts" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', job posts" value="' + p.job_posts + '"></td>' +
+        '<td data-l="Featured"><input type="checkbox" name="featured" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', featured"' + (p.featured ? ' checked' : '') + '></td><td data-l="On sale"><input type="checkbox" name="active" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', on sale"' + (p.active ? ' checked' : '') + '></td>' +
         '<td><button class="btn btn-ghost btn-sm" data-act="admin-plan" data-type="' + esc(p.listing_type) + '" data-plan="' + esc(p.plan) + '">Save</button></td></tr>').join('') + '</tbody></table>' +
       '<p class="ghj-pf-muted">The plan cards on the posting pages follow these prices.</p></div>';
   }
@@ -1033,6 +1054,7 @@
 
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.matches('[data-pick]')) { t.closest('.ghj-pf-shell').querySelector('.ghj-pf-tab[data-tab="' + t.value + '"]').click(); return; }
     if (t.dataset && t.dataset.act === 'upload-cv' && t.files[0]) {
       const kind = t.dataset.kind || 'cv';
       await guarded(t.closest('label'), async () => { await P().uploadFile(t.files[0], kind); say((KIND_LABEL[kind] || 'File') + ' uploaded.', 'success'); renderDashboard(dashTab === 'company' ? 'company' : 'documents'); });

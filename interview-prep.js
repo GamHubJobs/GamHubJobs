@@ -785,7 +785,7 @@ function ipInit() {
     ipRoot().innerHTML = `<div class="ip-empty ip-empty-lg">
       <div class="ip-empty-icon" aria-hidden="true"></div>
       <h3>Choose a job to practise for</h3>
-      <p>Interview practice is built into every job listing. Open a vacancy and select <strong>Practice Interview</strong> to prepare for that specific position.</p>
+      <p>Interview practice is built into every job listing. Open a vacancy and select <strong>Practice interview</strong> to prepare for that specific position.</p>
       <button type="button" class="btn btn-gold" onclick="showView('job-search')">Browse jobs</button></div>`;
     return;
   }

@@ -57,12 +57,12 @@ const DEVELOPER_PROFILE = {
     cards: [
       {
         icon:  '🎯',
-        title: 'Opportunities in One Place',
-        text:  'Browse Gambian jobs and companies in one clean, searchable home instead of hunting across dozens of feeds.',
+        title: 'Jobs in one place',
+        text:  'Search Gambian jobs and companies here, instead of looking through dozens of feeds.',
       },
       {
         icon:  '🛠️',
-        title: 'Tools Built for You',
+        title: 'Tools for applying',
         text:  'A CV builder, cover letter generator, career guide and interview preparation — made around how Gambian job seekers actually apply.',
       },
       {

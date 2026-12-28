@@ -114,7 +114,7 @@ test('companies and talent: pages, search and filters look through the whole lis
   await has(page, '#co-result-meta', `Showing 48 of ${70 + mine}`);
   await page.fill('#co-keyword', 'baobab foods 30');
   await has(page, '#co-result-meta', 'Showing 1 of 1');
-  assert.match(await text(page, '.co-card'), /5 Open Positions|4 Open Positions/);
+  assert.match(await text(page, '.co-card'), /5 open positions|4 open positions/);
   await page.click('.co-card');
   await page.waitForFunction(() => document.querySelectorAll('#cop-jobs-grid .js-card').length >= 4, null, { timeout: 10000 });
   await page.evaluate(() => showView('talent-board'));

@@ -2,6 +2,19 @@
 
 Last updated 27 December 2026.
 
+## Not uploaded yet: TikTok preview, tidier pages and texts (branch `feature/refine`)
+
+Owner's three requests of 27 December 2026. No database or server program change.
+
+- **TikTok preview:** the empty brown space came from an old phone rule in `css/ui.css` that made the player smaller than its box. Removed; box and player now have one shape (`--shape` in `css/discover.css`). A player that sends nothing for 20 seconds becomes a small message with "Open on TikTok". The real player could not be tried in Safari here.
+- **Dashboards on phones:** one "Section" field instead of 11 or 14 cut-off tabs. Prices, payments and plans no longer slide sideways. The activity log and waiting changes are in words; codes are under "Details".
+- **Research:** From and To side by side, buttons under them; what has nothing to show is named once. Same figures, same minimum group, same CSV.
+- **Public pages:** job, company and talent cards use the whole width; a job's facts are a list and are not repeated as labels; Apply, Share and Save stay in one row, with Practice interview and Report below.
+- **Forms:** what only Premium has takes one line until Premium is chosen; repeated headings are gone.
+- **Texts:** one style of capitals for headings and labels, plain sentences. Plan names and job types are unchanged.
+- **Clean-up:** about 120 style rules that nothing used were removed.
+- **Tests:** new ones in `tests/e2e/mobile.test.mjs` and `discover.test.mjs`.
+
 ## Practice restore: done on a real backup, 27 December 2026
 
 `restore-test.ps1` and `restore-test.sh` (27 December 2026). Tried with 120 made-up people (764 rows, 72 tables): all restored.

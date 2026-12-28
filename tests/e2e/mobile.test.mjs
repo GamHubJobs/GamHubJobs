@@ -123,7 +123,7 @@ for (const who of ['employer', 'admin']) {
     const { page, context, faults, look } = await phone(PHONES.small, who);
     const view = who === 'admin' ? 'admin' : 'dashboard';
     await page.evaluate((v) => showView(v), view);
-    await page.waitForSelector(`#view-${view} .ghj-pf-tab`);
+    await page.waitForSelector(`#view-${view} .ghj-pf-tab`, { state: "attached" });
     const tabs = await page.$$eval(`#view-${view} .ghj-pf-tab`, (e) => e.map((x) => x.dataset.tab));
     assert.ok(tabs.length >= 8, 'tabs: ' + tabs);
     for (const t of tabs) {
@@ -163,5 +163,44 @@ test('sharing a video on a phone: the questions fill the screen, nothing cuts th
   await page.waitForFunction(() => !document.querySelector('.ghj-guide'));
   assert.ok(await page.isVisible('#disc-text'), 'the form is still open behind it');
   assert.deepEqual(faults, []);
+  await context.close();
+});
+
+test('a dashboard on a phone: one field for the sections, dates that can be seen, prices without sliding, the log in words', async () => {
+  const { page, context } = await phone(PHONES.usual, 'admin');
+  await page.evaluate(() => showView('admin'));
+  await page.waitForSelector('.ghj-pf-pick select');
+  assert.equal(await page.isVisible('#view-admin .ghj-pf-tabs'), false, 'the cut-off row of tabs is gone');
+  const go = async (to) => { await page.selectOption('.ghj-pf-pick select', to); await page.waitForFunction((t) => location.search.includes(t) && !document.querySelector('#ghj-admin-panel [aria-busy], #ghj-admin-panel .row-skel'), to); await page.waitForTimeout(400); };
+  const boxes = (sel) => page.$$eval(sel, (e) => e.filter((x) => x.offsetWidth).map((x) => { const r = x.getBoundingClientRect(); return { top: Math.round(r.top), left: r.left, right: r.right, width: r.width, height: r.height }; }));
+
+  await go('research');
+  assert.equal(await page.inputValue('.ghj-pf-pick select'), 'research', 'the field names the open section');
+  const [from, to] = await boxes('#ghj-research-form input');
+  assert.ok(from.height >= 44 && from.width > 120 && to.width > 120, 'empty dates keep their size');
+  assert.equal(from.top, to.top, 'From and To stand side by side');
+  const [show, csv] = await boxes('#ghj-research-form button');
+  assert.equal(show.top, csv.top, 'the two buttons stand together');
+  assert.ok(show.top > from.top + from.height, 'under the dates');
+  assert.equal((await page.textContent('#ghj-admin-panel')).match(/people in every group/g).length, 1, 'said once, not on every card');
+
+  await go('settings');
+  for (const b of await boxes('.ghj-pf-prices :is(input, button)')) assert.ok(b.left >= 0 && b.right <= 390, 'inside the screen: ' + JSON.stringify(b));
+
+  await go('audit');
+  const log = await page.textContent('#ghj-admin-panel .ghj-pf-admin-card .ghj-pf-head');
+  assert.match(log, /^(Job|Switch|Discover post|Company|Talent|Payment)/); assert.doesNotMatch(log, /job\.create|[0-9a-f]{8}-/, 'no codes in the headline');
+  await context.close();
+});
+
+test('a job on a phone: Apply, Share and Save fit in one row that stays in sight', async () => {
+  const { page, context } = await phone(PHONES.usual);
+  await page.evaluate(() => openJobPage(ghjOpenJobs()[0]));
+  await page.waitForSelector('#jd-page-actions [data-act="save-job"]');
+  const bar = await page.$$eval('#jd-page-actions button', (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), r.right]; }));
+  assert.equal(new Set(bar.map((b) => b[0])).size, 1, 'one row: ' + bar); assert.ok(bar.every((b) => b[1] <= 390));
+  assert.equal(await page.locator('#jd-page-more button').count(), 2, 'practice and report are below it');
+  await page.evaluate(() => openJobPage(ghjOpenJobs()[1])); await page.waitForTimeout(500);
+  assert.equal(await page.locator('#jd-page-more button').count(), 2, 'not doubled by a second job');
   await context.close();
 });
