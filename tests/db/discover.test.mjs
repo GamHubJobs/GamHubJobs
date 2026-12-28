@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment', '02_hardening', '05_retire_payments', '07_platform', '08_platform_functions', '09_storage', '10_direct_submissions',
-  '12_premium_media', '13_analytics', '14_no_free_renewal', '15_pay_before_submission', '16_discover', '17_paged_lists'].map((f) => file(`../../database/supabase/${f}.sql`));
+  '12_premium_media', '13_analytics', '14_no_free_renewal', '15_pay_before_submission', '16_discover', '17_paged_lists', '18_admin_second_step'].map((f) => file(`../../database/supabase/${f}.sql`));
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ANA = id(1), BOB = id(2), EMPLOYER = id(3), ADMIN = id(4), ADMIN2 = id(5);
 
@@ -56,7 +56,7 @@ const talent = { full_name: 'Ana Example', headline: 'Accountant', skills: ['Exc
 test('the file can run again and changes nothing', async () => {
   const db = await makeDb();
   await share(db, ANA, 1, 1);
-  await db.exec(MIGRATIONS.at(-1));
+  await db.exec(MIGRATIONS.at(-3));
   assert.equal(await one(db, 'select count(*)::int from public.discover_categories'), 11);
   assert.equal((await me(db, ANA)).verified, 1);
 });

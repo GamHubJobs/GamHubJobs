@@ -163,7 +163,7 @@ function createCompanyCard(company) {
     '<div class="co-card-head">' +
       logoHTML +
       '<div class="co-card-title-wrap">' +
-        '<h3 class="co-card-name">' + escHtml(company.name) + '</h3>' +
+        '<h3 aria-level="2" class="co-card-name">' + escHtml(company.name) + '</h3>' +
         '<p class="co-card-industry">' + escHtml([company.industry, String(company.location || '').replace(/, Gambia$/, '')].filter(Boolean).join(' · ')) + '</p>' +
       '</div>' +
     '</div>' +

@@ -549,6 +549,7 @@ function showView(id) {
   if (!target) return;
   target.classList.add('active');
   currentView = id;
+  document.querySelector('.skip-link')?.setAttribute('href', '#' + target.id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   document.body.className = document.body.className
@@ -3039,7 +3040,7 @@ function createJobCard(job, idx) {
   card.innerHTML = `
     ${logoHTML}
     <div class="js-card-main">
-      <h3 class="js-card-title"><a href="${escHtml(new URL(getJobUrl(job), location.origin).pathname)}">${escHtml(job.title)}</a></h3>
+      <h3 aria-level="2" class="js-card-title"><a href="${escHtml(new URL(getJobUrl(job), location.origin).pathname)}">${escHtml(job.title)}</a></h3>
       <p class="js-card-company">${escHtml(job.company)}</p>
       <p class="js-card-meta">
         ${ghjPlanTag(job)}

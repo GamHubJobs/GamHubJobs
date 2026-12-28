@@ -1,12 +1,22 @@
 # GamHub Jobs platform: progress report
 
-Last updated 27 December 2026.
+Last updated 28 December 2026.
 
-## Not uploaded yet: TikTok preview, tidier pages and texts (branch `feature/refine`)
+
+## Pre-launch audit (28 December 2026, branch `fix/pre-launch`, pull request 28; the database part is live, the website part goes live with the merge)
+
+- **Security, live since 28 December 2026:** `18_admin_second_step.sql`. An administrator password without the authenticator code could still read private files (CVs) and change job rows through the database address. Now nothing without the code. Added to `live-apply.ps1`, `dev-setup.ps1`, `restore-test.sh` and the tests. Run by the owner on GamHub Dev and live on 28 December 2026 after a backup (57 accounts before and after), and confirmed on live by looking: the code is asked for, and signed-in people cannot change job rows directly.
+- Job links from the database: only web and email links reach the page. A small Content-Security-Policy header (base, objects, frames).
+- Every page has one main region and one main heading; "Skip to content" leads to it. The sign-in window keeps the keyboard inside and gives the focus back.
+- Discover no longer jumps when its buttons arrive. Dead company logos and links corrected. Sample talent profiles: no outside links, Contact says it is a sample.
+- Checked: Chrome, Firefox and Safari's engine, phone to computer, visitor, seeker, employer and administrator. Safari's Windows test version shows a 6-pixel scrollbar shift that iPhones do not have.
+- Sample talent profiles are hidden at the owner's request: `talent-board-data.js` is no longer loaded (how to bring it back is written in `talent-board.js`). An empty board invites the first people. Most built-in jobs close by 12 January 2027: new ones are needed.
+
+## Live since 28 December 2026 (pull request #27): TikTok preview, tidier pages and texts
 
 Owner's three requests of 27 December 2026. No database or server program change.
 
-- **TikTok preview:** the empty brown space came from an old phone rule in `css/ui.css` that made the player smaller than its box. Removed; box and player now have one shape (`--shape` in `css/discover.css`). A player that sends nothing for 20 seconds becomes a small message with "Open on TikTok". The real player could not be tried in Safari here.
+- **TikTok preview:** the empty brown space came from an old phone rule in `css/ui.css` that made the player smaller than its box. Removed; box and player now have one shape (`--shape` in `css/discover.css`). A player that sends nothing for 20 seconds becomes a small message with "Open on TikTok". The owner confirmed it on an iPhone. A video that loads at once is no longer forgotten (found by the tests on GitHub).
 - **Dashboards on phones:** one "Section" field instead of 11 or 14 cut-off tabs. Prices, payments and plans no longer slide sideways. The activity log and waiting changes are in words; codes are under "Details".
 - **Research:** From and To side by side, buttons under them; what has nothing to show is named once. Same figures, same minimum group, same CSV.
 - **Public pages:** job, company and talent cards use the whole width; a job's facts are a list and are not repeated as labels; Apply, Share and Save stay in one row, with Practice interview and Report below.

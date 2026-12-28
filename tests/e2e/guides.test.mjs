@@ -97,6 +97,7 @@ async function busy(b) {
   await b.rpc(PEOPLE.employer.id, 'submit_job', { p: JOB });
   for (const plan of ['premium30', 'premium60']) await b.rpc(PEOPLE.employer.id, 'create_payment_order', { p_type: 'job', p_plan: plan });
   await b.sql(`update public.payments set status = 'paid', paid_at = now() where plan = 'premium60'`).catch(() => {});
+  await b.sql(`insert into public.talent_profiles (owner_id, slug, full_name, headline, bio, skills, status, approved_at) values ($1, 'made-up-person', 'Isatou Madeup', 'Accountant', 'A made-up person.', '{Excel}', 'approved', now())`, [PEOPLE.seeker.id]);
 }
 const span = (n) => [...Array(n).keys()];
 

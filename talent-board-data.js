@@ -93,7 +93,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'fatou.jallow@example.gm',
     phone: '+220 7XX XXXX',
-    link: 'https://linkedin.com/in/fatoujallow',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {
@@ -166,7 +166,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'omar.ceesay@example.gm',
     phone: '',
-    link: 'https://github.com/omarceesay',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {
@@ -176,7 +176,7 @@ const TB_SAMPLE_PROFILES = [
         description: 'Full-stack marketplace app connecting local farmers to buyers — React front end, Supabase backend, real-time order tracking.',
         role: 'Frontend & Backend Developer',
         technologies: ['React', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
-        githubUrl: 'https://github.com/omarceesay/market-connect',
+        githubUrl: '',
       },
       projects: [
         {
@@ -299,7 +299,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'lamin.touray@example.gm',
     phone: '',
-    link: 'https://behance.net/lamintouray',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {
@@ -309,7 +309,7 @@ const TB_SAMPLE_PROFILES = [
         description: 'End-to-end UX overhaul of a mobile money app, focused on simplifying transfers for first-time smartphone users.',
         role: 'UI/UX Designer',
         technologies: ['Figma', 'Prototyping', 'User Research'],
-        caseStudyUrl: 'https://behance.net/lamintouray/qmoney-redesign',
+        caseStudyUrl: '',
       },
       projects: [
         {
@@ -319,7 +319,7 @@ const TB_SAMPLE_PROFILES = [
           description: 'Full brand identity and packaging design for a Gambian food startup — logo, colour system, and retail packaging.',
           role: 'Brand Designer',
           technologies: ['Illustrator', 'Photoshop'],
-          caseStudyUrl: 'https://behance.net/lamintouray/ndebaan-foods',
+          caseStudyUrl: '',
         },
         {
           title: 'Kololi Beach Resort — Website Concept',
@@ -374,7 +374,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'isatou.baldeh@example.gm',
     phone: '+220 7XX XXXX',
-    link: 'https://linkedin.com/in/isatou-baldeh',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {

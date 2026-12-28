@@ -158,7 +158,7 @@ window.GHJGuides = (function () {
     ] },
     'find-talent': { for: 'employer', name: 'Find people to hire', about: 'Search the talent board and write to someone.', pages: ['talent-board', 'talent-profile'], steps: [
       { view: 'talent-board', at: '#tb-keyword', title: 'Search for people', text: 'Search by name, profession or skill, or choose a field and availability.' },
-      { view: 'talent-board', at: '#tb-profile-grid .tb-card', title: 'Open a profile', text: 'See the person’s experience, skills and work. Profiles marked as samples are examples, not real people.' },
+      { view: 'talent-board', at: '#tb-profile-grid .tb-card', title: 'Open a profile', text: 'See the person’s experience, skills and work.' },
       { view: ['talent-board', 'talent-profile'], at: '#tp-profile-actions .jd-apply-btn-primary, #tb-profile-grid .tb-btn-contact', title: 'Write to them', text: 'Sign in and send a message. They receive it with your email address, so they can answer you.' },
     ] },
     changes: { for: 'employer', name: 'Change a listing', about: 'Ask us to correct something that is already posted.', pages: ['update-job', 'update-company', 'update-talent'], here: true, steps: [

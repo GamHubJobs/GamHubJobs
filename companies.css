@@ -221,7 +221,7 @@
   justify-content: space-between;
   gap: 16px;
 }
-.co-add-topbar h2 { font-size: 20px; font-family: var(--font-display); font-weight: 600; margin: 0; }
+.co-add-topbar h1 { font-size: 20px; font-family: var(--font-display); font-weight: 600; margin: 0; }
 .co-add-body { max-width: 640px; margin: 0 auto; padding: 32px 24px 80px; }
 
 /* ============================================================

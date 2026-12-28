@@ -84,12 +84,12 @@ test('each page is counted once, under its own address and title, at every size'
 
 test('a talent profile is counted without saying who it is, and typed contact details are dropped', async () => {
   const { ctx, page } = await open(browser, { url: '/talent-board' });
-  const name = await page.evaluate(() => { const p = TB_PROFILES[0]; tbOpenProfilePage(p); return p.name; });
+  const name = await page.evaluate(() => { const p = { id: 'made-up-person', name: 'Isatou Madeup', title: 'Accountant', category: 'Finance', skills: 'Excel', summary: 'A made-up person.' }; tbOpenProfilePage(p); return p.name; });
   await page.evaluate(() => { trackJobSearchUsed('ring me +220 301 2345', '', '', 0, ''); trackJobSearchUsed('me@example.test', '', '', 0, ''); trackTalentSearchUsed('Awa Example', 1, 'Finance', ''); trackJobSearchUsed('Accountant', 'Finance', '', 3, 'Banjul'); });
   const text = JSON.stringify(await page.evaluate(() => dataLayer.map((x) => [...x])));
   const all = await events(page);
   assert.ok(all.some((e) => e[0] === 'page_view' && e[1].page_location === ORIGIN + '/talent/profile'));
-  assert.equal(all.find((e) => e[0] === 'talent_profile_view')[1].sample, 'yes');
+  assert.equal(all.find((e) => e[0] === 'talent_profile_view')[1].sample, 'no');
   assert.ok(!text.includes(name) && !PRIVATE.test(text) && !text.includes('Awa'));
   assert.deepEqual((await events(page, 'job_search_used')).map((e) => e.search_term), ['(removed)', '(removed)', 'accountant']);
   await ctx.close();

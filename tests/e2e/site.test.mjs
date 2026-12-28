@@ -326,9 +326,19 @@ test('keyboard users can choose plans and perks, and fields have names', async (
   await ctx.close();
 });
 
-test('sample talent profiles are labelled', async () => {
-  const { ctx, page } = await open(browser, { url: '/talent/sample-1' });
-  await page.waitForSelector('#tp-profile-chips >> text=Sample profile');
+test('the talent board shows no made-up people, and an empty board invites the first ones', async () => {
+  const { ctx, page, errors } = await open(browser, { url: '/talent/sample-1' });   // an old shared link
+  await page.waitForSelector('#view-talent-board.active');
+  await page.waitForSelector('#tb-empty-title:text("Be one of the first on the Talent board")');
+  assert.equal(await page.locator('.tb-card').count(), 0);
+  assert.ok(await page.locator('#tb-empty-post').isVisible() && !await page.locator('#tb-empty-clear').isVisible());
+  await page.fill('#tb-keyword', 'accountant');
+  await page.waitForSelector('#tb-empty-title:text("No profiles match your search")');
+  await page.click('#tb-empty-clear');
+  await page.waitForSelector('#tb-empty-title:text("Be one of the first on the Talent board")');
+  await page.click('#tb-empty-post');
+  await page.waitForSelector('#ghj-auth-overlay.open');
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 

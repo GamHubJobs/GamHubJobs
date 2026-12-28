@@ -13,7 +13,10 @@
 /* ============================================================
    STATE & CONSTANTS
    ============================================================ */
-let TB_PROFILES        = [...TB_SAMPLE_PROFILES];
+/* Hidden since 28 December 2026: only real, approved people are on the board. The website no longer loads
+   talent-board-data.js. To show the samples again, add it back before talent-board.js in index.html and build.mjs. */
+const TB_SAMPLES       = typeof TB_SAMPLE_PROFILES === 'undefined' ? [] : TB_SAMPLE_PROFILES;
+let TB_PROFILES        = [...TB_SAMPLES];
 let _tbSelectedProfile = null;   // currently open profile page
 
 /* Line icons for the Talent Board UI (inline SVG; inherit text colour).
@@ -896,9 +899,9 @@ function tbLoadLocalProfiles() {
     const approved = local.filter(p => p.approved === true);
     const featured = approved.filter(p => p.featured);
     const standard = approved.filter(p => !p.featured);
-    TB_PROFILES    = [...(window.TB_DB_PROFILES || []), ...featured, ...standard, ...TB_SAMPLE_PROFILES];
+    TB_PROFILES    = [...(window.TB_DB_PROFILES || []), ...featured, ...standard, ...TB_SAMPLES];
   } catch(e) {
-    TB_PROFILES = [...(window.TB_DB_PROFILES || []), ...TB_SAMPLE_PROFILES];
+    TB_PROFILES = [...(window.TB_DB_PROFILES || []), ...TB_SAMPLES];
   }
 }
 
@@ -972,8 +975,15 @@ function tbRenderProfiles(found) {
 
   if (!list.length) {
     grid.style.display = 'none';
+    /* Nobody on the board yet is not the same as nothing found. */
+    const asked = ['tb-keyword', 'tb-cat', 'tb-avail'].some(id => (document.getElementById(id)?.value || '').trim());
+    const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+    const say = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    say('tb-empty-title', asked ? 'No profiles match your search' : 'Be one of the first on the Talent board');
+    say('tb-empty-text', asked ? 'Try different keywords or clear your filters.' : 'Looking for work? Post your profile so employers can find you here.');
+    show('tb-empty-clear', asked); show('tb-empty-post', !asked);
     if (empty) empty.style.display = found.searching || found.failed ? 'none' : '';
-    if (meta)  meta.innerHTML = found.searching ? 'Searching…' : 'Showing <strong>0</strong> profiles';
+    if (meta)  meta.innerHTML = found.searching ? 'Searching…' : found.failed || asked ? 'Showing <strong>0</strong> profiles' : '';
     return;
   }
 
@@ -1028,7 +1038,7 @@ function tbCreateCard(profile) {
     <div class="tb-card-head">
       ${tbGetAvatarHTML(profile, 52)}
       <div class="tb-card-info">
-        <h3 class="tb-card-name">${tbEsc(profile.name)}</h3>
+        <h3 aria-level="2" class="tb-card-name">${tbEsc(profile.name)}</h3>
         <p class="tb-card-title">${tbEsc(profile.title)}</p>
       </div>
     </div>
@@ -1348,6 +1358,7 @@ function tbContactCandidate(id) {
   const profile = TB_PROFILES.find(p => String(p.id) === String(id));
   // Profiles from the database keep their email private: the message goes through GamHub Jobs.
   if (profile && profile._db && window.GHJDashboards) { GHJDashboards.contactTalent(profile); return; }
+  if (profile && tbIsSample(profile)) { tbToast('This is a sample profile, not a real candidate, so there is nobody to contact.', 'default'); return; }
   if (!profile || !profile.email) {
     tbToast('No contact email available for this profile.', 'error');
     return;
@@ -2205,7 +2216,7 @@ function tbRenderProjectDetailHTML(profile, project) {
       </div>
     ` : ''}
     <section class="jd-section jd-section-apply" style="margin-top:24px">
-      <h3 class="jd-section-title"><span class="jd-section-icon">${TB_ICON.rocket}</span> Interested in working with this talent?</h3>
+      <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon">${TB_ICON.rocket}</span> Interested in working with this talent?</h3>
       <div class="jd-apply-actions">
         <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-ghj-pd-contact>Contact</button>
       </div>

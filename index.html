@@ -192,7 +192,7 @@
 <!-- ============================================================
      STICKY NAVBAR
      ============================================================ -->
-<a class="skip-link" href="#main" onclick="var v=document.querySelector('.view.active');if(v){v.tabIndex=-1;v.focus()}return false">Skip to content</a>
+<a class="skip-link" href="#view-landing" onclick="var v=document.querySelector('.view.active');if(v){v.tabIndex=-1;v.focus()}return false">Skip to content</a>
 <nav id="navbar" aria-label="Main">
   <a class="nav-logo" href="/" data-go="landing"><svg class="nav-logo-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#C89B3C"/><path fill="#2A1B0A" transform="translate(4 8)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/></svg><span>GamHub <span class="nav-logo-jobs">Jobs</span></span></a>
   <div class="nav-links">
@@ -287,7 +287,7 @@
 <!-- ============================================================
      VIEW 1 — LANDING PAGE
      ============================================================ -->
-<div id="view-landing" class="view active">
+<div id="view-landing" class="view active" role="main">
 
   <section class="home-hero">
     <div class="home-wrap home-hero-grid">
@@ -378,11 +378,11 @@
 <!-- ============================================================
      VIEW 2 — DESIGN WIZARD
      ============================================================ -->
-<div id="view-wizard" class="view">
+<div id="view-wizard" class="view" role="main">
 
   <div class="wizard-header">
     <div class="wizard-header-inner">
-      <div class="wizard-title">Design your CV</div>
+      <div class="wizard-title" role="heading" aria-level="1">Design your CV</div>
       <div class="wizard-header-btns"><button type="button" class="btn btn-ghost btn-sm" data-guide-start="cv">Show me how</button><button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Back</button></div>
     </div>
     <div class="wizard-progress-strip">
@@ -444,11 +444,11 @@
 <!-- ============================================================
      VIEW 3 — CV BUILDER
      ============================================================ -->
-<div id="view-builder" class="view">
+<div id="view-builder" class="view" role="main">
 
   <div class="builder-header">
     <div class="builder-header-row1">
-      <div class="builder-logo">CV builder</div>
+      <div class="builder-logo" role="heading" aria-level="1">CV builder</div>
       <div class="builder-autosave">
         <div class="autosave-dot" id="autosave-dot"></div>
         <span id="autosave-label">Auto saving...</span>
@@ -601,10 +601,10 @@
 <!-- ============================================================
      VIEW 4 — CV PREVIEW
      ============================================================ -->
-<div id="view-preview" class="view">
+<div id="view-preview" class="view" role="main">
 
   <div class="preview-topbar">
-    <div class="preview-topbar-title">CV</div>
+    <div class="preview-topbar-title" role="heading" aria-level="1">CV</div>
 
     <div class="preview-topbar-group">
       <button class="btn btn-gold btn-sm" id="preview-download-btn" onclick="downloadPDF()" title="Download CV as PDF">
@@ -679,14 +679,14 @@
 <!-- ============================================================
      VIEW 5b — JOB SEARCH
      ============================================================ -->
-<div id="view-discover" class="view"><div id="discover-root" class="disc"><h1>Discover</h1><p>Jobs, companies, talent and useful videos in one place.</p><p role="status">Loading…</p></div></div>
+<div id="view-discover" class="view" role="main"><div id="discover-root" class="disc"><h1>Discover</h1><p>Jobs, companies, talent and useful videos in one place.</p><p role="status">Loading…</p></div></div>
 
-<div id="view-job-search" class="view">
+<div id="view-job-search" class="view" role="main">
 
   <div class="js-topbar">
     <div class="js-topbar-inner">
       <div class="js-topbar-left">
-        <h2 class="js-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Find a job</h2>
+        <h1 class="js-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Find a job</h1>
         <p class="js-topbar-sub">Find your next opportunity in The Gambia</p>
       </div>
       <div class="js-topbar-right">
@@ -758,7 +758,7 @@
 <!-- ============================================================
      VIEW 4b — JOB DETAILS (FULL PAGE)
      ============================================================ -->
-<div id="view-job-details" class="view">
+<div id="view-job-details" class="view" role="main">
   <div class="jd-page-topbar">
     <button class="jd-page-back" id="jd-back-btn">← Back to jobs</button>
   </div>
@@ -775,37 +775,37 @@
     <div class="jd-page-sections" id="jd-tab-panels">
       <div data-ghj-panel="overview">
         <section class="jd-section" id="jd-page-sec-details">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span> Job details</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span> Job details</h3>
           <div class="jd-detail-grid" id="jd-page-details-grid"></div>
         </section>
       </div>
       <div data-ghj-panel="description">
         <section class="jd-section" id="jd-page-sec-desc">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span> About the role</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span> About the role</h3>
           <p class="jd-body-text" id="jd-page-description"></p>
         </section>
       </div>
       <div data-ghj-panel="requirements">
         <section class="jd-section" id="jd-page-sec-req">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span> Requirements</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span> Requirements</h3>
           <div class="jd-list-text" id="jd-page-requirements"></div>
         </section>
       </div>
       <div data-ghj-panel="benefits">
         <section class="jd-section" id="jd-page-sec-perks">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="4" x="3" y="8" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span> Perks &amp; benefits</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="4" x="3" y="8" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span> Perks &amp; benefits</h3>
           <div class="jd-list-text" id="jd-page-perks"></div>
         </section>
       </div>
       <div data-ghj-panel="company">
         <section class="jd-section" id="jd-page-sec-company">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></span> Company details</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></span> Company details</h3>
           <div class="jd-detail-grid" id="jd-page-company-grid"></div>
         </section>
       </div>
       <div data-ghj-panel="apply">
         <section class="jd-section" id="jd-page-sec-documents" style="display:none">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon">
               <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
                 <path d="M4 1.5h5.5L12.5 4.5V14a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -816,7 +816,7 @@
           <div class="jdoc-list" id="jd-page-documents-actions"></div>
         </section>
         <section class="jd-section jd-section-apply" id="jd-page-sec-apply">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span> How to apply</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span> How to apply</h3>
           <p class="jd-body-text" id="jd-page-apply-info"></p>
         </section>
       </div>
@@ -829,10 +829,10 @@
 <!-- ============================================================
      VIEW — COMPANIES DIRECTORY
      ============================================================ -->
-<div id="view-companies" class="view">
+<div id="view-companies" class="view" role="main">
 
   <div class="co-hero">
-    <h2 class="co-hero-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg> Companies</h2>
+    <h1 class="co-hero-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg> Companies</h1>
     <p class="co-hero-sub">Who is hiring in The Gambia, what they do, and the jobs they have open.</p>
     <div class="co-hero-actions">
       <button class="btn btn-gold btn-sm" id="co-list-company-btn" onclick="showView('add-company')">List your company</button>
@@ -908,7 +908,7 @@
 <!-- ============================================================
      VIEW — COMPANY PROFILE (FULL PAGE)
      ============================================================ -->
-<div id="view-company-profile" class="view">
+<div id="view-company-profile" class="view" role="main">
   <div class="jd-page-topbar">
     <button class="jd-page-back" onclick="closeCompanyProfile()">← Back to companies</button>
   </div>
@@ -926,32 +926,32 @@
     <div class="jd-page-sections" id="cop-tab-panels">
       <div data-ghj-panel="overview">
         <section class="jd-section" id="cop-sec-info">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></span> Company information</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg></span> Company information</h3>
           <div class="jd-detail-grid" id="cop-info-grid"></div>
         </section>
       </div>
       <div data-ghj-panel="about">
         <section class="jd-section" id="cop-sec-about">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span> <span id="cop-about-title">About</span></h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span> <span id="cop-about-title">About</span></h3>
           <p class="jd-body-text" id="cop-description"></p>
         </section>
         <section class="jd-section" id="cop-sec-mission" style="display:none">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Mission &amp; vision</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Mission &amp; vision</h3>
           <div class="jd-list-text" id="cop-mission-vision"></div>
         </section>
         <section class="jd-section" id="cop-sec-gallery" style="display:none">
-          <h3 class="jd-section-title">Pictures</h3>
+          <h3 aria-level="2" class="jd-section-title">Pictures</h3>
           <div class="ghj-pf-thumbs" id="cop-gallery"></div>
         </section>
         <section class="jd-section" id="cop-sec-history" style="display:none">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> History</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> History</h3>
           <p class="jd-body-text" id="cop-history"></p>
         </section>
       </div>
       <div data-ghj-panel="jobs">
         <section class="jd-section">
           <div class="co-open-positions-head">
-            <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span> Open positions</h3>
+            <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span> Open positions</h3>
             <span class="co-open-positions-count"><span id="cop-jobs-count">0</span> open</span>
           </div>
           <div class="js-job-grid" id="cop-jobs-grid"></div>
@@ -964,19 +964,19 @@
       </div>
       <div data-ghj-panel="benefits">
         <section class="jd-section" id="cop-sec-benefits">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="4" x="3" y="8" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span> Benefits &amp; perks</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="4" x="3" y="8" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span> Benefits &amp; perks</h3>
           <div class="jd-list-text" id="cop-benefits"></div>
         </section>
       </div>
       <div data-ghj-panel="culture">
         <section class="jd-section" id="cop-sec-culture">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span> Culture</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span> Culture</h3>
           <p class="jd-body-text" id="cop-culture"></p>
         </section>
       </div>
       <div data-ghj-panel="contact">
         <section class="jd-section" id="cop-sec-contact">
-          <h3 class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span> Contact</h3>
+          <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span> Contact</h3>
           <div class="jd-detail-grid" id="cop-contact-grid"></div>
         </section>
       </div>
@@ -987,9 +987,9 @@
 <!-- ============================================================
      VIEW — ADD COMPANY (FULL PAGE FORM)
      ============================================================ -->
-<div id="view-add-company" class="view">
+<div id="view-add-company" class="view" role="main">
   <div class="co-add-topbar">
-    <div><h2>List your company</h2><p class="page-sub">A page of its own on GamHub Jobs, with your open jobs. A basic listing is free.</p></div>
+    <div><h1>List your company</h1><p class="page-sub">A page of its own on GamHub Jobs, with your open jobs. A basic listing is free.</p></div>
     <div style="display:flex;gap:10px;align-items:center;">
       <button type="button" class="btn btn-ghost btn-sm" data-guide-start="list-company">Show me how</button>
       <button class="btn btn-ghost btn-sm" onclick="showView('companies')">← Back to companies</button>
@@ -1255,9 +1255,9 @@
   </div>
 </div><!-- /view-add-company -->
 
-<div id="view-update-company" class="view">
+<div id="view-update-company" class="view" role="main">
   <div class="co-add-topbar">
-    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg> Update your company</h2>
+    <h1><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg> Update your company</h1>
     <div style="display:flex;gap:10px;align-items:center;">
       <button class="btn btn-ghost btn-sm" onclick="showView('companies')">← Back to companies</button>
     </div>
@@ -1407,12 +1407,12 @@
 <!-- ============================================================
      VIEW — SMART AI JOB SEARCH
      ============================================================ -->
-<div id="view-smart-search" class="view">
+<div id="view-smart-search" class="view" role="main">
 
   <div class="ss-topbar">
     <div class="ss-topbar-inner">
       <div class="ss-topbar-left">
-        <h2 class="ss-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg> Job matching</h2>
+        <h1 class="ss-topbar-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg> Job matching</h1>
         <p class="ss-topbar-sub">Say what you are looking for, and see the open jobs that fit best first</p>
       </div>
       <div class="ss-topbar-right">
@@ -1529,7 +1529,7 @@
       </div>
     </aside>
 
-    <main class="ss-results" id="ss-results">
+    <div class="ss-results" id="ss-results">
 
       <div class="ss-empty" id="ss-empty-state">
         <div class="ss-empty-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
@@ -1580,7 +1580,7 @@
         <p>Try broadening your filters or removing some skills/keywords.</p>
       </div>
 
-    </main>
+    </div>
   </div>
 
   <div class="ss-bookmarks-overlay" id="ss-bookmarks-overlay" onclick="ssToggleBookmarksPanel()"></div>
@@ -1597,7 +1597,7 @@
 <!-- ============================================================
      VIEW 6 — EMPLOYER PORTAL
      ============================================================ -->
-<div id="view-employer" class="view">
+<div id="view-employer" class="view" role="main">
 
   <div class="employer-topbar">
     <div><h1>Post a job</h1><p class="page-sub">Reach job seekers across The Gambia. A basic listing is free.</p></div>
@@ -1979,9 +1979,9 @@
   </div><!-- /employer-body -->
 </div><!-- /view-employer -->
 
-<div id="view-update-job" class="view">
+<div id="view-update-job" class="view" role="main">
   <div class="co-add-topbar">
-    <h2>Update a job</h2>
+    <h1>Update a job</h1>
     <div style="display:flex;gap:10px;align-items:center;">
       <button class="btn btn-ghost btn-sm" onclick="showView('employer')">← Back to employer portal</button>
     </div>
@@ -2197,10 +2197,10 @@
 <!-- ============================================================
      VIEW 7 — COVER LETTER GENERATOR
      ============================================================ -->
-<div id="view-coverletter" class="view">
+<div id="view-coverletter" class="view" role="main">
 
   <div class="cl-topbar">
-    <div class="cl-topbar-title">Cover letter</div>
+    <div class="cl-topbar-title" role="heading" aria-level="1">Cover letter</div>
     <div class="cl-autosave">
       <div class="autosave-dot" id="cl-autosave-dot"></div>
       <span id="cl-autosave-label" class="cl-autosave-label-text">Auto saving…</span>
@@ -2405,7 +2405,7 @@
 <!-- ============================================================
      VIEW 8 — PRIVACY POLICY
      ============================================================ -->
-<div id="view-privacy" class="view">
+<div id="view-privacy" class="view" role="main">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Privacy policy</div>
     <span class="legal-topbar-date">Last updated: 27 December 2026</span>
@@ -2590,7 +2590,7 @@
 <!-- ============================================================
      VIEW 9 — TERMS OF SERVICE
      ============================================================ -->
-<div id="view-terms" class="view">
+<div id="view-terms" class="view" role="main">
   <div class="legal-topbar">
     <div class="legal-topbar-title">Terms of service</div>
     <span class="legal-topbar-date">Last updated: 26 December 2026</span>
@@ -2754,7 +2754,7 @@
      Shown for any URL that isn't a page this SPA recognises
      (bad deep link, typo'd path, old/removed link, etc).
      ============================================================ -->
-<div id="view-not-found" class="view">
+<div id="view-not-found" class="view" role="main">
   <div class="nf-wrap">
     <div class="nf-code">404</div>
     <h1>Page not found</h1>
@@ -2772,12 +2772,12 @@
 <!-- ============================================================
      VIEW — TALENT BOARD (Job Seekers post their profiles)
      ============================================================ -->
-<div id="view-talent-board" class="view">
+<div id="view-talent-board" class="view" role="main">
 
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">Talent board</h2>
+        <h1 class="tb-topbar-title">Talent board</h1>
         <p class="tb-topbar-sub">Gambian professionals open to new opportunities</p>
       </div>
       <div class="tb-topbar-right">
@@ -2845,9 +2845,10 @@
     <div class="tb-profile-grid" id="tb-profile-grid"></div>
     <div class="list-more" id="tb-more"></div>
     <div class="tb-empty" id="tb-empty" style="display:none">
-      <h3>No profiles match your search</h3>
-      <p>Try different keywords or clear your filters.</p>
-      <button class="btn btn-gold btn-sm"
+      <h3 id="tb-empty-title">No profiles match your search</h3>
+      <p id="tb-empty-text">Try different keywords or clear your filters.</p>
+      <button class="btn btn-gold btn-sm" id="tb-empty-post" style="display:none" onclick="tbShowPostForm()">Post my profile</button>
+      <button class="btn btn-gold btn-sm" id="tb-empty-clear"
         onclick="document.getElementById('tb-keyword').value='';
                  document.getElementById('tb-cat').value='';
                  document.getElementById('tb-avail').value='';
@@ -2868,12 +2869,12 @@
 <!-- ============================================================
      VIEW — TALENT POST PROFILE (dedicated page)
      ============================================================ -->
-<div id="view-talent-post" class="view">
+<div id="view-talent-post" class="view" role="main">
 
   <div class="tb-topbar">
     <div class="tb-topbar-inner">
       <div class="tb-topbar-left">
-        <h2 class="tb-topbar-title">Post my profile</h2>
+        <h1 class="tb-topbar-title">Post my profile</h1>
         <p class="tb-topbar-sub">Let employers find you on the talent board</p>
       </div>
       <div class="tb-topbar-right">
@@ -3243,9 +3244,9 @@
 
 </div><!-- /view-talent-post -->
 
-<div id="view-update-talent" class="view">
+<div id="view-update-talent" class="view" role="main">
   <div class="co-add-topbar">
-    <h2>Update my profile</h2>
+    <h1>Update my profile</h1>
     <div style="display:flex;gap:10px;align-items:center;">
       <button class="btn btn-ghost btn-sm" onclick="showView('talent-board')">← Back to talent board</button>
     </div>
@@ -3456,12 +3457,12 @@
      dynamically from CG_QUESTIONS (career-guide-data.js) into
      #cg-options; nothing career-specific is hard-coded here.
      ============================================================ -->
-<div id="view-career-guide" class="view">
+<div id="view-career-guide" class="view" role="main">
 
   <div class="js-topbar">
     <div class="js-topbar-inner">
       <div class="js-topbar-left">
-        <h2 class="js-topbar-title">Career guide</h2>
+        <h1 class="js-topbar-title">Career guide</h1>
         <p class="js-topbar-sub">Explore careers, follow a roadmap, close your skills gaps and grow professionally</p>
       </div>
       <div class="js-topbar-right">
@@ -3470,7 +3471,7 @@
     </div>
   </div>
 
-  <main class="ip-page-wrap">
+  <div class="ip-page-wrap">
     <div id="ch-root" class="ch-root">
       <noscript><p>The career guide needs JavaScript enabled.</p></noscript>
       <div class="ip-empty">Loading career guide…</div>
@@ -3574,7 +3575,7 @@
 
   </div><!-- /.cg-page-wrap -->
   </div><!-- /#ch-quiz-panel -->
-  </main>
+  </div>
 </div><!-- /view-career-guide -->
 
 <!-- ============================================================
@@ -3586,19 +3587,19 @@
      Everything inside #ip-root — questions, evaluation and saved
      progress — is generated from and scoped to that job.
      ============================================================ -->
-<div id="view-interview-prep" class="view">
-  <main class="ip-page-wrap">
+<div id="view-interview-prep" class="view" role="main">
+  <div class="ip-page-wrap">
     <div id="ip-root" class="ip-root">
       <noscript><p>Interview practice needs JavaScript enabled.</p></noscript>
       <div class="ip-empty">Loading interview practice…</div>
     </div>
-  </main>
+  </div>
 </div><!-- /view-interview-prep -->
 
 <!-- ============================================================
      VIEW — TALENT PROFILE (dedicated full page)
      ============================================================ -->
-<div id="view-talent-profile" class="view">
+<div id="view-talent-profile" class="view" role="main">
 
 
   <div class="jd-page-topbar">
@@ -3621,14 +3622,14 @@
 
       <div data-ghj-panel="overview">
         <section class="jd-section" id="tp-profile-sec-details">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span> Details
           </h3>
           <div class="jd-detail-grid" id="tp-profile-details-grid"></div>
         </section>
 
         <section class="jd-section" id="tp-profile-sec-about">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> About
           </h3>
           <p class="jd-body-text" id="tp-profile-summary"></p>
@@ -3637,7 +3638,7 @@
 
       <div data-ghj-panel="experience">
         <section class="jd-section" id="tp-profile-sec-experience">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span> Work experience
           </h3>
           <div id="tp-profile-experience"></div>
@@ -3646,7 +3647,7 @@
 
       <div data-ghj-panel="skills">
         <section class="jd-section" id="tp-profile-sec-skills">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span> Skills
           </h3>
           <div id="tp-profile-skills"></div>
@@ -3655,7 +3656,7 @@
 
       <div data-ghj-panel="education">
         <section class="jd-section" id="tp-profile-sec-education">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span> Education
           </h3>
           <div id="tp-profile-education"></div>
@@ -3664,7 +3665,7 @@
 
       <div data-ghj-panel="portfolio">
         <section class="jd-section" id="tp-profile-sec-portfolio">
-          <h3 class="jd-section-title">
+          <h3 aria-level="2" class="jd-section-title">
             <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg></span> Portfolio
           </h3>
           <div id="tp-profile-portfolio"></div>
@@ -3678,14 +3679,14 @@
          Apply Now button on Job pages. -->
     <div class="jd-page-sections" id="tp-persistent-sections">
       <section class="jd-section" id="tp-profile-sec-links">
-        <h3 class="jd-section-title">
+        <h3 aria-level="2" class="jd-section-title">
           <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> <span id="tp-profile-links-title">Links</span>
         </h3>
         <div class="tb-links-wrap" id="tp-profile-links"></div>
       </section>
 
       <section class="jd-section" id="tp-profile-sec-document" style="display:none">
-        <h3 class="jd-section-title">
+        <h3 aria-level="2" class="jd-section-title">
           <span class="jd-section-icon">
             <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
               <path d="M4 1.5h5.5L12.5 4.5V14a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -3697,7 +3698,7 @@
       </section>
 
       <section class="jd-section jd-section-apply" id="tp-profile-sec-contact">
-        <h3 class="jd-section-title">
+        <h3 aria-level="2" class="jd-section-title">
           <span class="jd-section-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span> Contact this candidate
         </h3>
         <p class="jd-body-text" style="margin-bottom:16px">
@@ -3935,10 +3936,10 @@
      ACCOUNT / PROFILE VIEW
      ============================================================ -->
 <!-- ===== DASHBOARDS (js/ghj-dashboards.js fills these) ===== -->
-<div id="view-dashboard" class="view"><div class="ghj-pf-page" id="ghj-dash-root"></div></div>
-<div id="view-admin" class="view"><div class="ghj-pf-page" id="ghj-admin-root"></div></div>
+<div id="view-dashboard" class="view" role="main"><div class="ghj-pf-page" id="ghj-dash-root"></div></div>
+<div id="view-admin" class="view" role="main"><div class="ghj-pf-page" id="ghj-admin-root"></div></div>
 
-<div id="view-account" class="view">
+<div id="view-account" class="view" role="main">
   <div class="ghj-acct-heading">
     <h1>My account</h1>
     <p>Manage your GamHub Jobs profile and security settings.</p>
@@ -4101,7 +4102,6 @@
 <script src="/js/ghj-tour-start.js" defer></script>
 <script src="/tour-system.js" defer></script>
 <script src="/unlock-share-feature.js" defer></script>
-<script src="/talent-board-data.js" defer></script>
 <script src="/talent-board.js" defer></script>
 <script src="/developer-data.js" defer></script>
 <script src="/developer.js" defer></script>
