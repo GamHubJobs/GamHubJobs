@@ -3,14 +3,14 @@
 Last updated 28 December 2026.
 
 
-## Pre-launch audit (28 December 2026, branch `fix/pre-launch`, not uploaded, not live)
+## Pre-launch audit (28 December 2026, branch `fix/pre-launch`, uploaded, not live)
 
 - **Security, needs the live database step:** `18_admin_second_step.sql`. An administrator password without the authenticator code could still read private files (CVs) and change job rows through the database address. Now nothing without the code. Added to `live-apply.ps1`, `dev-setup.ps1`, `restore-test.sh` and the tests. NOT run on GamHub Dev or live yet.
 - Job links from the database: only web and email links reach the page. A small Content-Security-Policy header (base, objects, frames).
 - Every page has one main region and one main heading; "Skip to content" leads to it. The sign-in window keeps the keyboard inside and gives the focus back.
 - Discover no longer jumps when its buttons arrive. Dead company logos and links corrected. Sample talent profiles: no outside links, Contact says it is a sample.
 - Checked: Chrome, Firefox and Safari's engine, phone to computer, visitor, seeker, employer and administrator. Safari's Windows test version shows a 6-pixel scrollbar shift that iPhones do not have.
-- Owner decides: keep or hide the six sample talent profiles. Most built-in jobs close by 12 January 2027: new ones are needed.
+- Sample talent profiles are hidden at the owner's request: `talent-board-data.js` is no longer loaded (how to bring it back is written in `talent-board.js`). An empty board invites the first people. Most built-in jobs close by 12 January 2027: new ones are needed.
 
 ## Live since 28 December 2026 (pull request #27): TikTok preview, tidier pages and texts
 

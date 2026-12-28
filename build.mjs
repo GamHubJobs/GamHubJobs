@@ -46,7 +46,6 @@ const JS_FILES = [
   'js/ghj-tour-start.js',  // the "Show me how" buttons; the guides themselves are downloaded when one is opened
   'tour-system.js',
   'unlock-share-feature.js',
-  'talent-board-data.js',
   'talent-board.js',
   'developer-data.js',
   'developer.js',

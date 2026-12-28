@@ -555,11 +555,3 @@ test('apply links: web and email links work, anything else is left out even if i
   assert.deepEqual(v.errors, []);
   await v.ctx.close();
 });
-
-test('a sample profile says so instead of opening an email to nobody', async () => {
-  const v = await open(browser, { url: '/talent-board' });
-  await v.page.locator('#tb-profile-grid .tb-card', { hasText: 'Sample profile' }).first().locator('button:has-text("Contact")').click();
-  await v.page.waitForSelector('text=This is a sample profile');
-  assert.deepEqual(v.opened, []);
-  await v.ctx.close();
-});

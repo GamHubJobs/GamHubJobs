@@ -2845,9 +2845,10 @@
     <div class="tb-profile-grid" id="tb-profile-grid"></div>
     <div class="list-more" id="tb-more"></div>
     <div class="tb-empty" id="tb-empty" style="display:none">
-      <h3>No profiles match your search</h3>
-      <p>Try different keywords or clear your filters.</p>
-      <button class="btn btn-gold btn-sm"
+      <h3 id="tb-empty-title">No profiles match your search</h3>
+      <p id="tb-empty-text">Try different keywords or clear your filters.</p>
+      <button class="btn btn-gold btn-sm" id="tb-empty-post" style="display:none" onclick="tbShowPostForm()">Post my profile</button>
+      <button class="btn btn-gold btn-sm" id="tb-empty-clear"
         onclick="document.getElementById('tb-keyword').value='';
                  document.getElementById('tb-cat').value='';
                  document.getElementById('tb-avail').value='';
@@ -4101,7 +4102,6 @@
 <script src="/js/ghj-tour-start.js" defer></script>
 <script src="/tour-system.js" defer></script>
 <script src="/unlock-share-feature.js" defer></script>
-<script src="/talent-board-data.js" defer></script>
 <script src="/talent-board.js" defer></script>
 <script src="/developer-data.js" defer></script>
 <script src="/developer.js" defer></script>
