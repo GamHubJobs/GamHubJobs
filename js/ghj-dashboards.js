@@ -61,21 +61,26 @@
   const signedOut = (text) => '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Please sign in</h2><p>' + text + '</p>' +
     '<button class="btn btn-gold" data-act="signin">Sign in</button></div>';
 
-  /** Changes that wait for review are what the owner last wrote: the form starts from them, so a second save keeps the first. */
-  const latest = (x) => Object.assign({}, x, x.pending_change || {});
-  /** "Update my profile" on the talent board: the owner's own form, or the request form for everyone else. */
-  window.ghjUpdateMyProfile = async function (btn) {
+  /** Changes that wait for review are what the owner last wrote: the form starts from them, so a second save keeps the first.
+      A waiting company change leaves out the fields its owner emptied; "emptied" names the fields where that counts. */
+  const latest = (x, emptied) => (x.pending_change ? Object.assign({}, x, Object.fromEntries((emptied || []).map((k) => [k, ''])), x.pending_change) : x);
+  const COMPANY_TEXTS = ['industry', 'location', 'website', 'email', 'phone', 'size', 'description'];
+  /** The "update" buttons on the talent board, the companies page and the posting page: owners get their own form in the dashboard,
+      everyone else the form that asks our team. */
+  window.ghjUpdateMine = async function (btn, what) {
+    const from = currentView;
     let mine = false;
     if (P() && P().signedIn()) {
       btn.disabled = true;
-      try { mine = !!(await P().account()).talent; } catch (err) { /* the request form still works */ }
+      try { mine = what === 'jobs' ? (await P().call('get_my_jobs')).some((j) => j.status !== 'closed') : !!(await P().account())[what]; } catch (err) { /* the request form still works */ }
       btn.disabled = false;
-      if (currentView !== 'talent-board') return; // the visitor went elsewhere meanwhile
+      if (currentView !== from) return; // the visitor went elsewhere meanwhile
     }
-    if (!mine) { showView('update-talent'); return; }
-    history.pushState({ ghjView: 'dashboard' }, '', '/dashboard?tab=talent');
+    if (!mine) { showView(what === 'jobs' ? 'update-job' : 'update-' + what); return; }
+    history.pushState({ ghjView: 'dashboard' }, '', '/dashboard?tab=' + what);
     showView('dashboard');
   };
+  const requestLine = (question, view) => '<p class="ghj-pf-muted">' + question + ' <a href="#" data-act="view" data-view="' + view + '">Send our team an update request</a>.</p>';
 
   async function guarded(btn, work) {
     if (btn) { btn.disabled = true; btn.classList.add('btn-submitting'); }
@@ -489,11 +494,11 @@
           '<button class="btn btn-outline btn-sm" data-act="applicants" data-id="' + esc(j.id) + '">Applicants (' + j.applications.total + (j.applications.new ? ', ' + j.applications.new + ' new' : '') + ')</button>' +
           (j.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="close-job" data-id="' + esc(j.id) + '">Close</button>' : '') +
           '<button class="btn btn-ghost btn-sm" data-act="delete-job" data-id="' + esc(j.id) + '">Delete</button></div><div class="ghj-pf-applicants"></div></div>').join('')
-          : '<div class="ghj-profile-card ghj-pf-center"><p>No jobs in your dashboard yet.</p></div>');
+          : '<div class="ghj-profile-card ghj-pf-center"><p>No jobs in your dashboard yet.</p></div>') + requestLine('Is a job you posted missing here?', 'update-job');
       el._jobs = jobs;
     },
     async company(el, acct) {
-      const c = acct.company || {};
+      const c = acct.company || {}, f = latest(c, COMPANY_TEXTS);
       const [stats, requests, docs] = await Promise.all([acct.company ? P().call('get_my_company_stats') : null, P().call('get_my_service_requests'), P().call('list_my_documents')]);
       const companyDocs = docs.filter((d) => d.kind === 'company_document');
       const premium = c.plan === 'premium60';
@@ -502,9 +507,9 @@
           statTile(stats.applications, 'Applications') + statTile((stats.by_status.hired || 0), 'Hired') + '</div>' : '') +
         '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Company profile</h3>' + (acct.company ? badge(statusOf(c)) : '') + '</div>' + (acct.company ? unpaid(c, 'company', 'company profile') + ended(c, 'company listing') : '') +
         (c.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(c.review_note) + '</p>' : '') + (c.pending_change && !c.awaiting_plan ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
-        '<form data-form="company" class="ghj-pf-form">' + field('name', 'Company name', c.name, true) + field('industry', 'Industry', c.industry) + field('location', 'Location', c.location) +
-        field('website', 'Website (https://…)', c.website) + field('email', 'Contact email', c.email) + field('phone', 'Phone', c.phone) + field('size', 'Size', c.size) +
-        area('description', 'About the company', c.description, 'company-description', 1000) +
+        '<form data-form="company" class="ghj-pf-form">' + field('name', 'Company name', f.name, true) + listChoice('industry', 'Industry', f.industry, 'ac-industry') + listChoice('location', 'Location', f.location, 'ac-location') +
+        field('website', 'Website (https://…)', f.website) + field('email', 'Contact email', f.email) + field('phone', 'Phone', f.phone) + listChoice('size', 'Size', f.size, 'ac-size') +
+        area('description', 'About the company', f.description, 'company-description', 1000) +
         (c.logo_url || (c.gallery || []).length ? '<p class="ghj-pf-muted">Current pictures:</p><div class="ghj-pf-thumbs">' + pic(c.logo_url, 'Logo') + (c.gallery || []).map((g) => pic(g, 'Company picture')).join('') + '</div>' : '') +
         (held.length ? '<p class="ghj-pf-muted">Kept for you, and shown when your Premium plan starts:</p><div class="ghj-pf-thumbs">' + held.map((g) => pic(g, 'Waiting for Premium')).join('') + '</div>' : '') +
         (premium ? pickerHtml('ghj-co-logo', c.logo_url ? 'Replace the logo (PNG, JPG or WebP, 2 MB)' : 'Logo (PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose logo', false) +
@@ -513,7 +518,7 @@
         '<button class="btn btn-gold btn-sm" type="submit">' + (acct.company ? 'Save changes' : 'Create company profile') + '</button></form>' +
         (premium || companyDocs.length ? '<h4>Supporting documents</h4><p class="ghj-pf-muted">Only you and the GamHub Jobs team can open them.</p>' + fileButtons(companyDocs) : '') +
         (premium ? '<label class="btn btn-outline btn-sm ghj-pf-file">Upload a company document<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="company_document" hidden></label>' : '') +
-        (acct.company ? '<p class="ghj-pf-muted">Plan: ' + esc(planName(c.plan)) + (c.expires_at ? ' · listed until ' + day(c.expires_at) : '') + '</p>' : '') + '</div>' +
+        (acct.company ? '<p class="ghj-pf-muted">Plan: ' + esc(planName(c.plan)) + (c.expires_at ? ' · listed until ' + day(c.expires_at) : '') + '</p>' : requestLine('Is your company already listed, but not in your account?', 'update-company')) + '</div>' +
         (acct.company && stats.per_job.length ? '<div class="ghj-profile-card"><h3>Recruitment statistics</h3><table class="ghj-pf-table"><thead><tr><th>Job</th><th>Applications</th><th>Hired</th></tr></thead><tbody>' +
           stats.per_job.map((r) => '<tr><td>' + esc(r.title) + '</td><td>' + r.applications + '</td><td>' + r.hired + '</td></tr>').join('') + '</tbody></table>' +
           '<button class="btn btn-ghost btn-sm" data-act="stats-csv">Download CSV</button></div>' : '') +
@@ -537,7 +542,7 @@
           ' <button class="btn btn-ghost btn-sm" data-act="talent-visibility" data-on="' + (t.visibility !== 'public') + '">' + (t.visibility === 'public' ? 'Hide my profile' : 'Show my profile') + '</button></p>' : '') +
         (t.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(t.review_note) + '</p>' : '') + (t.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
         '<form data-form="talent" class="ghj-pf-form">' + field('full_name', 'Full name', f.full_name, true) + field('headline', 'Headline, for example "Registered nurse"', f.headline) +
-        professionChoice(f.category) + field('location', 'Location', f.location) + field('experience_years', 'Years of experience', f.experience_years, false, 'number') +
+        listChoice('category', 'Profession category', f.category, 'tpp-category') + field('location', 'Location', f.location) + field('experience_years', 'Years of experience', f.experience_years, false, 'number') +
         field('skills', 'Skills, separated by commas', (f.skills || []).join(', ')) + field('email', 'Contact email (not shown publicly)', f.email) + field('phone', 'Phone (not shown publicly)', f.phone) +
         area('bio', 'About you', f.bio, 'summary', 600) +
         (t.photo_url ? '<p class="ghj-pf-muted">Current photo:</p><div class="ghj-pf-thumbs">' + pic(t.photo_url, 'Profile photo') + '</div>' : '') +
@@ -650,12 +655,12 @@
     }
   }
 
-  /** The professions of the talent form and the board's filter; one typed in earlier stays available. */
-  function professionChoice(now) {
-    const all = Array.from(document.querySelectorAll('#tpp-category option')).map((o) => o.value).filter((v) => v && v !== 'Select category');
+  /** The choices of a list on the posting forms (the same as the public filters); a value typed in earlier stays available. */
+  function listChoice(name, label, now, from) {
+    const all = Array.from(document.querySelectorAll('#' + from + ' option')).map((o) => o.value).filter(Boolean);
     if (now && !all.includes(now)) all.unshift(now);
-    return '<label class="ghj-auth-label" for="ghj-in-profession">Profession category</label><select id="ghj-in-profession" name="category" class="ghj-auth-input"><option value="">Select category</option>' +
-      all.map((c) => '<option' + (c === now ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
+    return '<label class="ghj-auth-label" for="ghj-in-' + from + '">' + label + '</label><select id="ghj-in-' + from + '" name="' + name + '" class="ghj-auth-input"><option value="">Choose</option>' +
+      all.map((x) => '<option' + (x === now ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
   }
   /** The job fields offered on the posting form; an older job's own field stays available. */
   function fieldChoice(now) {
@@ -665,7 +670,8 @@
       all.map((f) => '<option' + (f === now ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>';
   }
   function editJobDialog(j) {
-    const m = modal('<h2>Edit job</h2><p class="ghj-pf-muted">' + (j.status === 'live' ? 'The live listing keeps its current text until our team approves your changes.' : 'Saving sends it for review again.') + '</p><form class="ghj-pf-form">' +
+    const m = modal('<h2>Edit job</h2><p class="ghj-pf-muted">' + (j.status === 'live' ? 'The live listing keeps its current text until our team approves your changes.' : 'Saving sends it for review again.') + '</p>' +
+      (j.change_pending ? '<p class="ghj-pf-note"><b>You already have changes waiting for review.</b> This form shows the listing as it is now, without them. If you save, what you write here replaces them.</p>' : '') + '<form class="ghj-pf-form">' +
       field('title', 'Job title', j.title, true) + fieldChoice(j.category) + field('location', 'Location', j.location) + field('type', 'Job type', j.type) + field('deadline', 'Closing date', j.deadline, false, 'date') +
       field('salary', 'Salary', j.salary) + field('email', 'Contact email', j.email, true) + field('apply_url', 'Application link (https://…, optional)', j.apply_url) +
       area('description', 'Description', j.description, 'job-description', 2000) + area('requirements', 'Requirements', j.requirements, 'job-requirements', 1000) +
@@ -1109,6 +1115,9 @@
       delete p['ghj-co-logo-input']; delete p['ghj-co-gallery-input'];
       if (logo) p.logo_url = steps.find((x) => x.role === 'logo').result.url;
       if (steps.some((x) => x.role === 'gallery')) p.gallery = steps.filter((x) => x.role === 'gallery').map((x) => x.result.url);
+      const waiting = ((await P().account()).company || {}).pending_change || {}; // pictures still waiting for review stay part of the change
+      if (!p.logo_url && waiting.logo_url) p.logo_url = waiting.logo_url;
+      if (!p.gallery && waiting.gallery) p.gallery = waiting.gallery;
       let saved;
       try { saved = await P().call('save_my_company', { p }); }
       catch (err) { if (done) await window.GHJDirect.undoUploads(done); bar.hide(); throw err; }

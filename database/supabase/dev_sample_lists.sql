@@ -11,7 +11,7 @@ insert into auth.users (id, email) select ('dddddddd-0000-4000-8000-' || lpad(n:
 insert into public.companies (id, owner_id, slug, name, industry, location, description, plan, featured, status, approved_at)
   select ('dddddddd-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid, ('dddddddd-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'demo-company-' || n,
     (array['Baobab', 'River', 'Kora', 'Sunrise', 'Palm', 'Atlantic'])[1 + n % 6] || ' ' || (array['Foods', 'Tours', 'Trading', 'Clinic', 'Studio'])[1 + n % 5] || ' ' || n,
-    (array['Hospitality', 'IT & Tech', 'Finance', 'Healthcare', 'Education'])[1 + n % 5], (array['Banjul, Gambia', 'Serekunda, Gambia', 'Bakau, Gambia', 'Brikama, Gambia'])[1 + n % 4],
+    (array['Hospitality & Tourism', 'IT & Tech', 'Banking & Finance', 'Healthcare', 'Education'])[1 + n % 5], (array['Banjul', 'Serrekunda', 'Bakau', 'Brikama'])[1 + n % 4],
     'A made-up company for trying the website. ' || repeat('It does not exist. ', 8), (array['free', 'free', 'free', 'premium30', 'premium60'])[1 + n % 5], n % 5 > 2, 'approved', now() - n * interval '3 hours'
   from generate_series(1, 70) n;
 alter table public.jobs disable trigger user;

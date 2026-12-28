@@ -81,6 +81,12 @@ const CO_ICON = {
 let _coSearchTrackTimer = null;
 let _coBrowse = null;
 
+/** Built-in companies say "Bakoteh, Serrekunda, Gambia" or "The Gambia"; the form and the filter say "Serrekunda" and "The Gambia (Nationwide)". */
+function coInPlace(company, place) {
+  const parts = String(company.location || '').split(',').map(x => x.trim());
+  return parts.includes(place) || (place === 'The Gambia (Nationwide)' && parts[0] === 'The Gambia');
+}
+
 function filterCompanies() {
   const kw       = (document.getElementById('co-keyword')?.value || '').toLowerCase().trim();
   const industry = document.getElementById('co-industry')?.value || '';
@@ -93,7 +99,7 @@ function filterCompanies() {
       (c.industry || '').toLowerCase().includes(kw) ||
       (c.location || '').toLowerCase().includes(kw);
     const inIndustry = !industry || c.industry === industry;
-    const inLocation = !location || c.location === location;
+    const inLocation = !location || coInPlace(c, location);
     const hasJobs     = !openOnly || c.jobCount > 0;
     return inText && inIndustry && inLocation && hasJobs;
   });
