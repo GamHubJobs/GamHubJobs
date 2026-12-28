@@ -669,9 +669,11 @@
     return '<label class="ghj-auth-label" for="ghj-in-category">Job field</label><select id="ghj-in-category" name="category" class="ghj-auth-input" required><option value="">Choose the job field</option>' +
       all.map((f) => '<option' + (f === now ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>';
   }
-  function editJobDialog(j) {
+  function editJobDialog(job) {
+    const j = latest(job);
     const m = modal('<h2>Edit job</h2><p class="ghj-pf-muted">' + (j.status === 'live' ? 'The live listing keeps its current text until our team approves your changes.' : 'Saving sends it for review again.') + '</p>' +
-      (j.change_pending ? '<p class="ghj-pf-note"><b>You already have changes waiting for review.</b> This form shows the listing as it is now, without them. If you save, what you write here replaces them.</p>' : '') + '<form class="ghj-pf-form">' +
+      (job.pending_change ? '<p class="ghj-pf-note"><b>You have changes waiting for review.</b> This form starts from them, so you can add to them.</p>'
+        : j.change_pending ? '<p class="ghj-pf-note"><b>You already have changes waiting for review.</b> This form shows the listing as it is now, without them. If you save, what you write here replaces them.</p>' : '') + '<form class="ghj-pf-form">' +
       field('title', 'Job title', j.title, true) + fieldChoice(j.category) + field('location', 'Location', j.location) + field('type', 'Job type', j.type) + field('deadline', 'Closing date', j.deadline, false, 'date') +
       field('salary', 'Salary', j.salary) + field('email', 'Contact email', j.email, true) + field('apply_url', 'Application link (https://…, optional)', j.apply_url) +
       area('description', 'Description', j.description, 'job-description', 2000) + area('requirements', 'Requirements', j.requirements, 'job-requirements', 1000) +
@@ -681,7 +683,7 @@
     m.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const values = Object.assign({}, j, formValues(e.target));
-      delete values.attachments; // the files stay as they are; only the text is edited here
+      delete values.pending_change; delete values.attachments; // the files stay as they are; only the text is edited here
       await guarded(e.target.querySelector('[type=submit]'), async () => {
         const r = await P().call('update_my_job', { p_id: j.id, p: values });
         closeModal(); say(r.status === 'change_pending' ? 'Changes sent for review.' : 'Saved and sent for review.', 'success'); renderDashboard('jobs');

@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = (p) => new URL(p, import.meta.url);
 const file = (p) => readFileSync(here(p), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql']
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql']
   .map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -407,4 +407,53 @@ test('an administrator password without the authenticator code opens nothing (18
   // Everybody else reads what they could read before.
   assert.equal((await as(db, null, 'select id from public.jobs')).rows.length, 1);
   assert.equal((await as(db, EMPLOYER, 'select id from public.jobs')).rows.length, 2);
+});
+
+test('paid days count from the approval, also when an end date was set before (19_paid_days_and_changes.sql)', async () => {
+  const db = await makeDb();
+  await db.exec(file('../../database/supabase/19_paid_days_and_changes.sql')); // safe to run again
+  const days = (table) => value(db, `select round(extract(epoch from expires_at - now()) / 86400)::int from public.${table}`);
+  const admin = (fn, args) => rpc(db, ADMIN, fn, args, { aal: 'aal2' });
+  const soon = new Date(Date.now() + 86400000).toISOString();
+  for (const [kind, table, who, save, name] of [['talent', 'talent_profiles', SEEKER, 'save_my_talent_profile', 'full_name'], ['company', 'companies', EMPLOYER, 'save_my_company', 'name']]) {
+    const { id: listing } = await rpc(db, who, save, [{ [name]: 'Example Name' }]);
+    const paid = await value(db, "select days from public.plans where plan = 'premium60' and listing_type = $1", [kind]);
+    // What happened on 28 December 2026: an end date first, then the payment, then the approval.
+    await admin('admin_set_subscription', [kind, listing, 'free', soon]);
+    const order = await rpc(db, who, 'create_payment_order', [kind, 'premium60', null]);
+    await admin('admin_confirm_payment', [order.id, 'made-up ' + kind]);
+    assert.equal(await value(db, `select expires_at from public.${table}`), null, 'the days have not started');
+    await admin('admin_review', [kind, listing, true, null]);
+    assert.equal(await days(table), paid, kind + ': the full paid days');
+    // Paying again for a live listing still adds to the days that are left.
+    const again = await rpc(db, who, 'create_payment_order', [kind, 'premium60', null]);
+    await admin('admin_confirm_payment', [again.id, 'made-up again ' + kind]);
+    assert.equal(await days(table), paid * 2, kind + ': added to the days left');
+    // An end date set by an administrator without a payment stays.
+    await admin('admin_set_subscription', [kind, listing, 'premium60', soon]);
+    assert.equal(await days(table), 1);
+  }
+});
+
+test('an earned credit used before the approval also gives its full days', async () => {
+  const db = await makeDb();
+  const { id: listing } = await rpc(db, SEEKER, 'save_my_talent_profile', [{ full_name: 'Example Person' }]);
+  await rpc(db, ADMIN, 'admin_set_subscription', ['talent', listing, 'free', new Date(Date.now() + 86400000).toISOString()], { aal: 'aal2' });
+  await db.query("insert into public.talent_credits (user_id, source, plan) values ($1, 'correction', 'premium30')", [SEEKER]);
+  await rpc(db, SEEKER, 'use_talent_credit', [null]);
+  await rpc(db, ADMIN, 'admin_review', ['talent', listing, true, null], { aal: 'aal2' });
+  assert.equal(await value(db, 'select round(extract(epoch from expires_at - now()) / 86400)::int from public.talent_profiles'), 30);
+});
+
+test('only the owner of a job gets its waiting changes', async () => {
+  const db = await makeDb();
+  const made = await liveJob(db);
+  const mine = async (who) => (await rpc(db, who, 'get_my_jobs')) || [];
+  assert.equal((await mine(EMPLOYER))[0].pending_change, null);
+  await rpc(db, EMPLOYER, 'update_my_job', [made.id ?? made, job({ title: 'Senior accountant' })]);
+  const [j] = await mine(EMPLOYER);
+  assert.deepEqual([j.title, j.change_pending, j.pending_change.title], ['Accountant', true, 'Senior accountant']);
+  assert.deepEqual(await mine(OTHER_EMPLOYER), []);
+  await denied(as(db, OTHER_EMPLOYER, 'select pending_change from public.jobs'));
+  await denied(as(db, null, 'select public.get_my_jobs()'));
 });

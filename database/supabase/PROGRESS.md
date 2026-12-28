@@ -3,15 +3,21 @@
 Last updated 28 December 2026.
 
 
-## Updating a company or a job (28 December 2026, branch `feature/company-job-updates`, not uploaded)
+## Paid days and waiting job changes (28 December 2026, branch `fix/paid-days-and-waiting-changes`, not uploaded)
+
+- **Database part live since 28 December 2026:** `19_paid_days_and_changes.sql`, run by the owner on GamHub Dev and live after a backup (57 accounts before and after). The website part goes live with the merge.
+- A profile that was never approved now gets its full paid or earned days from the approval. Before, an end date set with "Set plan" before the payment stayed. This happened once on live on 28 December 2026; the owner corrected the date by hand (checked: 26 February 2027).
+- `get_my_jobs` also gives the owner the changes that wait for review, so the edit window starts from them and a second change keeps the first. With the older database the window still warns instead.
+
+## Updating a company or a job (28 December 2026, live, pull request 30)
 
 - "Update your company" and "Change a posted job" open the owner's own dashboard section (`ghjUpdateMine` in `js/ghj-dashboards.js`, also used by "Update my profile"). Everyone else gets the request form.
 - Company form: industry, location and size are lists taken from the posting form. A second save before approval keeps the first one, waiting pictures included.
-- Jobs: `get_my_jobs` does not return the waiting change, so the edit window warns that saving replaces it. Showing the waiting change needs a small database update; not done.
+- Jobs: `get_my_jobs` does not return the waiting change, so the edit window warns that saving replaces it. Solved by `19_paid_days_and_changes.sql`, above.
 - The forms and the filter on the Companies page offer the same industries and places (before, 9 of 13 industries and every place differed). Guarded by `tests/repo/company-lists.test.mjs`. "IT & Tech" is the shared name, because Discover matches people, jobs and companies by shared words.
 - No database step. The made-up companies in GamHub Dev keep old names until `dev-setup.ps1 -SampleListings` is run again.
 
-## Updating a talent profile (28 December 2026, branch `fix/profile-update`, not uploaded)
+## Updating a talent profile (28 December 2026, live, pull request 29)
 
 - "Update my profile" on the Talent board opens the owner's own dashboard form (`ghjUpdateMyProfile` in `js/ghj-dashboards.js`). Visitors and people without a profile still get the request form, which links to the dashboard.
 - The dashboard form offers the professions as a list, taken from the posting form (the same as the board's filter). A profession typed in earlier stays available.
