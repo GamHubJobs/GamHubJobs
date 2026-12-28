@@ -5,11 +5,11 @@ Last updated 28 December 2026.
 
 ## Paid days and waiting job changes (28 December 2026, branch `fix/paid-days-and-waiting-changes`, not uploaded)
 
-- **Needs the live database step:** `19_paid_days_and_changes.sql`. NOT run on GamHub Dev or live yet.
+- **Database part live since 28 December 2026:** `19_paid_days_and_changes.sql`, run by the owner on GamHub Dev and live after a backup (57 accounts before and after). The website part goes live with the merge.
 - A profile that was never approved now gets its full paid or earned days from the approval. Before, an end date set with "Set plan" before the payment stayed. This happened once on live on 28 December 2026; the owner corrected the date by hand (checked: 26 February 2027).
 - `get_my_jobs` also gives the owner the changes that wait for review, so the edit window starts from them and a second change keeps the first. With the older database the window still warns instead.
 
-## Updating a company or a job (28 December 2026, branch `feature/company-job-updates`, uploaded)
+## Updating a company or a job (28 December 2026, live, pull request 30)
 
 - "Update your company" and "Change a posted job" open the owner's own dashboard section (`ghjUpdateMine` in `js/ghj-dashboards.js`, also used by "Update my profile"). Everyone else gets the request form.
 - Company form: industry, location and size are lists taken from the posting form. A second save before approval keeps the first one, waiting pictures included.
