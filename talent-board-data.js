@@ -176,7 +176,7 @@ const TB_SAMPLE_PROFILES = [
         description: 'Full-stack marketplace app connecting local farmers to buyers — React front end, Supabase backend, real-time order tracking.',
         role: 'Frontend & Backend Developer',
         technologies: ['React', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
-        githubUrl: 'https://github.com/omarceesay/market-connect',
+        githubUrl: '',
       },
       projects: [
         {
@@ -309,7 +309,7 @@ const TB_SAMPLE_PROFILES = [
         description: 'End-to-end UX overhaul of a mobile money app, focused on simplifying transfers for first-time smartphone users.',
         role: 'UI/UX Designer',
         technologies: ['Figma', 'Prototyping', 'User Research'],
-        caseStudyUrl: 'https://behance.net/lamintouray/qmoney-redesign',
+        caseStudyUrl: '',
       },
       projects: [
         {
@@ -319,7 +319,7 @@ const TB_SAMPLE_PROFILES = [
           description: 'Full brand identity and packaging design for a Gambian food startup — logo, colour system, and retail packaging.',
           role: 'Brand Designer',
           technologies: ['Illustrator', 'Photoshop'],
-          caseStudyUrl: 'https://behance.net/lamintouray/ndebaan-foods',
+          caseStudyUrl: '',
         },
         {
           title: 'Kololi Beach Resort — Website Concept',
