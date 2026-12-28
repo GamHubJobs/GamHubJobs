@@ -413,8 +413,9 @@
     if (!(await ready('profile', () => submitTalentDirect(), 'tp-direct-error'))) return;
     const payload = tbCollectProfileForm();   // the same checks as WhatsApp
     if (!payload) return;
-    // The sharing rule for talent profiles is the same whichever way the profile is sent.
-    if (typeof showUnlockModal === 'function') showUnlockModal('talent', () => sendTalent(payload)); else sendTalent(payload);
+    // A new profile needs the five shares, whichever way it is sent. Changing one that exists does not.
+    const acct = await P().account().catch(() => null);
+    if (typeof showUnlockModal === 'function') showUnlockModal(acct && acct.talent ? 'update-talent' : 'talent', () => sendTalent(payload)); else sendTalent(payload);
   }
   async function sendTalent(payload) {
     if (tpRunning) return;
@@ -478,8 +479,7 @@
     if (!(await ready('request', () => submitUpdateDirect(type), 'upd-' + ns + '-direct-error'))) return;
     const collected = ghjUpdCollectAndValidate(type);   // the same checks as WhatsApp and Email
     if (!collected) return;
-    if (type === 'talent' && typeof showUnlockModal === 'function') showUnlockModal('update-talent', () => sendUpdate(type, collected));
-    else sendUpdate(type, collected);
+    sendUpdate(type, collected);
   }
   async function sendUpdate(type, { meta, identify, selected }) {
     if (updRunning) return;

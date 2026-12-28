@@ -361,7 +361,9 @@ function tbUpdatePlanSubmitUI(el) {
   const noteEl  = document.getElementById('tp-submit-note');
   if (labelEl) labelEl.textContent = 'Submit via WhatsApp';
   if (noteEl) {
-    noteEl.textContent = _tbMine && tbPlanRunning(_tbMine) && plan === _tbMine.plan
+    noteEl.textContent = _tbMine && plan === 'free' && !tbPlanRunning(_tbMine)
+      ? 'Your free profile has ended. Choose the Standard or Premium plan to continue.'
+      : _tbMine && tbPlanRunning(_tbMine) && (plan === _tbMine.plan || plan === 'free')
       ? 'Your plan stays as it is: nothing to pay. Our team reviews the changes before they go live.'
       : plan === 'free'
       ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
@@ -1903,7 +1905,7 @@ function tbSubmitProfile() {
   const payload = tbCollectProfileForm();
   if (!payload) return;
   if (typeof showUnlockModal === 'function') {
-    showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
+    showUnlockModal(_tbMine ? 'update-talent' : 'talent', () => tbFinaliseProfileSubmit(payload));
   } else {
     tbFinaliseProfileSubmit(payload);
   }

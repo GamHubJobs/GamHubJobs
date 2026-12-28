@@ -409,7 +409,6 @@ test('the full talent form starts from the saved profile: only what is changed c
   // One thing is changed and saved: no payment, and everything else stays.
   await step('Experience');
   await page.fill(second, 'The corrected text.');
-  await page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1')); // the sharing rule has its own test
   await step('Files and submit');
   await page.waitForSelector('#submit-talent-direct-btn:has-text("Save my changes")');
   await page.locator('#submit-talent-direct-btn').scrollIntoViewIfNeeded();
@@ -453,7 +452,6 @@ test('the full talent form starts from the saved profile: only what is changed c
   const photo = `https://whrlhlssojgpbcwregmf.supabase.co/storage/v1/object/public/public-media/${PEOPLE.seeker.id}/waiting.png`;
   await b.as(PEOPLE.seeker.id, `insert into storage.objects (bucket_id, name, metadata) values ('public-media', $1, '{"mimetype":"image/png","size":2048}')`, [PEOPLE.seeker.id + '/waiting.png']);
   await b.sql(`update public.talent_profiles set pending_change = pending_change || jsonb_build_object('photo_url', $1::text)`, [photo]);
-  await page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1'));
   await step('Files and submit');
   await page.click('#submit-talent-direct-btn');
   await page.waitForSelector('#tp-direct-success h3:has-text("Your changes are saved")');
@@ -475,7 +473,6 @@ test('the full talent form for a plan that ended: no free renewal, a paid plan l
   assert.equal(await page.inputValue('#tpp-experience'), 'Less than 1 year');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scrolling');
   await page.screenshot({ path: `${ARTIFACTS}/full-profile-phone.png` });
-  await page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1')); // the sharing rule has its own test
   await page.click('#tp-page-form .steps-bar button >> nth=4');
   await page.click('#submit-talent-direct-btn');
   await page.waitForTimeout(500);

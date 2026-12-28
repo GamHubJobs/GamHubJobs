@@ -414,6 +414,30 @@ test('an update request is sent directly, reaches the admin with its reference, 
   await emp.ctx.close(); await adm.ctx.close();
 });
 
+test('a request to change a talent profile needs no shares, on the website or on WhatsApp', async () => {
+  const b = await makeBackend();
+  const t = await open(browser, { backend: b.handle });
+  await login(t.page, PEOPLE.seeker);
+  const fill = async () => {
+    await t.page.fill('#upd-tal-idf-name', 'Fatou Example');
+    await t.page.click('#upd-tal-chip-title');
+    await t.page.fill('#upd-tal-field-title', 'Senior Accountant');
+  };
+  await t.page.evaluate(() => showView('update-talent'));
+  await fill();
+  await t.page.click('#upd-tal-direct-btn');
+  await t.page.waitForSelector('#upd-tal-direct-success.show');
+  assert.equal((await b.sql(`select service from public.service_requests`))[0].service, 'update_talent');
+  await t.page.click('[data-direct="another-update"]');
+  await fill();
+  await t.page.click('[onclick="ghjUpdSubmit(\'talent\')"]');
+  await t.page.waitForSelector('#upd-tal-success.show');
+  assert.equal(t.opened.filter((u) => /wa\.me\/2206371941/.test(u)).length, 1);
+  assert.equal(await t.page.locator('#ghj-unlock-overlay').count(), 0);
+  assert.deepEqual(t.errors, []);
+  await t.ctx.close();
+});
+
 for (const type of ['company', 'talent']) {
   test(`phone: the ${type} update page and form put the direct button first, without sideways scrolling`, async () => {
     const b = await makeBackend();
@@ -509,7 +533,6 @@ test('payment first, on a phone and a computer: the title and message are in vie
     await t.page.click('#tp-direct-success button:has-text("Change the plan or the details")');
     await t.page.click('#tb-plan-cards .plan-card[data-plan="free"]');
     await t.page.waitForSelector('#submit-talent-direct-btn:has-text("Submit directly on GamHub Jobs")');
-    await t.page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1'));
     await t.page.click('#submit-talent-direct-btn');
     await t.page.waitForSelector('#tp-direct-success.show h3:has-text("Profile submitted on GamHub Jobs")');
     assert.match((await t.page.textContent('#tp-direct-ref')).trim(), /^TP-[0-9A-F]{8}$/);
