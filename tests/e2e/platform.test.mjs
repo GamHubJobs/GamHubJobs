@@ -419,7 +419,12 @@ test('"Update your company" and "Change a posted job" open the owner\'s own form
   await page.fill('[name=salary]', 'D10,000');
   await page.click('.ghj-pf-form button[type=submit]:has-text("Save"):visible');
   await page.waitForSelector('#job-' + job.id + ' :text("Your changes are waiting for review.")');
-  assert.equal(await edit(), true, 'the owner is told that saving replaces the waiting changes');
+  assert.equal(await edit(), false, 'nothing is replaced');
+  assert.equal(await page.isVisible('text=You have changes waiting for review.'), true);
+  assert.equal(await page.inputValue('[name=salary]'), 'D10,000', 'the form starts from the waiting change');
+  await page.fill('[name=location]', 'Bakau');
+  await page.click('.ghj-pf-form button[type=submit]:has-text("Save"):visible');
+  await until(async () => { const p = (await b.sql('select pending_change from public.jobs where id = $1', [job.id]))[0].pending_change; return p.location === 'Bakau' && p.salary === 'D10,000' && !('pending_change' in p); }, 'both job changes wait together');
   assert.deepEqual([...errors, ...v.errors], []);
   await page.context().close(); await v.page.context().close();
 });

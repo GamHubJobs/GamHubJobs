@@ -63,7 +63,7 @@ echo "$checks" | awk -F '|' '{ printf "  %-8s %s\n", ($2 == "t" ? "ok" : "PROBLE
 # 5. The guide's next step: the protections and platform files, which must run on a restored copy and lose nothing.
 step 'Putting the protections back, as in a real emergency ...'
 for f in 01_containment 02_hardening 05_retire_payments 07_platform 08_platform_functions 09_storage 10_direct_submissions \
-         12_premium_media 13_analytics 14_no_free_renewal 15_pay_before_submission 16_discover 17_paged_lists 18_admin_second_step; do
+         12_premium_media 13_analytics 14_no_free_renewal 15_pay_before_submission 16_discover 17_paged_lists 18_admin_second_step 19_paid_days_and_changes; do
   AS=postgres db -f "/sql/$f.sql" > /dev/null 2> "$W/err" || stop "$f.sql did not run on the restored copy"
 done
 compare after
