@@ -86,7 +86,7 @@ export function TikTok(p: { id: string; url: string; creator: string; open?: boo
   return <div class={`tt tt-${state}`} ref={box}>
     <div class={`tt-box${p.url.includes('/photo/') ? ' tt-photo' : ''}${p.open && !shown ? ' tt-small' : ''}`}>
       {on && <iframe ref={frame} class={shown ? 'seen' : ''} title={`TikTok video by @${p.creator}`} src={`${ORIGIN}/player/v1/${encodeURIComponent(p.id)}?rel=0&description=1&music_info=1${wanted.current ? '&autoplay=1' : ''}`}
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowFullScreen
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"
         onLoad={() => { setShown(true); if (!loaded.current) { loaded.current = true; p.onLoaded?.(); } }} />}
       {/* The player says it is ready only once the video is played; its picture is there as soon as the frame has loaded. */}
       {state === 'idle' && asked ? <button type="button" class="tt-poster" onClick={() => { wanted.current = true; put('loading'); }}>

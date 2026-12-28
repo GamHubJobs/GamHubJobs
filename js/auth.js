@@ -310,9 +310,14 @@ function showAuthModal(afterLoginAction) {
 
   ghjClearAll();
   ghjSetTab('login');
+  if (!overlay.classList.contains('open')) _ghjAuthOpener = document.activeElement;
   overlay.classList.add('open');
   document.body.classList.add('modal-open');
+  /* The window itself, not the first field: a phone's keyboard stays closed until it is wanted. */
+  overlay.tabIndex = -1;
+  overlay.focus({ preventScroll: true });
 }
+let _ghjAuthOpener = null;
 
 function closeAuthModal() {
   const overlay = $id('ghj-auth-overlay');
@@ -324,9 +329,13 @@ function closeAuthModal() {
   if (document.activeElement && overlay && overlay.contains(document.activeElement)) {
     document.activeElement.blur();
   }
+  const wasOpen = overlay && overlay.classList.contains('open');
   if (overlay) overlay.classList.remove('open');
   document.body.classList.remove('modal-open');
   ghjClearAll();
+  /* Keyboard users carry on where they were. */
+  if (wasOpen && _ghjAuthOpener && _ghjAuthOpener.isConnected && _ghjAuthOpener !== document.body) _ghjAuthOpener.focus({ preventScroll: true });
+  _ghjAuthOpener = null;
 }
 
 /* Close on backdrop click */
@@ -337,6 +346,16 @@ function ghjOverlayClick(e) {
 /* ── ESC key closes modal ───────────────────────────────────── */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeAuthModal();
+  if (e.key !== 'Tab') return;
+  /* While it is open, Tab stays inside the sign-in window. */
+  const overlay = $id('ghj-auth-overlay');
+  if (!overlay || !overlay.classList.contains('open')) return;
+  const stops = [...overlay.querySelectorAll('button, input, a[href]')].filter((x) => !x.disabled && x.offsetParent);
+  if (!stops.length) return;
+  const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+  if (!overlay.contains(at) || at === overlay) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
 });
 
 /* ============================================================

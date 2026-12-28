@@ -236,3 +236,26 @@ test('a job that arrives just before the job search starts listening is still sh
   await page.waitForSelector(`#js-job-grid :text("Late Arrival ${last}")`, { timeout: 5000 });
   await ctx.close();
 });
+
+test('sign-in by keyboard: Tab stays inside the window, Escape goes back to the button', async () => {
+  const { page, ctx, errors } = await open(browser, { url: '/job-search' });
+  await page.focus('#nav-login-btn'); await page.keyboard.press('Enter');
+  await page.waitForSelector('#ghj-auth-overlay.open');
+  const inside = () => page.evaluate(() => !!document.activeElement.closest('#ghj-auth-overlay'));
+  for (let i = 0; i < 14; i++) { assert.ok(await inside(), 'Tab ' + i); await page.keyboard.press('Tab'); }
+  for (let i = 0; i < 10; i++) { await page.keyboard.press('Shift+Tab'); assert.ok(await inside(), 'back ' + i); }
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement.id === 'nav-login-btn');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('every page has one main region and one main heading, and "Skip to content" leads to it', async () => {
+  const { page, ctx } = await open(browser);
+  for (const v of ['landing', 'job-search', 'discover', 'companies', 'talent-board', 'employer', 'add-company', 'talent-post', 'smart-search', 'career-guide', 'wizard', 'builder', 'coverletter', 'privacy', 'terms', 'update-job', 'update-company', 'update-talent', 'not-found']) {
+    await page.evaluate((id) => showView(id), v); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility()).length; return { main: seen('main, [role=main]'), title: seen('h1, [role=heading][aria-level="1"]'), skip: document.querySelector(document.querySelector('.skip-link').getAttribute('href'))?.checkVisibility() }; });
+    assert.deepEqual(r, { main: 1, title: 1, skip: true }, v);
+  }
+  await ctx.close();
+});

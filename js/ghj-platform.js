@@ -115,7 +115,7 @@
       id: j.slug, title: j.title, companyId: null, company: j.company, location: j.location || '', category: j.category || j.industry || '',
       industry: j.industry || '', type: String(j.type || 'Full-Time').replace(/^(Full|Part) Time$/i, '$1-Time'), salary: j.salary || '', experience: j.experience || '', plan: j.plan,
       deadline: date ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '',
-      logo: j.logo_url || '', website: j.website || '', email: j.email || '', applyLink: j.apply_url || '',
+      logo: j.logo_url || '', website: webOnly(j.website), email: j.email || '', applyLink: /^mailto:[^\s]+$/i.test(j.apply_url || '') ? j.apply_url : webOnly(j.apply_url),
       applyInfo: j.apply_url ? 'Apply using the link below.' : (j.email ? 'Apply on GamHub Jobs, or email ' + j.email + '.' : ''),
       description: j.description || '', requirements: j.requirements || '', perks: j.perks || '',
       postedDate: (j.submitted_at || '').slice(0, 10), featured: !!j.featured,

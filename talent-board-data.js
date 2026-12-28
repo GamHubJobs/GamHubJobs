@@ -93,7 +93,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'fatou.jallow@example.gm',
     phone: '+220 7XX XXXX',
-    link: 'https://linkedin.com/in/fatoujallow',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {
@@ -166,7 +166,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'omar.ceesay@example.gm',
     phone: '',
-    link: 'https://github.com/omarceesay',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {
@@ -299,7 +299,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'lamin.touray@example.gm',
     phone: '',
-    link: 'https://behance.net/lamintouray',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {
@@ -374,7 +374,7 @@ const TB_SAMPLE_PROFILES = [
     ],
     email: 'isatou.baldeh@example.gm',
     phone: '+220 7XX XXXX',
-    link: 'https://linkedin.com/in/isatou-baldeh',
+    link: '',
     cv_link: '',
     portfolio: {
       featured: {

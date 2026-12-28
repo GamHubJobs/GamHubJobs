@@ -208,7 +208,7 @@ function Feed() {
     call<Post | null>('get_discover_post', { p_id: id }).then((p) => setPinned(p ? postCard(p) : 'gone'), () => setPinned('gone'));
   }
   useEffect(() => {
-    track('feed_view', { tab }); call<Options>('get_discover_options').then(setO, () => {}); pin(); begin(tab);
+    track('feed_view', { tab }); call<Options>('get_discover_options').then(setO, () => setO({ ...NO_OPTIONS })); pin(); begin(tab);
     // Jobs from the database arrive a moment after the built-in ones: a page that is still short takes them in.
     onJobs(() => { if (latest.current.state === 'end') more(latest.current.tab); });
     document.addEventListener('ghj:view', (e) => {
@@ -242,8 +242,9 @@ function Feed() {
   return <div class="disc">
     {pull > 0 && <p class="disc-pull" role="status">{pull >= 90 ? 'Let go to refresh' : 'Pull down to refresh'}</p>}
     <header class="disc-title"><div><h1>Discover</h1><p>Jobs, companies, talent and useful videos, chosen for you.</p></div>
-      <div class="disc-row">{o.submissions && <button type="button" class="btn btn-gold" id="disc-share" onClick={() => shareVideo(o)}><Icon name="plus" /> Share a TikTok video</button>}
-        {o.submissions && <button type="button" class="btn btn-ghost" onClick={() => writePost(o, r.company)}>Write a post</button>}</div></header>
+      {/* The buttons keep their place until the answer is here, so the page does not jump. */}
+      <div class="disc-row" style={o === NO_OPTIONS ? { visibility: 'hidden' } : undefined}>{(o.submissions || o === NO_OPTIONS) && <button type="button" class="btn btn-gold" id="disc-share" onClick={() => shareVideo(o)}><Icon name="plus" /> Share a TikTok video</button>}
+        {(o.submissions || o === NO_OPTIONS) && <button type="button" class="btn btn-ghost" onClick={() => writePost(o, r.company)}>Write a post</button>}</div></header>
     <div class="disc-tabs"><div role="tablist" aria-label="Discover">{TABS.map(([k, l]) => <button key={k} type="button" role="tab" id={'disc-tab-' + k} aria-selected={k === tab} aria-controls="disc-feed" onClick={() => choose(k)}>{l}</button>)}</div>
       <button type="button" class="icon-btn" aria-label="Refresh" title="Refresh" onClick={refresh}><Icon name="refresh" /></button>
       <button type="button" class="icon-btn" id="disc-interests" aria-label="Your interests" title="Your interests" onClick={interests}><Icon name="filter" /></button></div>

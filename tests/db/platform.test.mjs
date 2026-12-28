@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = (p) => new URL(p, import.meta.url);
 const file = (p) => readFileSync(here(p), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql']
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql']
   .map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -77,7 +77,7 @@ test('the migrations load on the live schema, and running them again changes not
   assert.deepEqual(verify.rows.filter((r) => !r.ok), [], 'the 19 December checks still pass');
 });
 
-test('existing website behaviour is kept: public jobs, sign-up, the admin job list and direct approval', async () => {
+test('existing website behaviour is kept: public jobs, sign-up and approval', async () => {
   const db = await makeDb();
   const uid = id(9);
   await db.transaction(async (tx) => {
@@ -89,8 +89,7 @@ test('existing website behaviour is kept: public jobs, sign-up, the admin job li
   const anon = await as(db, null, 'select id, title, company from public.jobs');
   assert.deepEqual(anon.rows.map((r) => r.title), ['Old live job']);
   const { id: pending } = await rpc(db, EMPLOYER, 'submit_job', [job()]);
-  assert.equal((await as(db, ADMIN, 'select * from public.get_all_jobs_admin()')).rows.length, 2);
-  await as(db, ADMIN, 'update public.jobs set approved = true where id = $1', [pending]); // the old admin screen's way
+  await rpc(db, ADMIN, 'admin_review', ['job', pending, true, null]);
   const days = await value(db, `select round(extract(epoch from expires_at - now()) / 86400)::int from public.jobs where id = $1`, [pending]);
   assert.equal(days, 7, 'free listings run 7 days, as the plan card says');
 });
@@ -384,4 +383,28 @@ test('emails respect the opt-out; reminders are sent once', async () => {
   await db.exec(`update public.jobs set expires_at = now() + interval '2 days' where owner_id is not null`);
   assert.equal((await server(db, 'run_daily_tasks', [])).reminders, 1);
   assert.equal((await server(db, 'run_daily_tasks', [])).reminders, 0);
+});
+
+test('an administrator password without the authenticator code opens nothing (18_admin_second_step.sql)', async () => {
+  const db = await makeDb();
+  await upload(db, SEEKER);
+  const doc = await value(db, 'select id from public.documents limit 1');
+  const { id: pending } = await rpc(db, EMPLOYER, 'submit_job', [job()]);
+  const files = (options) => as(db, ADMIN, `select name from storage.objects where bucket_id = 'private-documents'`, [], options).then((r) => r.rows.length);
+  const waiting = (options) => as(db, ADMIN, 'select id from public.jobs where not approved', [], options).then((r) => r.rows.length);
+  assert.deepEqual([await files(), await waiting()], [1, 1], 'with the second step switched off, as before');
+  await rpc(db, ADMIN, 'admin_set_setting', ['admin_mfa_required', true], { aal: 'aal2' });
+  assert.deepEqual([await files(), await waiting()], [0, 0], 'the password alone');
+  await refused(rpc(db, ADMIN, 'document_path', [doc]), 'NOT_FOUND');
+  await refused(rpc(db, ADMIN, 'admin_overview'), 'MFA_REQUIRED');
+  await refused(rpc(db, SEEKER, 'admin_overview', [], { aal: 'aal2' }), 'ADMIN_ONLY');
+  assert.deepEqual([await files({ aal: 'aal2' }), await waiting({ aal: 'aal2' })], [1, 1], 'with the code');
+  assert.ok(await rpc(db, ADMIN, 'document_path', [doc], { aal: 'aal2' }));
+  // Not even with the code: jobs change through the checked functions only.
+  await denied(as(db, ADMIN, 'update public.jobs set approved = true where id = $1', [pending], { aal: 'aal2' }));
+  await denied(as(db, ADMIN, 'delete from public.jobs where id = $1', [pending], { aal: 'aal2' }));
+  await denied(as(db, ADMIN, 'select * from public.get_all_jobs_admin()', [], { aal: 'aal2' }));
+  // Everybody else reads what they could read before.
+  assert.equal((await as(db, null, 'select id from public.jobs')).rows.length, 1);
+  assert.equal((await as(db, EMPLOYER, 'select id from public.jobs')).rows.length, 2);
 });

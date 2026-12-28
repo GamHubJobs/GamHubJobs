@@ -1028,7 +1028,7 @@ function tbCreateCard(profile) {
     <div class="tb-card-head">
       ${tbGetAvatarHTML(profile, 52)}
       <div class="tb-card-info">
-        <h3 class="tb-card-name">${tbEsc(profile.name)}</h3>
+        <h3 aria-level="2" class="tb-card-name">${tbEsc(profile.name)}</h3>
         <p class="tb-card-title">${tbEsc(profile.title)}</p>
       </div>
     </div>
@@ -1348,6 +1348,7 @@ function tbContactCandidate(id) {
   const profile = TB_PROFILES.find(p => String(p.id) === String(id));
   // Profiles from the database keep their email private: the message goes through GamHub Jobs.
   if (profile && profile._db && window.GHJDashboards) { GHJDashboards.contactTalent(profile); return; }
+  if (profile && tbIsSample(profile)) { tbToast('This is a sample profile, not a real candidate, so there is nobody to contact.', 'default'); return; }
   if (!profile || !profile.email) {
     tbToast('No contact email available for this profile.', 'error');
     return;
@@ -2205,7 +2206,7 @@ function tbRenderProjectDetailHTML(profile, project) {
       </div>
     ` : ''}
     <section class="jd-section jd-section-apply" style="margin-top:24px">
-      <h3 class="jd-section-title"><span class="jd-section-icon">${TB_ICON.rocket}</span> Interested in working with this talent?</h3>
+      <h3 aria-level="2" class="jd-section-title"><span class="jd-section-icon">${TB_ICON.rocket}</span> Interested in working with this talent?</h3>
       <div class="jd-apply-actions">
         <button type="button" class="jd-apply-btn jd-apply-btn-primary" data-ghj-pd-contact>Contact</button>
       </div>

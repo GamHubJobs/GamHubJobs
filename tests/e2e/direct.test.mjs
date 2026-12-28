@@ -540,3 +540,26 @@ test('no page hides its title under the top bar, on a phone or a computer', asyn
     await ctx.close();
   }
 });
+
+test('apply links: web and email links work, anything else is left out even if it reached the database', async () => {
+  const b = await makeBackend();
+  const { id } = await b.rpc(PEOPLE.employer.id, 'submit_job', { p: { title: 'Clerk', company: 'Example Ltd', email: 'hr@example.test', location: 'Banjul', description: 'A made-up job.', application_mode: 'both', plan: 'free' } });
+  const v = await open(browser, { backend: b.handle });
+  for (const [slug, link, want] of [['clerk-web', 'https://apply.example/job', 'https://apply.example/job'], ['clerk-mail', 'mailto:hr@example.test', 'mailto:hr@example.test'], ['clerk-bad', 'javascript:alert(1)', '']]) {
+    await b.sql('update public.jobs set approved = true, slug = $2, apply_url = $3, website = $3 where id = $1', [id, slug, link]);
+    await v.page.goto('http://app.local/job/' + slug);
+    await v.page.waitForSelector('#jd-page-title:text("Clerk")');
+    assert.equal(await v.page.evaluate((s) => JOB_LISTINGS.find((j) => j.id === s).applyLink, slug), want);
+    assert.doesNotMatch(await v.page.innerHTML('#view-job-details'), /javascript:/);
+  }
+  assert.deepEqual(v.errors, []);
+  await v.ctx.close();
+});
+
+test('a sample profile says so instead of opening an email to nobody', async () => {
+  const v = await open(browser, { url: '/talent-board' });
+  await v.page.locator('#tb-profile-grid .tb-card', { hasText: 'Sample profile' }).first().locator('button:has-text("Contact")').click();
+  await v.page.waitForSelector('text=This is a sample profile');
+  assert.deepEqual(v.opened, []);
+  await v.ctx.close();
+});

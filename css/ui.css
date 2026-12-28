@@ -105,7 +105,7 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 /* ── Page headers: one quiet style ── */
 .js-topbar, .employer-topbar, .tb-topbar, .co-add-topbar, .cl-topbar, .js-search-section, .ss-topbar { background: none; background-image: none !important; }
 .js-topbar, .employer-topbar, .tb-topbar, .co-add-topbar, .ss-topbar { border-bottom: 0; }
-.js-topbar-title, .tb-topbar-title, .employer-topbar h2, .co-add-topbar h2 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; color: var(--text); }
+.js-topbar-title, .tb-topbar-title, .employer-topbar h2, .co-add-topbar h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 700; color: var(--text); }
 .js-topbar-title, .employer-topbar h1 { letter-spacing: -.01em; }
 .employer-topbar h1 { font-size: clamp(26px, 3vw, 34px); }
 .page-sub { font-size: 15px; color: var(--text2); }
@@ -117,7 +117,7 @@ body.view-employer .wa-widget, body.view-add-company .wa-widget, body.view-talen
 .employer-topbar, .co-add-topbar { height: auto; padding-top: 32px; padding-bottom: 16px; }
 /* One column with the form below it. */
 .co-add-topbar { max-width: 640px; margin: 0 auto; padding-left: 24px; padding-right: 24px; flex-wrap: wrap; }
-.co-add-topbar h2 > .icon { display: none; }
+.co-add-topbar h1 > .icon { display: none; }
 #view-job-details { background-image: none; }
 
 /* ── The deadline tile: when a job closes, on every list ── */
