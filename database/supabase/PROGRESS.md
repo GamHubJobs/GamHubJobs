@@ -3,9 +3,9 @@
 Last updated 28 December 2026.
 
 
-## Paid days and waiting job changes (28 December 2026, branch `fix/paid-days-and-waiting-changes`, not uploaded)
+## Paid days and waiting job changes (28 December 2026, live, pull request 31)
 
-- **Database part live since 28 December 2026:** `19_paid_days_and_changes.sql`, run by the owner on GamHub Dev and live after a backup (57 accounts before and after). The website part goes live with the merge.
+- **Database part live since 28 December 2026:** `19_paid_days_and_changes.sql`, run by the owner on GamHub Dev and live after a backup (57 accounts before and after).
 - A profile that was never approved now gets its full paid or earned days from the approval. Before, an end date set with "Set plan" before the payment stayed. This happened once on live on 28 December 2026; the owner corrected the date by hand (checked: 26 February 2027).
 - `get_my_jobs` also gives the owner the changes that wait for review, so the edit window starts from them and a second change keeps the first. With the older database the window still warns instead.
 
