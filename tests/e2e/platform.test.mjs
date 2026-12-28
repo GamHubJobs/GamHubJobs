@@ -309,3 +309,55 @@ test('plan cards show the prices the database charges, and a plan taken off sale
   assert.deepEqual(emp.errors, []);
   await emp.ctx.close();
 });
+
+test('"Update my profile" opens the owner\'s own form with the board\'s professions; a second save keeps the first; everyone else gets the request form', async () => {
+  const b = await makeBackend();
+  await b.sql(`insert into public.talent_profiles (owner_id, slug, full_name, headline, category, bio, skills, email, details, status, approved_at, plan, expires_at)
+    values ($1, 'example-person', 'Example Person', 'Undergraduate', 'Marketing', 'A made-up profile.', '{Programming}', 'person@example.test', '{"availability":"Immediately"}', 'approved', now(), 'premium60', now() + interval '60 days')`, [PEOPLE.seeker.id]);
+  const row = async () => (await b.sql('select category, headline, skills, details, plan, status, pending_change from public.talent_profiles'))[0];
+  const board = async (page) => { await page.evaluate(() => showView('talent-board')); await page.click('#tb-update-profile-btn'); };
+
+  // A visitor, and somebody without a profile: the request form, as before.
+  const v = await open(browser, { backend: b.handle });
+  await board(v.page);
+  await v.page.waitForSelector('#view-update-talent.active');
+  assert.equal(await v.page.getAttribute('#upd-tal-form .form-subtitle a', 'href'), '/dashboard?tab=talent');
+  await v.page.evaluate(() => showView('dashboard'));
+  await v.page.waitForSelector('#ghj-dash-root [role=heading][aria-level="1"]:has-text("Please sign in")');
+  await login(v.page, PEOPLE.employer);
+  await board(v.page);
+  await v.page.waitForSelector('#view-update-talent.active');
+
+  // The owner: straight to the form, with the same professions as the board's filter.
+  const { page, errors } = await open(browser, { backend: b.handle });
+  await login(page, PEOPLE.seeker);
+  await board(page);
+  await page.waitForSelector('#view-dashboard.active [data-form=talent]');
+  assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, '/dashboard?tab=talent');
+  const form = '[data-form=talent]', offered = (sel) => page.$$eval(sel + ' option', (o) => o.map((x) => x.value).filter(Boolean));
+  assert.deepEqual(await offered(form + ' [name=category]'), await offered('#tb-cat'), 'the same list as the filter');
+  assert.equal(await page.inputValue(form + ' [name=category]'), 'Marketing');
+  await page.selectOption(form + ' [name=category]', 'IT & Tech');
+  const save = async (check, what) => { await page.click(form + ' [type=submit]'); await until(async () => { const p = (await row()).pending_change; return p && check(p); }, what); await page.waitForSelector('#ghj-dash-panel :text("Your latest changes are waiting for review.")'); };
+  await save((p) => p.category === 'IT & Tech', 'the first change');
+  await until(async () => (await page.inputValue(form + ' [name=category]')) === 'IT & Tech', 'the form shows what was written last');
+  await page.fill(form + ' [name=skills]', 'Programming, Digital strategy');
+  await save((p) => p.skills.length === 2, 'the second change');
+  let now = await row();
+  assert.equal(now.category, 'Marketing', 'the public profile waits for the review');
+  assert.equal(now.pending_change.category, 'IT & Tech', 'the second save keeps the first change');
+
+  // After approval the filter finds the profile; the plan and the other details are untouched.
+  await b.rpc(PEOPLE.admin.id, 'admin_review', { p_kind: 'talent', p_id: (await b.sql('select id from public.talent_profiles'))[0].id, p_approve: true, p_note: null });
+  now = await row();
+  assert.deepEqual([now.category, now.skills, now.plan, now.status, now.pending_change, now.details.availability], ['IT & Tech', ['Programming', 'Digital strategy'], 'premium60', 'approved', null, 'Immediately']);
+
+  // Back returns to the board, and the request form can still be reached from the dashboard.
+  await page.goBack();
+  await page.waitForSelector('#view-talent-board.active');
+  await page.click('#tb-update-profile-btn');
+  await page.click(form + ' ~ p [data-view="update-talent"]');
+  await page.waitForSelector('#view-update-talent.active');
+  assert.deepEqual([...errors, ...v.errors], []);
+  await page.context().close(); await v.page.context().close();
+});

@@ -58,8 +58,24 @@
   }
   const noticeTitle = (n) => { const to = noticeLink(n); return to ? '<a href="' + esc(to) + '" data-act="notice"><b>' + esc(n.title) + '</b></a>' : '<b>' + esc(n.title) + '</b>'; };
   const badge = (s) => '<span class="ghj-pf-badge ghj-pf-' + esc(s) + '">' + esc(STATUS_LABEL[s] || words(s)) + '</span>';
-  const signedOut = (text) => '<div class="ghj-profile-card ghj-pf-center"><h2>Please sign in</h2><p>' + text + '</p>' +
+  const signedOut = (text) => '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Please sign in</h2><p>' + text + '</p>' +
     '<button class="btn btn-gold" data-act="signin">Sign in</button></div>';
+
+  /** Changes that wait for review are what the owner last wrote: the form starts from them, so a second save keeps the first. */
+  const latest = (x) => Object.assign({}, x, x.pending_change || {});
+  /** "Update my profile" on the talent board: the owner's own form, or the request form for everyone else. */
+  window.ghjUpdateMyProfile = async function (btn) {
+    let mine = false;
+    if (P() && P().signedIn()) {
+      btn.disabled = true;
+      try { mine = !!(await P().account()).talent; } catch (err) { /* the request form still works */ }
+      btn.disabled = false;
+      if (currentView !== 'talent-board') return; // the visitor went elsewhere meanwhile
+    }
+    if (!mine) { showView('update-talent'); return; }
+    history.pushState({ ghjView: 'dashboard' }, '', '/dashboard?tab=talent');
+    showView('dashboard');
+  };
 
   async function guarded(btn, work) {
     if (btn) { btn.disabled = true; btn.classList.add('btn-submitting'); }
@@ -513,24 +529,25 @@
     },
     contributor: (el) => window.ghjPanel('contributor', el),
     async talent(el, acct) {
-      const t = acct.talent || {};
+      const t = acct.talent || {}, f = latest(t);
       const free = await freeCredits();
       el.innerHTML = (free.left ? '<div class="ghj-profile-card" id="ghj-free-credit"><h3>You have ' + free.left + ' free talent listing credit' + (free.left > 1 ? 's' : '') + '</h3><p>One credit pays for ' + esc(free.label) + ' for ' + duration(free.days) + ', with nothing to pay. You earned it by sharing videos.</p>' +
         (acct.talent ? '<button class="btn btn-gold btn-sm" data-act="use-credit">Use one free credit</button>' : '<p class="ghj-pf-muted">Create your profile below first. Then you can use the credit here.</p>') + '</div>' : '') + '<div class="ghj-profile-card"><div class="ghj-pf-head"><h3>Talent profile</h3>' + (acct.talent ? badge(statusOf(t)) : '') + '</div>' + (acct.talent ? unpaid(t, 'talent', 'talent profile') + ended(t, 'profile') : '') +
         (acct.talent ? '<p class="ghj-pf-muted">Shown on the talent board: ' + (t.visibility === 'public' && statusOf(t) === 'approved' ? 'yes' : 'no') + ' · ' + esc(planName(t.plan)) + ' plan' + (t.expires_at ? ' until ' + day(t.expires_at) : '') +
           ' <button class="btn btn-ghost btn-sm" data-act="talent-visibility" data-on="' + (t.visibility !== 'public') + '">' + (t.visibility === 'public' ? 'Hide my profile' : 'Show my profile') + '</button></p>' : '') +
         (t.review_note ? '<p class="ghj-pf-note">Review note: ' + esc(t.review_note) + '</p>' : '') + (t.pending_change ? '<p class="ghj-pf-note">Your latest changes are waiting for review.</p>' : '') +
-        '<form data-form="talent" class="ghj-pf-form">' + field('full_name', 'Full name', t.full_name, true) + field('headline', 'Headline, for example "Registered nurse"', t.headline) +
-        field('category', 'Field', t.category) + field('location', 'Location', t.location) + field('experience_years', 'Years of experience', t.experience_years, false, 'number') +
-        field('skills', 'Skills, separated by commas', (t.skills || []).join(', ')) + field('email', 'Contact email (not shown publicly)', t.email) + field('phone', 'Phone (not shown publicly)', t.phone) +
-        area('bio', 'About you', t.bio, 'summary', 600) +
+        '<form data-form="talent" class="ghj-pf-form">' + field('full_name', 'Full name', f.full_name, true) + field('headline', 'Headline, for example "Registered nurse"', f.headline) +
+        professionChoice(f.category) + field('location', 'Location', f.location) + field('experience_years', 'Years of experience', f.experience_years, false, 'number') +
+        field('skills', 'Skills, separated by commas', (f.skills || []).join(', ')) + field('email', 'Contact email (not shown publicly)', f.email) + field('phone', 'Phone (not shown publicly)', f.phone) +
+        area('bio', 'About you', f.bio, 'summary', 600) +
         (t.photo_url ? '<p class="ghj-pf-muted">Current photo:</p><div class="ghj-pf-thumbs">' + pic(t.photo_url, 'Profile photo') + '</div>' : '') +
         (t.held_media && t.held_media.photo_url ? '<p class="ghj-pf-muted">Kept for you, and shown when your Premium plan starts:</p><div class="ghj-pf-thumbs">' + pic(t.held_media.photo_url, 'Waiting for Premium') + '</div>' : '') +
         (t.plan === 'premium60' ? pickerHtml('ghj-tp-photo', t.photo_url ? 'Replace the profile photo (PNG, JPG or WebP, 2 MB)' : 'Profile photo (optional; PNG, JPG or WebP, 2 MB)', IMAGES, 'Choose photo', false) +
           progressBox('ghj-tp-progress') : premiumNote('A profile photo comes with the Premium plan.')) +
         '<button class="btn btn-gold btn-sm" type="submit">' + (acct.talent ? 'Save changes' : 'Create talent profile') + '</button></form>' +
         '<p class="ghj-pf-muted">Certificates and portfolio files are under <a href="#" data-act="dash-tab" data-tab="documents">CVs and documents</a>; you can add them to an application.</p>' +
-        '<p class="ghj-pf-muted">The full talent form with portfolio and history is on <a href="/post-my-profile" data-act="view" data-view="talent-post">Post your profile</a>; it saves here too.</p></div>';
+        '<p class="ghj-pf-muted">The full talent form with portfolio and history is on <a href="/post-my-profile" data-act="view" data-view="talent-post">Post your profile</a>; it saves here too.</p>' +
+        (acct.talent ? '<p class="ghj-pf-muted">To change your availability, work history, education or portfolio, you can also <a href="#" data-act="view" data-view="update-talent">send our team an update request</a>.</p>' : '') + '</div>';
       el._photo = null;
       if (window.GHJDirect && t.plan === 'premium60') el._photo = window.GHJDirect.picker(el.querySelector('#ghj-tp-photo'), { kind: 'picture', max: 1 });
     },
@@ -633,6 +650,13 @@
     }
   }
 
+  /** The professions of the talent form and the board's filter; one typed in earlier stays available. */
+  function professionChoice(now) {
+    const all = Array.from(document.querySelectorAll('#tpp-category option')).map((o) => o.value).filter((v) => v && v !== 'Select category');
+    if (now && !all.includes(now)) all.unshift(now);
+    return '<label class="ghj-auth-label" for="ghj-in-profession">Profession category</label><select id="ghj-in-profession" name="category" class="ghj-auth-input"><option value="">Select category</option>' +
+      all.map((c) => '<option' + (c === now ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>';
+  }
   /** The job fields offered on the posting form; an older job's own field stays available. */
   function fieldChoice(now) {
     const all = Array.from(document.querySelectorAll('#pj-category option')).map((o) => o.value).filter(Boolean);
@@ -674,7 +698,7 @@
     if (!P().signedIn()) { root.innerHTML = signedOut('This page is for the GamHub Jobs team.'); return; }
     let acct;
     try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; return; }
-    if (!acct.profile.is_admin) { root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2>Administrators only</h2><p>This page is for the GamHub Jobs team.</p></div>'; return; }
+    if (!acct.profile.is_admin) { root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Administrators only</h2><p>This page is for the GamHub Jobs team.</p></div>'; return; }
     if (acct.settings.admin_mfa_required && acct.mfa !== 'aal2') { await mfaGate(root); return; }
     root.innerHTML = '<div class="ghj-acct-heading"><h1>Admin dashboard</h1><p>Every action here is recorded in the activity log. <a href="#" data-guides>Guides</a></p></div>' +
       '<div class="ghj-pf-shell">' + sections('admin-tab', 'Admin', ADMIN_TABS, adminTab, {}) +
@@ -693,7 +717,7 @@
   async function mfaGate(root) {
     const { data } = await supabaseClient.auth.mfa.listFactors();
     const factor = data && data.totp && data.totp.find((f) => f.status === 'verified');
-    root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2>Confirm it is you</h2><p>Administrators need a code from an authenticator app (such as Google Authenticator).</p><div id="ghj-mfa-box"></div></div>';
+    root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Confirm it is you</h2><p>Administrators need a code from an authenticator app (such as Google Authenticator).</p><div id="ghj-mfa-box"></div></div>';
     const box = document.getElementById('ghj-mfa-box');
     let factorId = factor && factor.id;
     if (!factorId) {
@@ -1098,9 +1122,10 @@
       const bar = progressBar('ghj-tp-progress');
       const steps = photo ? [{ picture: true, file: photo, label: 'Uploading the photo' }] : [];
       const done = steps.length ? await window.GHJDirect.uploadAll(steps, bar) : null;
-      const p = Object.assign({}, v, { skills: v.skills.split(',').map((x) => x.trim()).filter(Boolean), details: prior.details || {} });
+      const p = Object.assign({}, v, { skills: v.skills.split(',').map((x) => x.trim()).filter(Boolean), details: latest(prior).details || {} });
       delete p['ghj-tp-photo-input'];
       if (photo) p.photo_url = steps[0].result.url;
+      else if (prior.pending_change && prior.pending_change.photo_url) p.photo_url = prior.pending_change.photo_url; // still waiting for review
       let saved;
       try { saved = await P().call('save_my_talent_profile', { p }); }
       catch (err) { if (done) await window.GHJDirect.undoUploads(done); bar.hide(); throw err; }
