@@ -3,6 +3,14 @@
 Last updated 28 December 2026.
 
 
+## Updating a company or a job (28 December 2026, branch `feature/company-job-updates`, not uploaded)
+
+- "Update your company" and "Change a posted job" open the owner's own dashboard section (`ghjUpdateMine` in `js/ghj-dashboards.js`, also used by "Update my profile"). Everyone else gets the request form.
+- Company form: industry, location and size are lists taken from the posting form. A second save before approval keeps the first one, waiting pictures included.
+- Jobs: `get_my_jobs` does not return the waiting change, so the edit window warns that saving replaces it. Showing the waiting change needs a small database update; not done.
+- The forms and the filter on the Companies page offer the same industries and places (before, 9 of 13 industries and every place differed). Guarded by `tests/repo/company-lists.test.mjs`. "IT & Tech" is the shared name, because Discover matches people, jobs and companies by shared words.
+- No database step. The made-up companies in GamHub Dev keep old names until `dev-setup.ps1 -SampleListings` is run again.
+
 ## Updating a talent profile (28 December 2026, branch `fix/profile-update`, not uploaded)
 
 - "Update my profile" on the Talent board opens the owner's own dashboard form (`ghjUpdateMyProfile` in `js/ghj-dashboards.js`). Visitors and people without a profile still get the request form, which links to the dashboard.

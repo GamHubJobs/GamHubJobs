@@ -836,7 +836,7 @@
     <p class="co-hero-sub">Who is hiring in The Gambia, what they do, and the jobs they have open.</p>
     <div class="co-hero-actions">
       <button class="btn btn-gold btn-sm" id="co-list-company-btn" onclick="showView('add-company')">List your company</button>
-      <button class="btn btn-outline btn-sm" id="co-update-company-btn" onclick="showView('update-company')">Update your company</button>
+      <button class="btn btn-outline btn-sm" id="co-update-company-btn" onclick="ghjUpdateMine(this, 'company')">Update your company</button>
     </div>
   </div>
 
@@ -858,30 +858,36 @@
       <div class="co-filter-row">
         <select class="js-select" id="co-industry" aria-label="Industry" onchange="filterCompanies()">
           <option value="">All industries</option>
-          <option value="IT & Tech">IT &amp; Tech</option>
-          <option value="Marketing">Marketing</option>
-          <option value="Finance">Finance</option>
-          <option value="Design">Design</option>
-          <option value="NGO">NGO</option>
-          <option value="Healthcare">Healthcare</option>
-          <option value="Education">Education</option>
-          <option value="Hospitality">Hospitality</option>
-          <option value="Agriculture">Agriculture</option>
-          <option value="Media">Media</option>
-          <option value="Legal">Legal</option>
-          <option value="HR">HR</option>
-          <option value="Government">Government</option>
-          <option value="Retail">Retail</option>
+          <option>Banking &amp; Finance</option>
+          <option>NGO / Development</option>
+          <option>IT &amp; Tech</option>
+          <option>Healthcare</option>
+          <option>Education</option>
+          <option>Government</option>
+          <option>Hospitality &amp; Tourism</option>
+          <option>Media &amp; Communications</option>
+          <option>Construction &amp; Engineering</option>
+          <option>Agriculture</option>
+          <option>Retail &amp; FMCG</option>
+          <option>Transport &amp; Logistics</option>
+          <option>Energy &amp; Utilities</option>
+          <option>Other</option>
         </select>
         <select class="js-select" id="co-location" aria-label="Location" onchange="filterCompanies()">
           <option value="">All locations</option>
-          <option>Banjul, Gambia</option>
-          <option>Serekunda, Gambia</option>
-          <option>Bakau, Gambia</option>
-          <option>Fajara, Gambia</option>
-          <option>Kololi, Gambia</option>
-          <option>Brikama, Gambia</option>
-          <option>Kanifing, Gambia</option>
+          <option>Banjul</option>
+          <option>Serrekunda</option>
+          <option>Bakau</option>
+          <option>Fajara</option>
+          <option>Kololi</option>
+          <option>Kairaba Avenue</option>
+          <option>Brikama</option>
+          <option>Kanifing</option>
+          <option>Lamin</option>
+          <option>Basse</option>
+          <option>Remote / Online</option>
+          <option>Multiple Locations</option>
+          <option>The Gambia (Nationwide)</option>
         </select>
         <label class="co-checkbox-filter">
           <input type="checkbox" id="co-open-only" onchange="filterCompanies()">
@@ -1028,7 +1034,7 @@
             <option value="">Select industry</option>
             <option>Banking &amp; Finance</option>
             <option>NGO / Development</option>
-            <option>Technology &amp; ICT</option>
+            <option>IT &amp; Tech</option>
             <option>Healthcare</option>
             <option>Education</option>
             <option>Government</option>
@@ -1038,6 +1044,7 @@
             <option>Agriculture</option>
             <option>Retail &amp; FMCG</option>
             <option>Transport &amp; Logistics</option>
+            <option>Energy &amp; Utilities</option>
             <option>Other</option>
           </select>
         </div>
@@ -1278,7 +1285,7 @@
 
     <!-- Update Request form -->
     <div class="post-job-form" id="upd-co-form">
-      <p class="form-subtitle">This sends an update request to our team; it doesn't change your listing directly. If your company is in your dashboard, you can also edit it there.</p>
+      <p class="form-subtitle">This sends an update request to our team; it doesn't change your listing directly. If you added it with an account, log in and <a href="/dashboard?tab=company">edit it in your dashboard</a> instead.</p>
 
       <div class="section-label" style="margin-bottom:20px">Which company is this?</div>
 
@@ -1314,7 +1321,7 @@
           <div class="form-group" style="margin-bottom:0">
             <label for="upd-co-field-industry">Enter the updated version:</label>
             <select class="form-control" id="upd-co-field-industry">
-              <option value="">Select…</option><option value="Banking &amp; Finance">Banking &amp; Finance</option><option value="NGO / Development">NGO / Development</option><option value="Technology &amp; ICT">Technology &amp; ICT</option><option value="Healthcare">Healthcare</option><option value="Education">Education</option><option value="Government">Government</option><option value="Hospitality &amp; Tourism">Hospitality &amp; Tourism</option><option value="Media &amp; Communications">Media &amp; Communications</option><option value="Construction &amp; Engineering">Construction &amp; Engineering</option><option value="Agriculture">Agriculture</option><option value="Retail &amp; FMCG">Retail &amp; FMCG</option><option value="Transport &amp; Logistics">Transport &amp; Logistics</option><option value="Other">Other</option>
+              <option value="">Select…</option><option value="Banking &amp; Finance">Banking &amp; Finance</option><option value="NGO / Development">NGO / Development</option><option value="IT &amp; Tech">IT &amp; Tech</option><option value="Healthcare">Healthcare</option><option value="Education">Education</option><option value="Government">Government</option><option value="Hospitality &amp; Tourism">Hospitality &amp; Tourism</option><option value="Media &amp; Communications">Media &amp; Communications</option><option value="Construction &amp; Engineering">Construction &amp; Engineering</option><option value="Agriculture">Agriculture</option><option value="Retail &amp; FMCG">Retail &amp; FMCG</option><option value="Transport &amp; Logistics">Transport &amp; Logistics</option><option value="Energy &amp; Utilities">Energy &amp; Utilities</option><option value="Other">Other</option>
             </select>
           </div>
         </div>
@@ -1610,7 +1617,7 @@
     
 
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px">
-      <button class="btn btn-ghost btn-sm" id="ep-update-job-btn" onclick="showView('update-job')">Change a posted job</button>
+      <button class="btn btn-ghost btn-sm" id="ep-update-job-btn" onclick="ghjUpdateMine(this, 'jobs')">Change a posted job</button>
       <button type="button" class="btn btn-ghost btn-sm" data-guide-start="post-job">Show me how</button>
     </div>
 
@@ -1650,7 +1657,7 @@
                   <option value="">Select industry</option>
                   <option>Banking &amp; Finance</option>
                   <option>NGO / Development</option>
-                  <option>Technology &amp; ICT</option>
+                  <option>IT &amp; Tech</option>
                   <option>Healthcare</option>
                   <option>Education</option>
                   <option>Government</option>
@@ -1660,6 +1667,7 @@
                   <option>Agriculture</option>
                   <option>Retail &amp; FMCG</option>
                   <option>Transport &amp; Logistics</option>
+                  <option>Energy &amp; Utilities</option>
                   <option>Other</option>
                 </select>
               </div>
@@ -2002,7 +2010,7 @@
 
     <!-- Update Request form -->
     <div class="post-job-form" id="upd-job-form">
-      <p class="form-subtitle">This sends an update request to our team; it doesn't change your listing directly. If the job is in your dashboard, you can also edit it there.</p>
+      <p class="form-subtitle">This sends an update request to our team; it doesn't change your listing directly. If you posted it with an account, log in and <a href="/dashboard?tab=jobs">edit it in your dashboard</a> instead.</p>
 
       <div class="section-label" style="margin-bottom:20px">Which job listing is this?</div>
 
@@ -2784,7 +2792,7 @@
         <button class="btn btn-gold btn-sm" id="tb-post-btn" onclick="tbShowPostForm()">
           Post my profile
         </button>
-        <button class="btn btn-outline btn-sm" id="tb-update-profile-btn" onclick="ghjUpdateMyProfile(this)">
+        <button class="btn btn-outline btn-sm" id="tb-update-profile-btn" onclick="ghjUpdateMine(this, 'talent')">
           Update my profile
         </button>
       </div>

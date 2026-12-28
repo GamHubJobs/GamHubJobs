@@ -361,3 +361,65 @@ test('"Update my profile" opens the owner\'s own form with the board\'s professi
   assert.deepEqual([...errors, ...v.errors], []);
   await page.context().close(); await v.page.context().close();
 });
+
+test('"Update your company" and "Change a posted job" open the owner\'s own forms; the lists match the filter; a second change is never lost silently', async () => {
+  const b = await makeBackend();
+  const { page, errors } = await open(browser, { backend: b.handle });
+  const form = '[data-form=company]', values = (sel) => page.$$eval(sel + ' option', (o) => o.map((x) => x.value).filter(Boolean));
+  const press = async (view, button) => { await page.evaluate((v) => showView(v), view); await page.click(button); };
+
+  // Without a company or a job in the account: the request forms, which point to the dashboard.
+  await login(page, PEOPLE.employer);
+  await press('companies', '#co-update-company-btn');
+  await page.waitForSelector('#view-update-company.active .form-subtitle a[href="/dashboard?tab=company"]');
+  await press('employer', '#ep-update-job-btn');
+  await page.waitForSelector('#view-update-job.active .form-subtitle a[href="/dashboard?tab=jobs"]');
+
+  await b.sql(`insert into public.companies (owner_id, slug, name, industry, location, website, description, status, approved_at, plan, expires_at)
+    values ($1, 'example-ltd', 'Example Ltd', 'Trading (old name)', 'Banjul', 'https://example.test', 'A made-up company.', 'approved', now(), 'premium60', now() + interval '60 days')`, [PEOPLE.employer.id]);
+  const row = async () => (await b.sql('select id, industry, location, website, logo_url, status, plan, pending_change from public.companies'))[0];
+  const job = await b.rpc(PEOPLE.employer.id, 'submit_job', { p: { title: 'Clerk', company: 'Example Ltd', email: 'hr@example.test', location: 'Banjul', category: 'Finance', description: 'A made-up job.', application_mode: 'both', plan: 'free' } });
+  await b.rpc(PEOPLE.admin.id, 'admin_review', { p_kind: 'job', p_id: job.id, p_approve: true, p_note: null });
+  await page.evaluate(() => GHJPlatform.resetAccount());
+
+  // The company: the owner's form, with the filter's names; a name typed in earlier stays.
+  await press('companies', '#co-update-company-btn');
+  await page.waitForSelector('#view-dashboard.active ' + form);
+  assert.equal(new URL(page.url()).search, '?tab=company');
+  assert.deepEqual(await values(form + ' [name=industry]'), ['Trading (old name)', ...await values('#co-industry')]);
+  assert.deepEqual(await values(form + ' [name=location]'), await values('#co-location'));
+  const save = async (check, what) => { await page.click(form + ' [type=submit]'); await until(async () => { const p = (await row()).pending_change; return p && check(p); }, what); await page.waitForSelector('.toast:has-text("Saved. Our team reviews it")'); };
+  await page.selectOption(form + ' [name=industry]', 'Banking & Finance');
+  await page.fill(form + ' [name=website]', '');
+  await save((p) => p.industry === 'Banking & Finance', 'the first change');
+  await until(async () => (await page.inputValue(form + ' [name=industry]')) === 'Banking & Finance', 'the form shows what was written last');
+  assert.equal(await page.inputValue(form + ' [name=website]'), '', 'a field the owner emptied stays empty');
+  await page.selectOption(form + ' [name=location]', 'Serrekunda');
+  await save((p) => p.location === 'Serrekunda', 'the second change');
+  assert.equal((await row()).pending_change.industry, 'Banking & Finance', 'the second save keeps the first change');
+  assert.equal((await row()).industry, 'Trading (old name)', 'the public page waits for the review');
+  await b.rpc(PEOPLE.admin.id, 'admin_review', { p_kind: 'company', p_id: (await row()).id, p_approve: true, p_note: null });
+  const now = await row();
+  assert.deepEqual([now.industry, now.location, now.website, now.plan, now.status, now.pending_change], ['Banking & Finance', 'Serrekunda', null, 'premium60', 'approved', null]);
+
+  // Everyone can now find it with the filters, and the built-in companies too.
+  const v = await open(browser, { backend: b.handle });
+  await v.page.evaluate(() => showView('companies'));
+  const shown = async (industry, place, name) => { await v.page.selectOption('#co-industry', industry); await v.page.selectOption('#co-location', place); await v.page.waitForSelector(`#co-grid :text("${name}")`); };
+  await shown('Banking & Finance', 'Serrekunda', 'Example Ltd');
+  await shown('NGO / Development', 'The Gambia (Nationwide)', 'World Food Programme');
+  await shown('Energy & Utilities', 'Kanifing', 'NAWEC Gambia');
+  await shown('NGO / Development', 'Serrekunda', 'SOS Children');
+
+  // The job: its own Edit button, and a warning before waiting changes are replaced.
+  await press('employer', '#ep-update-job-btn');
+  await page.waitForSelector('#view-dashboard.active #job-' + job.id + ' [data-act="edit-job"]');
+  const edit = async () => { await page.click('#job-' + job.id + ' [data-act="edit-job"]'); await page.waitForSelector('[name=salary]'); return page.isVisible('text=You already have changes waiting for review.'); };
+  assert.equal(await edit(), false, 'no warning when nothing waits');
+  await page.fill('[name=salary]', 'D10,000');
+  await page.click('.ghj-pf-form button[type=submit]:has-text("Save"):visible');
+  await page.waitForSelector('#job-' + job.id + ' :text("Your changes are waiting for review.")');
+  assert.equal(await edit(), true, 'the owner is told that saving replaces the waiting changes');
+  assert.deepEqual([...errors, ...v.errors], []);
+  await page.context().close(); await v.page.context().close();
+});
