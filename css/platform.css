@@ -11,6 +11,7 @@
 .ghj-pf-muted { color: var(--muted); font-size: 13px; }
 .ghj-pf-page small { font-size: 12px; }
 .ghj-pf-note { background: var(--bg3); border-left: 3px solid var(--gold); padding: 8px 12px; border-radius: 6px; font-size: 13px; margin: 8px 0; }
+#tp-form-note { margin-bottom: 20px; line-height: 1.6; }
 .ghj-pf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .ghj-pf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .ghj-pf-head h3 { margin: 0 0 4px; }

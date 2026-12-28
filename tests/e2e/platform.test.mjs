@@ -362,6 +362,134 @@ test('"Update my profile" opens the owner\'s own form with the board\'s professi
   await page.context().close(); await v.page.context().close();
 });
 
+test('the full talent form starts from the saved profile: only what is changed changes, a draft is kept, and nobody else sees it', async () => {
+  const b = await makeBackend();
+  const work = [{ role: 'Assistant', company: 'Example Ltd', period: '2020 – 2022', description: 'A made-up job & its "text".', achievements: ['One made-up result'] },
+    { role: 'Manager', company: 'Sample Ltd', period: '2022 – Present', description: 'Another made-up job.', achievements: [] }];
+  const project = (title) => ({ title, category: '', role: 'Lead', description: 'A made-up project.', technologies: ['Figma'], image: '', images: [], liveUrl: '', githubUrl: '', caseStudyUrl: '' });
+  const details = { availability: '1 Month', job_type: 'Remote', salary: 'GMD 1', link: 'https://example.test/me', cv_link: '', work,
+    education: [{ degree: 'BSc Example', institution: 'Example University', year: '2019', type: 'diploma' }], portfolio: { featured: project('Second'), projects: [project('First')] } };
+  const bio = 'A made-up professional summary. '.repeat(40).trim(); // longer than the form used to keep
+  await b.sql(`insert into public.talent_profiles (owner_id, slug, full_name, headline, category, location, experience_years, bio, skills, email, phone, details, status, approved_at, plan, expires_at)
+    values ($1, 'example-person', 'Example Person', 'Undergraduate', 'IT & Tech', 'Farafenni', 7, $2, '{Programming,Drawing,Writing}', 'person@example.test', '+220 0000000', $3, 'approved', now(), 'premium60', now() + interval '60 days')`,
+    [PEOPLE.seeker.id, bio, JSON.stringify(details)]);
+  const row = async () => (await b.sql('select * from public.talent_profiles'))[0];
+  const before = await row();
+  const second = '#tpp-workhistory-list .wh-entry:nth-child(2) .wh-description';
+  const step = (name) => page.click(`#tp-page-form .steps-bar button:has-text("${name}")`);
+  const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('gamhubjobs_talent_post_draft') || 'null'));
+
+  const { page, errors } = await open(browser, { backend: b.handle });
+  await login(page, PEOPLE.seeker);
+  await page.evaluate(() => showView('dashboard'));
+  await tab(page, '#ghj-dash-root', 'Talent');
+  await page.click('[data-act="full-profile"]');
+  await page.waitForSelector('#view-talent-post.active #tp-form-note:has-text("This is your saved profile")');
+  assert.equal(await page.textContent('#view-talent-post h1'), 'Edit my profile');
+  assert.deepEqual(await page.evaluate(() => ['name', 'title', 'category', 'location', 'experience', 'summary', 'phone', 'salary', 'link'].map((f) => document.getElementById('tpp-' + f).value)),
+    ['Example Person', 'Undergraduate', 'IT & Tech', 'Farafenni', '7 years', bio, '+220 0000000', 'GMD 1', 'https://example.test/me']);
+  await page.waitForTimeout(600);
+  assert.equal(await draft(), null, 'filling in is not a draft');
+  await page.screenshot({ path: `${ARTIFACTS}/full-profile-start.png` });
+
+  // Every step is open at once.
+  await step('Experience');
+  assert.equal(await page.locator('#tpp-workhistory-list .wh-entry').count(), 2);
+  await page.fill(second, 'The corrected text.');
+  await page.screenshot({ path: `${ARTIFACTS}/full-profile-work.png` });
+  await until(draft, 'the draft');
+
+  // Opened again before it was sent: the unfinished change is still there, with the way back to the saved profile.
+  await page.reload();
+  await page.waitForSelector('#tp-form-note:has-text("changes you had not sent yet")');
+  assert.equal(await page.inputValue(second), 'The corrected text.');
+  await page.click('#tp-form-note button');
+  assert.equal(await page.inputValue(second), 'Another made-up job.');
+
+  // One thing is changed and saved: no payment, and everything else stays.
+  await step('Experience');
+  await page.fill(second, 'The corrected text.');
+  await page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1')); // the sharing rule has its own test
+  await step('Files and submit');
+  await page.waitForSelector('#submit-talent-direct-btn:has-text("Save my changes")');
+  await page.locator('#submit-talent-direct-btn').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${ARTIFACTS}/full-profile-save.png` });
+  await page.click('#submit-talent-direct-btn');
+  await page.waitForSelector('#tp-direct-success h3:has-text("Your changes are saved")');
+  const now = await row();
+  assert.deepEqual(now.details, before.details, 'the public profile waits for the review');
+  assert.deepEqual(now.pending_change.details, { ...details, work: [work[0], { ...work[1], description: 'The corrected text.' }] }, 'only the corrected text differs');
+  for (const k of ['full_name', 'headline', 'category', 'location', 'experience_years', 'bio', 'skills', 'email', 'phone']) assert.deepEqual(now.pending_change[k], before[k], k + ' is as it was');
+  assert.deepEqual([now.plan, String(now.expires_at), now.awaiting_plan], ['premium60', String(before.expires_at), null]);
+  assert.equal((await b.sql('select count(*)::int n from public.payments'))[0].n, 0, 'nothing to pay');
+
+  // The next change starts from the one that waits for review. Removing a skill is a change too.
+  await page.evaluate(() => tbShowPostForm());
+  await page.waitForSelector('#tp-form-note:has-text("with the changes that wait for review")');
+  assert.equal(await page.inputValue(second), 'The corrected text.');
+  await step('Skills');
+  await page.click('#tpp-skills-list .skill-entry:nth-child(3) .btn-remove');
+  await until(async () => (await draft())?.skills.length === 2, 'the draft without the skill');
+  await page.setInputFiles('#tp-cv-picker-input', PDF);
+  await page.waitForSelector('#tp-cv-picker .ghj-up-list:has-text("my-cv.pdf")', { state: 'attached' });
+
+  // Signed out: the form is empty again, and the next person does not get the draft. The owner does.
+  const signOut = async () => { await page.evaluate(async () => { await supabaseClient.auth.signOut(); }); await page.waitForFunction(() => !currentUser && !document.getElementById('tpp-name').value); };
+  await signOut();
+  assert.equal(await page.isVisible('#tp-form-note'), false);
+  assert.equal(await page.locator('#tp-cv-picker .ghj-up-list:has-text("my-cv.pdf")').count(), 0, 'the chosen file is gone too');
+  await login(page, PEOPLE.employer);
+  await page.evaluate(() => tbShowPostForm());
+  await page.waitForTimeout(900);
+  assert.deepEqual(await page.evaluate(() => ['name', 'email', 'phone', 'summary'].map((f) => document.getElementById('tpp-' + f).value)), ['', '', '', '']);
+  assert.equal(await page.textContent('#view-talent-post h1'), 'Post my profile');
+  await signOut();
+  await login(page, PEOPLE.seeker);
+  await page.evaluate(() => tbShowPostForm());
+  await page.waitForSelector('#tp-form-note:has-text("changes you had not sent yet")');
+  assert.equal(await page.locator('#tpp-skills-list .skill-entry').count(), 2);
+
+  // A new photo that still waits for review is kept by a save without a photo.
+  const photo = `https://whrlhlssojgpbcwregmf.supabase.co/storage/v1/object/public/public-media/${PEOPLE.seeker.id}/waiting.png`;
+  await b.as(PEOPLE.seeker.id, `insert into storage.objects (bucket_id, name, metadata) values ('public-media', $1, '{"mimetype":"image/png","size":2048}')`, [PEOPLE.seeker.id + '/waiting.png']);
+  await b.sql(`update public.talent_profiles set pending_change = pending_change || jsonb_build_object('photo_url', $1::text)`, [photo]);
+  await page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1'));
+  await step('Files and submit');
+  await page.click('#submit-talent-direct-btn');
+  await page.waitForSelector('#tp-direct-success h3:has-text("Your changes are saved")');
+  const last = (await row()).pending_change;
+  assert.deepEqual([last.photo_url, last.skills], [photo, ['Programming', 'Drawing']]);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
+test('the full talent form for a plan that ended: no free renewal, a paid plan leads to payment; "Less than 1 year" is kept; it fits a phone', async () => {
+  const b = await makeBackend();
+  await b.sql(`insert into public.talent_profiles (owner_id, slug, full_name, headline, category, bio, skills, email, experience_years, details, status, approved_at, plan, expires_at)
+    values ($1, 'example-person', 'Example Person', 'Undergraduate', 'Marketing', $2, '{Programming}', 'person@example.test', 0, '{}', 'approved', '2026-12-01', 'free', '2026-12-08')`,
+    [PEOPLE.seeker.id, 'A made-up professional summary. '.repeat(5)]);
+  const { page, errors } = await open(browser, { backend: b.handle, mobile: true });
+  await login(page, PEOPLE.seeker);
+  await page.evaluate(() => { freeListingRecordUsage('talent'); tbShowPostForm(); });
+  await page.waitForSelector('#tp-form-note:has-text("Your plan has ended")');
+  assert.equal(await page.inputValue('#tpp-experience'), 'Less than 1 year');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scrolling');
+  await page.screenshot({ path: `${ARTIFACTS}/full-profile-phone.png` });
+  await page.evaluate(() => sessionStorage.setItem('ghj_share_unlock_used', '1')); // the sharing rule has its own test
+  await page.click('#tp-page-form .steps-bar button >> nth=4');
+  await page.click('#submit-talent-direct-btn');
+  await page.waitForTimeout(500);
+  assert.equal((await b.sql('select pending_change from public.talent_profiles'))[0].pending_change, null, 'the free plan is not given twice');
+  await page.click('#tb-plan-cards .plan-card[data-plan="premium30"]');
+  await page.waitForSelector('#submit-talent-direct-btn:has-text("Continue to payment")');
+  await page.click('#submit-talent-direct-btn');
+  await page.waitForSelector('#tp-direct-success h3:has-text("Pay to submit your talent profile")');
+  const [p] = await b.sql('select awaiting_plan, pending_change from public.talent_profiles');
+  assert.deepEqual([p.awaiting_plan, p.pending_change.experience_years], ['premium30', 0]);
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test('"Update your company" and "Change a posted job" open the owner\'s own forms; the lists match the filter; a second change is never lost silently', async () => {
   const b = await makeBackend();
   const { page, errors } = await open(browser, { backend: b.handle });

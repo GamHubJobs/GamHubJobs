@@ -183,7 +183,7 @@
           paid = type === 'job' ? acct.credits_left > 0 : !!mine && mine.plan === plan && (!mine.expires_at || new Date(mine.expires_at) > new Date());
         } catch (e) { /* the database decides when the form is sent */ }
       }
-      if (cards.querySelector('.plan-card.selected') === card && !$(btnId).disabled) text.textContent = plan === 'free' || paid ? 'Submit directly on GamHub Jobs' : 'Continue to payment';
+      if (cards.querySelector('.plan-card.selected') === card && !$(btnId).disabled) text.textContent = plan !== 'free' && !paid ? 'Continue to payment' : type === 'talent' && $('tp-page-form').dataset.allSteps ? 'Save my changes' : 'Submit directly on GamHub Jobs';
     };
     new MutationObserver(sync).observe(cards, { subtree: true, attributes: true, attributeFilter: ['class'] });
     sync();

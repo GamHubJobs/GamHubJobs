@@ -2,6 +2,14 @@
 
 Last updated 28 December 2026.
 
+## Editing the full talent profile (28 December 2026, on the owner's computer, not live yet)
+
+- "Post my profile" starts from the owner's saved profile, with the changes that wait for review: work history, education, portfolio, availability, links and plan included (`tbPrepareForm` in `talent-board.js`). The dashboard's talent section has the button "Open my full profile". No database step.
+- An unfinished draft comes first, with a button to start from the saved profile instead. A draft belongs to the account that wrote it; signing out empties the form.
+- The plan that is running stays selected: nothing to pay. A plan that ended is not renewed for free.
+- Saving no longer shortens a summary to 1,000 characters or the skills to 300, keeps an exact number of years, and stores "Less than 1 year" as 0 (it was lost before). A new photo that waits for review is kept by a save without a photo.
+- **Not changed:** the full form still asks for the five WhatsApp shares before it sends, also for changes. The short form in the dashboard does not.
+
 
 ## Paid days and waiting job changes (28 December 2026, live, pull request 31)
 
