@@ -197,6 +197,7 @@ test('a job on a phone: Apply, Share and Save fit in one row that stays in sight
   const { page, context } = await phone(PHONES.usual);
   await page.evaluate(() => openJobPage(ghjOpenJobs()[0]));
   await page.waitForSelector('#jd-page-actions [data-act="save-job"]');
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0))));   // the page slides in
   const bar = await page.$$eval('#jd-page-actions button', (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), r.right]; }));
   assert.equal(new Set(bar.map((b) => b[0])).size, 1, 'one row: ' + bar); assert.ok(bar.every((b) => b[1] <= 390));
   assert.equal(await page.locator('#jd-page-more button').count(), 2, 'practice and report are below it');
