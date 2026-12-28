@@ -3,9 +3,9 @@
 Last updated 28 December 2026.
 
 
-## Pre-launch audit (28 December 2026, branch `fix/pre-launch`, uploaded, not live)
+## Pre-launch audit (28 December 2026, branch `fix/pre-launch`, pull request 28; the database part is live, the website part goes live with the merge)
 
-- **Security, needs the live database step:** `18_admin_second_step.sql`. An administrator password without the authenticator code could still read private files (CVs) and change job rows through the database address. Now nothing without the code. Added to `live-apply.ps1`, `dev-setup.ps1`, `restore-test.sh` and the tests. NOT run on GamHub Dev or live yet.
+- **Security, live since 28 December 2026:** `18_admin_second_step.sql`. An administrator password without the authenticator code could still read private files (CVs) and change job rows through the database address. Now nothing without the code. Added to `live-apply.ps1`, `dev-setup.ps1`, `restore-test.sh` and the tests. Run by the owner on GamHub Dev and live on 28 December 2026 after a backup (57 accounts before and after), and confirmed on live by looking: the code is asked for, and signed-in people cannot change job rows directly.
 - Job links from the database: only web and email links reach the page. A small Content-Security-Policy header (base, objects, frames).
 - Every page has one main region and one main heading; "Skip to content" leads to it. The sign-in window keeps the keyboard inside and gives the focus back.
 - Discover no longer jumps when its buttons arrive. Dead company logos and links corrected. Sample talent profiles: no outside links, Contact says it is a sample.

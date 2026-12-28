@@ -43,7 +43,14 @@ async function fillJob(page, title = 'Test Accountant') {
   await page.fill('#pj-description', 'A made-up job used only by the automated tests. '.repeat(4));
   await reach(page, '#submit-job-btn');
 }
-const tab = (page, root, name) => page.click(`${root} .ghj-pf-tab:has-text("${name}")`);
+/** Opens a section and waits until it is the one on the page and has loaded: the first section shows some of the same words. */
+async function tab(page, root, name) {
+  await page.click(`${root} .ghj-pf-tab:has-text("${name}")`);
+  await page.waitForFunction(([r, n]) => {
+    const on = document.querySelector(r + ' .ghj-pf-tab.active'), panel = document.querySelector(r + ' .ghj-pf-panel');
+    return on && on.textContent.includes(n) && panel && panel.textContent.trim() && !panel.querySelector('[role="status"][aria-label="Loading"]') && !/^Loading/.test(panel.textContent.trim());
+  }, [root, name]);
+}
 const PDF = { name: 'my-cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% made-up test CV\n%%EOF\n') };
 
 test('a job goes from the employer, through admin approval, to an application and a status change', async () => {
