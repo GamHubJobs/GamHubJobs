@@ -3,6 +3,13 @@
 Last updated 28 December 2026.
 
 
+## Updating a talent profile (28 December 2026, branch `fix/profile-update`, not uploaded)
+
+- "Update my profile" on the Talent board opens the owner's own dashboard form (`ghjUpdateMyProfile` in `js/ghj-dashboards.js`). Visitors and people without a profile still get the request form, which links to the dashboard.
+- The dashboard form offers the professions as a list, taken from the posting form (the same as the board's filter). A profession typed in earlier stays available.
+- A second save before approval keeps the first one: the form starts from the changes that wait for review.
+- The sign-in, administrators-only and two-step cards are marked as the main heading. No database change.
+
 ## Pre-launch audit (28 December 2026, live since 28 December 2026, pull request 28)
 
 - **Security, live since 28 December 2026:** `18_admin_second_step.sql`. An administrator password without the authenticator code could still read private files (CVs) and change job rows through the database address. Now nothing without the code. Added to `live-apply.ps1`, `dev-setup.ps1`, `restore-test.sh` and the tests. Run by the owner on GamHub Dev and live on 28 December 2026 after a backup (57 accounts before and after), and confirmed on live by looking: the code is asked for, and signed-in people cannot change job rows directly.
