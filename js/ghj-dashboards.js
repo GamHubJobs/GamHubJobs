@@ -551,7 +551,7 @@
           progressBox('ghj-tp-progress') : premiumNote('A profile photo comes with the Premium plan.')) +
         '<button class="btn btn-gold btn-sm" type="submit">' + (acct.talent ? 'Save changes' : 'Create talent profile') + '</button></form>' +
         '<p class="ghj-pf-muted">Certificates and portfolio files are under <a href="#" data-act="dash-tab" data-tab="documents">CVs and documents</a>; you can add them to an application.</p>' +
-        (acct.talent ? '<h4>Work history, education, portfolio and availability</h4><p class="ghj-pf-muted">These are in the full form. It opens with everything you saved, so you change only what is wrong.</p>' +
+        (acct.talent ? '<h4 style="margin:24px 0 6px">Work history, education, portfolio and availability</h4><p class="ghj-pf-muted">These are in the full form. It opens with everything you saved, so you change only what is wrong.</p>' +
           '<button class="btn btn-outline btn-sm" type="button" data-act="full-profile">Open my full profile</button>' +
           '<p class="ghj-pf-muted">Rather have us do it? <a href="#" data-act="view" data-view="update-talent">Send our team an update request</a>.</p>'
           : '<p class="ghj-pf-muted">The full talent form with portfolio and history is on <a href="/post-my-profile" data-act="full-profile">Post your profile</a>; it saves here too.</p>') + '</div>';
