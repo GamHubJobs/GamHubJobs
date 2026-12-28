@@ -1,12 +1,12 @@
 # GamHub Jobs platform: progress report
 
-Last updated 27 December 2026.
+Last updated 28 December 2026.
 
-## Not uploaded yet: TikTok preview, tidier pages and texts (branch `feature/refine`)
+## Live since 28 December 2026 (pull request #27): TikTok preview, tidier pages and texts
 
 Owner's three requests of 27 December 2026. No database or server program change.
 
-- **TikTok preview:** the empty brown space came from an old phone rule in `css/ui.css` that made the player smaller than its box. Removed; box and player now have one shape (`--shape` in `css/discover.css`). A player that sends nothing for 20 seconds becomes a small message with "Open on TikTok". The real player could not be tried in Safari here.
+- **TikTok preview:** the empty brown space came from an old phone rule in `css/ui.css` that made the player smaller than its box. Removed; box and player now have one shape (`--shape` in `css/discover.css`). A player that sends nothing for 20 seconds becomes a small message with "Open on TikTok". The owner confirmed it on an iPhone. A video that loads at once is no longer forgotten (found by the tests on GitHub).
 - **Dashboards on phones:** one "Section" field instead of 11 or 14 cut-off tabs. Prices, payments and plans no longer slide sideways. The activity log and waiting changes are in words; codes are under "Details".
 - **Research:** From and To side by side, buttons under them; what has nothing to show is named once. Same figures, same minimum group, same CSV.
 - **Public pages:** job, company and talent cards use the whole width; a job's facts are a list and are not repeated as labels; Apply, Share and Save stay in one row, with Practice interview and Report below.
