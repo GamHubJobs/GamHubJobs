@@ -20,8 +20,8 @@ const SHARE_UNLOCK_GOAL      = 5;
    SHARE-GATE SCOPE (single source of truth)
    Listing types that must NEVER be blocked by the WhatsApp share
    gate. Job and Company listings are free to submit AND to
-   update/edit with no share requirement; only Profile ('talent')
-   listings keep the 5-share unlock. showUnlockModal() enforces this centrally, so even if a
+   update/edit with no share requirement; only a new Profile
+   ('talent') keeps the 5-share unlock; changing one does not need it. showUnlockModal() enforces this centrally, so even if a
    caller still passes one of these types the gate lets it straight
    through — without touching the shared progress count, so a
    user's profile-unlock progress is never consumed or reset by
@@ -29,7 +29,7 @@ const SHARE_UNLOCK_GOAL      = 5;
    ------------------------------------------------------------ */
 const GHJ_SHARE_GATE_EXEMPT_TYPES = [
   'job', 'company',                 // new listings
-  'update-job', 'update-company',   // edits to existing listings
+  'update-job', 'update-company', 'update-talent',   // changes to something that is already there
 ];
 
 function ghjIsShareGateRequired(type) {
@@ -231,14 +231,6 @@ function showUnlockModal(type, onUnlock) {
       benefit: 'Your talent profile, shown to employers',
       benefitSub: 'Posts after 5 WhatsApp shares',
       proceedLabel: 'Post my profile',
-    },
-    'update-talent': {
-      icon: '',
-      title: 'Send your profile update',
-      subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to send your profile update request.',
-      benefit: 'Your update, reviewed by our team',
-      benefitSub: 'Sends after 5 WhatsApp shares',
-      proceedLabel: 'Send My Update Request →',
     },
   };
 

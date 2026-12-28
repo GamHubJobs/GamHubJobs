@@ -2,10 +2,18 @@
 
 Last updated 28 December 2026.
 
+## Editing the full talent profile (28 December 2026, on the owner's computer, not live yet)
 
-## Paid days and waiting job changes (28 December 2026, branch `fix/paid-days-and-waiting-changes`, not uploaded)
+- "Post my profile" starts from the owner's saved profile, with the changes that wait for review: work history, education, portfolio, availability, links and plan included (`tbPrepareForm` in `talent-board.js`). The dashboard's talent section has the button "Open my full profile". No database step.
+- An unfinished draft comes first, with a button to start from the saved profile instead. A draft belongs to the account that wrote it; signing out empties the form.
+- The plan that is running stays selected: nothing to pay. A plan that ended is not renewed for free.
+- Saving no longer shortens a summary to 1,000 characters or the skills to 300, keeps an exact number of years, and stores "Less than 1 year" as 0 (it was lost before). A new photo that waits for review is kept by a save without a photo.
+- Owner decision, 28 December 2026: changing an existing profile, or asking our team to change it, no longer needs the five WhatsApp shares. A new profile still does.
 
-- **Database part live since 28 December 2026:** `19_paid_days_and_changes.sql`, run by the owner on GamHub Dev and live after a backup (57 accounts before and after). The website part goes live with the merge.
+
+## Paid days and waiting job changes (28 December 2026, live, pull request 31)
+
+- **Database part live since 28 December 2026:** `19_paid_days_and_changes.sql`, run by the owner on GamHub Dev and live after a backup (57 accounts before and after).
 - A profile that was never approved now gets its full paid or earned days from the approval. Before, an end date set with "Set plan" before the payment stayed. This happened once on live on 28 December 2026; the owner corrected the date by hand (checked: 26 February 2027).
 - `get_my_jobs` also gives the owner the changes that wait for review, so the edit window starts from them and a second change keeps the first. With the older database the window still warns instead.
 

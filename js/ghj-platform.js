@@ -99,7 +99,7 @@
   }
   /** media.photo_url is sent only when a new photo was uploaded, so the present one is kept otherwise. */
   function talentFromForm(p, media) {
-    const years = parseInt(String(p.experience || '').replace(/[^0-9].*$/, ''), 10);
+    const years = /^less/i.test(p.experience || '') ? 0 : parseInt(String(p.experience || '').replace(/[^0-9].*$/, ''), 10);
     const photo = media && media.photo_url ? { photo_url: media.photo_url } : {};
     return { ...photo, plan: p.plan || 'free', full_name: p.name, headline: p.title, category: p.category, location: p.location, bio: p.summary,
       experience_years: isNaN(years) ? null : Math.min(years, 60), email: p.email, phone: p.phone,
@@ -450,7 +450,10 @@
     resetAccount: () => { accountCache = null; },
     submitJob: (formPayload, extra) => call('submit_job', { p: Object.assign(jobFromForm(formPayload), extra || {}) }),
     saveCompany: (formPayload, media) => call('save_my_company', { p: companyFromForm(formPayload, media) }),
-    saveTalent: (formPayload, media) => call('save_my_talent_profile', { p: talentFromForm(formPayload, media) }),
+    saveTalent: async (formPayload, media) => {
+      const waiting = (((await account(true)) || {}).talent || {}).pending_change || {};   // a new photo that still waits for review is kept
+      return call('save_my_talent_profile', { p: talentFromForm(formPayload, media && media.photo_url ? media : { photo_url: waiting.photo_url }) });
+    },
     requestUpdate: (type, message) => call('request_service', { p_service: 'update_' + type, p_message: message }),
     uploadCv, uploadFile, uploadPicture, removePicture, checkPicture, checkFile, openDocument, deleteDocument, payOnline, checkOnline, payOnWhatsApp,
     createOrder: (type, plan) => call('create_payment_order', { p_type: type, p_plan: plan, p_target: null }),

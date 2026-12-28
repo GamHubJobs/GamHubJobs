@@ -287,36 +287,20 @@ function ghjUpdSubmit(type) {
   if (!collected) return;
   const { meta, identify, selected } = collected;
 
-  /* Share-to-Unlock gate — applies ONLY to Profile (talent) update
-     requests. Updating an existing Company or Job listing never needs
-     WhatsApp shares (showUnlockModal() also exempts 'update-company' /
-     'update-job' centrally, unlock-share-feature.js). Profile updates
-     keep the same shared progress counter as Post Profile. All
-     validation above has already passed, so the gate only fires for a
-     request that is ready to send. */
-  const sendUpdate = () => {
-    const msg = ghjUpdBuildMessage(meta, identify, selected);
-    const waUrl = 'https://wa.me/' + GHJ_UPDATE_WA_NUM + '?text=' + encodeURIComponent(msg);
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  // Asking for a change never needs WhatsApp shares.
+  const msg = ghjUpdBuildMessage(meta, identify, selected);
+  const waUrl = 'https://wa.me/' + GHJ_UPDATE_WA_NUM + '?text=' + encodeURIComponent(msg);
+  window.open(waUrl, '_blank', 'noopener,noreferrer');
 
-    if (typeof toast === 'function') {
-      toast('Press Send in WhatsApp to finish sending your request.', 'gold', 7000);
-    }
-
-    const ns = GHJ_UPD_NS[type];
-    const formEl = document.getElementById(`upd-${ns}-form`);
-    const successEl = document.getElementById(`upd-${ns}-success`);
-    if (formEl) formEl.style.display = 'none';
-    if (successEl) successEl.classList.add('show');
-  };
-
-  if (type === 'company' || type === 'job') {
-    sendUpdate(); // no share requirement for company/job updates
-  } else if (typeof showUnlockModal === 'function') {
-    showUnlockModal('update-' + type, sendUpdate);
-  } else {
-    sendUpdate(); // gate script failed to load — never block the request
+  if (typeof toast === 'function') {
+    toast('Press Send in WhatsApp to finish sending your request.', 'gold', 7000);
   }
+
+  const ns = GHJ_UPD_NS[type];
+  const formEl = document.getElementById(`upd-${ns}-form`);
+  const successEl = document.getElementById(`upd-${ns}-success`);
+  if (formEl) formEl.style.display = 'none';
+  if (successEl) successEl.classList.add('show');
 }
 
 function ghjUpdBuildMessage(meta, identify, selected) {

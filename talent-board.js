@@ -361,7 +361,11 @@ function tbUpdatePlanSubmitUI(el) {
   const noteEl  = document.getElementById('tp-submit-note');
   if (labelEl) labelEl.textContent = 'Submit via WhatsApp';
   if (noteEl) {
-    noteEl.textContent = plan === 'free'
+    noteEl.textContent = _tbMine && plan === 'free' && !tbPlanRunning(_tbMine)
+      ? 'Your free profile has ended. Choose the Standard or Premium plan to continue.'
+      : _tbMine && tbPlanRunning(_tbMine) && (plan === _tbMine.plan || plan === 'free')
+      ? 'Your plan stays as it is: nothing to pay. Our team reviews the changes before they go live.'
+      : plan === 'free'
       ? 'Free · Unlocked by sharing with 5 contacts on WhatsApp'
       : `GMD ${price.toLocaleString()}. You pay first, online or by arrangement on WhatsApp; then we review it within 24 hours.`;
   }
@@ -1401,15 +1405,11 @@ function tbShowPostForm() {
 
   if (typeof showView === 'function') showView('talent-post');
 
-  requestAnimationFrame(() => {
-    tbInitSkillBlocks();
-    tbRestoreDraft();
-    tbAutoFillFromCV();
-  });
+  requestAnimationFrame(() => tbPrepareForm());
    // Show remaining free listing count as a subtle hint
   requestAnimationFrame(() => {
     const noteEl = document.getElementById('tp-submit-note');
-    if (noteEl && typeof freeListingCountRemaining === 'function') {
+    if (noteEl && !_tbMine && typeof freeListingCountRemaining === 'function') {
       const remaining = freeListingCountRemaining('talent');
       if (remaining <= 2) {
         noteEl.textContent =
@@ -1525,6 +1525,7 @@ function tbSaveDraft() {
     if (!formEl || formEl.style.display === 'none') return;
 
     const draft = {
+      owner:        tbUserId(),
       name:         document.getElementById('tpp-name')?.value        || '',
       title:        document.getElementById('tpp-title')?.value       || '',
       category:     document.getElementById('tpp-category')?.value    || '',
@@ -1554,23 +1555,134 @@ function tbSaveDraftDebounced() {
 }
 
 function tbClearDraft() {
+  clearTimeout(_tbDraftSaveTimer);
+  _tbFilled = false; _tbTouched = false;
   try { localStorage.removeItem(TB_DRAFT_KEY); } catch(e) {}
 }
 
-/** Rebuilds the form — including skill rows and Portfolio Project
- *  blocks — from a saved draft. Called once when the post form is
+/* ── Editing a profile that is already saved ──
+   The form starts from the owner's saved profile, so only what is wrong has to be changed. An unfinished draft comes
+   first, with a button to start from the saved profile instead. */
+let _tbMine    = null;   // the signed-in person's saved profile, with the changes that wait for review
+let _tbFormOf  = '';     // whose answers are in the form
+let _tbFilled  = false;  // the saved profile was put in, or the draft was kept
+let _tbTouched = false;  // something was typed since the form was opened
+
+function tbUserId() { return (typeof currentUser !== 'undefined' && currentUser && currentUser.id) || ''; }
+function tbPlanRunning(t) { return !!t && (!t.expires_at || new Date(t.expires_at) > new Date()); }
+
+async function tbPrepareForm() {
+  const uid = tbUserId();
+  if (_tbFormOf && _tbFormOf !== uid) {   // somebody else is signed in now, or nobody: their answers are not shown
+    _tbMine = null; _tbFilled = false; _tbTouched = false;
+    tbFillForm({ plan: 'free' }, true);
+    clearTimeout(_tbDraftSaveTimer);
+    ['tp-photo-picker', 'tp-cv-picker', 'tp-certs-picker', 'tp-work-picker'].forEach(id => document.getElementById(id)?._picker?.clear());
+    document.getElementById('tp-direct-success')?.classList.remove('show');
+    document.getElementById('tp-page-form').style.display = '';
+    tbShowEditing('');
+  }
+  _tbFormOf = uid;
+  tbInitSkillBlocks();
+  if (_tbFilled) return;
+  const draft = _tbTouched || tbRestoreDraft();
+  let saved = null;
+  if (uid && window.GHJPlatform) {
+    try { saved = ((await GHJPlatform.account(true)) || {}).talent || null; } catch (e) { /* the form still works */ }
+    if (tbUserId() !== uid || _tbFilled) return;
+  }
+  _tbMine = saved && Object.assign({}, saved, saved.pending_change || {});
+  if (!_tbMine) { tbAutoFillFromCV(); return; }
+  _tbFilled = true;
+  if (draft || _tbTouched) {
+    tbShowEditing('draft');
+    const card = document.querySelector('#tb-plan-cards .plan-card.selected');
+    if (card) selectPlanCard(card, 'talent');   // the button and its note now speak of changes
+  } else tbStartFromSaved();
+}
+
+function tbStartFromSaved() {
+  const t = _tbMine;
+  if (!t) return;
+  const d = t.details && typeof t.details === 'object' ? t.details : {};
+  const list = (x) => (Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : []);
+  const pf = d.portfolio && typeof d.portfolio === 'object' ? d.portfolio : {};
+  tbClearDraft();
+  _tbFilled = true;
+  tbFillForm({
+    name: t.full_name, title: t.headline, category: t.category, location: t.location, summary: t.bio, email: t.email, phone: t.phone,
+    experience: tbYearsOption(t.experience_years), skills: t.skills || [],
+    availability: d.availability, job_type: d.job_type, salary: d.salary, link: d.link, cv_link: d.cv_link,
+    workHistory: list(d.work), educationHistory: list(d.education),
+    portfolio: [...list([pf.featured]).map(p => Object.assign({}, p, { featured: true })), ...list(pf.projects).map(p => Object.assign({}, p, { featured: false }))],
+    plan: t.awaiting_plan || t.plan || 'free',
+  }, true);
+  clearTimeout(_tbDraftSaveTimer);   // filling in is not a draft
+  tbShowEditing('saved');
+}
+
+/** The form's choice for a number of years. A number between the choices is kept as it is. */
+function tbYearsOption(years) {
+  if (years == null || years === '') return '';
+  const n = Number(years);
+  if (n === 0) return 'Less than 1 year';
+  const option = Array.from(document.getElementById('tpp-experience')?.options || []).find(o => parseInt(o.value, 10) === n && !/^\d+ years?$/.test(o.value));
+  return option ? option.value : n + (n === 1 ? ' year' : ' years');
+}
+
+/** The words around the form: '' for a new profile, 'saved' or 'draft' for one that exists. */
+function tbShowEditing(from) {
+  const form = document.getElementById('tp-page-form');
+  const set = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
+  set('#view-talent-post .tb-topbar-title', from ? 'Edit my profile' : 'Post my profile');
+  set('#view-talent-post .tb-topbar-sub', from ? 'Change what is wrong and keep the rest' : 'Let employers find you on the talent board');
+  set('#tp-submit-heading', from ? 'Save your changes' : 'Submit your profile');
+  const note = document.getElementById('tp-form-note');
+  if (note) {
+    note.hidden = !from;
+    note.innerHTML = !from ? '' : (from === 'draft'
+      ? 'These are the changes you had not sent yet. <button type="button" class="btn btn-ghost btn-sm" onclick="tbStartFromSaved()">Start from my saved profile instead</button>'
+      : 'This is your saved profile' + (_tbMine.pending_change ? ', with the changes that wait for review' : '') + '. Change only what is wrong, then save on the last step.' +
+        (_tbMine.photo_url ? ' Your photo stays unless you choose a new one.' : '')) +
+      (tbPlanRunning(_tbMine) ? '' : '<br>Your plan has ended. Choose a paid plan on the last step to put your profile online again.');
+  }
+  if (form) {
+    if (from) form.dataset.allSteps = '1'; else delete form.dataset.allSteps;
+    form.dispatchEvent(new CustomEvent('ghj:steps', { detail: { first: from !== 'draft' } }));
+  }
+}
+
+/** Puts the saved draft back in the form. Called when the post form is
  *  shown, before tbAutoFillFromCV() (which only ever fills fields
- *  that are still empty, so it never clobbers a restored draft). */
+ *  that are still empty, so it never clobbers a restored draft).
+ *  True when there was one; a draft of another account is left alone. */
 function tbRestoreDraft() {
   try {
-    const raw = localStorage.getItem(TB_DRAFT_KEY);
-    if (!raw) return;
-    const d = JSON.parse(raw);
-    if (!d) return;
+    const d = JSON.parse(localStorage.getItem(TB_DRAFT_KEY) || 'null');
+    if (!d || (d.owner && d.owner !== tbUserId())) return false;
+    tbFillForm(d);
+    clearTimeout(_tbDraftSaveTimer);
+    return true;
+  } catch(e) { return false; }
+}
 
+/** Fills the form — including skill rows and Portfolio Project blocks —
+ *  from an object in the shape of a draft. With "replace", what the
+ *  object leaves empty is emptied in the form too. */
+function tbFillForm(d, replace) {
+  try {
     const setVal = (id, val) => {
       const el = document.getElementById(id);
-      if (el && val) el.value = val;
+      if (!el || (!val && !replace)) return;
+      val = val == null ? '' : String(val);
+      // A saved answer that is not in the list stays available, so it is never lost by opening the form.
+      if (el.tagName === 'SELECT' && val && !Array.from(el.options).some(o => o.value === val)) el.add(new Option(val, val));
+      el.value = val;
+    };
+    const setPill = (name, val) => {
+      const all = Array.from(document.querySelectorAll('input[name="' + name + '"]'));
+      const radio = all.find(r => val && r.value === val) || (replace ? all[0] : null);
+      if (radio) { radio.checked = true; tbSelectPill(radio); }
     };
     setVal('tpp-name',       d.name);
     setVal('tpp-title',      d.title);
@@ -1584,19 +1696,20 @@ function tbRestoreDraft() {
     setVal('tpp-cv-link',    d.cv_link);
     setVal('tpp-salary',     d.salary);
 
-    if (d.availability) {
-      const radio = document.querySelector(`input[name="tpp-avail"][value="${CSS.escape(d.availability)}"]`);
-      if (radio) { radio.checked = true; tbSelectPill(radio); }
-    }
-    if (d.job_type) {
-      const radio = document.querySelector(`input[name="tpp-jobtype"][value="${CSS.escape(d.job_type)}"]`);
-      if (radio) { radio.checked = true; tbSelectPill(radio); }
-    }
+    setPill('tpp-avail', d.availability);
+    setPill('tpp-jobtype', d.job_type);
     // Plan card: a click-toggled CSS class, not a native form control,
     // so nothing restores it on refresh unless we do it explicitly here.
     if (d.plan) {
       const card = document.querySelector(`#tb-plan-cards .plan-card[data-plan="${CSS.escape(d.plan)}"]`);
       if (card) selectPlanCard(card, 'talent');
+    }
+
+    if (replace) {
+      ['tpp-skills-list', 'tpp-workhistory-list', 'tpp-education-list', 'tpp-portfolio-list'].forEach(id => {
+        const list = document.getElementById(id);
+        if (list) list.innerHTML = '';
+      });
     }
 
     if (Array.isArray(d.skills) && d.skills.some(Boolean)) {
@@ -1631,6 +1744,8 @@ function tbRestoreDraft() {
       }
     }
 
+    tbInitSkillBlocks();
+
     // Char counters reflect the restored values rather than staying at "0 / N".
     tbCharCount('tpp-summary', 'tpp-sum-count', 600);
     document.querySelectorAll('#tpp-portfolio-list .pf-description').forEach(tbPfDescCharCount);
@@ -1641,8 +1756,17 @@ function tbRestoreDraft() {
 // Any change anywhere inside the Talent Profile form — including
 // inputs inside dynamically-added skill/portfolio blocks, thanks to
 // delegation — re-saves the draft.
-document.addEventListener('input',  (e) => { if (e.target.closest?.('#tp-page-form')) tbSaveDraftDebounced(); });
-document.addEventListener('change', (e) => { if (e.target.closest?.('#tp-page-form')) tbSaveDraftDebounced(); });
+['input', 'change'].forEach(name => document.addEventListener(name, (e) => {
+  if (!e.target.closest?.('#tp-page-form')) return;
+  _tbTouched = true;
+  tbSaveDraftDebounced();
+}));
+// Removing a skill, a job or a project is a change too.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest?.('#tp-page-form .btn-remove')) return;
+  _tbTouched = true;
+  tbSaveDraftDebounced();
+}, true);
 
 function tbSelectPill(radio) {
   const group = radio.closest('.type-pills');
@@ -1721,7 +1845,8 @@ function tbCollectProfileForm() {
 
   // ── Rate limit check ── One free profile per person; the limit only applies to
   // the Free plan — Premium profiles are paid and are never subject to it.
-  if (plan === 'free') {
+  // Changing a profile whose plan is still running is not a second free one.
+  if (plan === 'free' && !(_tbMine && tbPlanRunning(_tbMine))) {
     const talentSlotsLeft = freeListingCountRemaining('talent');
     if (talentSlotsLeft <= 0) {
       freeListingShowLimitMessage('talent');
@@ -1750,8 +1875,8 @@ const payload = {
     experience:   tbSanitize(document.getElementById('tpp-experience')?.value || '', 50),
     location:     tbSanitize(document.getElementById('tpp-location')?.value   || '', 100),
     availability: document.querySelector('input[name="tpp-avail"]:checked')?.value || 'Open to Offers',
-    summary:      tbSanitize(summary, 1000),
-    skills:       tbSanitize(tbCollectSkills(), 300),
+    summary:      tbSanitize(summary, 5000),
+    skills:       tbSanitize(tbCollectSkills(), 2500),
     // Structured history is now the primary source; the flat `education`
     // string is derived from the first entry and kept only for backward
     // compatibility with tbRenderEducationSection()'s fallback path.
@@ -1780,7 +1905,7 @@ function tbSubmitProfile() {
   const payload = tbCollectProfileForm();
   if (!payload) return;
   if (typeof showUnlockModal === 'function') {
-    showUnlockModal('talent', () => tbFinaliseProfileSubmit(payload));
+    showUnlockModal(_tbMine ? 'update-talent' : 'talent', () => tbFinaliseProfileSubmit(payload));
   } else {
     tbFinaliseProfileSubmit(payload);
   }
@@ -1885,8 +2010,8 @@ function tbSendAdminNotification(profile) {
       '• Email: '        + (profile.email        || '—') + '\n' +
       '• Phone: '        + (profile.phone        || '—') + '\n' +
       '• Link: '         + (profile.link         || '—') + '\n\n' +
-      '📝 *SUMMARY*\n'  + (profile.summary       || '—') + '\n\n' +
-      '🛠 *SKILLS*\n'   + (profile.skills        || '—') + '\n\n' +
+      '📝 *SUMMARY*\n'  + ((profile.summary || '').slice(0, 1000) || '—') + '\n\n' +
+      '🛠 *SKILLS*\n'   + ((profile.skills || '').slice(0, 300) || '—') + '\n\n' +
       '💼 *WORK EXPERIENCE*\n' + workHistoryBlock + '\n\n' +
       '🎓 *EDUCATION*\n'+ educationBlock + '\n\n' +
       '🗂 *PORTFOLIO / WORK SAMPLES*\n' + portfolioBlock + '\n\n' +
@@ -2416,10 +2541,7 @@ function tbShareProfileTwitter(profile, profileUrl) {
       requestAnimationFrame(() => initTalentBoard());
     }
     if (id === 'talent-post') {
-      requestAnimationFrame(() => {
-        tbInitSkillBlocks();
-        tbAutoFillFromCV();
-      });
+      requestAnimationFrame(() => tbPrepareForm());
     }
   };
 })();

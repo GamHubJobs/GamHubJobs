@@ -111,13 +111,16 @@ function build(f: Form) {
       if (i >= 0 && i !== now && boxes[i].hidden) { go(i); el.scrollIntoView({ block: 'center' }); (el as HTMLElement).focus(); return; }
     }
   }).observe(form, { attributes: true, subtree: true, attributeFilter: ['aria-invalid'] });
+  // Somebody who changes a saved profile can go straight to any step.
+  const sync = (first: boolean) => { reached = form.dataset.allSteps ? boxes.length - 1 : first ? 0 : now; go(first ? 0 : now, false); };
+  form.addEventListener('ghj:steps', (e) => sync((e as CustomEvent<{ first: boolean }>).detail.first));
   // "Post another job" starts again at the first step.
   const w = window as unknown as Record<string, unknown>;
   for (const name of f.reset) {
     const old = w[name];
     if (typeof old === 'function') w[name] = function (this: unknown, ...a: unknown[]) { const r = old.apply(this, a); reached = 0; go(0); return r; };
   }
-  go(0, false);
+  sync(true);
 }
 
 export function start() { FORMS.forEach(build); }
