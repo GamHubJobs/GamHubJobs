@@ -2,7 +2,7 @@
 
 Last updated 28 December 2026.
 
-## Editing the full talent profile (28 December 2026, on the owner's computer, not live yet)
+## Editing the full talent profile (28 December 2026, live, pull request 32)
 
 - "Post my profile" starts from the owner's saved profile, with the changes that wait for review: work history, education, portfolio, availability, links and plan included (`tbPrepareForm` in `talent-board.js`). The dashboard's talent section has the button "Open my full profile". No database step.
 - An unfinished draft comes first, with a button to start from the saved profile instead. A draft belongs to the account that wrote it; signing out empties the form.
