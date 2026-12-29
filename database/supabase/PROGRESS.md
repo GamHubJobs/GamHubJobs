@@ -2,9 +2,9 @@
 
 Last updated 29 December 2026.
 
-## The mascot across the site (29 December 2026, on the owner's computer, not live yet)
+## The mascot across the site (29 December 2026, live, pull request 34)
 
-- Owner decision, 29 December 2026: every drawing shows the official GamHub Jobs mascot doing what that part of the site is for. This replaces the drawings of pull request 33, which are still live. No photos.
+- Owner decision, 29 December 2026: every drawing shows the official GamHub Jobs mascot doing what that part of the site is for. This replaced the drawings of pull request 33. No photos.
 - `scripts/mascot.mjs` is the character: face, hair, sweatshirt, movable arms, hands and legs, traced from the owner's picture. Do not change his face, hair, skin or clothes. `scripts/scenes.mjs` holds the 25 scenes. After a change run `node scripts/scenes.mjs`: it writes `assets/mascot/*.svg`.
 - One look for light and dark: brown wall, navy cards, cream papers, gold marks. The files hold their own small movements, which end within five seconds and are off for people who ask for less movement.
 - Used with a plain `<img>`, `ghjArt()` in `script.js` or `<Art>` in `ui/parts.tsx`; sizes in `css/visuals.css`.
