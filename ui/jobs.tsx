@@ -3,7 +3,7 @@
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { type Found, type Job, addCounts, byDeadline, lists, onJobs, ownJobs, place, plural, tally } from './bridge';
-import { Icon } from './parts';
+import { Art, Icon } from './parts';
 import { toQuery } from './search-link';
 
 type Sort = 'featured' | 'latest' | 'closing' | 'title';
@@ -144,7 +144,7 @@ function Explorer() {
       </div>}
       {found.items.length > 0
         ? <div class="card-list">{found.items.map((j, i) => <Card key={j.id} job={j} i={i} />)}</div>
-        : !found.searching && !found.failed && <div class="blank"><h3>No open jobs match this search</h3><p>Try a shorter word, or remove a filter.</p><button type="button" class="btn btn-gold btn-sm" onClick={clear}>Clear the search</button></div>}
+        : !found.searching && !found.failed && <div class="blank"><Art name="search" /><h3>No open jobs match this search</h3><p>Try a shorter word, or remove a filter.</p><button type="button" class="btn btn-gold btn-sm" onClick={clear}>Clear the search</button></div>}
       {found.failed && <div class="disc-tip" role="alert"><p>Some jobs could not be loaded. Check your connection.</p><button type="button" class="btn btn-ghost btn-sm" onClick={() => run.current.retry()}>Try again</button></div>}
       {found.more && found.items.length > 0 && <button type="button" class="btn btn-ghost btn-full" disabled={found.busy && !found.searching} onClick={() => run.current.next()}>{found.busy && !found.searching ? 'Loading…' : `Show ${Math.min(PAGE, found.total - found.items.length)} more`}</button>}
     </div>

@@ -148,6 +148,11 @@ function updateJobPlanSubmitUI(el) {
   if (typeof ghjHideGmailStatus === 'function') ghjHideGmailStatus();
 }
 
+/* A drawing from the set at the end of index.html (css/visuals.css): cv, letter, match, path, search, profile, company, video, sent, saved, notice, post, lost. */
+function ghjArt(name, cls) {
+  return '<svg class="art' + (cls ? ' ' + cls : '') + '" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-' + name + '"/></svg>';
+}
+
 function toast(msg, type='default', duration=3500) {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');

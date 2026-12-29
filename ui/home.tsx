@@ -1,6 +1,7 @@
 // Homepage: every figure and row comes from the open jobs on the site right now.
 import { render } from 'preact';
 import { type Job, allCounts, byDeadline, lists, onJobs, openTotal, place, plural } from './bridge';
+import { FIELD_ICONS, ICONS } from './icons';
 import { AppLink, Due } from './parts';
 import { searchFor } from './search-link';
 
@@ -23,7 +24,7 @@ function draw() {
   at('home-count').textContent = `All ${plural(openTotal(), 'open job')}`;
 
   render(allCounts('cat', (j) => j.category).slice(0, 10).map(([name, n]) =>
-    <li key={name}><AppLink href={`/job-search?cat=${encodeURIComponent(name)}`} go={() => searchFor({ cat: name })}><span>{name}</span><b>{n}</b></AppLink></li>), at('home-cats'));
+    <li key={name}><AppLink href={`/job-search?cat=${encodeURIComponent(name)}`} go={() => searchFor({ cat: name })}><svg class="icon home-cat-icon" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FIELD_ICONS[name] || ICONS.briefcase }} /><span>{name}</span><b>{n}</b></AppLink></li>), at('home-cats'));
 
   const hiring = allCounts('company', (j) => j.company).slice(0, 6);
   render(hiring.map(([name, n]) => {

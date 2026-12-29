@@ -115,7 +115,8 @@ const CSS_FILES = [
   'css/discover.css',
   'motion.css',       // refines the styles above
   'css/documents.css', // CV and cover letter pages
-  'css/ui.css',       // must stay last — the design system (2026)
+  'css/ui.css',       // the design system (2026)
+  'css/visuals.css',  // must stay last — drawings
 ];
 
 // Third-party CDN tags stay exactly as-is — they're not ours to hide, and

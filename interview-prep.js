@@ -782,11 +782,11 @@ function ipInit() {
   if (!ipRoot()) return;
   const job = ipFindJob(IP_STATE.jobId);
   if (!job) {
-    ipRoot().innerHTML = `<div class="ip-empty ip-empty-lg">
-      <div class="ip-empty-icon" aria-hidden="true"></div>
-      <h3>Choose a job to practise for</h3>
+    ipRoot().innerHTML = `<div class="next-band ip-choose">
+      <div class="scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-interview"/></svg></div>
+      <div class="next-band-text"><h3>Choose a job to practise for</h3>
       <p>Interview practice is built into every job listing. Open a vacancy and select <strong>Practice interview</strong> to prepare for that specific position.</p>
-      <button type="button" class="btn btn-gold" onclick="showView('job-search')">Browse jobs</button></div>`;
+      <button type="button" class="btn btn-gold" onclick="showView('job-search')">Browse jobs</button></div></div>`;
     return;
   }
   if (IP_STATE.screen === 'session' && !ipActive()) IP_STATE.screen = 'workspace';
@@ -850,7 +850,8 @@ function ipJobHeaderHTML(plan, compact) {
       <h3 class="ip-job-title">${ipEsc(plan.title)}</h3>
       <div class="ip-muted">${plan.company ? ipEsc(plan.company) : 'Employer not named in the listing'}</div>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" onclick="ipBackToJob()">← Back to job</button>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="ipBackToJob()">← Back to job</button>${compact ? '' : `
+    <div class="scene head-scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-interview"/></svg></div>`}
   </div>`;
 }
 
