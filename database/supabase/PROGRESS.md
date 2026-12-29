@@ -10,6 +10,7 @@ Last updated 29 December 2026.
 - Used with a plain `<img>`, `ghjArt()` in `script.js` or `<Art>` in `ui/parts.tsx`; sizes in `css/visuals.css`.
 - On purpose without drawings: the long forms for companies and profiles, the CV and letter editors, legal pages, admin tables. Computers only: sign-in, Career guide heading, dashboard figures.
 - Tests: `tests/repo/visuals.test.mjs`, `tests/e2e/visuals.test.mjs`. No database step.
+- Guides (`tour-system.js`): only the time after a page has loaded counts against a step, so a slow dashboard no longer loses one. The guide knows that something is loading by `role="status" aria-label="Loading"`: use exactly that on anything new that loads.
 
 ## Editing the full talent profile (28 December 2026, live, pull request 32)
 
