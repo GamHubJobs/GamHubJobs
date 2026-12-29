@@ -74,12 +74,13 @@ test('the first setup needs the code from the server, then gives ten recovery co
   assert.ok(uri.startsWith('otpauth://totp/') && uri.includes(secret));
   await fails(b.post('/auth/two-factor/enable', { code: '000000' }), 400, 'BAD_CODE');
   await fails(b.get('/admin/report'), 401);
-  const { recoveryCodes } = await ok(b.post('/auth/two-factor/enable', { code: codeFor(secret) }));
+  const code = codeFor(secret); // kept: made again after 30 seconds it would be a new, valid code
+  const { recoveryCodes } = await ok(b.post('/auth/two-factor/enable', { code }));
   assert.equal(new Set(recoveryCodes).size, 10);
   await ok(b.get('/admin/report'));
   assert.equal(await EmailToken.countDocuments({ user: user._id }), 0);
   const other = await withPassword(email);
-  await fails(other.post('/auth/two-factor/verify', { code: codeFor(secret) }), 400); // the setup used it
+  await fails(other.post('/auth/two-factor/verify', { code }), 400, 'BAD_CODE'); // the setup used it
   await ok(other.post('/auth/two-factor/verify', { code: recoveryCodes[0] }), 204);
 });
 
