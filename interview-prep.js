@@ -783,7 +783,7 @@ function ipInit() {
   const job = ipFindJob(IP_STATE.jobId);
   if (!job) {
     ipRoot().innerHTML = `<div class="next-band ip-choose">
-      <div class="scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-interview"/></svg></div>
+      <div class="scene"><img src="/assets/mascot/interview.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>
       <div class="next-band-text"><h3>Choose a job to practise for</h3>
       <p>Interview practice is built into every job listing. Open a vacancy and select <strong>Practice interview</strong> to prepare for that specific position.</p>
       <button type="button" class="btn btn-gold" onclick="showView('job-search')">Browse jobs</button></div></div>`;
@@ -851,7 +851,7 @@ function ipJobHeaderHTML(plan, compact) {
       <div class="ip-muted">${plan.company ? ipEsc(plan.company) : 'Employer not named in the listing'}</div>
     </div>
     <button type="button" class="btn btn-ghost btn-sm" onclick="ipBackToJob()">← Back to job</button>${compact ? '' : `
-    <div class="scene head-scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-interview"/></svg></div>`}
+    <div class="scene head-scene"><img src="/assets/mascot/interview.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>`}
   </div>`;
 }
 

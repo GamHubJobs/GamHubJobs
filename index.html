@@ -312,7 +312,7 @@
         </div>
       </div>
       <div class="home-board" aria-labelledby="home-board-title">
-        <div class="scene home-scene"><svg viewBox="0 0 540 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-team"/></svg></div>
+        <div class="scene home-scene"><img src="/assets/mascot/jobs.svg" width="540" height="180" alt="" loading="lazy" decoding="async"></div>
         <div class="home-board-head"><h2 id="home-board-title">Closing soon</h2><a href="/job-search" data-go="job-search" id="home-count">All jobs</a></div>
         <ol class="home-board-list" id="home-closing" aria-busy="true"><li class="row-skel"></li><li class="row-skel"></li><li class="row-skel"></li><li class="row-skel"></li><li class="row-skel"></li></ol>
       </div>
@@ -337,16 +337,16 @@
     <div class="home-wrap">
       <h2>Get ready to apply</h2>
       <div class="home-tools">
-        <a class="home-tool" href="/cv-builder" data-go="wizard"><div class="art-box"><svg class="art" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-cv"/></svg></div><div class="home-tool-text"><h3>CV builder</h3><p>Pick your profession, fill in six short sections and download a PDF. Your draft stays on your device.</p><span>Start a CV</span></div></a>
-        <a class="home-tool" href="/cover-letter" data-go="coverletter"><div class="art-box"><svg class="art" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-letter"/></svg></div><div class="home-tool-text"><h3>Cover letters</h3><p>Turn the details in your CV into a letter for one specific job, in the tone you choose.</p><span>Write a letter</span></div></a>
-        <a class="home-tool" href="/smart-ai-search" data-go="smart-search"><div class="art-box"><svg class="art" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-match"/></svg></div><div class="home-tool-text"><h3>Job matching</h3><p>Describe your skills and see which open jobs fit you best, with the reasons why.</p><span>Find my matches</span></div></a>
-        <a class="home-tool" id="landing-career-card" href="/career-guide" data-go="career-guide"><div class="art-box"><svg class="art" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-path"/></svg></div><div class="home-tool-text"><h3>Career guide</h3><p>Explore career paths and their roadmaps, or answer 20 questions to see what suits you.</p><span>Explore careers</span></div></a>
+        <a class="home-tool" href="/cv-builder" data-go="wizard"><div class="art-box"><img class="art" src="/assets/mascot/cv.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div><div class="home-tool-text"><h3>CV builder</h3><p>Pick your profession, fill in six short sections and download a PDF. Your draft stays on your device.</p><span>Start a CV</span></div></a>
+        <a class="home-tool" href="/cover-letter" data-go="coverletter"><div class="art-box"><img class="art" src="/assets/mascot/letter.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div><div class="home-tool-text"><h3>Cover letters</h3><p>Turn the details in your CV into a letter for one specific job, in the tone you choose.</p><span>Write a letter</span></div></a>
+        <a class="home-tool" href="/smart-ai-search" data-go="smart-search"><div class="art-box"><img class="art" src="/assets/mascot/match.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div><div class="home-tool-text"><h3>Job matching</h3><p>Describe your skills and see which open jobs fit you best, with the reasons why.</p><span>Find my matches</span></div></a>
+        <a class="home-tool" id="landing-career-card" href="/career-guide" data-go="career-guide"><div class="art-box"><img class="art" src="/assets/mascot/career.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div><div class="home-tool-text"><h3>Career guide</h3><p>Explore career paths and their roadmaps, or answer 20 questions to see what suits you.</p><span>Explore careers</span></div></a>
       </div>
     </div>
   </section>
 
   <section class="home-section home-wrap home-employers" id="how">
-    <div class="scene home-employers-scene"><svg viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-meeting"/></svg></div>
+    <div class="scene home-employers-scene"><img src="/assets/mascot/recruit.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>
     <div>
       <h2>Hiring? Post your job today</h2>
       <p>A basic listing is free. You can follow your job and its applicants from your dashboard.</p>
@@ -409,7 +409,7 @@
     <!-- Step 1: Profession -->
     <div class="wizard-step-content active" id="wizard-step-1">
       <div class="wizard-step-header has-art">
-        <svg class="art" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-cv"/></svg>
+        <img class="art" src="/assets/mascot/cv.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
         <h2>What's your profession?</h2>
         <p>The examples in the CV builder will fit your field.</p>
       </div>
@@ -749,13 +749,13 @@
   <div class="js-list-wrap">
     <div class="js-job-grid" id="js-job-grid"></div>
     <div class="js-empty" id="js-empty" style="display:none">
-      <svg class="art art-mid" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-search"/></svg>
+      <img class="art art-mid" src="/assets/mascot/nojobs.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
       <h3>No jobs match your search</h3>
       <p>Try different keywords, category, or job type.</p>
       <button class="btn btn-gold btn-sm" onclick="document.getElementById('js-keyword').value='';document.getElementById('js-cat').value='';document.getElementById('js-type').value='';filterJobs()">Clear filters</button>
     </div>
     <aside class="next-band" aria-labelledby="jobs-band-title">
-      <div class="scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-jobseeker"/></svg></div>
+      <div class="scene"><img src="/assets/mascot/cv.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>
       <div class="next-band-text"><h2 id="jobs-band-title">Is your CV ready?</h2><p>Build one here from your phone or computer and download it as a PDF. You can then practise the interview from any job page.</p><a class="btn btn-gold btn-sm" href="/cv-builder" data-go="wizard">Build a CV</a></div>
     </aside>
   </div>
@@ -910,13 +910,13 @@
     <div class="co-grid" id="co-grid"></div>
     <div class="list-more" id="co-more"></div>
     <div class="co-empty" id="co-empty" style="display:none">
-      <svg class="art art-mid" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-company"/></svg>
+      <img class="art art-mid" src="/assets/mascot/nocompany.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
       <h3>No companies match your search</h3>
       <p>Try another company name, industry, or location.</p>
       <button class="btn btn-gold btn-sm" onclick="document.getElementById('co-keyword').value='';document.getElementById('co-industry').value='';document.getElementById('co-location').value='';document.getElementById('co-open-only').checked=false;filterCompanies()">Clear filters</button>
     </div>
     <aside class="next-band" aria-labelledby="co-band-title">
-      <div class="scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-street"/></svg></div>
+      <div class="scene"><img src="/assets/mascot/company.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>
       <div class="next-band-text"><h2 id="co-band-title">Put your company in front of job seekers</h2><p>Tell people what you do and show the jobs you have open. We check every company before it appears here.</p><a class="btn btn-gold btn-sm" href="/add-company" data-go="add-company">List your company</a></div>
     </aside>
   </div>
@@ -974,7 +974,7 @@
           </div>
           <div class="js-job-grid" id="cop-jobs-grid"></div>
           <div class="co-jobs-empty" id="cop-jobs-empty" style="display:none">
-            <svg class="art art-mid" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-post"/></svg>
+            <img class="art art-mid" src="/assets/mascot/nojobs.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
             <h4>No open positions right now</h4>
             <p>This company currently has no active job openings.</p>
           </div>
@@ -1551,7 +1551,7 @@
     <div class="ss-results" id="ss-results">
 
       <div class="ss-empty" id="ss-empty-state">
-        <svg class="art art-mid art-large" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-match"/></svg>
+        <img class="art art-mid art-large" src="/assets/mascot/match.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
         <h3>No search yet</h3>
         <p>Fill in a job title or some skills and press <strong>Find my matches</strong>. Each open job gets a score for how well it fits. Your answers stay on this device.</p>
       </div>
@@ -1594,7 +1594,7 @@
       </div>
 
       <div class="ss-no-results" id="ss-no-results" style="display:none">
-        <svg class="art art-mid" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-search"/></svg>
+        <img class="art art-mid" src="/assets/mascot/nojobs.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
         <h3>No strong matches found</h3>
         <p>Try broadening your filters or removing some skills/keywords.</p>
       </div>
@@ -1977,7 +1977,7 @@
             </div>
           </div>
           <div class="sidebar-card has-scene">
-            <div class="scene"><svg viewBox="0 0 330 186" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-hiring"/></svg></div>
+            <div class="scene"><img src="/assets/mascot/post.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>
             <h4>Why post here?</h4>
             <div class="sidebar-stat"><span>Reviewed before going live</span><span class="sidebar-stat-val">Always</span></div>
             <div class="sidebar-stat"><span>Candidates apply</span><span class="sidebar-stat-val">Directly to you</span></div>
@@ -2777,7 +2777,7 @@
      ============================================================ -->
 <div id="view-not-found" class="view" role="main">
   <div class="nf-wrap">
-    <svg class="art art-mid art-large" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-lost"/></svg>
+    <img class="art art-mid art-large" src="/assets/mascot/lost.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
     <div class="nf-code">404</div>
     <h1>Page not found</h1>
     <p>The page you're looking for doesn't exist, may have moved, or the link might be broken.</p>
@@ -2867,7 +2867,7 @@
     <div class="tb-profile-grid" id="tb-profile-grid"></div>
     <div class="list-more" id="tb-more"></div>
     <div class="tb-empty" id="tb-empty" style="display:none">
-      <svg class="art art-mid" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-profile"/></svg>
+      <img class="art art-mid" src="/assets/mascot/notalent.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
       <h3 id="tb-empty-title">No profiles match your search</h3>
       <p id="tb-empty-text">Try different keywords or clear your filters.</p>
       <button class="btn btn-gold btn-sm" id="tb-empty-post" style="display:none" onclick="tbShowPostForm()">Post my profile</button>
@@ -2878,7 +2878,7 @@
                  tbFilterProfiles()">Clear filters</button>
     </div>
     <aside class="next-band" aria-labelledby="tb-band-title">
-      <div class="scene"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-talent"/></svg></div>
+      <div class="scene"><img src="/assets/mascot/talent.svg" width="480" height="300" alt="" loading="lazy" decoding="async"></div>
       <div class="next-band-text"><h2 id="tb-band-title">Looking for someone to join your team?</h2><p>Read the profiles here, or post a job and let candidates come to you.</p><a class="btn btn-gold btn-sm" href="/post-a-job" data-go="employer">Post a job</a></div>
     </aside>
   </div>
@@ -3496,7 +3496,7 @@
       <div class="js-topbar-right">
         <button class="btn btn-ghost btn-sm" onclick="showView('job-search')">Browse jobs</button>
       </div>
-      <div class="scene head-scene"><svg viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-training"/></svg></div>
+      <div class="scene head-scene"><img src="/assets/mascot/learn.svg" width="500" height="200" alt="" loading="lazy" decoding="async"></div>
     </div>
   </div>
 
@@ -3521,7 +3521,7 @@
       </div>
 
       <div class="card cg-intro-card">
-        <svg class="art art-mid art-large" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-path"/></svg>
+        <img class="art art-mid art-large" src="/assets/mascot/quiz.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
         <h2>Find the career that fits you</h2>
         <p>Answer <span id="cg-question-count">20</span> quick questions about your interests, skills, personality, and goals. Your answers are matched to careers by fixed rules, so the same answers always give the same result.</p>
         <div class="cg-intro-meta">
@@ -3767,7 +3767,7 @@
      ============================================================ -->
 <div id="ghj-auth-overlay" class="ghj-auth-overlay" onclick="ghjOverlayClick(event)" role="dialog" aria-modal="true" aria-label="Sign in to GamHub Jobs">
   <div class="ghj-auth-card" role="document">
-    <div class="scene auth-scene"><svg viewBox="0 0 380 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#art-signin"/></svg></div>
+    <div class="scene auth-scene"><img src="/assets/mascot/signin.svg" width="380" height="600" alt="" loading="lazy" decoding="async"></div>
     <button class="ghj-auth-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
     <h2>GamHub Jobs</h2>
 
@@ -4051,6 +4051,7 @@
   <div class="wac-card" onclick="event.stopPropagation()">
     <div class="wac-shimmer"></div>
     <button class="wac-close" onclick="wacDismiss()" aria-label="Close">✕</button>
+    <img class="wac-scene" src="/assets/mascot/alert.svg" width="480" height="300" alt="" loading="lazy" decoding="async">
     <div class="wac-logo-wrap">
       <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
         <path d="M16 2C8.28 2 2 8.28 2 16c0 2.46.66 4.77 1.8 6.77L2 30l7.43-1.75A13.93 13.93 0 0 0 16 30c7.72 0 14-6.28 14-14S23.72 2 16 2zm0 25.5a11.44 11.44 0 0 1-5.83-1.6l-.42-.25-4.3 1.01 1.04-4.2-.28-.44A11.5 11.5 0 1 1 16 27.5zm6.35-8.6c-.35-.17-2.06-1.02-2.38-1.13-.32-.12-.55-.17-.78.17-.23.35-.9 1.13-1.1 1.36-.2.23-.4.26-.75.09-.35-.17-1.48-.55-2.82-1.74-1.04-.93-1.75-2.08-1.95-2.43-.2-.35-.02-.54.15-.71.16-.16.35-.4.52-.6.17-.2.23-.35.35-.58.12-.23.06-.43-.03-.6-.09-.17-.78-1.88-1.07-2.57-.28-.67-.57-.58-.78-.59h-.67c-.23 0-.6.09-.91.43-.32.35-1.2 1.17-1.2 2.85s1.23 3.3 1.4 3.53c.17.23 2.42 3.7 5.86 5.19.82.35 1.46.56 1.96.72.82.26 1.57.22 2.16.13.66-.1 2.06-.84 2.35-1.66.29-.81.29-1.51.2-1.66-.08-.14-.31-.23-.66-.4z"/>
@@ -4147,37 +4148,5 @@
 <script src="/js/ghj-direct.js" defer></script>
 <script src="/js/ghj-documents.js" defer></script>
 <script src="/motion.js" defer></script>
-<!-- Drawings used across the site: <svg class="art"><use href="#art-…"></svg>, or ghjArt('…') in scripts. Colours: css/visuals.css. -->
-<svg class="art-set" aria-hidden="true" focusable="false" width="0" height="0"><defs>
-  <symbol id="art-cv" viewBox="0 0 160 112"><g transform="rotate(7 100 60)"><rect class="a-t" x="66" y="12" width="66" height="90" rx="5"/></g><rect class="a-p" x="42" y="8" width="70" height="96" rx="5"/><circle class="a-g" cx="57" cy="24" r="8"/><path class="a-k" d="M71 21h30M71 28h20"/><path class="a-gl" d="M50 42h16M50 66h16"/><path class="a-l" d="M50 50h54M50 57h44M50 74h54M50 81h48M50 88h34"/></symbol>
-  <symbol id="art-letter" viewBox="0 0 160 112"><path class="a-t" d="M34 50 80 18l46 32v50a5 5 0 0 1-5 5H39a5 5 0 0 1-5-5z"/><rect class="a-p" x="46" y="8" width="68" height="78" rx="4"/><path class="a-k" d="M55 20h24"/><path class="a-l" d="M55 31h50M55 39h50M55 47h38"/><path class="a-kl" d="M56 60c5-8 8-6 7-1s4 3 7-2 5-1 5 2 5 1 8-1"/><path class="a-g" d="M34 52l46 30 46-30v48a5 5 0 0 1-5 5H39a5 5 0 0 1-5-5z"/><path class="a-kl" d="m36 103 33-28M124 103 91 75"/></symbol>
-  <symbol id="art-match" viewBox="0 0 160 112"><rect class="a-t" x="30" y="14" width="80" height="24" rx="5"/><rect class="a-p" x="22" y="42" width="96" height="30" rx="5"/><rect class="a-t" x="30" y="76" width="80" height="24" rx="5"/><rect class="a-k a-f" x="30" y="50" width="14" height="14" rx="3"/><path class="a-k" d="M52 54h34"/><path class="a-l" d="M52 62h24M40 24h36M40 31h22M40 86h40M40 93h20"/><circle class="a-p" cx="122" cy="57" r="19"/><circle class="a-ring" cx="122" cy="57" r="19"/><path class="a-kl a-b" d="m114 57 6 6 11-12"/></symbol>
-  <symbol id="art-path" viewBox="0 0 160 112"><path class="a-t" d="M14 104V86h30V66h30V46h30V28h42v71a5 5 0 0 1-5 5z"/><path class="a-kl a-b" d="M14 86h30V66h30V46h30V28h42"/><circle class="a-g" cx="29" cy="78" r="5"/><circle class="a-g" cx="59" cy="58" r="5"/><circle class="a-g" cx="89" cy="38" r="5"/><path class="a-kl a-b" d="M125 28V6"/><path class="a-g" d="M125 6h20l-5 6 5 6h-20z"/></symbol>
-  <symbol id="art-search" viewBox="0 0 160 112"><rect class="a-t" x="24" y="14" width="88" height="24" rx="5"/><rect class="a-p" x="24" y="44" width="88" height="24" rx="5"/><rect class="a-t" x="24" y="74" width="88" height="24" rx="5"/><path class="a-l" d="M34 23h30M34 30h46M34 53h30M34 60h44M34 83h30M34 90h40"/><path class="a-kl a-h" d="m115 79 17 18"/><circle class="a-p" cx="101" cy="62" r="21"/><circle class="a-ring" cx="101" cy="62" r="21"/></symbol>
-  <symbol id="art-profile" viewBox="0 0 160 112"><rect class="a-t" x="52" y="8" width="80" height="80" rx="7"/><rect class="a-p" x="38" y="25" width="80" height="80" rx="7"/><path class="a-g" d="M38 32a7 7 0 0 1 7-7h66a7 7 0 0 1 7 7v5H38z"/><circle class="a-k a-f" cx="60" cy="58" r="8"/><path class="a-k a-f" d="M46 80a14 12 0 0 1 28 0z"/><path class="a-k" d="M84 56h24"/><path class="a-l" d="M84 65h20M84 73h24M46 91h62M46 97h40"/></symbol>
-  <symbol id="art-company" viewBox="0 0 160 112"><path class="a-t" d="M22 104V54h34v50zM108 104V44h32v60z"/><path class="a-p" d="M52 104V14a5 5 0 0 1 5-5h50a5 5 0 0 1 5 5v90z"/><path class="a-g" d="M62 20h9v10h-9zM78 20h9v10h-9zM94 20h9v10h-9zM62 40h9v10h-9zM94 40h9v10h-9zM78 60h9v10h-9z"/><path class="a-t a-s" d="M78 40h9v10h-9zM62 60h9v10h-9zM94 60h9v10h-9z"/><path class="a-k a-f" d="M73 104V84a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v20z"/><path class="a-l" d="M30 66h18M30 76h18M30 86h18M118 58h14M118 68h14M118 78h14"/><path class="a-kl a-b" d="M14 104h132"/></symbol>
-  <symbol id="art-video" viewBox="0 0 160 112"><rect class="a-t" x="20" y="28" width="48" height="60" rx="5"/><rect class="a-t" x="92" y="28" width="48" height="60" rx="5"/><rect class="a-k a-f" x="50" y="5" width="60" height="102" rx="10"/><rect class="a-p a-s" x="55" y="13" width="50" height="86" rx="4"/><circle class="a-g" cx="80" cy="50" r="16"/><path class="a-k a-f" d="m75 42 14 8-14 8z"/><path class="a-l" d="M62 80h36M62 88h22"/></symbol>
-  <symbol id="art-sent" viewBox="0 0 160 112"><path class="a-t" d="M22 74h26l8 12h48l8-12h26v25a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z"/><rect class="a-p" x="50" y="8" width="60" height="70" rx="5"/><path class="a-k" d="M60 21h26"/><path class="a-l" d="M60 31h40M60 39h40M60 47h28"/><circle class="a-g" cx="108" cy="58" r="14"/><path class="a-kl a-b" d="m102 58 4 5 8-9"/><path class="a-kl a-b" d="M22 74h26l8 12h48l8-12h26v25a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z"/></symbol>
-  <symbol id="art-saved" viewBox="0 0 160 112"><rect class="a-t" x="42" y="6" width="84" height="26" rx="5"/><rect class="a-p" x="30" y="22" width="100" height="78" rx="6"/><rect class="a-k a-f" x="42" y="36" width="18" height="18" rx="4"/><path class="a-k" d="M68 40h24"/><path class="a-l" d="M68 50h16M42 67h50M42 76h60M42 85h38"/><path class="a-g" d="M102 18h18v36l-9-7-9 7z"/></symbol>
-  <symbol id="art-notice" viewBox="0 0 160 112"><rect class="a-t" x="18" y="20" width="60" height="22" rx="5"/><rect class="a-t" x="88" y="66" width="54" height="22" rx="5"/><path class="a-l" d="M27 28h30M27 35h18M110 75h24M110 81h16"/><path class="a-g" d="M50 82c8-8 9-16 9-32a21 21 0 0 1 42 0c0 16 1 24 9 32z"/><path class="a-kl a-b" d="M46 82h68M80 28v-9"/><path class="a-k a-f" d="M70 88h20a10 10 0 0 1-20 0z"/><circle class="a-k a-f" cx="101" cy="33" r="8"/></symbol>
-  <symbol id="art-post" viewBox="0 0 160 112"><rect class="a-t" x="20" y="10" width="120" height="92" rx="7"/><rect class="a-p" x="33" y="28" width="38" height="50" rx="3"/><rect class="a-p" x="80" y="22" width="48" height="66" rx="3"/><path class="a-l" d="M40 46h24M40 54h24M40 62h16M88 60h32M88 68h32M88 76h20"/><path class="a-k" d="M40 38h14"/><path class="a-f" transform="translate(94.5 33.5) scale(.8)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><circle class="a-g" cx="52" cy="28" r="4"/><circle class="a-g" cx="104" cy="22" r="4"/></symbol>
-  <symbol id="art-lost" viewBox="0 0 160 112"><path class="a-t" d="M20 104c14-14 40-20 60-20s46 6 60 20z"/><path class="a-k a-f" d="M76 14h8v84h-8z"/><path class="a-g" d="M42 22h66l13 12-13 12H42z"/><path class="a-p" d="M118 54H56L43 65l13 11h62z"/><path class="a-kl a-b" d="M54 34h38"/><path class="a-l" d="M64 65h42"/></symbol>
-  <!-- scenes -->
-  <clipPath id="c18"><circle r="18"/></clipPath><clipPath id="cb1"><path d="M46 78h116v92H46z"/></clipPath><clipPath id="cb2"><path d="M318 78h116v92H318z"/></clipPath><clipPath id="cb3"><path d="M166 44h148v122H166z"/></clipPath><g id="who-short"><path class="w-top" d="M4 122C4 94 22 87 40 82h20c18 5 36 12 36 40z"/><path class="w-skin" d="M41 58h18v24a9 9 0 0 1-18 0z"/><path class="w-shade" d="M41 64c5 5 13 5 18 0v6c-5 5-13 5-18 0z"/><path class="w-shirt" d="M40 82l10 16 10-16-3-1c-3 5-11 5-14 0z"/><circle class="w-skin" cx="31.5" cy="46" r="4"/><circle class="w-skin" cx="68.5" cy="46" r="4"/><path class="w-skin" d="M32 40c0-14 8-20 18-20s18 6 18 20c0 17-8 28-18 28S32 57 32 40z"/><path class="w-hair" d="M31 42c-3-19 6-27 19-27s22 8 19 27c-2-9-4-12-7-13-8 2-16 2-24 0-3 1-5 4-7 13z"/><circle class="w-ink" cx="43" cy="44" r="1.9"/><circle class="w-ink" cx="57" cy="44" r="1.9"/><path class="w-line" d="M43.5 54c4 4 9 4 13 0"/></g>
-  <g id="who-beard"><path class="w-top" d="M4 122C4 94 22 87 40 82h20c18 5 36 12 36 40z"/><path class="w-skin" d="M41 58h18v24a9 9 0 0 1-18 0z"/><path class="w-shade" d="M41 64c5 5 13 5 18 0v6c-5 5-13 5-18 0z"/><path class="w-shirt" d="M40 82l10 16 10-16-3-1c-3 5-11 5-14 0z"/><circle class="w-skin" cx="31.5" cy="46" r="4"/><circle class="w-skin" cx="68.5" cy="46" r="4"/><path class="w-skin" d="M32 40c0-14 8-20 18-20s18 6 18 20c0 17-8 28-18 28S32 57 32 40z"/><path class="w-hair" d="M31 42c-3-19 6-27 19-27s22 8 19 27c-2-9-4-12-7-13-8 2-16 2-24 0-3 1-5 4-7 13z"/><path class="w-hair" d="M32 46c1 15 8 23 18 23s17-8 18-23c-3 6-6 6-9 5-5-2-13-2-18 0-3 1-6 1-9-5z"/><path class="w-smile" d="M44 56c4 3 8 3 12 0"/><circle class="w-ink" cx="43" cy="43" r="1.9"/><circle class="w-ink" cx="57" cy="43" r="1.9"/></g>
-  <g id="who-afro"><circle class="w-hair" cx="50" cy="35" r="31"/><path class="w-top" d="M4 122C4 94 22 87 40 82h20c18 5 36 12 36 40z"/><path class="w-skin" d="M41 58h18v24a9 9 0 0 1-18 0z"/><path class="w-shade" d="M41 64c5 5 13 5 18 0v6c-5 5-13 5-18 0z"/><path class="w-shirt" d="M40 82l10 16 10-16-3-1c-3 5-11 5-14 0z"/><circle class="w-skin" cx="31.5" cy="46" r="4"/><circle class="w-skin" cx="68.5" cy="46" r="4"/><path class="w-skin" d="M32 40c0-14 8-20 18-20s18 6 18 20c0 17-8 28-18 28S32 57 32 40z"/><path class="w-hair" d="M31 41c1-13 7-22 19-22s18 9 19 22c-4-7-8-11-19-11s-15 4-19 11z"/><circle class="w-ink" cx="43" cy="44" r="1.9"/><circle class="w-ink" cx="57" cy="44" r="1.9"/><path class="w-line" d="M43.5 54c4 4 9 4 13 0"/></g>
-  <g id="who-bun"><circle class="w-hair" cx="50" cy="9" r="11"/><path class="w-top" d="M4 122C4 94 22 87 40 82h20c18 5 36 12 36 40z"/><path class="w-skin" d="M41 58h18v24a9 9 0 0 1-18 0z"/><path class="w-shade" d="M41 64c5 5 13 5 18 0v6c-5 5-13 5-18 0z"/><path class="w-shirt" d="M40 82l10 16 10-16-3-1c-3 5-11 5-14 0z"/><circle class="w-skin" cx="31.5" cy="46" r="4"/><circle class="w-skin" cx="68.5" cy="46" r="4"/><path class="w-skin" d="M32 40c0-14 8-20 18-20s18 6 18 20c0 17-8 28-18 28S32 57 32 40z"/><path class="w-hair" d="M31 41c-1-17 7-26 19-26s20 9 19 26c-3-8-9-14-19-14s-16 6-19 14z"/><circle class="a-g" cx="31" cy="53" r="2"/><circle class="a-g" cx="69" cy="53" r="2"/><circle class="w-ink" cx="43" cy="44" r="1.9"/><circle class="w-ink" cx="57" cy="44" r="1.9"/><path class="w-line" d="M43.5 54c4 4 9 4 13 0"/></g>
-  <g id="who-scarf"><path class="w-top" d="M4 122C4 94 22 87 40 82h20c18 5 36 12 36 40z"/><path class="w-hair" d="M50 13c-19 0-25 13-25 31 0 20 4 33-6 45 17 13 45 13 62 0-10-12-6-25-6-45 0-18-6-31-25-31z"/><path class="w-skin" d="M35 42c0-13 6-19 15-19s15 6 15 19c0 15-7 24-15 24s-15-9-15-24z"/><circle class="w-ink" cx="43" cy="44" r="1.9"/><circle class="w-ink" cx="57" cy="44" r="1.9"/><path class="w-line" d="M43.5 54c4 4 9 4 13 0"/></g>
-  <symbol id="art-team" viewBox="0 0 540 180" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h540v180H0z"/><rect class="s-win" x="22" y="18" width="84" height="78" rx="4"/><path class="s-bar" d="M64 18v78M22 57h84"/><rect class="a-p" x="206" y="12" width="128" height="62" rx="5"/><path class="a-gl" d="M222 58V44M240 58V34M258 58V40M276 58V26"/><path class="a-l" d="M294 30h26M294 40h20M294 50h26"/><g transform="translate(484 88) scale(1)"><path class="s-leaf" d="M20 40C6 34 2 18 6 6c12 6 16 18 14 34zM22 40c0-18 6-30 20-34 2 16-4 30-20 34zM21 40C14 24 16 8 24-6c8 14 6 30-3 46z"/><path class="s-desk" d="M8 38h28l-4 26H12z"/></g><use href="#who-afro" transform="translate(106 40) scale(1.05)" style="--skin:#7A4B30;--top:#C89B3C"/><use href="#who-beard" transform="translate(218 36) scale(1.08)" style="--skin:#5A3623;--top:#2F4156"/><use href="#who-scarf" transform="translate(334 40) scale(1.05)" style="--skin:#96623F;--top:#5B3A1C;--hair:#A65A32"/><path class="s-desk" d="M0 150h540v30H0z"/><path class="s-edge" d="M0 150h540v5H0z"/><g transform="translate(76 112) scale(0.85)"><path class="s-lap" d="M8 0h64a5 5 0 0 1 5 5v41H3V5a5 5 0 0 1 5-5z"/><path class="a-g" transform="translate(32 16) scale(.65)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="s-lap2" d="M-4 46h88v3a4 4 0 0 1-4 4H0a4 4 0 0 1-4-4z"/></g><g transform="translate(308 112) scale(0.85)"><path class="s-lap" d="M8 0h64a5 5 0 0 1 5 5v41H3V5a5 5 0 0 1 5-5z"/><path class="a-g" transform="translate(32 16) scale(.65)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="s-lap2" d="M-4 46h88v3a4 4 0 0 1-4 4H0a4 4 0 0 1-4-4z"/></g><path class="a-p" d="m214 158 46-6 8 12-46 8z"/><rect class="w-shirt" x="438" y="136" width="18" height="20" rx="3"/><path class="s-cup" d="M456 141h5v9h-5"/></symbol>
-  <symbol id="art-meeting" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h480v320H0z"/><rect class="a-t" x="34" y="26" width="250" height="150" rx="8"/><g transform="translate(52 48)"><rect class="a-p" width="62" height="84" rx="4"/><path class="a-k" d="M10 18h26"/><path class="a-l" d="M10 30h42M10 40h42M10 50h28"/><circle class="a-g" cx="31" cy="0" r="5"/></g><g transform="translate(128 44)"><rect class="a-p" width="74" height="104" rx="4"/><path class="a-f" transform="translate(25 22)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="a-l" d="M12 58h50M12 68h50M12 78h34"/><path class="a-gl" d="M12 92h22"/><circle class="a-g" cx="37" cy="0" r="5"/></g><g transform="translate(216 52)"><rect class="a-p" width="52" height="70" rx="4"/><path class="a-k" d="M9 16h20"/><path class="a-l" d="M9 28h34M9 38h34M9 48h22"/><circle class="a-g" cx="26" cy="0" r="5"/></g><rect class="s-win" x="322" y="26" width="124" height="100" rx="4"/><path class="s-bar" d="M384 26v100M322 76h124"/><use href="#who-bun" transform="translate(24 124) scale(1.45)" style="--skin:#7A4B30;--top:#A65A32"/><use href="#who-short" transform="translate(176 116) scale(1.5)" style="--skin:#5A3623;--top:#2F4156"/><use href="#who-scarf" transform="translate(326 124) scale(1.45)" style="--skin:#96623F;--top:#C89B3C;--hair:#5B3A1C"/><path class="s-desk" d="M0 274h480v46H0z"/><path class="s-edge" d="M0 274h480v5H0z"/><g transform="translate(204 222) scale(1.1)"><path class="s-lap" d="M8 0h64a5 5 0 0 1 5 5v41H3V5a5 5 0 0 1 5-5z"/><path class="a-g" transform="translate(32 16) scale(.65)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="s-lap2" d="M-4 46h88v3a4 4 0 0 1-4 4H0a4 4 0 0 1-4-4z"/></g><path class="a-p" d="m66 286 66-8 10 18-66 10z"/><path class="a-p" d="m360 280 64 8-8 18-66-10z"/></symbol>
-  <symbol id="art-interview" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h480v300H0z"/><rect class="s-win" x="188" y="22" width="104" height="84" rx="4"/><path class="s-bar" d="M240 22v84M188 64h104"/><g transform="translate(424 154) scale(1.1)"><path class="s-leaf" d="M20 40C6 34 2 18 6 6c12 6 16 18 14 34zM22 40c0-18 6-30 20-34 2 16-4 30-20 34zM21 40C14 24 16 8 24-6c8 14 6 30-3 46z"/><path class="s-desk" d="M8 38h28l-4 26H12z"/></g><path class="a-p" d="M34 22h112a8 8 0 0 1 8 8v36a8 8 0 0 1-8 8h-20l-14 16V74H34a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8z"/><path class="a-k" d="M42 40h74"/><path class="a-l" d="M42 54h54"/><path class="a-g" d="M334 32h112a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8h-74v15l-14-15h-24a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8z"/><path class="s-dark" d="M344 48h84M344 62h60"/><use href="#who-bun" transform="translate(42 94) scale(1.5)" style="--skin:#96623F;--top:#5B3A1C"/><use href="#who-short" transform="translate(278 94) scale(1.5)" style="--skin:#5A3623;--top:#2F4156"/><path class="s-desk" d="M0 254h480v46H0z"/><path class="s-edge" d="M0 254h480v5H0z"/><g transform="translate(218 204) scale(0.62)"><rect class="a-p" width="70" height="92" rx="5"/><circle class="a-g" cx="15" cy="16" r="8"/><path class="a-k" d="M29 13h30M29 20h20"/><path class="a-gl" d="M8 34h16M8 58h16"/><path class="a-l" d="M8 42h54M8 49h44M8 66h54M8 73h48M8 80h34"/></g><rect class="w-shirt" x="286" y="240" width="18" height="22" rx="3"/><path class="s-cup" d="M304 246h5v10h-5"/></symbol>
-  <symbol id="art-talent" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h480v300H0z"/><g transform="rotate(-7 110 160)"><rect class="a-p" x="34" y="66" width="140" height="180" rx="10"/><path class="s-pic" d="M46 78h116v92H46z"/><g clip-path="url(#cb1)"><use href="#who-scarf" transform="translate(54 78) scale(0.98)" style="--skin:#96623F;--top:#6B7048;--hair:#C89B3C"/></g><path class="a-k" d="M50 190h64"/><path class="a-l" d="M50 206h104M50 220h76"/></g><g transform="rotate(7 370 160)"><rect class="a-p" x="306" y="66" width="140" height="180" rx="10"/><path class="s-pic" d="M318 78h116v92H318z"/><g clip-path="url(#cb2)"><use href="#who-beard" transform="translate(326 78) scale(0.98)" style="--skin:#46291B;--top:#A65A32"/></g><path class="a-k" d="M322 190h64"/><path class="a-l" d="M322 206h104M322 220h76"/></g><rect class="a-p" x="152" y="30" width="176" height="232" rx="12"/><path class="s-pic" d="M166 44h148v122H166z"/><g clip-path="url(#cb3)"><use href="#who-afro" transform="translate(174 44) scale(1.32)" style="--skin:#7A4B30;--top:#2F4156"/></g><path class="a-k" d="M172 188h84"/><path class="a-l" d="M172 206h136M172 220h110"/><path class="a-gl" d="M172 240h30M214 240h30"/><circle class="a-g" cx="314" cy="176" r="17"/><path class="s-tick" transform="translate(314 176) scale(1.2142857142857142)" d="m-6 0 4 5 8-9"/></symbol>
-  <symbol id="art-training" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h500v200H0z"/><rect class="a-p" x="150" y="18" width="322" height="146" rx="8"/><path class="s-road" d="M176 140h52v-24h58V90h58V64h72"/><path class="s-pole" d="M416 64V34"/><path class="a-g" d="M416 34h32l-8 9 8 9h-32z"/><circle class="a-g" cx="202" cy="126" r="8"/><circle class="a-g" cx="257" cy="102" r="8"/><circle class="a-g" cx="315" cy="76" r="8"/><path class="a-l" d="M176 40h84M176 52h60M330 124h112M330 138h84"/><path class="s-pole" d="m128 142 60-28"/><use href="#who-bun" transform="translate(22 36) scale(1.36)" style="--skin:#5A3623;--top:#C89B3C"/><path class="s-edge" d="M0 194h500v6H0z"/></symbol>
-  <symbol id="art-street" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h480v300H0z"/><circle class="a-g" cx="404" cy="58" r="22"/><path class="a-t" d="M26 262V132h92v130z"/><path class="s-win" d="M40 148h18v20H40zM70 148h18v20H70zM40 182h18v20H40zM70 182h18v20H70zM40 216h18v20H40zM70 216h18v20H70z"/><path class="a-p" d="M126 262V44a8 8 0 0 1 8-8h132a8 8 0 0 1 8 8v218z"/><rect class="a-g" x="172" y="50" width="56" height="42" rx="8"/><path class="s-darkf" transform="translate(185 63) scale(1.25)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="s-win" d="M142 106h28v24h-28zM186 106h28v24h-28zM230 106h28v24h-28zM142 146h28v24h-28zM186 146h28v24h-28zM230 146h28v24h-28zM142 186h28v24h-28zM230 186h28v24h-28z"/><path class="a-g" d="M186 146h28v24h-28zM230 106h28v24h-28z"/><path class="a-k a-f" d="M182 262v-54a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v54z"/><path class="a-p" d="M286 262V166h154v96z"/><path class="a-g" d="M280 146h166l6 28H274z"/><path class="s-awn" d="M309 146h28l1 28h-32zM366 146h27l5 28h-32z"/><path class="s-win" d="M300 192h58v44h-58z"/><path class="a-k a-f" d="M376 262v-68h40v68z"/><path class="s-ground" d="M0 260h480v40H0z"/><g transform="translate(126 206) scale(0.95)"><path class="s-leaf" d="M20 40C6 34 2 18 6 6c12 6 16 18 14 34zM22 40c0-18 6-30 20-34 2 16-4 30-20 34zM21 40C14 24 16 8 24-6c8 14 6 30-3 46z"/></g><g transform="translate(440 214) scale(0.85)"><path class="s-leaf" d="M20 40C6 34 2 18 6 6c12 6 16 18 14 34zM22 40c0-18 6-30 20-34 2 16-4 30-20 34zM21 40C14 24 16 8 24-6c8 14 6 30-3 46z"/></g></symbol>
-  <symbol id="art-signin" viewBox="0 0 380 600" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h380v600H0z"/><rect class="s-win" x="26" y="24" width="328" height="214" rx="4"/><path class="s-bar" d="M190 24v214M26 131h328"/><g transform="translate(42 48)"><rect class="a-p" width="214" height="72" rx="10"/><path class="a-g" d="M14 14h40v14H14z"/><path class="s-date" d="M14 28h40v28H14z"/><path class="a-k" d="M24 42h20M70 26h92"/><path class="a-l" d="M70 42h120M70 54h76"/></g><g transform="translate(120 136)"><rect class="a-p" width="214" height="72" rx="10"/><path class="a-g" d="M14 14h40v14H14z"/><path class="s-date" d="M14 28h40v28H14z"/><path class="a-k" d="M24 42h20M70 26h74"/><path class="a-l" d="M70 42h108M70 54h84"/></g><circle class="a-g" cx="256" cy="52" r="18"/><path class="s-tick" transform="translate(256 52) scale(1.2857142857142858)" d="m-6 0 4 5 8-9"/><g transform="translate(306 416) scale(1.5)"><path class="s-leaf" d="M20 40C6 34 2 18 6 6c12 6 16 18 14 34zM22 40c0-18 6-30 20-34 2 16-4 30-20 34zM21 40C14 24 16 8 24-6c8 14 6 30-3 46z"/><path class="s-desk" d="M8 38h28l-4 26H12z"/></g><use href="#who-afro" transform="translate(70 226) scale(2.42)" style="--skin:#7A4B30;--top:#C89B3C"/><path class="s-desk" d="M0 520h380v80H0z"/><path class="s-edge" d="M0 520h380v5H0z"/><g transform="translate(120 438) scale(1.6)"><path class="s-lap" d="M8 0h64a5 5 0 0 1 5 5v41H3V5a5 5 0 0 1 5-5z"/><path class="a-g" transform="translate(32 16) scale(.65)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="s-lap2" d="M-4 46h88v3a4 4 0 0 1-4 4H0a4 4 0 0 1-4-4z"/></g></symbol>
-  <symbol id="art-jobseeker" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h480v300H0z"/><rect class="s-win" x="28" y="26" width="110" height="92" rx="4"/><path class="s-bar" d="M83 26v92M28 72h110"/><g transform="translate(306 34) scale(1.75)"><rect class="a-p" width="70" height="92" rx="5"/><circle class="a-g" cx="15" cy="16" r="8"/><path class="a-k" d="M29 13h30M29 20h20"/><path class="a-gl" d="M8 34h16M8 58h16"/><path class="a-l" d="M8 42h54M8 49h44M8 66h54M8 73h48M8 80h34"/></g><circle class="a-g" cx="424" cy="184" r="20"/><path class="s-tick" transform="translate(424 184) scale(1.4285714285714286)" d="m-6 0 4 5 8-9"/><g transform="translate(250 170) scale(1.15)"><path class="s-leaf" d="M20 40C6 34 2 18 6 6c12 6 16 18 14 34zM22 40c0-18 6-30 20-34 2 16-4 30-20 34zM21 40C14 24 16 8 24-6c8 14 6 30-3 46z"/><path class="s-desk" d="M8 38h28l-4 26H12z"/></g><use href="#who-scarf" transform="translate(76 62) scale(1.65)" style="--skin:#7A4B30;--top:#2F4156;--hair:#C89B3C"/><path class="s-desk" d="M0 248h480v52H0z"/><path class="s-edge" d="M0 248h480v5H0z"/><g transform="translate(108 185) scale(1.3)"><path class="s-lap" d="M8 0h64a5 5 0 0 1 5 5v41H3V5a5 5 0 0 1 5-5z"/><path class="a-g" transform="translate(32 16) scale(.65)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="s-lap2" d="M-4 46h88v3a4 4 0 0 1-4 4H0a4 4 0 0 1-4-4z"/></g></symbol>
-  <symbol id="art-hiring" viewBox="0 0 330 186" preserveAspectRatio="xMidYMid slice"><path class="s-wall" d="M0 0h330v186H0z"/><g transform="translate(26 24)"><rect class="a-p" width="108" height="140" rx="7"/><circle class="a-g" cx="54" cy="0" r="6"/><path class="a-f" transform="translate(39 26) scale(1.25)" d="M24 4A4 4 0 0 0 20 0H5A5 5 0 0 0 0 5V15A5 5 0 0 0 5 20H19A5 5 0 0 0 24 15V8H12V12H20V15A1 1 0 0 1 19 16H5A1 1 0 0 1 4 15V5A1 1 0 0 1 5 4ZM6 0V-2A2 2 0 0 1 8 -4H16A2 2 0 0 1 18 -2V0H16V-2H8V0Z"/><path class="a-k" d="M16 74h58"/><path class="a-l" d="M16 88h76M16 100h76M16 112h46"/></g><rect class="a-p" x="154" y="16" width="152" height="46" rx="8"/><circle class="s-disc" cx="180" cy="39" r="18"/><g clip-path="url(#c18)" transform="translate(180 39)"><use href="#who-bun" transform="translate(-18.36 -18.36) scale(0.3673469387755102)" style="--skin:#7A4B30;--top:#C89B3C"/></g><path class="a-k" d="M208 34h46"/><path class="a-l" d="M208 45h58"/><rect class="a-p" x="154" y="69" width="152" height="46" rx="8"/><circle class="s-disc" cx="180" cy="92" r="18"/><g clip-path="url(#c18)" transform="translate(180 92)"><use href="#who-beard" transform="translate(-18.36 -18.36) scale(0.3673469387755102)" style="--skin:#5A3623;--top:#2F4156"/></g><path class="a-k" d="M208 87h46"/><path class="a-l" d="M208 98h44"/><rect class="a-p" x="154" y="122" width="152" height="46" rx="8"/><circle class="s-disc" cx="180" cy="145" r="18"/><g clip-path="url(#c18)" transform="translate(180 145)"><use href="#who-scarf" transform="translate(-18.36 -18.36) scale(0.3673469387755102)" style="--skin:#96623F;--top:#5B3A1C;--hair:#A65A32"/></g><path class="a-k" d="M208 140h46"/><path class="a-l" d="M208 151h52"/><circle class="a-g" cx="288" cy="39" r="9"/><path class="s-tick" transform="translate(288 39) scale(0.6428571428571429)" d="m-6 0 4 5 8-9"/></symbol>
-  <!-- /scenes -->
-</defs></svg>
 </body>
 </html>

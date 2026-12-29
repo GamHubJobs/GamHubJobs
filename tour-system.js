@@ -239,8 +239,8 @@ window.GHJGuides = (function () {
     return [...document.querySelectorAll('[aria-modal="true"], dialog[open], #mobile-drawer.open, #customizer-panel.open, #ss-bookmarks-panel.open, .tb-modal-backdrop.tb-open')]
       .some((el) => shown(el) && getComputedStyle(el).opacity !== '0');
   }
-  /** Calls back when `find` returns something; gives up quietly after eight seconds. */
-  function until(find, then, left = 80) {
+  /** Calls back when `find` returns something; gives up quietly after twenty seconds. */
+  function until(find, then, left = 200) {
     const el = find();
     if (el) then(el); else if (left) setTimeout(() => until(find, then, left - 1), 100);
   }
@@ -409,9 +409,9 @@ window.GHJGuides = (function () {
     }
     // Next was pressed. Pages and lists take a moment; what never comes is passed over.
     const view = $('#view-' + page());
-    const busy = ![].concat(s.view).includes(page()) || !view.innerText.trim() || undivided() || $('[role="status"][aria-label="Loading"]', view);
+    const busy = ![].concat(s.view).includes(page()) || !view.innerText.trim() || undivided() || (s.part && !s.wait && !onPage(s)) || $('[role="status"][aria-label="Loading"]', view);
     now.tries = (now.tries || 0) + 1;
-    if (now.tries < (busy ? 40 : 7)) { place(); return; }
+    if (now.tries < (busy ? 100 : 7)) { place(); return; }
     if (s.wait && (!onPage(s) || !s.open)) { now.mode = 'wait'; now.focus = false; paint(); return; }
     const i = nextOf();
     if (i === undefined) finish(); else go(i);

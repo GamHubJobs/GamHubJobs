@@ -177,3 +177,12 @@ for (const size of Object.keys(SIZES)) {
     await adm.ctx.close();
   });
 }
+
+test('a slow dashboard: the guide waits for it instead of leaving a step out', async () => {
+  const b = await makeBackend();
+  const { ctx, page } = await visit('computer', { backend: b.handle });
+  await login(page, PEOPLE.seeker);
+  await page.evaluate(() => { const real = GHJPlatform.account; GHJPlatform.account = async (...a) => { await new Promise((r) => setTimeout(r, 1900)); return real.apply(GHJPlatform, a); }; });
+  assert.deepEqual(await walk(page, 'share-video', 'computer', { from: 'again' }), [0, 2, 3]);
+  await ctx.close();
+});

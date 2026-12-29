@@ -2,13 +2,13 @@
 
 Last updated 29 December 2026.
 
-## Drawings across the site (29 December 2026, live, pull request 33)
+## The mascot across the site (29 December 2026, on the owner's computer, not live yet)
 
-- Owner decision, 29 December 2026: graphics instead of photos of people. The photos were never uploaded or live.
-- Nine big scenes (people at work, a street, profile cards), drawn by `scripts/scenes.mjs`. To change one, edit that file and run `node scripts/scenes.mjs`: it writes them into `index.html`. The people are made up.
-- Thirteen small drawings: the other `#art-…` shapes at the end of `index.html`, `ghjArt()` in `script.js`, `<Art>` in `ui/parts.tsx`. All colours, light and dark: `css/visuals.css` (loaded last).
-- Scenes: home (2), sign-in window and Career guide (computers only), Post a job, interview practice, and one next step at the end of jobs, companies and talent. Small drawings: home tools, empty lists, dashboards, quiz, CV start, Discover, page not found. Job fields on the home page have icons.
-- On purpose without drawings: long forms, the CV and letter editors, legal pages, admin tables.
+- Owner decision, 29 December 2026: every drawing shows the official GamHub Jobs mascot doing what that part of the site is for. This replaces the drawings of pull request 33, which are still live. No photos.
+- `scripts/mascot.mjs` is the character: face, hair, sweatshirt, movable arms, hands and legs, traced from the owner's picture. Do not change his face, hair, skin or clothes. `scripts/scenes.mjs` holds the 25 scenes. After a change run `node scripts/scenes.mjs`: it writes `assets/mascot/*.svg`.
+- One look for light and dark: brown wall, navy cards, cream papers, gold marks. The files hold their own small movements, which end within five seconds and are off for people who ask for less movement.
+- Used with a plain `<img>`, `ghjArt()` in `script.js` or `<Art>` in `ui/parts.tsx`; sizes in `css/visuals.css`.
+- On purpose without drawings: the long forms for companies and profiles, the CV and letter editors, legal pages, admin tables. Computers only: sign-in, Career guide heading, dashboard figures.
 - Tests: `tests/repo/visuals.test.mjs`, `tests/e2e/visuals.test.mjs`. No database step.
 
 ## Editing the full talent profile (28 December 2026, live, pull request 32)
