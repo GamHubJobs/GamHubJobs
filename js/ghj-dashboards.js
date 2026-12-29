@@ -58,7 +58,7 @@
   }
   const noticeTitle = (n) => { const to = noticeLink(n); return to ? '<a href="' + esc(to) + '" data-act="notice"><b>' + esc(n.title) + '</b></a>' : '<b>' + esc(n.title) + '</b>'; };
   const badge = (s) => '<span class="ghj-pf-badge ghj-pf-' + esc(s) + '">' + esc(STATUS_LABEL[s] || words(s)) + '</span>';
-  const signedOut = (text) => '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Please sign in</h2><p>' + text + '</p>' +
+  const signedOut = (text) => '<div class="ghj-profile-card ghj-pf-center">' + ghjArt('profile', 'art-mid') + '<h2 role="heading" aria-level="1">Please sign in</h2><p>' + text + '</p>' +
     '<button class="btn btn-gold" data-act="signin">Sign in</button></div>';
 
   /** Changes that wait for review are what the owner last wrote: the form starts from them, so a second save keeps the first.
@@ -341,6 +341,7 @@
   let dashTab = 'overview';
   // Icons: Lucide (lucide.dev, ISC licence).
   const TAB_ICON = {
+    'job-search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     overview: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
     applications: '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
     documents: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
@@ -439,7 +440,7 @@
         (apps.length ? '<div class="ghj-profile-card"><h3>Latest applications</h3><ul class="ghj-pf-list">' + apps.slice(0, 4).map((x) => '<li><span>' + esc(x.job.title) + '<br><small>' + esc(x.job.company) + ' · ' + day(x.created_at) + '</small></span>' + badge(x.status) + '</li>').join('') + '</ul></div>' : '') +
         (!todo.length && !apps.length ? '<div class="ghj-profile-card"><h3>Next steps</h3><p>You are all set. New activity shows up here.</p></div>' : '') +
         '</div><div class="ghj-profile-card"><h3>Latest notices</h3>' + (notices.length ? '<ul class="ghj-pf-list ghj-pf-notices">' + notices.map((n) => '<li class="' + (n.read ? '' : 'unread') + '"><span>' + noticeTitle(n) + '<br><small>' + day(n.created_at) + '</small></span></li>').join('') + '</ul>'
-          : '<p>No notices yet. We tell you here when an application, a review or a payment changes.</p>') + '</div></div>' +
+          : ghjArt('notice', 'art-mid') + '<p>No notices yet. We tell you here when an application, a review or a payment changes.</p>') + '</div></div>' +
         '<p class="ghj-pf-muted">This dashboard is arranged for ' + (employer ? 'an employer' : 'a job seeker') + '. <button class="btn btn-ghost btn-sm" data-act="account-type" data-type="' + (employer ? 'job_seeker' : 'employer') + '">' +
         (employer ? 'Switch to job seeker' : 'Switch to employer') + '</button></p>';
     },
@@ -449,13 +450,13 @@
         (a.job.location ? ' · ' + esc(a.job.location) : '') + ' · applied ' + day(a.created_at) + (a.document ? ' · CV: ' + esc(a.document.file_name) : '') + '</p></div>' + badge(a.status) + '</div>' +
         '<ol class="ghj-pf-timeline">' + a.history.map((h) => '<li><b>' + esc(STATUS_LABEL[h.status] || h.status) + '</b> · ' + day(h.at) + (h.note ? '<br><span>' + esc(h.note) + '</span>' : '') + '</li>').join('') + '</ol>' +
         (['withdrawn', 'rejected', 'hired'].includes(a.status) ? '' : '<button class="btn btn-ghost btn-sm" data-act="withdraw" data-id="' + esc(a.id) + '">Withdraw</button>') + '</div>').join('')
-        : '<div class="ghj-profile-card ghj-pf-center"><p>No applications yet. Applications you send with "Apply on GamHub Jobs" are listed here. Applications sent by email or on an employer\'s own website are not.</p><a class="btn btn-gold btn-sm" href="/job-search" data-act="view" data-view="job-search">Find jobs</a></div>';
+        : '<div class="ghj-profile-card ghj-pf-center">' + ghjArt('sent', 'art-mid') + '<p>No applications yet. Applications you send with "Apply on GamHub Jobs" are listed here. Applications sent by email or on an employer\'s own website are not.</p><a class="btn btn-gold btn-sm" href="/job-search" data-act="view" data-view="job-search">Find jobs</a></div>';
     },
     async documents(el) {
       const [docs, saved] = await Promise.all([P().call('list_my_documents'), P().call('list_my_saved_documents')]);
       el.innerHTML = '<div class="ghj-profile-card"><h3>Uploaded CVs and documents</h3><p class="ghj-pf-muted">Private: only you, employers you apply to, and GamHub Jobs staff can open them. CVs: PDF or Word. Certificates and portfolio: PDF, Word, JPG or PNG. Up to 5 MB each, 30 files in all. Files are not virus-scanned.</p>' +
         (docs.length ? '<ul class="ghj-pf-list">' + docs.map((d) => '<li><span>' + esc(d.file_name) + ' <small>' + esc(KIND_LABEL[d.kind] || d.kind) + ' · ' + Math.ceil(d.size_bytes / 1024) + ' KB · ' + day(d.created_at) + '</small></span><span>' +
-          '<button class="btn btn-ghost btn-sm" data-act="open-doc" data-id="' + esc(d.id) + '">Open</button><button class="btn btn-ghost btn-sm" data-act="delete-doc" data-id="' + esc(d.id) + '">Delete</button></span></li>').join('') + '</ul>' : '<p>No files uploaded yet.</p>') +
+          '<button class="btn btn-ghost btn-sm" data-act="open-doc" data-id="' + esc(d.id) + '">Open</button><button class="btn btn-ghost btn-sm" data-act="delete-doc" data-id="' + esc(d.id) + '">Delete</button></span></li>').join('') + '</ul>' : '<div class="art-row">' + ghjArt('cv') + '<p>No files uploaded yet.</p></div>') +
         '<div class="ghj-pf-row"><label class="btn btn-outline btn-sm ghj-pf-file">Upload a CV<input type="file" accept=".pdf,.docx" data-act="upload-cv" data-kind="cv" hidden></label>' +
         '<label class="btn btn-outline btn-sm ghj-pf-file">Upload a certificate<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="certificate" hidden></label>' +
         '<label class="btn btn-outline btn-sm ghj-pf-file">Upload portfolio work<input type="file" accept="' + DOCS + '" data-act="upload-cv" data-kind="portfolio" hidden></label></div></div>' +
@@ -470,10 +471,10 @@
       const [list, posts] = await Promise.all([P().call('get_saved_jobs'), P().call('get_saved_posts').catch(() => [])]);
       el.innerHTML = '<div class="ghj-profile-card"><h3>Saved jobs</h3>' + (list.length ? '<ul class="ghj-pf-list">' + list.map((s) => '<li><a href="/job/' + encodeURIComponent(s.job_ref) + '" data-act="open-job" data-ref="' + esc(s.job_ref) + '">' + esc(s.title || s.job_ref) + '</a>' +
         '<span><small>' + day(s.saved_at) + '</small><button class="btn btn-ghost btn-sm" data-act="unsave" data-ref="' + esc(s.job_ref) + '">Remove</button></span></li>').join('') + '</ul>'
-        : '<p>Use "Save job" on any job page to keep it here.</p>') + '</div>' +
+        : '<div class="art-row">' + ghjArt('saved') + '<p>Use "Save job" on any job page to keep it here.</p></div>') + '</div>' +
         '<div class="ghj-profile-card"><h3>Saved videos and posts</h3>' + (posts.length ? '<ul class="ghj-pf-list">' + posts.map((s) => '<li><a href="/discover?post=' + esc(s.id) + '" data-act="notice">' + esc((s.title || s.body || '').slice(0, 100)) + '</a>' +
           '<button class="btn btn-ghost btn-sm" data-act="unsave-post" data-id="' + esc(s.id) + '">Remove</button></li>').join('') + '</ul>'
-        : '<p>Use the save button on <a href="/discover" data-act="view" data-view="discover">Discover</a> to keep a video or post here.</p>') + '</div>';
+        : '<div class="art-row">' + ghjArt('video') + '<p>Use the save button on <a href="/discover" data-act="view" data-view="discover">Discover</a> to keep a video or post here.</p></div>') + '</div>';
     },
     async jobs(el, acct) {
       const jobs = await P().call('get_my_jobs');
@@ -494,7 +495,7 @@
           '<button class="btn btn-outline btn-sm" data-act="applicants" data-id="' + esc(j.id) + '">Applicants (' + j.applications.total + (j.applications.new ? ', ' + j.applications.new + ' new' : '') + ')</button>' +
           (j.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="close-job" data-id="' + esc(j.id) + '">Close</button>' : '') +
           '<button class="btn btn-ghost btn-sm" data-act="delete-job" data-id="' + esc(j.id) + '">Delete</button></div><div class="ghj-pf-applicants"></div></div>').join('')
-          : '<div class="ghj-profile-card ghj-pf-center"><p>No jobs in your dashboard yet.</p></div>') + requestLine('Is a job you posted missing here?', 'update-job');
+          : '<div class="ghj-profile-card ghj-pf-center">' + ghjArt('post', 'art-mid') + '<p>No jobs in your dashboard yet.</p></div>') + requestLine('Is a job you posted missing here?', 'update-job');
       el._jobs = jobs;
     },
     async company(el, acct) {

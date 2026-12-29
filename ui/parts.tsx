@@ -4,6 +4,10 @@ import type { Job } from './bridge';
 export const Icon = ({ name }: { name: IconName }) =>
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
 
+/** A drawing from the set at the end of index.html. */
+export const Art = ({ name, cls = 'art-mid' }: { name: string; cls?: string }) =>
+  <svg class={'art ' + cls} viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href={'#art-' + name} /></svg>;
+
 export function Due({ job }: { job: Job }) {
   const d = ghjDeadlineInfo(job);
   if (!d) return null;

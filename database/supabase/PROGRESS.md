@@ -1,8 +1,17 @@
 # GamHub Jobs platform: progress report
 
-Last updated 28 December 2026.
+Last updated 29 December 2026.
 
-## Editing the full talent profile (28 December 2026, on the owner's computer, not live yet)
+## Drawings across the site (29 December 2026, on the owner's computer, not live yet)
+
+- Owner decision, 29 December 2026: graphics instead of photos of people. The photos were never uploaded or live.
+- Nine big scenes (people at work, a street, profile cards), drawn by `scripts/scenes.mjs`. To change one, edit that file and run `node scripts/scenes.mjs`: it writes them into `index.html`. The people are made up.
+- Thirteen small drawings: the other `#art-…` shapes at the end of `index.html`, `ghjArt()` in `script.js`, `<Art>` in `ui/parts.tsx`. All colours, light and dark: `css/visuals.css` (loaded last).
+- Scenes: home (2), sign-in window and Career guide (computers only), Post a job, interview practice, and one next step at the end of jobs, companies and talent. Small drawings: home tools, empty lists, dashboards, quiz, CV start, Discover, page not found. Job fields on the home page have icons.
+- On purpose without drawings: long forms, the CV and letter editors, legal pages, admin tables.
+- Tests: `tests/repo/visuals.test.mjs`, `tests/e2e/visuals.test.mjs`. No database step.
+
+## Editing the full talent profile (28 December 2026, live, pull request 32)
 
 - "Post my profile" starts from the owner's saved profile, with the changes that wait for review: work history, education, portfolio, availability, links and plan included (`tbPrepareForm` in `talent-board.js`). The dashboard's talent section has the button "Open my full profile". No database step.
 - An unfinished draft comes first, with a button to start from the saved profile instead. A draft belongs to the account that wrote it; signing out empties the form.

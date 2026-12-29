@@ -3,7 +3,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { allCounts } from './bridge';
 import { call, expandLink, keep, local, type Options, problem, readLink, say, signedIn, track } from './discover-data';
-import { Icon } from './parts';
+import { Art, Icon } from './parts';
 import { type PlayerState, TikTok } from './tiktok';
 
 function Window({ title, onClose, children }: { title: string; onClose: () => void; children: preact.ComponentChildren }) {
@@ -27,7 +27,7 @@ const Topics = ({ o, value, set }: { o: Options; value: string; set: (v: string)
 const tagsOf = (s: string) => s.split(',').map((x) => x.replace(/^#/, '').trim()).filter(Boolean);
 
 export const Reward = ({ o }: { o: Options }) => o.rewards ? <div class="disc-reward">
-  <h3>Share. Discover. Get Rewarded.</h3>
+  <Art name="video" cls="" /><h3>Share. Discover. Get Rewarded.</h3>
   <p>Every {o.step} unique TikTok links you submit that are successfully verified and approved earns you 1 free talent listing credit{o.credit ? ` (${o.credit.label}, ${o.credit.days} days)` : ''}.</p>
   <p class="disc-small">Waiting, rejected, duplicate and ineligible videos do not count. <a href="/terms#terms-14" target="_blank">Programme terms</a></p></div> : null;
 
