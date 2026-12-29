@@ -2,7 +2,7 @@
 
 Last updated 29 December 2026.
 
-## Drawings across the site (29 December 2026, on the owner's computer, not live yet)
+## Drawings across the site (29 December 2026, live, pull request 33)
 
 - Owner decision, 29 December 2026: graphics instead of photos of people. The photos were never uploaded or live.
 - Nine big scenes (people at work, a street, profile cards), drawn by `scripts/scenes.mjs`. To change one, edit that file and run `node scripts/scenes.mjs`: it writes them into `index.html`. The people are made up.
