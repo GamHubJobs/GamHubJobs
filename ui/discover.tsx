@@ -257,7 +257,7 @@ function Feed() {
         {state === 'busy' && <div role="status" aria-label="Loading">{shown.length ? <Bones /> : <><Bones /><Bones /><Bones /></>}</div>}
         {state === 'error' && <div class="disc-tip" role="alert"><p>{shown.length ? 'Some posts and videos could not be loaded.' : 'This could not be loaded.'} Check your connection.</p><button type="button" class="btn btn-ghost btn-sm" onClick={() => more(tab)}>Try again</button></div>}
         {state === 'more' && <button type="button" class="btn btn-ghost btn-full" onClick={() => more(tab)}>Show more</button>}
-        {state === 'end' && (shown.length ? <p class="disc-end">You have seen everything here for now.</p> : <div class="blank"><Art name={tab === 'videos' ? 'video' : tab === 'talent' ? 'profile' : tab === 'companies' ? 'company' : 'saved'} /><h3>{tab === 'videos' ? 'No videos yet' : tab === 'talent' ? 'No talent profiles yet' : 'Nothing here yet'}</h3>
+        {state === 'end' && (shown.length ? <p class="disc-end">You have seen everything here for now.</p> : <div class="blank"><Art name={tab === 'videos' ? 'discover' : tab === 'talent' ? 'notalent' : tab === 'companies' ? 'nocompany' : 'nojobs'} /><h3>{tab === 'videos' ? 'No videos yet' : tab === 'talent' ? 'No talent profiles yet' : 'Nothing here yet'}</h3>
           <p>{tab === 'videos' ? 'Be the first to share a useful TikTok video.' : tab === 'talent' ? 'Approved profiles appear here.' : 'New things are added all the time.'}</p>
           {tab === 'videos' && o.submissions && <button type="button" class="btn btn-gold btn-sm" onClick={() => shareVideo(o)}>Share a TikTok video</button>}
           {tab === 'talent' && <a class="btn btn-gold btn-sm" href="/post-my-profile" data-go="talent-post">Post your profile</a>}</div>)}

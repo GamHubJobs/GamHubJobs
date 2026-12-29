@@ -239,8 +239,8 @@ window.GHJGuides = (function () {
     return [...document.querySelectorAll('[aria-modal="true"], dialog[open], #mobile-drawer.open, #customizer-panel.open, #ss-bookmarks-panel.open, .tb-modal-backdrop.tb-open')]
       .some((el) => shown(el) && getComputedStyle(el).opacity !== '0');
   }
-  /** Calls back when `find` returns something; gives up quietly after eight seconds. */
-  function until(find, then, left = 80) {
+  /** Calls back when `find` returns something; gives up quietly after twenty seconds. */
+  function until(find, then, left = 200) {
     const el = find();
     if (el) then(el); else if (left) setTimeout(() => until(find, then, left - 1), 100);
   }
@@ -288,7 +288,7 @@ window.GHJGuides = (function () {
   /** Goes to step i: at once if it is on screen, otherwise by opening its page. */
   function go(i) {
     const s = steps()[i];
-    Object.assign(now, { i, tries: 0 });
+    Object.assign(now, { i, tries: 0, idle: 0 });
     if (target(s)) { show(i); return; }
     if (reveal(s)) { now.mode = 'moving'; return; }
     if (s.wait && !s.open) { now.mode = 'wait'; now.focus = false; paint(); return; }
@@ -314,7 +314,7 @@ window.GHJGuides = (function () {
     const j = [i, ...list().filter((n) => n < i).reverse()].find((n) => onPage(steps()[n]) || !FILLED[viewOf(n)] || FILLED[viewOf(n)]());
     if (j === undefined) { stop(true); open(); return; }
     const s = steps()[j];
-    if (!onPage(s) && !s.open) { Object.assign(now, { i: j, tries: 0, mode: 'moving' }); now.view = viewOf(j); showView(now.view); paint(); } else go(j);
+    if (!onPage(s) && !s.open) { Object.assign(now, { i: j, tries: 0, idle: 0, mode: 'moving' }); now.view = viewOf(j); showView(now.view); paint(); } else go(j);
   }
   /** An earlier part of a long form: its own numbered button opens it. */
   function reveal(s) {
@@ -409,9 +409,10 @@ window.GHJGuides = (function () {
     }
     // Next was pressed. Pages and lists take a moment; what never comes is passed over.
     const view = $('#view-' + page());
-    const busy = ![].concat(s.view).includes(page()) || !view.innerText.trim() || undivided() || $('[role="status"][aria-label="Loading"]', view);
+    const busy = ![].concat(s.view).includes(page()) || !view.innerText.trim() || undivided() || (s.part && !s.wait && !onPage(s)) || $('[role="status"][aria-label="Loading"]', view);
     now.tries = (now.tries || 0) + 1;
-    if (now.tries < (busy ? 40 : 7)) { place(); return; }
+    now.idle = busy ? 0 : (now.idle || 0) + 1;   // only the time after everything has loaded counts against a step
+    if (now.tries < 100 && now.idle < 7) { place(); return; }
     if (s.wait && (!onPage(s) || !s.open)) { now.mode = 'wait'; now.focus = false; paint(); return; }
     const i = nextOf();
     if (i === undefined) finish(); else go(i);

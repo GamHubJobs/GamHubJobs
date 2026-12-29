@@ -148,9 +148,9 @@ function updateJobPlanSubmitUI(el) {
   if (typeof ghjHideGmailStatus === 'function') ghjHideGmailStatus();
 }
 
-/* A drawing from the set at the end of index.html (css/visuals.css): cv, letter, match, path, search, profile, company, video, sent, saved, notice, post, lost. */
+/* A drawing of the mascot at work, by its name in scripts/scenes.mjs. */
 function ghjArt(name, cls) {
-  return '<svg class="art' + (cls ? ' ' + cls : '') + '" viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href="#art-' + name + '"/></svg>';
+  return '<img class="art' + (cls ? ' ' + cls : '') + '" src="/assets/mascot/' + name + '.svg" width="480" height="300" alt="" loading="lazy" decoding="async">';
 }
 
 function toast(msg, type='default', duration=3500) {

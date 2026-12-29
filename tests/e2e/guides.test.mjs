@@ -177,3 +177,19 @@ for (const size of Object.keys(SIZES)) {
     await adm.ctx.close();
   });
 }
+
+// The account comes late, or the part itself does, or both.
+for (const [what, account, part] of [['the account', 1900, 0], ['a part of it', 0, 2500], ['both', 1900, 2500]]) {
+  test(`a slow dashboard (${what}): the guide waits for it instead of leaving a step out`, async () => {
+    const b = await makeBackend();
+    const { ctx, page } = await visit('computer', { backend: b.handle });
+    await login(page, PEOPLE.seeker);
+    await page.evaluate(([late, partLate]) => {
+      const P = GHJPlatform, { account, call } = P, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      P.account = async (...a) => { await wait(late); return account.apply(P, a); };
+      P.call = async (...a) => { if (a[0] === 'get_my_contributor') await wait(partLate); return call.apply(P, a); };
+    }, [account, part]);
+    assert.deepEqual(await walk(page, 'share-video', 'computer', { from: 'again' }), [0, 2, 3]);
+    await ctx.close();
+  });
+}

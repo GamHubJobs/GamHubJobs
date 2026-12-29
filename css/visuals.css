@@ -1,50 +1,23 @@
 /* ============================================================
    DRAWINGS (css/visuals.css)
-   The #art-… shapes at the end of index.html. The big scenes are written there by scripts/scenes.mjs.
+   The mascot at work: assets/mascot/*.svg, drawn by scripts/scenes.mjs. The same in the light and the dark look.
    ============================================================ */
-:root { --art-paper: #2B3440; --art-edge: #5B6778; --art-line: #6E7B8D; --art-ink: #EFE3CC; --art-gold: #C89B3C; --art-back: #252D38; --art-panel: #171D26; }
-[data-theme="light"] { --art-paper: #FFFFFF; --art-edge: #CDBF9F; --art-line: #D9D0BC; --art-ink: #3A2712; --art-gold: #C89B3C; --art-back: #EFE6D2; --art-panel: #F7F2E6; }
-.art-set { position: absolute; }
-.art { display: block; width: 160px; height: 112px; }
-.a-p { fill: var(--art-paper); stroke: var(--art-edge); stroke-width: 1.5; }
-.a-t { fill: var(--art-back); stroke: var(--art-edge); stroke-width: 1.5; }
-.a-g { fill: var(--art-gold); }
-.a-l, .a-k, .a-gl, .a-kl { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke: var(--art-line); }
-.a-k, .a-kl { stroke: var(--art-ink); }
-.a-kl { stroke-width: 2; }
-.a-b { stroke-width: 3; }
-.a-h { stroke-width: 8; }
-.a-gl { stroke: var(--art-gold); stroke-width: 4; }
-.a-ring { fill: none; stroke: var(--art-gold); stroke-width: 5; }
-.a-f { fill: var(--art-ink); stroke: none; }
-.a-s { stroke: none; }
+.art { display: block; width: 240px; max-width: 100%; height: auto; border-radius: 12px; }
 .art-mid { margin: 0 auto 16px; }
-.art-large { width: 200px; height: 140px; }
+.art-large { width: 320px; }
 .art-row { display: flex; align-items: center; gap: 18px; margin: 12px 0; }
-.art-row .art { flex: none; width: 100px; height: 70px; }
+.art-row .art { flex: none; width: 144px; }
 .art-row p { margin: 0; }
-
-/* The big scenes */
-:root { --scene-wall: #3A3327; --scene-win: #4C4536; --scene-desk: #7A4E25; --scene-edge: #946233; --scene-lap: #1C1713; --scene-ground: #54452F; }
-[data-theme="light"] { --scene-wall: #F4EBD7; --scene-win: #FFFBF1; --scene-desk: #8A5B2E; --scene-edge: #A87240; --scene-lap: #3A2712; --scene-ground: #DCCBA4; }
-.s-wall { fill: var(--scene-wall); } .s-win { fill: var(--scene-win); stroke: var(--art-edge); stroke-width: 1.5; } .s-bar { stroke: var(--art-edge); stroke-width: 2; fill: none; }
-.s-desk { fill: var(--scene-desk); } .s-edge { fill: var(--scene-edge); } .s-ground { fill: var(--scene-ground); }
-.s-lap { fill: var(--scene-lap); stroke: #C89B3C; stroke-width: .8; } .s-lap2 { fill: #C9BFA9; } .s-leaf { fill: #6E7A4A; }
-.s-cup { fill: none; stroke: #FBF6EA; stroke-width: 3; } .s-tick, .s-dark { fill: none; stroke: #2A1B0A; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .s-darkf { fill: #2A1B0A; }
-.s-road, .s-pole { fill: none; stroke: var(--art-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } 
-.s-pic, .s-disc { fill: var(--scene-wall); } .s-awn { fill: #8A5B2E; } .s-date { fill: none; stroke: var(--art-edge); stroke-width: 1.5; }
-.w-skin { fill: var(--skin); } .w-top { fill: var(--top); } .w-hair { fill: var(--hair, #1D1512); } .w-ink { fill: #160E0A; } .w-shade { fill: rgba(0, 0, 0, .18); }
-.w-line { fill: none; stroke: #160E0A; stroke-width: 2; stroke-linecap: round; } .w-smile { fill: none; stroke: #E9D9C8; stroke-width: 2; stroke-linecap: round; } .w-shirt { fill: #FBF6EA; }
-.scene { overflow: hidden; background: var(--scene-wall); aspect-ratio: 3 / 2; border-radius: 12px; }
-.scene > svg { display: block; width: 100%; height: 100%; }
+.scene { overflow: hidden; background: #3B3225; aspect-ratio: 8 / 5; border-radius: 12px; }
+.scene > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* Home */
 .home-hero-grid { padding-top: 56px; padding-bottom: 56px; }
 .home-scene { margin: -20px -8px 18px; aspect-ratio: 3 / 1; border-radius: 15px 15px 0 0; }
 .home-cats a .home-cat-icon { color: var(--gold); width: 20px; height: 20px; flex: none; }
 .home-tool { border-top: 0; padding-top: 0; }
-.art-box { display: grid; place-items: center; background: var(--art-panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 12px; margin-bottom: 16px; }
-.home-tool:hover .art-box { border-color: var(--gold); }
+.art-box { margin-bottom: 16px; border-radius: 12px; overflow: hidden; }
+.art-box .art { width: 100%; border-radius: 0; }
 .home-tool-text { display: flex; flex-direction: column; flex: 1; }
 .home-employers { gap: 40px 64px; }
 .home-employers-scene { order: -1; }
@@ -71,8 +44,24 @@
 
 .sidebar-card.has-scene { overflow: hidden; }
 .sidebar-card.has-scene .scene { margin: -24px -24px 18px; border-radius: 0; aspect-ratio: 16 / 9; }
-.wizard-step-header.has-art .art { float: right; width: 120px; height: 84px; margin-top: -14px; }
-.disc-reward .art { width: 120px; height: 84px; margin: 0 0 10px; }
+.wizard-step-header.has-art { display: flow-root; }
+.wizard-step-header.has-art .art { float: right; width: 192px; margin: 0 0 12px 24px; }
+.disc-reward .art { width: 100%; margin: 0 0 14px; }
+
+/* Dashboard: the drawing beside the figures, on a computer only */
+.dash-scene { display: none; }
+@media (min-width: 1180px) {
+  .dash-top:has(> .dash-scene) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: center; margin-bottom: 20px; }
+  .dash-scene { display: block; width: 100%; }
+  .dash-top:has(> .dash-scene) .ghj-pf-stats { grid-template-columns: 1fr 1fr; }
+}
+
+/* The WhatsApp channel: the drawing where the screen is high enough, else the WhatsApp sign */
+.wac-scene { display: none; }
+@media (min-height: 780px) {
+  .wac-scene { display: block; width: 256px; max-width: 100%; height: auto; margin: 0 auto 16px; border-radius: 12px; }
+  .wac-scene + .wac-logo-wrap { display: none; }
+}
 
 /* Sign in: the drawing only where there is room beside the form */
 .auth-scene { display: none; }
@@ -88,14 +77,13 @@
 @media (max-width: 640px) {
   .home-hero-grid { padding-top: 32px; padding-bottom: 40px; }
   .home-tool { flex-direction: row; gap: 16px; align-items: flex-start; }
-  .art-box { flex: none; width: 104px; padding: 12px 8px; margin: 0; }
-  .art-box .art { width: 86px; height: 60px; }
+  .art-box { flex: none; width: 128px; margin: 0; }
   .home-employers .home-steps { grid-template-columns: 1fr; gap: 20px; }
   .home-employers-scene { aspect-ratio: 16 / 9; }
   .next-band { grid-template-columns: 1fr; gap: 0; margin-top: 32px; }
   .next-band .scene { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
   .next-band-text { padding: 20px; }
-  .art-large { width: 160px; height: 112px; }
-  .art-row .art { width: 80px; height: 56px; }
-  .wizard-step-header.has-art .art { width: 90px; height: 63px; margin-top: 0; }
+  .art-large { width: 280px; }
+  .art-row .art { width: 112px; }
+  .wizard-step-header.has-art .art { width: 112px; margin-left: 14px; }
 }

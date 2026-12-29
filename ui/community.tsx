@@ -16,7 +16,7 @@ function useLoad<T>(load: () => Promise<T>, on: unknown[]) {
   useEffect(() => { let live = true; load().then((d) => { if (live) { set(d); setError(''); } }, (e) => { if (live) setError((e as Error).message); }); return () => { live = false; }; }, [...on, n]);
   return { data, error, again: () => again((x) => x + 1) };
 }
-const Wait = ({ error }: { error: string }) => error ? <div class="ghj-profile-card"><p>{error}</p></div> : <p class="ghj-pf-muted" role="status">Loading…</p>;
+const Wait = ({ error }: { error: string }) => error ? <div class="ghj-profile-card"><p>{error}</p></div> : <p class="ghj-pf-muted" role="status" aria-label="Loading">Loading…</p>;
 
 /* ════════════ My contributions ════════════ */
 interface Mine { step: number; verified: number; into_step: number; next_at: number; submitted: number; by_status: Record<string, number>; earned: number; used: number; left: number; credit: { label: string; days: number } | null;

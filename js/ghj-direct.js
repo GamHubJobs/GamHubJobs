@@ -293,7 +293,7 @@
     const order = saved.status === 'awaiting_payment' && saved.order;
     const box = $('pj-direct-success');
     if (order) await paymentStep(box, 'job', order, 'jobs');
-    else box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+    else box.innerHTML = ghjArt('sent', 'art-mid art-large') +
       '<h3>' + (saved.duplicate ? 'We already have this job' : 'Job submitted on GamHub Jobs') + '</h3>' +
       '<p class="ghj-direct-ref">Reference <strong id="pj-direct-ref">' + esc(saved.reference) + '</strong></p>' +
       '<p>' + (saved.duplicate ? 'You sent this job a moment ago, so we kept the first one. It is in your dashboard.'
@@ -378,7 +378,7 @@
     const changes = saved.status === 'approved' && saved.pending_change;
     const box = $('ac-direct-success');
     if (order) await paymentStep(box, 'company profile', order, 'company', !!changes, 'add-company-form');
-    else box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+    else box.innerHTML = ghjArt('sent', 'art-mid art-large') +
       '<h3>' + (changes ? 'Your changes are saved' : 'Company submitted on GamHub Jobs') + '</h3>' +
       '<p class="ghj-direct-ref">Reference <strong id="ac-direct-ref">' + esc(saved.reference || '') + '</strong></p>' +
       '<p>' + (changes ? 'Your live company page keeps its current details until our team approves the changes.'
@@ -455,7 +455,7 @@
     const files = uploaded.documents.length;
     const box = $('tp-direct-success');
     if (order) await paymentStep(box, 'talent profile', order, 'talent', !!changes, 'tp-page-form');
-    else box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+    else box.innerHTML = ghjArt('sent', 'art-mid art-large') +
       '<h3>' + (changes ? 'Your changes are saved' : 'Profile submitted on GamHub Jobs') + '</h3>' +
       '<p class="ghj-direct-ref">Reference <strong id="tp-direct-ref">' + esc(saved.reference) + '</strong></p>' +
       '<p>' + (changes ? 'Your live profile keeps its current details until our team approves the changes.'
@@ -492,7 +492,7 @@
       const saved = await P().requestUpdate(type, text);
       if (!saved || !saved.reference) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the request. Please try again.' });
       const box = $('upd-' + ns + '-direct-success');
-      box.innerHTML = '<div class="success-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>' +
+      box.innerHTML = ghjArt('sent', 'art-mid art-large') +
         '<h3>' + (saved.duplicate ? 'We already have this request' : 'Update request received') + '</h3>' +
         '<p class="ghj-direct-ref">Reference <strong>' + esc(saved.reference) + '</strong></p>' +
         '<p>Our team checks it and makes the change. You will get a notice in your dashboard when it is done.</p>' +

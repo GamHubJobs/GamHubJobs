@@ -6,7 +6,7 @@ export const Icon = ({ name }: { name: IconName }) =>
 
 /** A drawing from the set at the end of index.html. */
 export const Art = ({ name, cls = 'art-mid' }: { name: string; cls?: string }) =>
-  <svg class={'art ' + cls} viewBox="0 0 160 112" aria-hidden="true" focusable="false"><use href={'#art-' + name} /></svg>;
+  <img class={'art ' + cls} src={'/assets/mascot/' + name + '.svg'} width={480} height={300} alt="" loading="lazy" decoding="async" />;
 
 export function Due({ job }: { job: Job }) {
   const d = ghjDeadlineInfo(job);
