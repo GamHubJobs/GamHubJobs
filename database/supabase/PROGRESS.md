@@ -1,10 +1,20 @@
 # GamHub Jobs platform: progress report
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
-## The mascot across the site (29 December 2026, on the owner's computer, not live yet)
+## Loading, errors and confirmations (30 December 2026, on this computer, branch feature/loading-errors)
 
-- Owner decision, 29 December 2026: every drawing shows the official GamHub Jobs mascot doing what that part of the site is for. This replaces the drawings of pull request 33, which are still live. No photos.
+- Every request to the database goes through the wrapper in `motion.js`: time limits (reading 30 s, saving 45 s, payment and email programs 60 s), a note "Still working" after 10 s, and one automatic repeat only for functions that only read. Anything that saves or pays is never repeated by itself.
+- A save without an answer says "we cannot tell whether this was saved", never "saved" and never "not saved".
+- Texts of the database are shown only when they were written for people (code `P0001` with a short code in `hint`). Everything else is said in our words by `dbError` in `js/ghj-platform.js` and `ghjFriendlyError` in `js/auth.js`.
+- Use the shared pieces, not new ones: `GHJFeedback.skeleton`, `.problem`, `.busy`, `.leaving` in root files; `Loading`, `LoadingCards`, `Problem`, `Guard` in `ui/parts.tsx`. Waits carry `role="status" aria-label="Loading"`: the guides look for exactly that.
+- An empty list may only be called empty when the list has arrived: `GHJPlatform.listState(kind)`.
+- Uploads stop after 60 s without movement, not after a fixed time.
+- Tests: `tests/e2e/loading-errors.test.mjs`. No database step.
+
+## The mascot across the site (29 December 2026, live, pull request 34)
+
+- Owner decision, 29 December 2026: every drawing shows the official GamHub Jobs mascot doing what that part of the site is for. This replaced the drawings of pull request 33. No photos.
 - `scripts/mascot.mjs` is the character: face, hair, sweatshirt, movable arms, hands and legs, traced from the owner's picture. Do not change his face, hair, skin or clothes. `scripts/scenes.mjs` holds the 25 scenes. After a change run `node scripts/scenes.mjs`: it writes `assets/mascot/*.svg`.
 - One look for light and dark: brown wall, navy cards, cream papers, gold marks. The files hold their own small movements, which end within five seconds and are off for people who ask for less movement.
 - Used with a plain `<img>`, `ghjArt()` in `script.js` or `<Art>` in `ui/parts.tsx`; sizes in `css/visuals.css`.

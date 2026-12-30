@@ -409,7 +409,7 @@ async function ghjSignUp() {
   /* Rate limit */
   if (!AUTH_RATE_LIMIT.check('signup')) {
     const s = AUTH_RATE_LIMIT.remainingSecs('signup');
-    return ghjSetBanner('ghj-signup-banner', 'error', `Too many attempts — wait ${s}s before trying again.`);
+    return ghjSetBanner('ghj-signup-banner', 'error', `Too many attempts. Wait ${s}s before trying again.`);
   }
 
   const email    = ($id('ghj-su-email')?.value    || '').trim();
@@ -475,8 +475,7 @@ async function ghjSignUp() {
   } catch (err) {
     console.error('[Auth] Sign-up failed:', err);
     ghjAuthFailed('sign_up', err);
-    const msg = ghjFriendlyError(err.message);
-    ghjSetBanner('ghj-signup-banner', 'error', msg);
+    ghjSetBanner('ghj-signup-banner', 'error', ghjFriendlyError(err));
   } finally {
     ghjSetLoading('ghj-su-btn', 'ghj-su-spin', false);
   }
@@ -488,7 +487,7 @@ async function ghjSignUp() {
 async function ghjSignIn() {
   if (!AUTH_RATE_LIMIT.check('signin')) {
     const s = AUTH_RATE_LIMIT.remainingSecs('signin');
-    return ghjSetBanner('ghj-login-banner', 'error', `Too many attempts — wait ${s}s.`);
+    return ghjSetBanner('ghj-login-banner', 'error', `Too many attempts. Wait ${s}s.`);
   }
 
   const email      = ($id('ghj-li-email')?.value  || '').trim();
@@ -520,7 +519,7 @@ async function ghjSignIn() {
 
   } catch (err) {
     ghjAuthFailed('login', err);
-    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err));
   } finally {
     ghjSetLoading('ghj-li-btn', 'ghj-li-spin', false);
   }
@@ -537,8 +536,11 @@ let _ghjUserSignOut = false;
 
 async function authSignOut() {
   _ghjUserSignOut = true;
+  /* Without a connection the server cannot be told. This device must still forget the sign-in: the next
+     person to use it may be somebody else. */
+  const { error } = await supabaseClient.auth.signOut().catch((e) => ({ error: e }));
+  if (error) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => {});
   setTimeout(() => { _ghjUserSignOut = false; }, 4000);
-  await supabaseClient.auth.signOut();
   currentUser = null;
   ghjSetSessionOnly(false);
   ghjClearAll();
@@ -547,7 +549,7 @@ async function authSignOut() {
   if (typeof currentView !== 'undefined' && currentView === 'account') {
     showView('landing');
   }
-  toast('You are signed out.', 'default', 3000);
+  toast(error ? 'You are signed out on this device.' : 'You are signed out.', 'default', 3000);
 }
 
 /* ============================================================
@@ -583,7 +585,7 @@ async function ghjForgot() {
       'We sent a password reset link to:');
 
   } catch (err) {
-    ghjSetBanner('ghj-forgot-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetBanner('ghj-forgot-banner', 'error', ghjFriendlyError(err));
   } finally {
     ghjSetLoading('ghj-fp-btn', 'ghj-fp-spin', false);
   }
@@ -598,7 +600,8 @@ async function ghjForgot() {
 async function ghjFactorsToConfirm() {
   const { data: aal } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel === 'aal2') return [];
-  const { data } = await supabaseClient.auth.mfa.listFactors();
+  const { data, error } = await supabaseClient.auth.mfa.listFactors();
+  if (error) throw error;
   return data?.totp || [];   /* verified ones only */
 }
 async function ghjAskForCode(form) {
@@ -649,13 +652,13 @@ async function ghjResetPassword() {
     if (error) throw error;
     _gtag('password_reset_completed');
 
-    ghjSetBanner('ghj-reset-banner', 'success', '✓ Password updated! You are now signed in.');
+    ghjSetBanner('ghj-reset-banner', 'success', 'Password updated. You are now signed in.');
     setTimeout(() => closeAuthModal(), 2000);
-    toast('Password updated successfully ✦', 'success', 4000);
+    toast('Password updated.', 'success', 4000);
 
   } catch (err) {
     ghjAuthFailed('password_reset', err);
-    ghjSetBanner('ghj-reset-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetBanner('ghj-reset-banner', 'error', ghjFriendlyError(err));
   } finally {
     ghjSetLoading('ghj-rp-btn', 'ghj-rp-spin', false);
   }
@@ -683,10 +686,12 @@ async function ghjSignInWithGoogle() {
       },
     });
     if (error) throw error;
-    /* Browser navigates away to Google here — no further code runs. */
+    /* The browser leaves for Google here. Coming back with the Back button frees the button again. */
+    await GHJFeedback.leaving();
+    if (btn) btn.disabled = false;
   } catch (err) {
     if (btn) btn.disabled = false;
-    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err));
   }
 }
 
@@ -726,7 +731,7 @@ async function ghjSendMagicLink() {
     $id('ghj-sent-msg') && ($id('ghj-sent-msg').textContent = 'We sent a magic link to:');
 
   } catch (err) {
-    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetBanner('ghj-login-banner', 'error', ghjFriendlyError(err));
   } finally {
     ghjSetLoading('ghj-magic-btn', null, false);
   }
@@ -753,9 +758,14 @@ async function ghjShowAccount() {
   }
   showView('account');
 
-  /* Fetch fresh user data */
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) return;
+  /* What this device knows is shown at once; the newest answer follows when it can be reached. */
+  ghjFillAccount(currentUser);
+  try {
+    const { data } = await supabaseClient.auth.getUser();
+    if (data && data.user) ghjFillAccount(data.user);
+  } catch (e) { /* what is shown stays */ }
+}
+function ghjFillAccount(user) {
 
   /* Avatar letter */
   const letter = (user.email || 'U')[0].toUpperCase();
@@ -771,7 +781,7 @@ async function ghjShowAccount() {
   if (vb) {
     const ok = !!user.email_confirmed_at;
     vb.className = 'ghj-verified-badge ' + (ok ? 'ok' : 'no');
-    vb.textContent = ok ? '✓ Verified' : '✗ Unverified';
+    vb.textContent = ok ? 'Verified' : 'Not verified';
   }
 
   /* Meta info */
@@ -812,11 +822,11 @@ async function ghjChangePassword() {
     if (problem) return ghjSetBanner('ghj-acct-pw-banner', 'error', problem);
     const { error } = await supabaseClient.auth.updateUser({ password: pw });
     if (error) throw error;
-    ghjSetBanner('ghj-acct-pw-banner', 'success', '✓ Password updated successfully.');
+    ghjSetBanner('ghj-acct-pw-banner', 'success', 'Password updated.');
     if ($id('ghj-acct-pw'))  $id('ghj-acct-pw').value  = '';
     if ($id('ghj-acct-pwc')) $id('ghj-acct-pwc').value = '';
   } catch (err) {
-    ghjSetBanner('ghj-acct-pw-banner', 'error', ghjFriendlyError(err.message));
+    ghjSetBanner('ghj-acct-pw-banner', 'error', ghjFriendlyError(err));
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Update password'; }
   }
@@ -942,9 +952,13 @@ function ghjSessionShouldEnd() {
    FRIENDLY ERROR MESSAGES
    Translates Supabase raw error strings to human-readable ones.
    ============================================================ */
-function ghjFriendlyError(msg) {
-  if (!msg) return 'Something went wrong — please try again.';
-  msg = msg.toLowerCase();
+function ghjFriendlyError(err) {
+  const status = (err && err.status) || 0;
+  let msg = String((err && err.message) || err || '').toLowerCase();
+  if (msg.includes('no answer in time'))
+    return 'This is taking too long. Check your connection and try again.';
+  if (status >= 500 && !msg.includes('database error saving'))
+    return 'Signing in is not working at the moment. Please try again in a few minutes.';
   if (msg.includes('invalid login credentials') ||
       msg.includes('invalid credentials'))
     return 'Incorrect email or password. Please try again.';
@@ -954,13 +968,15 @@ function ghjFriendlyError(msg) {
       msg.includes('already been registered'))
     return 'An account with this email already exists. Try logging in instead.';
   if (msg.includes('password should be at least'))
-    return 'Your password is too short — use at least 8 characters.';
+    return 'Your password is too short. Use at least 8 characters.';
+  if (msg.includes('different from the old password'))
+    return 'That is your present password. Choose a different one.';
   if (msg.includes('unable to validate email'))
     return 'That email address appears invalid. Please check and try again.';
   if (msg.includes('rate limit') || msg.includes('too many'))
     return 'Too many attempts. Please wait a moment and try again.';
   if (msg.includes('network') || msg.includes('fetch'))
-    return 'Network error — please check your connection and try again.';
+    return 'GamHub Jobs could not be reached. Check your connection and try again.';
   if (msg.includes('session missing'))
     return 'You are no longer signed in from the email link. Close this window, choose "Log in", then "Forgot password?" to get a new email.';
   if (msg.includes('token') && msg.includes('expired'))
@@ -974,8 +990,9 @@ function ghjFriendlyError(msg) {
      (the phone is already validated in the browser before sending). */
   if (msg.includes('database error saving new user'))
     return 'We couldn\'t create your account right now. Please try again in a moment, or continue with Google.';
-  /* Fallback: show the raw message but strip internal prefixes */
-  return msg.charAt(0).toUpperCase() + msg.slice(1) + '.';
+  /* Anything else is a technical text: it is logged as a code and said in our own words. */
+  console.warn('[Auth]', (err && err.code) || status || 'unknown');
+  return 'Something went wrong. Please try again.';
 }
 
 /* ============================================================
@@ -1056,7 +1073,7 @@ async function initAuth() {
 
     if (event === 'SIGNED_IN') {
       if (ghjIsNewSignIn(currentUser)) {
-        toast('Signed in as ' + (currentUser?.email || 'user') + ' ✦', 'success', 4000);
+        toast('Signed in as ' + (currentUser?.email || 'user'), 'success', 4000);
         ghjTrackSignIn(currentUser);
       }
       /* Leave the "set a new password" panel open if it is showing. */
@@ -1108,7 +1125,7 @@ async function initAuth() {
     } else {
       updateAuthUI();
     }
-  });
+  }).catch(() => updateAuthUI());
 
   /* ── 3. Detect password-reset or email-verify URL ────────── */
   detectPasswordReset(shouldEnd);

@@ -2,7 +2,7 @@
 import { render } from 'preact';
 import { type Job, allCounts, byDeadline, lists, onJobs, openTotal, place, plural } from './bridge';
 import { FIELD_ICONS, ICONS } from './icons';
-import { AppLink, Due } from './parts';
+import { AppLink, Due, noConnection, Problem } from './parts';
 import { searchFor } from './search-link';
 
 const at = (id: string) => document.getElementById(id)!;
@@ -17,11 +17,16 @@ function draw() {
   const jobs = ghjOpenJobs();
   const closing = jobs.filter((j) => ghjDeadlineInfo(j)).sort(byDeadline).slice(0, 5);
   const list = at('home-closing');
-  if (list.querySelector('.row-skel')) list.textContent = '';
-  list.removeAttribute('aria-busy');
-  render(closing.length ? closing.map((j) => <Row key={j.id} job={j} />)
-    : <li class="home-none">No open jobs with a deadline right now. New ones are added every week.</li>, list);
-  at('home-count').textContent = `All ${plural(openTotal(), 'open job')}`;
+  const state = lists() ? lists().listState('jobs') : 'here';   // "none" is only said when the list has really arrived
+  if (closing.length || state !== 'busy') {
+    if (list.querySelector('.row-skel')) list.textContent = '';
+    list.removeAttribute('aria-busy');
+    render(closing.length ? closing.map((j) => <Row key={j.id} job={j} />)
+      : state === 'failed' ? <li><Problem error={noConnection} title="The jobs could not be loaded" retry={() => { lists().load('jobs').then(() => { draw(); document.dispatchEvent(new CustomEvent('ghj:jobs')); }); }} /></li>
+      : <li class="home-none">No open jobs with a deadline right now. New ones are added every week.</li>, list);
+  }
+  at('features').hidden = !jobs.length && state === 'failed';   // two headings with nothing under them
+  at('home-count').textContent = state === 'here' ? `All ${plural(openTotal(), 'open job')}` : 'All jobs';
 
   render(allCounts('cat', (j) => j.category).slice(0, 10).map(([name, n]) =>
     <li key={name}><AppLink href={`/job-search?cat=${encodeURIComponent(name)}`} go={() => searchFor({ cat: name })}><svg class="icon home-cat-icon" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FIELD_ICONS[name] || ICONS.briefcase }} /><span>{name}</span><b>{n}</b></AppLink></li>), at('home-cats'));

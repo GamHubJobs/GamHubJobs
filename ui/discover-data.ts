@@ -2,6 +2,7 @@
 // public; posts and videos come from the database (database/supabase/16_discover.sql) a page at a time.
 import { type Job, lists } from './bridge';
 import { type Item, type Me, NOBODY } from './discover-rank';
+import { feedback } from './parts';
 
 export interface Company { id: string; name: string; industry?: string; location?: string; description?: string; logo?: string; featured?: boolean; plan?: string; openJobs?: number; _db?: { id: string } }
 export interface Talent { id: string; name: string; title: string; category: string; location: string; experience: string; skills: string; summary: string; educationHistory: { degree: string }[];
@@ -30,7 +31,21 @@ export const call = <T,>(fn: string, args?: Record<string, unknown>) => GHJPlatf
 export const signedIn = () => GHJPlatform.signedIn();
 export const track = (name: string, params?: Record<string, unknown>) => GHJAnalytics.track(name, params);
 export const say = (m: string, kind = 'gold') => toast(m, kind, 5000);
-export const problem = (e: unknown) => say((e as Error).message || 'Something went wrong. Please try again.', 'error');
+/** Only errors made for people carry a code; anything else is logged and said in our words. */
+export const problem = (e: unknown) => {
+  const known = (e as { code?: string } | null)?.code;
+  if (!known) console.error('[GHJ]', e);
+  say(known ? (e as Error).message : 'Something went wrong. Please try again.', 'error');
+};
+/** Runs what a button or form does: the button turns, and a second press does nothing until there is an answer. */
+export async function working(e: Event | undefined, work: () => Promise<unknown>) {
+  const form = e?.currentTarget as HTMLElement | null | undefined;
+  const b = (form?.tagName === 'FORM' ? form.querySelector('button:not([type="button"])') : form) as HTMLButtonElement | null | undefined;
+  if (b?.disabled) return;
+  if (b) { b.disabled = true; feedback().busy(b, true); }
+  try { await work(); } catch (x) { problem(x); }
+  if (b) { b.disabled = false; feedback().busy(b, false); }
+}
 
 /* ── Remembered on this device; for a signed-in person the account has it too ── */
 interface Local { interests: Pick<Me, 'categories' | 'fields' | 'jobTypes' | 'location'>; hidden: string[] }

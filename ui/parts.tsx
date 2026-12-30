@@ -1,5 +1,31 @@
 import { ICONS, type IconName } from './icons';
 import type { Job } from './bridge';
+import { Component } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+
+/** The shared loading shapes, "try again" panel and turning button of the whole site (motion.js). */
+interface Feedback {
+  busy(b: Element, on: boolean): void;
+  problem(o: { error: unknown; title?: string; retry?: () => void }): HTMLElement;
+  skeleton: { cards(kind: string, n?: number): string; list(n?: number): string };
+}
+export const feedback = () => (window as unknown as { GHJFeedback: Feedback }).GHJFeedback;
+
+export const Loading = ({ rows = 3 }: { rows?: number }) => <div dangerouslySetInnerHTML={{ __html: feedback().skeleton.list(rows) }} />;
+export const LoadingCards = ({ kind, n = 6 }: { kind: string; n?: number }) => <div dangerouslySetInnerHTML={{ __html: feedback().skeleton.cards(kind, n) }} />;
+/** What could not be loaded, and a way on. */
+export function Problem({ error, title, retry }: { error: unknown; title?: string; retry?: () => void }) {
+  const box = useRef<HTMLDivElement>(null), latest = useRef(retry);
+  latest.current = retry;
+  useLayoutEffect(() => { box.current!.replaceChildren(feedback().problem({ error, title, retry: retry && (() => latest.current?.()) })); }, [error, title]);
+  return <div ref={box} />;
+}
+export const noConnection = { code: 'NETWORK', message: 'GamHub Jobs could not be reached. Check your connection and try again.' };
+/** A fault while drawing a page shows a message with a way on, not an empty page. */
+export class Guard extends Component<{ children: preact.ComponentChildren }, { broken?: boolean }> {
+  componentDidCatch(e: unknown) { console.error('[GHJ]', e); this.setState({ broken: true }); }
+  render() { return this.state.broken ? <Problem error={null} title="This page could not be shown" retry={() => location.reload()} /> : this.props.children; }
+}
 
 export const Icon = ({ name }: { name: IconName }) =>
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;

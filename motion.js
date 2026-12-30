@@ -14,7 +14,13 @@
      unavailable('job'|'company'|'talent')
      skeleton.cards(kind, n) / skeleton.detail() / skeleton.docs(n)
      progress.start() / progress.done()
+     problem({ error, title, retry }) → Element ("Try again" panel)
+     leaving() → a promise for the moment the browser goes to another site
      net.report()
+
+   Every request to the database has a time limit here, so nothing can
+   load for ever. A question that only reads is asked once more by
+   itself; anything that saves or pays is never repeated.
 
    Principles: no fake delays (the only timed element is the brand
    intro on a visitor's very first visit, ≤ ~1.1s and skippable), no
@@ -314,6 +320,31 @@
     if (!o.actions || !o.actions.length) actions.remove();
     return el;
   }
+  /** What went wrong while loading, with a way on. error.code: NETWORK, TIMEOUT, AUTH_REQUIRED or anything else. */
+  function problem(o) {
+    const code = (o.error && o.error.code) || '', offline = code === 'NETWORK' || code === 'TIMEOUT';
+    const actions = [];
+    if (code === 'AUTH_REQUIRED' && typeof showAuthModal === 'function') actions.push({ label: 'Sign in', primary: true, onClick: () => showAuthModal(o.retry) });
+    else if (o.retry) actions.push({ label: 'Try again', primary: true, onClick: () => o.retry() });
+    if (!offline && code !== 'AUTH_REQUIRED' && typeof GHJ_SUBMISSION_EMAIL === 'string') {
+      actions.push({ label: 'Contact us', onClick: () => { location.href = 'mailto:' + GHJ_SUBMISSION_EMAIL + '?subject=' + encodeURIComponent('Problem on GamHub Jobs'); } });
+    }
+    const el = state({ variant: 'error', icon: offline ? 'wifiOff' : 'error', title: o.title || 'This could not be loaded',
+      text: code ? o.error.message : 'Something went wrong on our side. Please try again in a moment.', actions: actions.concat(o.actions || []) });
+    if (o.retry && offline) {   // loads by itself when the connection is back
+      const again = () => { doc.removeEventListener('ghj:online', again); if (el.isConnected && el.getClientRects().length) o.retry(); };
+      doc.addEventListener('ghj:online', again);
+    }
+    return el;
+  }
+  /** For a button that sends the browser to another site (Google, ModemPay): stays pending until the page is left, or
+      until the person comes back with the Back button, so the button is neither pressed twice nor stuck. */
+  function leaving() {
+    return new Promise((done) => {
+      window.addEventListener('pageshow', (e) => { if (e.persisted) done(); }, { once: true });
+      setTimeout(done, 20000);
+    });
+  }
   function removeState(el) {
     if (!el || !el.isConnected) return;
     if (reduced()) return el.remove();
@@ -414,6 +445,7 @@
       ensure();
       clearTimeout(hideT);
       el.querySelector('.ghj-net-text').textContent = text;
+      el.classList.remove('slow');
       el.classList.toggle('ok', !!ok);
       el.classList.add('show');
       if (ok) hideT = setTimeout(hide, 2600);
@@ -438,15 +470,24 @@
       if (btn) busy(btn, false);
       if (ok) {
         show('You\'re back online.', true);
+        doc.dispatchEvent(new CustomEvent('ghj:online'));
       } else {
         show(navigator.onLine === false
           ? 'You\'re offline. Check your Wi-Fi or mobile data, then retry.'
           : 'We still can\'t reach GamHub Jobs. Please try again in a moment.');
       }
     }
-    window.addEventListener('offline', () => show('You\'re offline. Saved pages still work — sign-in and submissions will resume when you reconnect.'));
-    window.addEventListener('online', () => { show('You\'re back online.', true); });
+    window.addEventListener('offline', () => show('You\'re offline. You can keep reading and typing. Sending works again when you reconnect.'));
+    window.addEventListener('online', () => { show('You\'re back online.', true); doc.dispatchEvent(new CustomEvent('ghj:online')); });
+    let slow = 0;
     return {
+      /** A request is still waiting after a while: say so, and stop saying it when the last slow one ends. */
+      slow() {
+        slow++;
+        if (el && el.classList.contains('show') && !el.classList.contains('slow')) return;
+        show('Still working. Your connection seems slow.'); el.classList.add('slow');
+      },
+      slowDone() { slow = Math.max(0, slow - 1); if (!slow && el && el.classList.contains('slow')) hide(); },
       report() {
         if (now() - lastReport < 15000) return;
         lastReport = now();
@@ -459,9 +500,25 @@
   })();
 
   /* ============================================================
-     FETCH OBSERVER — progress bar + connection errors for real
-     Supabase requests. Never changes requests or responses.
+     REQUESTS TO SUPABASE — progress bar, time limit, one more try
+     for questions that only read, and connection errors. Answers
+     are passed on unchanged.
      ============================================================ */
+  const LIMIT = { read: 30000, write: 45000, program: 60000 };   // slow phone connections need this long
+  const READS = /\/rest\/v1\/rpc\/(get_|list_|browse_|count_|admin_list|admin_overview|admin_research|admin_contributors?$|admin_discover_(list|insights|setup|waiting)|document_path)/;
+  const GATEWAY = [502, 503, 504];
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  /** One request with a time limit. The limit also covers an answer that starts and then stops arriving. */
+  function timed(input, init, ms) {
+    if (!window.AbortController) return _origFetch(input, init);
+    const ctl = new AbortController(), own = init && init.signal;
+    if (own) { if (own.aborted) ctl.abort(own.reason); else own.addEventListener('abort', () => ctl.abort(own.reason), { once: true }); }
+    // The name keeps the library from asking three more times by itself.
+    const late = Object.assign(new Error('Failed to fetch (no answer in time)'), { name: 'AbortError' });
+    let onTime = true;
+    setTimeout(() => { onTime = false; ctl.abort(late); }, ms);
+    return _origFetch(input, Object.assign({}, init, { signal: ctl.signal })).catch((err) => { throw onTime ? err : late; });
+  }
   const _origFetch = window.fetch ? window.fetch.bind(window) : null;
   if (_origFetch) {
     window.fetch = function (input, init) {
@@ -470,13 +527,24 @@
       const isSupabase = /supabase\.(co|in)\//.test(url) || (typeof SB_URL !== 'undefined' && SB_URL && url.indexOf(SB_URL) === 0);
       const background = /grant_type=refresh_token|\/auth\/v1\/health|\/rest\/v1\/jobs\?limit=1/.test(url);
       if (!isSupabase) return _origFetch(input, init);
-      if (!background) progress.start(250);
-      return _origFetch(input, init).then(
-        (res) => { if (!background) progress.done(); return res; },
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      const path = url.split('?')[0], reads = method === 'GET' || method === 'HEAD' || READS.test(path);
+      const ms = /\/functions\/v1\//.test(path) ? LIMIT.program : reads ? LIMIT.read : LIMIT.write;
+      let waiting = null, said = false;
+      if (!background) { progress.start(250); waiting = setTimeout(() => { said = true; net.slow(); }, 10000); }
+      const over = () => { if (background) return; progress.done(); clearTimeout(waiting); if (said) net.slowDone(); };
+      // The library repeats GET by itself; the database's own functions are asked with POST.
+      const again = reads && method === 'POST';
+      const ask = () => timed(input, init, ms);
+      return ask().then(
+        (res) => (again && GATEWAY.includes(res.status) ? pause(1000).then(ask) : res),
+        (err) => { if (again && err && err.name === 'TypeError' && navigator.onLine !== false) return pause(1000).then(ask); throw err; }
+      ).then(
+        (res) => { over(); if (res.status >= 500) console.warn('[GHJ]', path.split('/').pop(), res.status); return res; },
         (err) => {
-          if (!background) progress.done();
-          // Network-level failure (not a timeout we caused, not an HTTP error)
-          if (err && err.name !== 'AbortError' && err.name !== 'TimeoutError') net.report();
+          over();
+          // The connection failed or the time limit passed (not a request that was cancelled on purpose)
+          if (err && (err.name !== 'AbortError' || /no answer in time/.test(err.message)) && err.name !== 'TimeoutError') net.report();
           throw err;
         }
       );
@@ -570,7 +638,7 @@
   function friendlyCrash() {
     if (now() - _lastCrashToast < 20000) return;
     _lastCrashToast = now();
-    showToast('Something didn\'t work as expected. Please try again — if it keeps happening, refresh the page.', 'error', 8000, {
+    showToast('Something didn\'t work as expected. Please try again. If it keeps happening, refresh the page.', 'error', 8000, {
       action: { label: 'Refresh page', onClick: () => location.reload() },
     });
   }
@@ -641,8 +709,18 @@
 
   window.GHJFeedback = {
     toast: showToast, busy, fieldError, clearFieldError,
-    state, removeState, unavailable, skeleton, progress, net,
+    state, removeState, problem, leaving, unavailable, skeleton, progress, net,
   };
+
+  // The career guide or interview practice could not be downloaded: its page says so instead of "Loading" for ever.
+  doc.addEventListener('ghj:chunkfailed', (e) => {
+    if (e.detail !== 'career') return;
+    ['ch-root', 'ip-root'].forEach((id) => {
+      const wait = doc.querySelector('#' + id + ' > .ip-empty');
+      if (wait) wait.replaceWith(problem({ title: 'This page could not be loaded', retry: () => location.reload(),
+        error: { code: 'NETWORK', message: 'GamHub Jobs could not be reached. Check your connection and try again.' } }));
+    });
+  });
 
   function init() {
     safe(wrapShowView);

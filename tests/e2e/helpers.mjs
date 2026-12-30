@@ -37,7 +37,8 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
   await page.clock.setFixedTime(at);
   await page.exposeFunction('__opened', (u) => { opened.push(u); });
   await page.addInitScript(({ theme, consent }) => {
-    window.open = (u) => { window.__opened(String(u)); return null; };
+    // An empty tab opened at the press gets its address later (openDocument in js/ghj-platform.js).
+    window.open = (u) => { if (!u) return { closed: false, document: { body: {} }, location: { replace: (x) => window.__opened(String(x)) }, close() {} }; window.__opened(String(u)); return null; };
     const click = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { return this.href.startsWith('mailto:') ? window.__opened(this.href) : click.call(this); };
     if (consent) localStorage.setItem('folio_cookie_consent', '1');

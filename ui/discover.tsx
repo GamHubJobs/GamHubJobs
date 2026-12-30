@@ -3,11 +3,11 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { onJobs, place, plural, lists } from './bridge';
-import { call, type Card, companyCards, isHidden, jobCards, keep, loadPosts, local, type Next, type Options, type Post, postCard, problem, say, signedIn, talentCards, TOOLS, track, whoAmI } from './discover-data';
+import { call, type Card, companyCards, isHidden, jobCards, keep, loadPosts, local, type Next, type Options, type Post, postCard, problem, say, signedIn, talentCards, TOOLS, track, whoAmI, working } from './discover-data';
 import { type ItemType, type Me, NOBODY, ranked, weave } from './discover-rank';
 import { chooseInterests, Reward, shareVideo, writePost } from './discover-share';
 import type { IconName } from './icons';
-import { AppLink, Art, Due, Icon } from './parts';
+import { AppLink, Art, Due, Guard, Icon, Loading, Problem } from './parts';
 import { TikTok } from './tiktok';
 
 const TABS = [['foryou', 'For You'], ['jobs', 'Jobs'], ['companies', 'Companies'], ['talent', 'Talent'], ['career', 'Career'], ['videos', 'Videos']] as const;
@@ -52,11 +52,11 @@ const Act = (p: { icon: IconName; label: string; on?: boolean; count?: number; p
   <button type="button" class={'disc-act' + (p.on ? ' on' : '')} aria-pressed={p.on} aria-label={p.count ? `${p.label}, ${p.count}` : p.label} title={p.label} onClick={p.press}><Icon name={p.icon} />{p.count ? <span>{p.count}</span> : null}</button>;
 
 function Comments({ post }: { post: Post }) {
-  const [list, setList] = useState<{ id: string; body: string; at: string; by: string; mine: boolean }[] | null>(null), [text, setText] = useState('');
-  const load = () => call<NonNullable<typeof list>>('get_discover_comments', { p_post: post.id }).then(setList, (e) => { problem(e); setList([]); });
+  const [list, setList] = useState<{ id: string; body: string; at: string; by: string; mine: boolean }[] | null>(null), [text, setText] = useState(''), [failed, setFailed] = useState<unknown>(null);
+  const load = () => call<NonNullable<typeof list>>('get_discover_comments', { p_post: post.id }).then((l) => { setList(l); setFailed(null); }, setFailed);
   useEffect(() => { load(); }, []);
-  const send = async (e?: Event) => { e?.preventDefault(); if (!needAccount(() => send())) return; try { await call('add_discover_comment', { p_post: post.id, p_body: text }); setText(''); load(); } catch (err) { problem(err); } };
-  return <div class="disc-comments">{list === null ? <p class="disc-small" role="status">Loading…</p> : list.length ? <ul>{list.map((k) => <li key={k.id}><p><strong>{k.by}</strong> <small>{ago(k.at)}</small></p><p>{k.body}</p>
+  const send = async (e?: Event) => { e?.preventDefault(); if (!needAccount(() => send())) return; await working(e, async () => { await call('add_discover_comment', { p_post: post.id, p_body: text }); setText(''); load(); }); };
+  return <div class="disc-comments">{failed ? <Problem error={failed} title="The comments could not be loaded" retry={load} /> : list === null ? <Loading rows={2} /> : list.length ? <ul>{list.map((k) => <li key={k.id}><p><strong>{k.by}</strong> <small>{ago(k.at)}</small></p><p>{k.body}</p>
     {k.mine ? <button type="button" class="disc-link" onClick={() => call('delete_my_comment', { p_id: k.id }).then(load, problem)}>Delete</button> : <button type="button" class="disc-link" data-act="report" data-type="comment" data-target={k.id}>Report</button>}</li>)}</ul> : <p class="disc-small">No comments yet.</p>}
     <form onSubmit={send}><label class="disc-sr" for={'cm-' + post.id}>Your comment</label><input id={'cm-' + post.id} class="form-control" maxLength={500} required placeholder="Write a comment" value={text} onInput={(e) => setText(e.currentTarget.value)} /><button class="btn btn-gold btn-sm">Send</button></form></div>;
 }
@@ -136,7 +136,7 @@ let lastY = 0, cameBack = false;   // where the person was, for the Back button
 
 function Feed() {
   const [tab, setTab] = useState<Tab>(tabNow), [shown, setShown] = useState<Card[]>([]), [state, setState] = useState<'busy' | 'more' | 'end' | 'error'>('busy');
-  const [me, setMe] = useState<Me>(NOBODY), [o, setO] = useState<Options>(NO_OPTIONS), [pinned, setPinned] = useState<Card | 'gone' | null>(null), [pull, setPull] = useState(0);
+  const [me, setMe] = useState<Me>(NOBODY), [o, setO] = useState<Options>(NO_OPTIONS), [pinned, setPinned] = useState<Card | 'gone' | null>(null), [pinFailed, setPinFailed] = useState<unknown>(null), [pull, setPull] = useState(0);
   const run = useRef({ no: 0, posts: [] as Card[], next: undefined as Next, first: true, busy: false, hidden: new Set<string>(), me: NOBODY, shown: [] as Card[], deep: 0, company: false });
   const end = useRef<HTMLDivElement>(null), r = run.current;
 
@@ -204,8 +204,9 @@ function Feed() {
 
   function pin() {
     const id = new URLSearchParams(location.search).get('post');
+    setPinFailed(null);
     if (!id) { setPinned(null); return; }
-    call<Post | null>('get_discover_post', { p_id: id }).then((p) => setPinned(p ? postCard(p) : 'gone'), () => setPinned('gone'));
+    call<Post | null>('get_discover_post', { p_id: id }).then((p) => setPinned(p ? postCard(p) : 'gone'), (e) => { setPinned(null); setPinFailed(e); });   // not loaded is not the same as gone
   }
   useEffect(() => {
     track('feed_view', { tab }); call<Options>('get_discover_options').then(setO, () => setO({ ...NO_OPTIONS })); pin(); begin(tab);
@@ -251,6 +252,7 @@ function Feed() {
     <div class="disc-grid">
       <div id="disc-feed" class="disc-feed" role="tabpanel" aria-labelledby={'disc-tab-' + tab}>
         {tab === 'foryou' && !chosen && state !== 'busy' && <div class="disc-tip"><p><strong>Make this page yours.</strong> Choose the job fields and topics you care about.</p><button type="button" class="btn btn-ghost btn-sm" onClick={interests}>Choose interests</button></div>}
+        {pinFailed ? <Problem error={pinFailed} title="The post you opened could not be loaded" retry={pin} /> : null}
         {pinned === 'gone' && <div class="blank"><h3>This post is no longer available</h3><p>It may have been taken down. Here is what is new.</p></div>}
         {pinned && pinned !== 'gone' && <View c={pinned} x={x} n={1} />}
         <div role="feed" aria-busy={state === 'busy'} aria-label={TABS.find(([k]) => k === tab)![1]}>{list.map((c, i) => <View key={c.key} c={c} x={x} n={i + 1} />)}</div>
@@ -273,5 +275,5 @@ export function start() {
   addEventListener('popstate', () => { cameBack = true; setTimeout(() => { cameBack = false; }, 700); }, true);
   const root = document.getElementById('discover-root')!;
   root.textContent = '';
-  render(<Feed />, root);
+  render(<Guard><Feed /></Guard>, root);
 }

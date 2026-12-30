@@ -725,6 +725,22 @@ document.addEventListener('keydown', function (e) {
    entry. ── */
 let _ghjOpeningEntityRoute = false;
 
+/* A job, company or profile that is not on this device yet: its page opens at once in the shape of what is coming, and
+   says so when it could not be loaded. "Not loaded" and "no longer listed" are different things. */
+function ghjEntityWait(type, content) {
+  const view = document.getElementById({ job: 'view-job-details', company: 'view-company-profile', talent: 'view-talent-profile' }[type]);
+  if (!view || !window.GHJFeedback) return;
+  document.querySelectorAll('.ghj-opening-box').forEach(b => { b.parentNode.classList.remove('ghj-opening'); b.remove(); });
+  if (!content) return;
+  const box = document.createElement('div');
+  box.className = 'ghj-opening-box';
+  if (typeof content === 'string') box.innerHTML = content; else box.append(content);
+  if (!view.classList.contains('active')) showView(view.id.slice(5));
+  view.prepend(box);
+  view.classList.add('ghj-opening');
+}
+document.addEventListener('ghj:view', () => ghjEntityWait('job', null));
+
 function ghjOpenEntityFromRoute(route, opts) {
   const isRestore = !!(opts && opts.isRestore);
   const { type, id } = route;
@@ -740,10 +756,18 @@ function ghjOpenEntityFromRoute(route, opts) {
     if (!known && window.GHJPlatform) {
       const path = location.pathname;
       window.ghjEntityPending = true; // the page view is counted once the page has its real title
-      const retry = () => { setTimeout(() => { window.ghjEntityPending = false; }, 500); if (location.pathname === path) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
+      const done = () => { setTimeout(() => { window.ghjEntityPending = false; }, 500); return location.pathname === path; };
+      const found = () => { if (done()) ghjOpenEntityFromRoute(route, Object.assign({}, opts, { loaded: true })); };
+      const failed = (error) => {
+        if (!done() || !window.GHJFeedback) return;
+        const [what, list, view] = { job: ['job', 'all jobs', 'job-search'], company: ['company', 'all companies', 'companies'], talent: ['profile', 'the Talent board', 'talent-board'] }[type];
+        ghjEntityWait(type, GHJFeedback.problem({ error, title: 'This ' + what + ' could not be loaded', retry: () => ghjOpenEntityFromRoute(route, opts),
+          actions: [{ label: 'See ' + list, onClick: () => showView(view) }] }));
+      };
+      if (window.GHJFeedback) ghjEntityWait(type, GHJFeedback.skeleton.detail());
       // Only this one entry is fetched. A slow answer is waited for: it is what the person came for.
       const kind = { job: 'jobs', company: 'companies', talent: 'talent' }[type];
-      Promise.race([GHJPlatform.find(kind, [id]), new Promise((r) => setTimeout(r, 10000))]).then(retry, retry);
+      GHJPlatform.find(kind, [id]).then(found, failed);
       return;
     }
   }
@@ -789,7 +813,7 @@ function ghjOpenEntityFromRoute(route, opts) {
     // openCompanyProfile() already handles the not-found case
     // (toast + showView('companies')) — just hand it the id.
     if (typeof openCompanyProfile === 'function') {
-      setTimeout(() => openCompanyProfile(id, { isRestore, section }), 0);
+      setTimeout(() => openCompanyProfile(id, { isRestore, section, looked: !!(opts && opts.loaded) }), 0);
     }
     return;
   }
@@ -1693,7 +1717,7 @@ function autoSave() {
   const data  = sanitizeCVData(collectBuilderData());
   saveData('cvData', data);
   dot.classList.add('saved');
-  label.textContent = 'Draft saved ✓';
+  label.textContent = 'Draft saved';
   setTimeout(() => { dot.classList.remove('saved'); label.textContent = 'Auto saving...'; }, 2500);
 }
 
@@ -2016,8 +2040,8 @@ function generateCV() {
     try {
       const wiz = loadData('wizard') || {};
       trackCVGenerated(wiz.profession);
-      toast('CV generated', 'gold');
       showView('preview');
+      toast('CV generated', 'success');
     } catch (err) {
       console.error('[generateCV] failed:', err);
       toast('Something went wrong generating your CV. Please try again.', 'error');
@@ -2256,8 +2280,10 @@ function loadPdfLibrary() {
       s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
       s.integrity = 'sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc';
       s.crossOrigin = 'anonymous';
-      s.onload = resolve;
-      s.onerror = () => { _pdfLibrary = null; s.remove(); reject(new Error('PDF library not loaded')); };
+      const gone = () => { clearTimeout(late); _pdfLibrary = null; s.remove(); reject(new Error('PDF library not loaded')); };
+      const late = setTimeout(gone, 45000);   // a download that never ends counts as failed
+      s.onload = () => { clearTimeout(late); resolve(); };
+      s.onerror = gone;
       document.head.appendChild(s);
     });
   }
@@ -2269,8 +2295,9 @@ function executePDFDownload(type, libraryFailed) {
   if (typeof html2pdf === 'undefined' && !libraryFailed) {
     if (_pdfWaiting) return;
     _pdfWaiting = true;
-    toast('Getting the PDF tool ready…', 'default', 6000);
+    const wait = toast('Getting the PDF tool ready…', 'default', 45000, { id: 'pdf-tool' });
     loadPdfLibrary().then(() => false, () => true).then((failed) => {
+      if (wait) wait.dismiss();
       _pdfWaiting = false;
       // Without the library the next step prints one document, so a bundle prints the CV.
       executePDFDownload(failed && type === 'bundle' ? 'cv' : type, failed);
@@ -3427,7 +3454,7 @@ function copyJobLink(job, jobUrl, itemEl) {
   const doFeedback = () => {
     if (label) {
       const orig = label.textContent;
-      label.textContent = 'Copied! ✓';
+      label.textContent = 'Copied';
       itemEl.classList.add('copied');
       setTimeout(() => {
         label.textContent = orig;
@@ -3438,7 +3465,7 @@ function copyJobLink(job, jobUrl, itemEl) {
         if (btn)  btn.setAttribute('aria-expanded', 'false');
       }, 1500);
     }
-    toast('Link copied ✓', 'success', 3000);
+    toast('Link copied', 'success', 3000);
   };
 
   if (navigator.clipboard && window.isSecureContext) {
@@ -3730,7 +3757,7 @@ function importFromCV() {
   set('cl-location', cv.location);
 
   renderCoverLetter();
-  toast('CV details imported! ✦ Fill in the job details to personalise.', 'gold');
+  toast('CV details added. Fill in the job details to personalise.', 'gold');
 }
 
 function selectTone(card) {
@@ -3830,7 +3857,7 @@ async function aiWriteParagraph(type) {
     clWritten[type] = generated;
     renderCoverLetter();
     saveCoverLetterData();
-    toast(`${type.charAt(0).toUpperCase() + type.slice(1)} paragraph written ✦`, 'gold', 2000);
+    toast(`${type.charAt(0).toUpperCase() + type.slice(1)} paragraph written`, 'success', 2000);
   } catch (err) {
     console.error('[aiWriteParagraph]', err);
     toast('Could not write that paragraph. Please try again.', 'error');
@@ -3868,7 +3895,7 @@ async function aiWriteAll() {
       renderCoverLetter();
     }
     saveCoverLetterData();
-    toast('Cover letter written! Review and personalise each paragraph. ✦', 'gold', 4000);
+    toast('Cover letter written. Review and personalise each paragraph.', 'success', 4000);
   } catch (err) {
     console.error('[aiWriteAll]', err);
     toast('Could not write the letter. Please try again.', 'error');
@@ -3941,7 +3968,7 @@ function saveCoverLetterData() {
   };
   try { localStorage.setItem(CL_STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
   if (dot) { dot.classList.add('saved'); }
-  if (label) label.textContent = 'Draft saved ✓';
+  if (label) label.textContent = 'Draft saved';
   setTimeout(() => {
     if (dot) dot.classList.remove('saved');
     if (label) label.textContent = 'Auto saving…';
@@ -4048,7 +4075,7 @@ function initAuth() {
     updateAuthUI();
 
     if (event === 'SIGNED_IN') {
-      toast('Signed in as ' + (currentUser.email || 'user') + ' ✦', 'success', 4000);
+      toast('Signed in as ' + (currentUser.email || 'user'), 'success', 4000);
       closeAuthModal();
       if (pendingAuthAction) {
         var action = pendingAuthAction;

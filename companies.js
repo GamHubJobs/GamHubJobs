@@ -139,7 +139,7 @@ function renderCompanyDirectory(found) {
   if (!list.length) {
     grid.style.display = 'none';
     if (empty) empty.style.display = found.searching || found.failed ? 'none' : '';
-    if (meta) meta.innerHTML = found.searching ? 'Searching…' : 'Showing <strong>0</strong> companies';
+    if (meta) meta.innerHTML = found.searching ? 'Loading companies…' : found.failed ? '' : 'Showing <strong>0</strong> companies';
     return;
   }
 
@@ -200,7 +200,7 @@ function openCompanyProfile(companyId, opts) {
   const company = getCompanyById(companyId);
   if (!company && window.GHJPlatform && !(opts && opts.looked)) {
     const again = () => openCompanyProfile(companyId, Object.assign({}, opts, { looked: true }));
-    GHJPlatform.find('companies', [companyId]).then(again, again);
+    GHJPlatform.find('companies', [companyId]).then(again, (err) => toast(err.message, 'error', 8000, { action: { label: 'Try again', onClick: () => openCompanyProfile(companyId, opts) } }));
     return;
   }
   if (!company) {
@@ -442,7 +442,7 @@ function shareCompanyWhatsApp(company) {
 
 function copyCompanyLink(company) {
   const url = getCompanyUrl(company);
-  const done = () => toast('Link copied ✓', 'success', 3000);
+  const done = () => toast('Link copied', 'success', 3000);
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(url).then(done).catch(() => legacyCopy(url, done));
   } else {

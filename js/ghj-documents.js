@@ -351,10 +351,12 @@
     const raw = type === 'cv' ? (loadData('cvData') || {}).fullname : document.getElementById('cl-fullname').value;
     const name = String(raw || '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     const file = (name ? name + '-' : '') + (type === 'cv' ? 'cv.pdf' : 'cover-letter.pdf');
-    toast('Preparing your ' + (type === 'cv' ? 'CV' : 'cover letter') + '…', 'default', 6000);
-    const pdf = await ghjDocPdf(type);
-    await pdf.save(file, { returnPromise: true });
-    toast(file + ' downloaded', 'gold', 4000);
+    const wait = toast('Preparing your ' + (type === 'cv' ? 'CV' : 'cover letter') + '…', 'default', 60000);
+    try {
+      const pdf = await ghjDocPdf(type);
+      await pdf.save(file, { returnPromise: true });
+    } finally { if (wait) wait.dismiss(); }
+    toast(file + ' downloaded', 'success', 4000);
   }
 
   /* ---------- printing ---------- */
