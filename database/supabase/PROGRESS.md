@@ -2,7 +2,7 @@
 
 Last updated 30 December 2026.
 
-## Loading, errors and confirmations (30 December 2026, on this computer, branch feature/loading-errors)
+## Loading, errors and confirmations (30 December 2026, live, pull request 36)
 
 - Every request to the database goes through the wrapper in `motion.js`: time limits (reading 30 s, saving 45 s, payment and email programs 60 s), a note "Still working" after 10 s, and one automatic repeat only for functions that only read. Anything that saves or pays is never repeated by itself.
 - A save without an answer says "we cannot tell whether this was saved", never "saved" and never "not saved".
