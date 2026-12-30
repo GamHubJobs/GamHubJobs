@@ -86,8 +86,10 @@ const _ghjChunks = {};
 function ghjLoadChunk(name) {
   return _ghjChunks[name] || (_ghjChunks[name] = new Promise((ok, fail) => {
     const s = document.createElement('script');
-    s.src = GHJ_CHUNKS[name]; s.onload = ok;
-    s.onerror = () => { delete _ghjChunks[name]; s.remove(); toast('That part of the site did not load. Check your connection and try again.', 'error', 6000); fail(new Error('chunk ' + name)); };
+    const gone = () => { clearTimeout(late); delete _ghjChunks[name]; s.remove(); document.dispatchEvent(new CustomEvent('ghj:chunkfailed', { detail: name })); toast('That part of the site did not load. Check your connection and try again.', 'error', 6000); fail(new Error('chunk ' + name)); };
+    const late = setTimeout(gone, 45000);
+    s.src = GHJ_CHUNKS[name]; s.onload = () => { clearTimeout(late); ok(); };
+    s.onerror = gone;
     document.head.appendChild(s);
   }));
 }

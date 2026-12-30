@@ -141,7 +141,8 @@ function jdocDocumentExists(url) {
         const ct = getRes.headers.get('content-type') || '';
         return (getRes.ok || getRes.status === 206) && !ct.includes('text/html');
       } catch (e2) {
-        return false;
+        _jdocExistsCache.delete(url);   // no connection says nothing about the file: ask again next time
+        return null;
       }
     }
   })();
@@ -225,6 +226,13 @@ function jdocUpdateSection(job, sectionElId, actionsElId) {
     /* Stale-job guard — ignore this result if the user has since
        navigated to a different job listing. */
     if (sec.dataset.jobId !== job.id) return;
+    if (results.every(r => r.exists === null)) {
+      actionsEl.removeAttribute('aria-busy');
+      sec.style.display = '';
+      actionsEl.replaceChildren(GHJFeedback.state({ variant: 'error', icon: 'wifiOff', compact: true, title: 'The documents could not be loaded', text: 'Check your connection.',
+        actions: [{ label: 'Try again', primary: true, onClick: () => jdocUpdateSection(job, sectionElId, actionsElId) }] }));
+      return;
+    }
 
     actionsEl.removeAttribute('aria-busy');
     const available = results.filter(r => r.exists);

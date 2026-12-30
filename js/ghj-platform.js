@@ -34,17 +34,36 @@
     let message = (error && error.message) || 'Something went wrong. Please try again.';
     if (/COOLDOWN_ACTIVE/.test(message)) { message = 'You have already used your free job listing. Choose Standard or Premium to post more.'; }
     if (/JWT|not authenticated|AUTH_REQUIRED/i.test(message) && code !== 'ACCOUNT_DISABLED') { message = 'Please sign in first.'; }
-    if (/Failed to fetch|NetworkError|network/i.test(message)) { message = 'GamHub Jobs could not be reached. Check your connection and try again.'; }
+    const offline = /Failed to fetch|NetworkError|network/i.test(message);
+    if (offline) { message = 'GamHub Jobs could not be reached. Check your connection and try again.'; }
     const e = new Error(message);
-    e.code = /COOLDOWN_ACTIVE/.test((error && error.message) || '') ? 'FREE_LIMIT' : code;
+    e.code = /COOLDOWN_ACTIVE/.test((error && error.message) || '') ? 'FREE_LIMIT' : offline ? 'NETWORK' : code;
     return e;
+  }
+  const READS = /^(get_|list_|browse_|count_|admin_list|admin_overview|admin_research|admin_contributors?$|admin_discover_(list|insights|setup|waiting)|document_path)/;
+  /** An error that came back from the database. Its own refusals carry a short code in "hint" and are sentences written for
+      people; everything else (server faults, half answers, technical texts) is said in our words and only logged as a code. */
+  function dbError(error, fn) {
+    const e = error || {}, raw = String(e.message || '');
+    const as = (code, message) => friendly({ hint: code, message });
+    if (/COOLDOWN_ACTIVE/.test(raw) || (e.code === 'P0001' && /^[A-Z][A-Z0-9_]+$/.test(e.hint || ''))) return friendly(e);
+    if (/no answer in time|AbortError|TimeoutError/.test(raw) || e.code === '57014') {
+      return as('TIMEOUT', !fn || READS.test(fn) ? 'This is taking too long. Check your connection and try again.'
+        : 'No answer came back in time, so we cannot tell whether this was saved. Check your dashboard before you send it again.');
+    }
+    if (/Failed to fetch|NetworkError|network|Load failed/i.test(raw)) return friendly({ message: 'Failed to fetch' });
+    if (/^PGRST30/.test(e.code || '') || /JWT/.test(raw)) return as('AUTH_REQUIRED', signedIn() ? 'Your sign-in has ended. Please sign in again.' : 'Please sign in first.');
+    if (e.code === '42501') return signedIn() ? as('NO_ACCESS', 'Your account does not have access to this.') : as('AUTH_REQUIRED', 'Please sign in first.');
+    console.warn('[GHJ]', fn || 'request', e.code || 'SERVER');
+    if (/^2[23]/.test(e.code || '')) return as(e.code, 'Some of these details were not accepted. Check what you typed and try again.');
+    return as(e.code || 'SERVER', 'Something went wrong on our side. Please try again in a moment.');
   }
 
   async function call(fn, args) {
     const db = client();
     if (!db) throw friendly({ message: 'Failed to fetch' });
     const { data, error } = await db.rpc(fn, args || {});
-    if (error) { const e = friendly(error); GHJAnalytics.failed(fn, e.code); throw e; }
+    if (error) { const e = dbError(error, fn); GHJAnalytics.failed(fn, e.code); throw e; }
     GHJAnalytics.done(fn, args, data);
     return data;
   }
@@ -56,14 +75,15 @@
       online_payments: false, manual_payments: true, admin_mfa_required: false, email_notices: true,
       discover: true, discover_submissions: true, discover_comments: false, contributor_rewards: true };
     const db = client();
-    if (!db) return defaults;
+    const unsure = Object.assign({ unsure: true }, defaults);   // not known: pages where it matters say so
+    if (!db) return unsure;
     try {
       const { data, error } = await db.from('app_settings').select('key,value');
-      if (error || !Array.isArray(data)) return defaults;
+      if (error || !Array.isArray(data)) return unsure;
       settingsCache = Object.assign({}, defaults);
       data.forEach((r) => { settingsCache[r.key] = r.value === true; });
       return settingsCache;
-    } catch (err) { return defaults; }
+    } catch (err) { return unsure; }
   }
 
   async function account(force) {
@@ -182,7 +202,7 @@
     const { data, error } = await db.rpc(list.fn, { p });
     // The website can be newer than the database for a short while: then the list is read the way it was before.
     if (error && error.code === 'PGRST202') return { rows: await readWhole(kind), whole: true };
-    if (error || !data || !Array.isArray(data.rows)) throw friendly(error);
+    if (error || !data || !Array.isArray(data.rows)) throw dbError(error, list.fn);
     return data;
   }
   async function readWhole(kind) {
@@ -190,7 +210,7 @@
     const { data, error } = await (kind === 'jobs'
       ? from.eq('approved', true).eq('rejected', false).not('slug', 'is', null).order('submitted_at', { ascending: false }).limit(500)
       : from.eq('status', 'approved').order('approved_at', { ascending: false }).limit(500));
-    if (error || !Array.isArray(data)) throw friendly(error);
+    if (error || !Array.isArray(data)) throw dbError(error);
     return kind === 'jobs' ? data : data.filter((r) => !r.expires_at || new Date(r.expires_at) > new Date());
   }
   /** The first page of a list, once. Resolves to how many entries were added; never fails (a later call tries again). */
@@ -308,6 +328,12 @@
   function moreButton(host, b, noun) {
     if (!host) return;
     host.textContent = '';
+    // Nothing on the page yet and the answer is still coming: the shape of the cards instead of an empty space.
+    if (b.searching && !b.items.length) { host.innerHTML = GHJFeedback.skeleton.cards(noun === 'profiles' ? 'talent' : 'company', 6); return; }
+    if (b.failed && !b.items.length) {
+      host.appendChild(GHJFeedback.problem({ error: friendly({ message: 'Failed to fetch' }), title: 'The ' + noun + ' could not be loaded', retry: b.retry }));
+      return;
+    }
     const add = (label, press) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'btn btn-ghost btn-full'; e.textContent = label; e.disabled = b.busy; e.onclick = press; host.appendChild(e); };
     if (b.failed) {
       const p = document.createElement('p'); p.setAttribute('role', 'alert'); p.textContent = 'Some ' + noun + ' could not be loaded. Check your connection.'; host.appendChild(p);
@@ -320,6 +346,8 @@
   /** Numbers for the whole list of open jobs: from this device when all are here, otherwise from the database's first answer. */
   const jobNumbers = () => (LISTS.jobs.whole || !LISTS.jobs.answer ? null : { total: LISTS.jobs.answer.total, facets: LISTS.jobs.answer.facets });
   const isWhole = (kind) => !!LISTS[kind].whole;
+  /** 'busy' until the first page of a list is here, then 'here'; 'failed' when it could not be loaded. */
+  const listState = (kind) => (LISTS[kind].answer || LISTS[kind].whole ? 'here' : LISTS[kind].failed ? 'failed' : 'busy');
 
   /* ── Files ── */
   /** The file's real type, read from its first bytes (the name and the browser's guess can be wrong). */
@@ -364,6 +392,12 @@
         reject(friendly({ hint: 'UPLOAD_FAILED', message: uploadProblem(x.status, body) }));
       };
       x.onerror = () => reject(friendly({ message: 'Failed to fetch' }));
+      // A large file may take long on a slow connection, so the limit counts only the time in which nothing moves.
+      let still = 0;
+      const moved = () => { clearTimeout(still); still = setTimeout(() => { x.abort(); reject(friendly({ hint: 'TIMEOUT', message: 'The upload stopped moving. Check your connection and try again.' })); }, 60000); };
+      x.upload.addEventListener('progress', moved);
+      x.addEventListener('loadend', () => clearTimeout(still));
+      moved();
       x.send(file);
     });
   }
@@ -408,10 +442,16 @@
   }
   const uploadCv = (file, onProgress) => uploadFile(file, 'cv', onProgress);
   async function openDocument(id) {
-    const path = await call('document_path', { p_id: id });
-    const { data, error } = await client().storage.from(BUCKET).createSignedUrl(path, 60);
-    if (error || !data) throw friendly({ hint: 'NOT_FOUND', message: 'The file could not be opened.' });
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    // The tab is opened at the press itself: phones block one that opens only after the answer has arrived.
+    const tab = window.open('', '_blank');
+    try {
+      if (tab) { tab.opener = null; tab.document.title = 'Opening the file'; tab.document.body.textContent = 'Opening the file…'; }
+      const path = await call('document_path', { p_id: id });
+      const { data, error } = await client().storage.from(BUCKET).createSignedUrl(path, 60);
+      if (error || !data) throw friendly({ hint: 'NOT_FOUND', message: 'The file could not be opened. Please try again.' });
+      if (tab && !tab.closed) tab.location.replace(data.signedUrl);
+      else toast('The file is ready.', 'gold', 30000, { action: { label: 'Open the file', onClick: () => window.open(data.signedUrl, '_blank', 'noopener,noreferrer') } });
+    } catch (err) { if (tab) tab.close(); throw err; }
   }
   async function deleteDocument(id) {
     const path = await call('delete_my_document', { p_id: id });
@@ -423,11 +463,13 @@
     const { data, error } = await client().functions.invoke('payments', { body: { action: 'checkout', payment_id: paymentId } });
     if (error || !data || !data.link) {
       let msg = 'Online payment is not available right now. Please pay by arrangement on WhatsApp.';
-      try { const body = error && error.context && await error.context.json(); if (body && body.error) msg = body.error; } catch (e) { /* keep msg */ }
+      if (error && error.name === 'FunctionsFetchError') msg = 'The payment page could not be opened, so nothing was paid. Check your connection and try again.';
+      try { const body = error && error.context && await error.context.json(); if (body && body.error && body.code !== 'DATABASE') msg = body.error; } catch (e) { /* keep msg */ }
       throw friendly({ hint: 'ONLINE_OFF', message: msg });
     }
     GHJAnalytics.paying({ id: paymentId }, 'modempay');
     window.location.href = data.link;
+    await GHJFeedback.leaving();
   }
   async function checkOnline(paymentId) {
     const { data, error } = await client().functions.invoke('payments', { body: { action: 'check', payment_id: paymentId } });
@@ -445,8 +487,8 @@
   }
 
   window.GHJPlatform = {
-    call, settings, account, signedIn, friendly, loadDatabaseJobs, loadDirectory, jobForBoard, load, find, fetchJobs, companyJobs, extend, browse, moreButton, jobNumbers, isWhole,
-    countJobs: async (groups) => { const { data, error } = await client().rpc('count_jobs', { p: groups }); if (error) throw friendly(error); return data; },
+    call, settings, account, signedIn, friendly, loadDatabaseJobs, loadDirectory, jobForBoard, load, find, fetchJobs, companyJobs, extend, browse, moreButton, jobNumbers, isWhole, listState,
+    countJobs: async (groups) => { const { data, error } = await client().rpc('count_jobs', { p: groups }); if (error) throw dbError(error, 'count_jobs'); return data; },
     resetAccount: () => { accountCache = null; },
     submitJob: (formPayload, extra) => call('submit_job', { p: Object.assign(jobFromForm(formPayload), extra || {}) }),
     saveCompany: (formPayload, media) => call('save_my_company', { p: companyFromForm(formPayload, media) }),

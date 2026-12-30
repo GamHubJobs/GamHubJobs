@@ -222,6 +222,7 @@ function ssShowEmpty() {
   ['ss-loading-state', 'ss-results-content', 'ss-no-results'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 }
 function ssShowLoading() {
+  document.getElementById('ss-failed')?.remove();
   ['ss-loading-state'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
   ['ss-empty-state', 'ss-results-content', 'ss-no-results'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 }
@@ -252,6 +253,17 @@ function ssRunSearchFromForm() {
   requestAnimationFrame(() => setTimeout(() => ssRunSearch(prefs), 0));
 }
 
+/* The open jobs could not be loaded: that is not the same as "nothing fits you". */
+function ssShowFailed(prefs) {
+  ssShowEmpty();
+  const box = document.getElementById('ss-empty-state');
+  box.style.display = 'none';
+  document.getElementById('ss-failed')?.remove();
+  const panel = GHJFeedback.problem({ error: GHJPlatform.friendly({ message: 'Failed to fetch' }), title: 'The open jobs could not be loaded', retry: () => { ssShowLoading(); ssRunSearch(prefs); } });
+  panel.id = 'ss-failed';
+  box.before(panel);
+}
+
 async function ssRunSearch(prefs) {
   if (typeof JOB_LISTINGS === 'undefined') { ssShowNoResults(); return; }
   // Jobs that are not on this device yet: the ones that mention the skills, title, field or place that was typed.
@@ -260,9 +272,14 @@ async function ssRunSearch(prefs) {
     const words = (prefs.skills || '').split(',').concat(ssTokenize(prefs.title).filter(w => w.length > 2), prefs.industry || '').map(w => w.trim()).filter(Boolean).slice(0, 30);
     const wanted = [words.length ? { any: words, sort: 'match' } : { sort: 'latest' }];
     if (prefs.industry) wanted.push({ cat: [prefs.industry], sort: 'latest' });
-    const found = Promise.all(wanted.map(p => GHJPlatform.fetchJobs(p, 50))).catch(() => {});
-    await Promise.race([found, new Promise(done => setTimeout(done, 8000))]);
+    let whole = false;
+    const found = Promise.all(wanted.map(p => GHJPlatform.fetchJobs(p, 50))).then(() => { whole = GHJPlatform.listState('jobs') === 'here'; }, () => {});
+    await Promise.race([found, new Promise(done => setTimeout(done, 15000))]);
     if (ssRunSearch.latest !== run) return; // a newer search has started
+    if (!whole) {   // matches from half a list are not presented as all of them
+      if (!ghjOpenJobs().length) { ssShowFailed(prefs); return; }
+      toast('Some jobs could not be loaded, so matches may be missing.', 'warning', 9000, { action: { label: 'Search again', onClick: () => { ssShowLoading(); ssRunSearch(prefs); } } });
+    }
   }
 
   const scored = ghjOpenJobs()

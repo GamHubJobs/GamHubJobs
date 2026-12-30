@@ -3,7 +3,7 @@
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { type Found, type Job, addCounts, byDeadline, lists, onJobs, ownJobs, place, plural, tally } from './bridge';
-import { Art, Icon } from './parts';
+import { Art, Guard, Icon, LoadingCards, noConnection, Problem } from './parts';
 import { toQuery } from './search-link';
 
 type Sort = 'featured' | 'latest' | 'closing' | 'title';
@@ -131,7 +131,7 @@ function Explorer() {
     <aside class="explorer-side" aria-label="Filters"><Filters found={found} s={s} set={set} /></aside>
     <div class="explorer-main">
       <div class="explorer-bar">
-        <p role="status">{found.searching && active + s.q.length > 0 ? 'Searching…' : <><strong>{plural(found.total, 'job')}</strong>{found.total < found.of ? ` of ${found.of}` : ''}</>}</p>
+        <p role="status">{found.searching && active + s.q.length > 0 ? 'Searching…' : found.searching && !found.items.length ? 'Loading jobs…' : found.failed && !found.items.length ? '' : <><strong>{plural(found.total, 'job')}</strong>{found.total < found.of ? ` of ${found.of}` : ''}</>}</p>
         <button type="button" class="btn btn-ghost btn-sm explorer-open" onClick={() => sheet.current!.showModal()}><Icon name="filter" /> Filters{active ? ` (${active})` : ''}</button>
         <label class="explorer-sort"><span>Sort by</span>
           <select aria-label="Sort by" value={s.sort} onChange={(e) => set({ sort: e.currentTarget.value as Sort })}>
@@ -144,8 +144,9 @@ function Explorer() {
       </div>}
       {found.items.length > 0
         ? <div class="card-list">{found.items.map((j, i) => <Card key={j.id} job={j} i={i} />)}</div>
-        : !found.searching && !found.failed && <div class="blank"><Art name="nojobs" /><h3>No open jobs match this search</h3><p>Try a shorter word, or remove a filter.</p><button type="button" class="btn btn-gold btn-sm" onClick={clear}>Clear the search</button></div>}
-      {found.failed && <div class="disc-tip" role="alert"><p>Some jobs could not be loaded. Check your connection.</p><button type="button" class="btn btn-ghost btn-sm" onClick={() => run.current.retry()}>Try again</button></div>}
+        : found.searching ? <LoadingCards kind="job" /> : found.failed ? <Problem error={noConnection} title="The jobs could not be loaded" retry={() => run.current.retry()} />
+        : <div class="blank"><Art name="nojobs" /><h3>No open jobs match this search</h3><p>Try a shorter word, or remove a filter.</p><button type="button" class="btn btn-gold btn-sm" onClick={clear}>Clear the search</button></div>}
+      {found.failed && found.items.length > 0 && <div class="disc-tip" role="alert"><p>Some jobs could not be loaded. Check your connection.</p><button type="button" class="btn btn-ghost btn-sm" onClick={() => run.current.retry()}>Try again</button></div>}
       {found.more && found.items.length > 0 && <button type="button" class="btn btn-ghost btn-full" disabled={found.busy && !found.searching} onClick={() => run.current.next()}>{found.busy && !found.searching ? 'Loading…' : `Show ${Math.min(PAGE, found.total - found.items.length)} more`}</button>}
     </div>
     <dialog class="sheet" ref={sheet} aria-label="Filters" onClick={(e) => { if (e.target === sheet.current) sheet.current!.close(); }}>
@@ -165,5 +166,5 @@ export function start() {
   grid.textContent = '';
   document.getElementById('view-job-search')!.classList.add('has-explorer');
   window.renderJobs = () => {};
-  render(<Explorer />, grid);
+  render(<Guard><Explorer /></Guard>, grid);
 }

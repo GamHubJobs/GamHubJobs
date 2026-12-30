@@ -233,7 +233,8 @@ function tbDocumentExists(url) {
         const ct = getRes.headers.get('content-type') || '';
         return (getRes.ok || getRes.status === 206) && !ct.includes('text/html');
       } catch (e2) {
-        return false;
+        _tbDocExistsCache.delete(url);   // no connection says nothing about the file: ask again next time
+        return null;
       }
     }
   })();
@@ -283,6 +284,12 @@ function tbUpdateProfileDocumentSection(profile) {
     /* Stale-profile guard — ignore this result if the user has since
        navigated to a different Talent profile. */
     if (_tbSelectedProfile !== profile) return;
+    if (results.every(r => r.exists === null)) {
+      sec.style.display = '';
+      actionsEl.replaceChildren(GHJFeedback.state({ variant: 'error', icon: 'wifiOff', compact: true, title: 'The documents could not be loaded', text: 'Check your connection.',
+        actions: [{ label: 'Try again', primary: true, onClick: () => tbUpdateProfileDocumentSection(profile) }] }));
+      return;
+    }
 
     const available = results.filter(r => r.exists);
     if (!available.length) return;
@@ -987,7 +994,7 @@ function tbRenderProfiles(found) {
     say('tb-empty-text', asked ? 'Try different keywords or clear your filters.' : 'Looking for work? Post your profile so employers can find you here.');
     show('tb-empty-clear', asked); show('tb-empty-post', !asked);
     if (empty) empty.style.display = found.searching || found.failed ? 'none' : '';
-    if (meta)  meta.innerHTML = found.searching ? 'Searching…' : found.failed || asked ? 'Showing <strong>0</strong> profiles' : '';
+    if (meta)  meta.innerHTML = found.searching ? 'Loading profiles…' : asked && !found.failed ? 'Showing <strong>0</strong> profiles' : '';
     return;
   }
 
@@ -2443,7 +2450,7 @@ function tbCopyProfileLink(profileUrl, itemEl) {
   const doFeedback = () => {
     if (label) {
       const orig = label.textContent;
-      label.textContent = 'Copied! ✓';
+      label.textContent = 'Copied';
       itemEl.classList.add('copied');
       setTimeout(() => {
         label.textContent = orig;
@@ -2454,7 +2461,7 @@ function tbCopyProfileLink(profileUrl, itemEl) {
         if (btn)  btn.setAttribute('aria-expanded', 'false');
       }, 1600);
     }
-    if (typeof toast === 'function') toast('Profile link copied ✓', 'success', 3000);
+    if (typeof toast === 'function') toast('Profile link copied', 'success', 3000);
   };
 
   if (navigator.clipboard && window.isSecureContext) {

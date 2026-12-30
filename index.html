@@ -683,7 +683,7 @@
 <!-- ============================================================
      VIEW 5b — JOB SEARCH
      ============================================================ -->
-<div id="view-discover" class="view" role="main"><div id="discover-root" class="disc"><h1>Discover</h1><p>Jobs, companies, talent and useful videos in one place.</p><p role="status">Loading…</p></div></div>
+<div id="view-discover" class="view" role="main"><div id="discover-root" class="disc"><h1>Discover</h1><p>Jobs, companies, talent and useful videos in one place.</p><div role="status" aria-label="Loading"><div class="disc-card disc-bones" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="disc-card disc-bones" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div></div>
 
 <div id="view-job-search" class="view" role="main">
 
@@ -1556,7 +1556,7 @@
         <p>Fill in a job title or some skills and press <strong>Find my matches</strong>. Each open job gets a score for how well it fits. Your answers stay on this device.</p>
       </div>
 
-      <div class="ss-loading" id="ss-loading-state" style="display:none">
+      <div class="ss-loading" id="ss-loading-state" role="status" aria-label="Loading" style="display:none">
         <div class="ss-loading-spinner"></div>
         <p>Comparing your answers with the open jobs…</p>
       </div>
@@ -3503,7 +3503,7 @@
   <div class="ip-page-wrap">
     <div id="ch-root" class="ch-root">
       <noscript><p>The career guide needs JavaScript enabled.</p></noscript>
-      <div class="ip-empty">Loading career guide…</div>
+      <div class="ip-empty" role="status" aria-label="Loading">Loading career guide…</div>
     </div>
 
   <!-- Match Quiz tab: original assessment, unchanged -->
@@ -3621,7 +3621,7 @@
   <div class="ip-page-wrap">
     <div id="ip-root" class="ip-root">
       <noscript><p>Interview practice needs JavaScript enabled.</p></noscript>
-      <div class="ip-empty">Loading interview practice…</div>
+      <div class="ip-empty" role="status" aria-label="Loading">Loading interview practice…</div>
     </div>
   </div>
 </div><!-- /view-interview-prep -->

@@ -82,11 +82,36 @@
   };
   const requestLine = (question, view) => '<p class="ghj-pf-muted">' + question + ' <a href="#" data-act="view" data-view="' + view + '">Send our team an update request</a>.</p>';
 
+  /** What to tell the person. Errors made for people carry a code; anything else is a fault of the site and stays in the log. */
+  function sentence(err) {
+    if (err && err.code) return err.message;
+    console.error('[GHJ]', err);
+    return 'Something went wrong on our side. Please try again in a moment.';
+  }
+  /** Runs what a button does: the button turns and cannot be pressed again until there is an answer. A problem in a form that
+      lies over the page is said inside that form, where the person is looking; what was typed stays. */
   async function guarded(btn, work) {
-    if (btn) { btn.disabled = true; btn.classList.add('btn-submitting'); }
+    const form = btn && btn.closest('#ghj-pf-modal form');
+    if (form) form.querySelector('.ghj-form-error')?.remove();
+    if (btn) { btn.disabled = true; btn.classList.add('btn-submitting'); GHJFeedback.busy(btn, true); }
     try { return await work(); }
-    catch (err) { say(err.message || 'Something went wrong.', 'error'); return undefined; }
-    finally { if (btn) { btn.disabled = false; btn.classList.remove('btn-submitting'); } }
+    catch (err) {
+      const text = sentence(err);
+      if (form && form.isConnected) {
+        const p = document.createElement('p');
+        p.className = 'ghj-form-error'; p.setAttribute('role', 'alert'); p.textContent = text;
+        form.querySelector('.ghj-pf-row:last-of-type').before(p);
+        p.scrollIntoView({ block: 'nearest' });
+      } else if (err && err.code === 'AUTH_REQUIRED') toast(text, 'error', 9000, { action: { label: 'Sign in', onClick: () => showAuthModal() } });
+      else say(text, 'error');
+      return undefined;
+    }
+    finally { if (btn) { btn.disabled = false; btn.classList.remove('btn-submitting'); GHJFeedback.busy(btn, false); } }
+  }
+  /** Puts "could not be loaded, try again" where a part of the page should have been. */
+  function showProblem(host, err, retry) {
+    sentence(err);
+    host.replaceChildren(GHJFeedback.problem({ error: err, retry }));
   }
   function formValues(form) {
     const out = {};
@@ -138,7 +163,7 @@
       let saved;
       if (kind === 'job') {
         saved = await P().submitJob(payload);
-        if (!saved || !saved.id) throw P().friendly({ hint: 'NO_REPLY', message: 'no reply from the database' });
+        if (!saved || !saved.id) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm it.' });
         markLocalJob(payload, saved.id);
         const ref = saved.reference ? ' Reference <strong>' + esc(saved.reference) + '</strong>.' : '';
         if (saved.order) {
@@ -159,9 +184,9 @@
     } catch (err) {
       if (kind === 'job' && (err.code === 'PAYMENT_REQUIRED' || err.code === 'FREE_LIMIT')) {
         const plan = err.code === 'FREE_LIMIT' ? 'premium30' : payload.plan;
-        await offerPayment('job', plan, containerId, true, err.message);
+        await offerPayment('job', plan, containerId, true, sentence(err));
       } else {
-        noteIn(containerId, '<p>Your WhatsApp submission still reaches us. It could not also be saved to your dashboard: ' + esc(err.message) + '</p>');
+        noteIn(containerId, '<p>Your WhatsApp submission still reaches us once you press Send there. ' + (err.code === 'TIMEOUT' ? '' : 'It could not also be saved to your dashboard: ') + esc(sentence(err)) + '</p>');
       }
     }
   }
@@ -174,7 +199,7 @@
   }
   async function offerPayment(type, plan, containerId, isDraft, why) {
     let order;
-    try { order = await P().createOrder(type, plan); } catch (err) { noteIn(containerId, '<p>' + esc(err.message) + '</p>'); return; }
+    try { order = await P().createOrder(type, plan); } catch (err) { noteIn(containerId, '<p>' + esc(sentence(err)) + '</p>'); return; }
     const draft = isDraft ? '<p>' + esc(why || '') + ' Your job is kept on this device as a draft: after paying, submit it from your dashboard.</p>' : '';
     await showOrder(containerId, order, draft);
   }
@@ -231,14 +256,15 @@
 
   async function toggleSave(btn) {
     const ref = btn.dataset.ref, title = btn.dataset.title, on = btn.getAttribute('aria-pressed') !== 'true';
+    if (P().signedIn()) {   // said and shown as saved only when it is
+      const done = await guarded(btn, async () => { await P().call(on ? 'save_job' : 'unsave_job', on ? { p_ref: ref, p_title: title } : { p_ref: ref }); return true; });
+      if (!done) return;
+      savedRefs = (savedRefs || []).filter((r) => r !== ref).concat(on ? [ref] : []);
+    }
     const list = localSaved().filter((s) => s.ref !== ref);
     if (on) list.push({ ref, title, at: new Date().toISOString() });
     setLocalSaved(list);
     trackBookmarkToggled(ref, on ? 'add' : 'remove');
-    if (P().signedIn()) {
-      await guarded(btn, () => P().call(on ? 'save_job' : 'unsave_job', on ? { p_ref: ref, p_title: title } : { p_ref: ref }));
-      savedRefs = (savedRefs || []).filter((r) => r !== ref).concat(on ? [ref] : []);
-    }
     btn.setAttribute('aria-pressed', String(on));
     btn.textContent = on ? 'Saved' : 'Save job';
     say(on ? (P().signedIn() ? 'Saved to your account.' : 'Saved on this device. Sign in to keep it on every device.') : 'Removed from saved jobs.');
@@ -266,8 +292,12 @@
   async function applyDialog(jobId, title) {
     GHJAnalytics.track('application_started', Object.assign(GHJAnalytics.job(JOB_LISTINGS.find((j) => j._db && j._db.id === jobId)), { signed_in: P().signedIn() }));
     if (!P().signedIn()) { showAuthModal(() => applyDialog(jobId, title)); return; }
+    // The window opens at once; the person's files follow.
+    const opening = modal('<h2>Apply: ' + esc(title) + '</h2><div class="ghj-apply-wait">' + loading() + '</div><div class="ghj-pf-row"><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div>');
     let docs = [];
-    try { docs = await P().call('list_my_documents'); } catch (err) { say(err.message, 'error'); return; }
+    try { docs = await P().call('list_my_documents'); }
+    catch (err) { if (opening.isConnected) showProblem(opening.querySelector('.ghj-apply-wait'), err, () => applyDialog(jobId, title)); return; }
+    if (!opening.isConnected) return;   // closed while waiting
     const m = modal('<h2>Apply: ' + esc(title) + '</h2><form id="ghj-pf-apply">' +
       '<label class="ghj-auth-label">Your CV</label>' +
       (docs.length ? '<select name="doc" class="ghj-auth-input">' + docs.map((d) => '<option value="' + esc(d.id) + '">' + esc(d.file_name) + '</option>').join('') + '</select>'
@@ -278,28 +308,36 @@
       '<p class="ghj-pf-muted">The employer can open your CV and these files. Nobody else can.</p>' + progressBox('ghj-apply-progress') +
       '<div class="ghj-pf-row"><button class="btn btn-gold" type="submit">Send application</button><button class="btn btn-ghost" type="button" data-act="close-modal">Cancel</button></div></form>');
     const extra = window.GHJDirect ? window.GHJDirect.picker(m.querySelector('#ghj-apply-extra'), { kind: 'file', max: 3, fileKind: 'certificate' }) : null;
+    let sentCv = null;
     m.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.target; const file = form.file.files[0];
       const bar = progressBar('ghj-apply-progress');
       await guarded(form.querySelector('[type=submit]'), async () => {
         let docId = form.doc ? form.doc.value : null;
-        if (file) docId = (await P().uploadCv(file, (f) => bar.show('Uploading your CV… ' + Math.round(f * 100) + '%', f))).id;
+        if (file) {
+          // A second try after a problem uses the CV that was already uploaded.
+          if (!sentCv || sentCv.file !== file) sentCv = { file, id: (await P().uploadCv(file, (f) => bar.show('Uploading your CV… ' + Math.round(f * 100) + '%', f))).id };
+          docId = sentCv.id;
+        }
         if (!docId) throw P().friendly({ hint: 'CV_REQUIRED', message: 'Please choose or upload your CV.' });
         const uploaded = [];
+        let app, filesLost = false;
         try {
           for (const f of (extra ? extra.files() : [])) {
             uploaded.push(await P().uploadFile(f, /portfolio/i.test(f.name) ? 'portfolio' : 'certificate', (x) => bar.show('Uploading ' + f.name + '… ' + Math.round(x * 100) + '%', x)));
           }
-          const app = await P().call('apply_to_job', { p_job: jobId, p_document: docId, p_cover_letter: form.cover.value });
-          if (uploaded.length) await P().call('add_application_documents', { p_application: app.id, p_documents: uploaded.map((d) => d.id) });
+          bar.show('Sending your application…', 1);
+          app = await P().call('apply_to_job', { p_job: jobId, p_document: docId, p_cover_letter: form.cover.value });
         } catch (err) {
           for (const d of uploaded) { try { await P().deleteDocument(d.id); } catch (x) { /* best effort */ } }
           bar.hide();
           throw err;
         }
+        // From here on the application is in: a problem with the extra files must not read as "not sent".
+        if (uploaded.length) await P().call('add_application_documents', { p_application: app.id, p_documents: uploaded.map((d) => d.id) }).catch(() => { filesLost = true; });
         closeModal();
-        say('Application sent. Follow it under Applications in your dashboard.', 'success');
+        toast(filesLost ? 'Application sent with your CV. The extra files could not be added to it.' : 'Application sent.', filesLost ? 'warning' : 'success', 9000, { action: { label: 'See my applications', onClick: () => { history.pushState({ ghjView: 'dashboard' }, '', '/dashboard?tab=applications'); showView('dashboard'); } } });
       });
     });
   }
@@ -390,14 +428,33 @@
     if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
   }
 
+  /** Another section was chosen: mark it and show that it is loading, before the answer is here. */
+  function turnTo(root, tab) {
+    const panel = root.querySelector('.ghj-pf-panel'), on = root.querySelector('.ghj-pf-tab.active');
+    if (!panel || !on || on.dataset.tab === tab) return;
+    root.querySelectorAll('.ghj-pf-tab').forEach((t) => { t.classList.toggle('active', t.dataset.tab === tab); t.setAttribute('aria-selected', String(t.dataset.tab === tab)); });
+    const pick = root.querySelector('[data-pick]');
+    if (pick) pick.value = tab;
+    // A new box: an answer that is still on its way for the section before writes into the old one, which nobody sees.
+    const fresh = panel.cloneNode(false);
+    fresh.innerHTML = loading();
+    panel.replaceWith(fresh);
+  }
+  /** The page itself before anything is known about the account. */
+  const opening = (title) => '<div class="ghj-acct-heading"><h1>' + title + '</h1></div>' + loading();
+
+  let dashRun = 0, adminRun = 0;   // a slow answer never draws over the section that was chosen after it
   async function renderDashboard(tab) {
     const root = document.getElementById('ghj-dash-root');
     if (!root) return;
+    const run = ++dashRun;
     const params = new URLSearchParams(location.search);
     dashTab = [tab, params.get('tab'), params.has('renew') ? 'payments' : ''].find((k) => DASH_TABS.some((t) => t[0] === k)) || dashTab;
     if (!P().signedIn()) { root.innerHTML = signedOut('Your dashboard shows your applications, CVs, jobs and payments.'); return; }
+    if (root.querySelector('.ghj-pf-shell')) turnTo(root, dashTab); else root.innerHTML = opening('My dashboard');
     let acct;
-    try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card"><p>' + esc(err.message) + '</p></div>'; return; }
+    try { acct = await P().account(true); } catch (err) { if (run === dashRun) showProblem(root, err, () => renderDashboard(tab)); return; }
+    if (run !== dashRun) return;
     const employer = acct.profile && acct.profile.account_type === 'employer';
     const order = employer ? ['overview', 'jobs', 'company', 'payments', 'notifications', 'applications', 'documents', 'saved', 'talent', 'contributor', 'settings']
       : ['overview', 'applications', 'documents', 'saved', 'talent', 'contributor', 'payments', 'notifications', 'jobs', 'company', 'settings'];
@@ -406,14 +463,17 @@
       '<div class="ghj-pf-shell">' + sections('dash-tab', 'Dashboard', tabs, dashTab, { notifications: acct.unread }) +
       '<div id="ghj-dash-panel" class="ghj-pf-panel" role="tabpanel">' + loading() + '</div></div>';
     showActiveTab(root);
-    try { await DASH[dashTab](document.getElementById('ghj-dash-panel'), acct); }
-    catch (err) { document.getElementById('ghj-dash-panel').innerHTML = '<div class="ghj-profile-card"><p>' + esc(err.message) + '</p></div>'; }
+    const panel = document.getElementById('ghj-dash-panel');
+    try { await DASH[dashTab](panel, acct); }
+    catch (err) { showProblem(panel, err, () => renderDashboard(dashTab)); }
   }
 
   const statTile = (n, label) => '<div class="ghj-pf-stat"><b>' + esc(n) + '</b><span>' + esc(label) + '</span></div>';
 
-  /** Credits earned by sharing videos. None when the database does not know them yet. */
-  const freeCredits = () => P().call('get_my_talent_credits').then((c) => c || { left: 0 }, () => ({ left: 0 }));
+  /** Credits earned by sharing videos. A failure is not "none": someone could pay for what they have already earned. */
+  const freeCredits = () => P().call('get_my_talent_credits').then((c) => c || { left: 0 });
+  /** The switches, where a wrong guess would mislead (how to pay, the administrators' page). */
+  const sureSettings = async () => { const s = await P().settings(true); if (s.unsure) throw P().friendly({ message: 'Failed to fetch' }); return s; };
 
   const DASH = {
     async overview(el, acct) {
@@ -560,7 +620,7 @@
       if (window.GHJDirect && t.plan === 'premium60') el._photo = window.GHJDirect.picker(el.querySelector('#ghj-tp-photo'), { kind: 'picture', max: 1 });
     },
     async payments(el) {
-      const [mine, settings, plans, free] = await Promise.all([P().call('get_my_payments'), P().settings(true), loadPlans(), freeCredits()]);
+      const [mine, settings, plans, free] = await Promise.all([P().call('get_my_payments'), sureSettings(), loadPlans(), freeCredits()]);
       const subs = mine.subscriptions || {};
       el.innerHTML = '<div class="ghj-pf-stats">' + statTile(mine.credits.reduce((n, c) => n + (c.left || 0), 0), 'Job posting credits left') + (free.left ? statLink(free.left, 'Free talent listing credits', 'dash-tab', 'talent') : '') +
         (subs.company ? statTile(planName(subs.company.plan) + (subs.company.expires_at ? ' to ' + day(subs.company.expires_at) : ''), 'Company plan') : '') +
@@ -611,17 +671,18 @@
   let plansCache = null;
   async function loadPlans() {
     if (plansCache) return plansCache;
-    const { data } = await supabaseClient.from('plans').select('listing_type,plan,label,price,currency,days,job_posts,featured,active').order('listing_type').order('price');
-    plansCache = (data || []).filter((p) => p.active !== false);   // administrators are sent the ones off sale too
+    const { data, error } = await supabaseClient.from('plans').select('listing_type,plan,label,price,currency,days,job_posts,featured,active').order('listing_type').order('price');
+    if (error || !Array.isArray(data)) throw P().friendly({ message: 'Failed to fetch' });
+    plansCache = data.filter((p) => p.active !== false);   // administrators are sent the ones off sale too
     return plansCache;
   }
 
   /** An order was made: pay online, arrange it on WhatsApp, or later. Only the ways that are switched on. */
   async function payDialog(order, next) {
     const s = await P().settings();
-    const free = order.listing_type === 'talent' ? await freeCredits() : { left: 0 };
+    const free = order.listing_type === 'talent' ? await freeCredits().catch(() => ({ left: 0 })) : { left: 0 };
     modal('<h2>' + esc(order.label) + '</h2><p><strong>' + money(order.amount, order.currency) + '</strong> · order ' + esc(order.code) + '</p><p>' + esc(next) + '</p>' +
-      (s.online_payments || s.manual_payments ? '' : '<p>Payments are paused at the moment. Your order is kept under Payments in your dashboard.</p>') +
+      (s.unsure ? '<p>We could not check whether online payment is on. Open Payments in your dashboard to see every way to pay.</p>' : s.online_payments || s.manual_payments ? '' : '<p>Payments are paused at the moment. Your order is kept under Payments in your dashboard.</p>') +
       (free.left ? '<p>You have a free credit for ' + esc(free.label) + ' (' + duration(free.days) + ').</p><button class="btn btn-gold btn-sm" data-act="use-credit">Use a free credit instead</button>' : '') +
       '<div class="ghj-pf-row">' + (s.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(order.id) + '">Pay online (ModemPay)</button>' : '') +
       (s.manual_payments ? '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify(order)) + '">Arrange payment on WhatsApp</button>' : '') +
@@ -634,12 +695,14 @@
       const r = await P().checkOnline(id);
       say(r.result === 'paid' || r.result === 'already_paid' ? 'Payment confirmed. Thank you! If a listing was waiting for it, it is now submitted for review.' : r.waiting ? 'ModemPay is still processing it. Check again in a minute.' : 'No payment found yet for this order. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.', r.result === 'paid' ? 'success' : 'gold');
       if (r.result === 'paid') renderDashboard('payments');
-    } catch (err) { say(err.message, 'error'); }
+    } catch (err) { say(sentence(err), 'error'); }
   }
 
   async function showApplicants(jobId, card) {
     const box = card.querySelector('.ghj-pf-applicants');
-    const list = await P().call('get_job_applicants', { p_job: jobId });
+    if (!box.children.length) box.innerHTML = loading();
+    let list;
+    try { list = await P().call('get_job_applicants', { p_job: jobId }); } catch (err) { showProblem(box, err, () => { box.textContent = ''; showApplicants(jobId, card); }); return; }
     const statuses = ['submitted', 'reviewing', 'shortlisted', 'interview', 'offered', 'hired', 'rejected'];
     box.innerHTML = list.length ? list.map((a) => '<div class="ghj-pf-applicant"><div class="ghj-pf-head"><div><b>' + esc(a.applicant.name || a.applicant.email) + '</b><br><small>' + esc(a.applicant.email) +
       (a.applicant.phone ? ' · ' + esc(a.applicant.phone) : '') + ' · applied ' + day(a.created_at) + '</small></div>' + badge(a.status) + '</div>' +
@@ -654,7 +717,11 @@
       : '<p class="ghj-pf-muted">No applications yet.</p>';
     // Supporting files (certificates, portfolio) for each application, if any.
     for (const span of box.querySelectorAll('.ghj-pf-app-files')) {
-      P().call('get_application_documents', { p_application: span.dataset.app }).then((files) => { span.innerHTML = fileButtons(files); }).catch(() => {});
+      const files = () => P().call('get_application_documents', { p_application: span.dataset.app }).then((f) => { span.innerHTML = fileButtons(f); }, () => {
+        span.innerHTML = '<button type="button" class="btn btn-ghost btn-sm">Other files could not be loaded. Try again</button>';
+        span.firstChild.onclick = files;
+      });
+      files();
     }
   }
 
@@ -705,12 +772,18 @@
   async function renderAdmin(tab) {
     const root = document.getElementById('ghj-admin-root');
     if (!root) return;
+    const run = ++adminRun;
     adminTab = [tab, new URLSearchParams(location.search).get('tab')].find((k) => ADMIN_TABS.some((t) => t[0] === k)) || adminTab;
     if (!P().signedIn()) { root.innerHTML = signedOut('This page is for the GamHub Jobs team.'); return; }
+    if (root.querySelector('.ghj-pf-shell')) turnTo(root, adminTab); else if (!root.querySelector('#ghj-mfa-box')) root.innerHTML = opening('Admin dashboard');
     let acct;
-    try { acct = await P().account(true); } catch (err) { root.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; return; }
+    try { acct = await P().account(true); } catch (err) { if (run === adminRun) showProblem(root, err, () => renderAdmin(tab)); return; }
+    if (run !== adminRun) return;
     if (!acct.profile.is_admin) { root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Administrators only</h2><p>This page is for the GamHub Jobs team.</p></div>'; return; }
-    if (acct.settings.admin_mfa_required && acct.mfa !== 'aal2') { await mfaGate(root); return; }
+    if (acct.settings.admin_mfa_required && acct.mfa !== 'aal2') {
+      try { await mfaGate(root); } catch (err) { showProblem(root, err, () => renderAdmin(tab)); }
+      return;
+    }
     root.innerHTML = '<div class="ghj-acct-heading"><h1>Admin dashboard</h1><p>Every action here is recorded in the activity log. <a href="#" data-guides>Guides</a></p></div>' +
       '<div class="ghj-pf-shell">' + sections('admin-tab', 'Admin', ADMIN_TABS, adminTab, {}) +
       '<div id="ghj-admin-panel" class="ghj-pf-panel" role="tabpanel">' + loading() + '</div></div>';
@@ -722,11 +795,20 @@
       else if (adminTab === 'discover') await window.ghjPanel('admin', panel);
       else if (adminTab === 'research') await ghjRenderResearch(panel, { esc, bars, csv, call: P().call });
       else await adminList(panel, adminTab);
-    } catch (err) { panel.innerHTML = '<div class="ghj-profile-card">' + esc(err.message) + '</div>'; }
+    } catch (err) { showProblem(panel, err, () => renderAdmin(adminTab)); }
   }
 
+  /** The authenticator apps on this account. A failed question is not "none": that would start a second set-up. */
+  async function myFactors() {
+    const { data, error } = await supabaseClient.auth.mfa.listFactors();
+    if (error || !data) throw P().friendly({ hint: 'MFA_LIST', message: 'Your two-step sign-in could not be checked. Check your connection and try again.' });
+    return data;
+  }
+  const mfaRefused = (error, text) => { console.warn('[GHJ] mfa', error.code || error.status); return P().friendly({ hint: 'MFA', message: text }); };
+  const wrongCode = (error, text) => (error.code === 'mfa_verification_failed' || error.status === 422 ? P().friendly({ hint: 'MFA_CODE', message: text })
+    : mfaRefused(error, 'The code could not be checked. Check your connection and try again.'));
   async function mfaGate(root) {
-    const { data } = await supabaseClient.auth.mfa.listFactors();
+    const data = await myFactors();
     const factor = data && data.totp && data.totp.find((f) => f.status === 'verified');
     root.innerHTML = '<div class="ghj-profile-card ghj-pf-center"><h2 role="heading" aria-level="1">Confirm it is you</h2><p>Administrators need a code from an authenticator app (such as Google Authenticator).</p><div id="ghj-mfa-box"></div></div>';
     const box = document.getElementById('ghj-mfa-box');
@@ -737,7 +819,7 @@
         await supabaseClient.auth.mfa.unenroll({ factorId: old.id }).catch(() => {});
       }
       const { data: made, error } = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'GamHub Jobs admin ' + Date.now() });
-      if (error) { box.innerHTML = '<p>' + esc(error.message) + '</p>'; return; }
+      if (error) throw mfaRefused(error, 'The set-up could not be started. Please try again.');
       factorId = made.id;
       box.innerHTML = '<p>Scan this code with your authenticator app:</p><img alt="QR code for the authenticator app" src="' + esc(made.totp.qr_code) + '" width="180" height="180"><p><small>Or type: ' + esc(made.totp.secret) + '</small></p>';
     }
@@ -746,7 +828,7 @@
       e.preventDefault();
       await guarded(e.target.querySelector('button'), async () => {
         const { error } = await supabaseClient.auth.mfa.challengeAndVerify({ factorId, code: e.target.code.value.trim() });
-        if (error) throw P().friendly({ message: 'That code did not work. Try the newest one.' });
+        if (error) throw wrongCode(error, 'That code did not work. Try the newest one.');
         await supabaseClient.auth.refreshSession();
         renderAdmin();
       });
@@ -780,7 +862,9 @@
 
   async function adminList(el, kind) {
     const status = el.dataset.status || '', search = el.dataset.search || '';
-    adminRows = await P().call('admin_list', { p_kind: kind, p_status: status || null, p_search: search || null, p_limit: 200, p_offset: 0 });
+    const rows = await P().call('admin_list', { p_kind: kind, p_status: status || null, p_search: search || null, p_limit: 200, p_offset: 0 });
+    if (!el.isConnected) return;   // another section was opened meanwhile: its rows must stay the ones the buttons act on
+    adminRows = rows;
     const filters = ADMIN_FILTERS[kind] || [];
     el.innerHTML = '<form class="ghj-pf-filter" data-form="admin-filter">' + (filters.length ? '<select name="status" aria-label="Show" class="ghj-auth-input"><option value="">All</option>' + filters.map((f) => '<option value="' + f + '"' + (f === status ? ' selected' : '') + '>' + esc(STATUS_LABEL[kind === 'payments' ? payStatus(f) : f] || words(f)) + '</option>').join('') + '</select>' : '') +
       '<input class="ghj-auth-input" name="search" aria-label="Search" value="' + esc(search) + '" placeholder="Search"><div class="ghj-pf-acts"><button class="btn btn-outline btn-sm" type="submit">Show</button><button class="btn btn-ghost btn-sm" type="button" data-act="admin-csv">Download CSV</button></div></form>' +
@@ -907,7 +991,7 @@
   /* Two-step sign-in for administrators. Setting it up and testing it never turns the requirement on; the switch below
      stays locked until this sign-in has been confirmed with a code (the database checks the same). */
   async function mfaState() {
-    const [{ data }, acct] = await Promise.all([supabaseClient.auth.mfa.listFactors(), P().account(true)]);
+    const [data, acct] = await Promise.all([myFactors(), P().account(true)]);
     const verified = ((data && data.all) || []).filter((f) => f.factor_type === 'totp' && f.status === 'verified');
     return { verified, confirmed: acct.mfa === 'aal2', required: !!acct.settings.admin_mfa_required };
   }
@@ -928,20 +1012,20 @@
   }
   async function mfaAdd() {
     const box = document.getElementById('ghj-mfa-box');
-    const { data } = await supabaseClient.auth.mfa.listFactors();
+    const data = await myFactors();
     // An earlier set-up that was never finished is removed, so no half-made entries pile up.
     for (const old of ((data && data.all) || []).filter((f) => f.factor_type === 'totp' && f.status !== 'verified')) {
       await supabaseClient.auth.mfa.unenroll({ factorId: old.id }).catch(() => {});
     }
     const count = ((data && data.all) || []).filter((f) => f.status === 'verified').length;
     const { data: made, error } = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', friendlyName: (count ? 'Spare authenticator ' : 'Authenticator ') + new Date().toISOString().slice(0, 16).replace('T', ' ') });
-    if (error) throw P().friendly({ message: error.message });
+    if (error) throw mfaRefused(error, 'The set-up could not be started. Please try again.');
     box.innerHTML = '<p>Scan this code with the authenticator app:</p><img alt="QR code for the authenticator app" src="' + esc(made.totp.qr_code) + '" width="180" height="180">' +
       '<p><small>Or type this key into the app: <code>' + esc(made.totp.secret) + '</code></small></p>';
     mfaCodeForm(box, made.id, 'Authenticator app added and this sign-in confirmed. Nothing else was switched on.');
   }
   async function mfaConfirm() {
-    const { data } = await supabaseClient.auth.mfa.listFactors();
+    const data = await myFactors();
     const f = ((data && data.all) || []).find((x) => x.factor_type === 'totp' && x.status === 'verified');
     if (!f) throw P().friendly({ message: 'No authenticator app is set up yet.' });
     mfaCodeForm(document.getElementById('ghj-mfa-box'), f.id, 'Code accepted: this sign-in is confirmed.');
@@ -953,7 +1037,7 @@
       e.preventDefault();
       await guarded(form.querySelector('button'), async () => {
         const { error } = await supabaseClient.auth.mfa.challengeAndVerify({ factorId, code: form.code.value.trim() });
-        if (error) throw P().friendly({ message: 'That code did not work. Check the phone\'s time is set automatically, and try the newest code.' });
+        if (error) throw wrongCode(error, 'That code did not work. Check the phone\'s time is set automatically, and try the newest code.');
         await supabaseClient.auth.refreshSession();
         say(done, 'success');
         renderAdmin('settings');
@@ -966,19 +1050,20 @@
     if (m.required && m.verified.length <= 1) throw P().friendly({ message: 'This is the only authenticator and two-step sign-in is required. Add a spare one first, or switch the requirement off.' });
     if (!window.confirm('Remove this authenticator app from your account?')) return;
     const { error } = await supabaseClient.auth.mfa.unenroll({ factorId: id });
-    if (error) throw P().friendly({ message: error.message });
+    if (error) throw mfaRefused(error, 'The authenticator could not be removed. Please try again.');
     say('Authenticator removed.', 'success');
     renderAdmin('settings');
   }
 
   async function adminSettings(el) {
-    const [settings, plans, m] = await Promise.all([P().settings(true), supabaseClient.from('plans').select('*').order('listing_type').order('price'), mfaState()]);
+    const [settings, plans, m] = await Promise.all([sureSettings(), supabaseClient.from('plans').select('*').order('listing_type').order('price'), mfaState()]);
+    if (plans.error || !Array.isArray(plans.data)) throw P().friendly({ message: 'Failed to fetch' });
     const locked = (k) => k === 'admin_mfa_required' && !settings[k] && !(m.confirmed && m.verified.length);
     el.innerHTML = mfaCard(m) + '<div class="ghj-profile-card"><h3>Switches</h3><p class="ghj-pf-muted">Turning a new feature off brings back the earlier way; nothing is deleted.</p>' +
       Object.entries(SWITCHES).map(([k, l]) => '<label class="ghj-pf-check"><input type="checkbox" data-act="admin-switch" data-key="' + k + '"' + (settings[k] ? ' checked' : '') + (locked(k) ? ' disabled' : '') + '><span>' + esc(l) +
         (locked(k) ? '<small class="ghj-pf-muted">First set up and confirm two-step sign-in above.</small>' : '') + '</span></label>').join('') + '</div>' +
       '<div class="ghj-profile-card"><h3>Prices and plans</h3><table class="ghj-pf-table ghj-pf-stack ghj-pf-prices"><thead><tr><th>Plan</th><th>Price (GMD)</th><th>Days</th><th>Job posts</th><th>Featured</th><th>On sale</th><th></th></tr></thead><tbody>' +
-      (plans.data || []).map((p, i) => '<tr data-i="' + i + '"><td><b>' + esc(p.label) + '</b><br><small>' + LISTING[p.listing_type] + '</small></td><td data-l="Price (GMD)"><input class="ghj-auth-input" type="number" min="0" name="price" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', price" value="' + p.price + '"' + (p.plan === 'free' ? ' disabled' : '') + '></td>' +
+      plans.data.map((p, i) => '<tr data-i="' + i + '"><td><b>' + esc(p.label) + '</b><br><small>' + LISTING[p.listing_type] + '</small></td><td data-l="Price (GMD)"><input class="ghj-auth-input" type="number" min="0" name="price" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', price" value="' + p.price + '"' + (p.plan === 'free' ? ' disabled' : '') + '></td>' +
         '<td data-l="Days"><input class="ghj-auth-input" type="number" min="1" name="days" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', days" value="' + p.days + '"></td><td data-l="Job posts"><input class="ghj-auth-input" type="number" min="0" name="job_posts" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', job posts" value="' + p.job_posts + '"></td>' +
         '<td data-l="Featured"><input type="checkbox" name="featured" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', featured"' + (p.featured ? ' checked' : '') + '></td><td data-l="On sale"><input type="checkbox" name="active" aria-label="' + esc(p.listing_type + ' ' + p.label) + ', on sale"' + (p.active ? ' checked' : '') + '></td>' +
         '<td><button class="btn btn-ghost btn-sm" data-act="admin-plan" data-type="' + esc(p.listing_type) + '" data-plan="' + esc(p.plan) + '">Save</button></td></tr>').join('') + '</tbody></table>' +
@@ -1064,7 +1149,7 @@
       });
       case 'pay-online': return guarded(t, () => P().payOnline(id));
       case 'pay-whatsapp': P().payOnWhatsApp(JSON.parse(t.dataset.order)); say('WhatsApp is open: press Send there. Your plan starts when our team confirms the payment.'); return undefined;
-      case 'check-payment': return checkPayment(id);
+      case 'check-payment': return guarded(t, () => checkPayment(id));
       case 'cancel-order': return guarded(t, async () => { await P().call('cancel_my_payment', { p_id: id }); reload(); });
       case 'receipt': return guarded(t, async () => printReceipt(await P().call('get_receipt', { p_id: id })));
       case 'print-receipt': window.print(); return undefined;

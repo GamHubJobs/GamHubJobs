@@ -603,3 +603,27 @@ html.ghj-hero-stagger #navbar { animation: ghjFadeIn 420ms ease backwards; }
   .ghj-btn-spinner, .ghj-spin, .submit-spinner, .ss-loading-spinner { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
   .ghj-boot-bar::after { animation: none !important; width: 100%; opacity: 0.6; }
 }
+
+/* ============================================================
+   12. LOADING AND ERRORS (30 December 2026)
+   ============================================================ */
+/* A page opened by its address, while its job, company or profile is on its way: only the shape of the page shows. */
+.ghj-opening > :not(.ghj-opening-box) { display: none !important; }
+.ghj-opening-box { max-width: 1248px; margin: 0 auto; padding: 32px 24px 64px; }
+.ghj-opening-box .ghj-skel-detail { max-width: none; }
+/* What went wrong, inside the form it is about. */
+.ghj-form-error { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); color: var(--text); font-size: 14.5px; line-height: 1.5; }
+.ghj-state-actions .btn, #ghj-net-banner button { min-height: 44px; }
+#ghj-net-banner.slow button { display: none; }
+/* Only a note: at the bottom, where it covers no heading and stops no tap. Messages move up for it. */
+#ghj-net-banner.slow { top: auto; bottom: 28px; border-color: var(--border); padding: 10px 16px; pointer-events: none; }
+body:has(#ghj-net-banner.slow.show):not(:has(.ghj-guide-card:not([hidden]))) #toast-container { bottom: 150px; }
+#ghj-net-banner.slow .ghj-net-dot { background: var(--gold); }
+.home-board .ghj-state { margin: 12px auto; padding: 16px; border: 0; background: none; }
+@media (max-width: 640px) {
+  #ghj-net-banner.slow { bottom: calc(var(--tab-h) + 12px); }
+  body:has(#ghj-net-banner.slow.show):not(:has(.ghj-guide-card:not([hidden]))) #toast-container { bottom: calc(var(--tab-h) + 68px); }
+  .ghj-opening-box { padding: 20px 16px 48px; }
+  .ghj-skel-detail .ghj-skel-hero > div:last-child { min-width: 0; }
+  .ghj-state:not(.compact) .ghj-state-actions .btn { flex: 1 1 140px; }
+}

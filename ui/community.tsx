@@ -1,10 +1,11 @@
 // The contributor page in the dashboard, and Discover in the admin dashboard. Opened by js/ghj-dashboards.js with ghjPanel().
 // Every number comes from the database, and the database decides again on every button (database/supabase/16_discover.sql).
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { plural } from './bridge';
-import { call, type Options, problem, say, track } from './discover-data';
+import { call, type Options, problem, say, track, working } from './discover-data';
 import { shareVideo } from './discover-share';
+import { Guard, Loading, Problem } from './parts';
 import { type PlayerState, TikTok } from './tiktok';
 
 const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -12,11 +13,12 @@ const NAME: Record<string, string> = { pending: 'Waiting for review', approved: 
 const Badge = ({ s }: { s: string }) => <span class={'ghj-pf-badge ghj-pf-' + s}>{NAME[s] || s}</span>;
 const Stat = ({ n, l }: { n: number | string; l: string }) => <div class="ghj-pf-stat"><b>{n}</b><span>{l}</span></div>;
 function useLoad<T>(load: () => Promise<T>, on: unknown[]) {
-  const [data, set] = useState<T | null>(null), [error, setError] = useState(''), [n, again] = useState(0);
-  useEffect(() => { let live = true; load().then((d) => { if (live) { set(d); setError(''); } }, (e) => { if (live) setError((e as Error).message); }); return () => { live = false; }; }, [...on, n]);
+  const [data, set] = useState<T | null>(null), [error, setError] = useState<unknown>(null), [n, again] = useState(0);
+  const key = JSON.stringify(on), last = useRef(key);
+  useEffect(() => { let live = true; if (last.current !== key) { last.current = key; set(null); } setError(null); load().then((d) => { if (live) { set(d); setError(null); } }, (e) => { if (live) setError(e); }); return () => { live = false; }; }, [...on, n]);
   return { data, error, again: () => again((x) => x + 1) };
 }
-const Wait = ({ error }: { error: string }) => error ? <div class="ghj-profile-card"><p>{error}</p></div> : <p class="ghj-pf-muted" role="status" aria-label="Loading">Loading…</p>;
+const Wait = ({ error, again }: { error: unknown; again: () => void }) => error ? <Problem error={error} retry={again} /> : <Loading />;
 
 /* ════════════ My contributions ════════════ */
 interface Mine { step: number; verified: number; into_step: number; next_at: number; submitted: number; by_status: Record<string, number>; earned: number; used: number; left: number; credit: { label: string; days: number } | null;
@@ -27,10 +29,10 @@ function Contributor() {
   const { data: m, error, again } = useLoad(() => Promise.all([call<Mine>('get_my_contributor'), call<Options>('get_discover_options')]), []);
   const [name, setName] = useState<string | null>(null);
   useEffect(() => { track('contributor_dashboard_view'); }, []);
-  if (!m) return <Wait error={error} />;
+  if (!m) return <Wait error={error} again={again} />;
   const [d, o] = m, pct = Math.round(d.verified / d.next_at * 100), k = d.by_status;
   const EVENT: Record<string, string> = { earned: 'Earned', used: 'Used for your talent profile', given: 'Given by GamHub Jobs', withdrawn: 'Withdrawn by GamHub Jobs' };
-  const save = async (e: Event) => { e.preventDefault(); try { await call('set_my_contributor_name', { p_name: name || null }); say('Saved.', 'success'); setName(null); again(); } catch (x) { problem(x); } };
+  const save = async (e: Event) => { e.preventDefault(); await working(e, async () => { await call('set_my_contributor_name', { p_name: name || null }); say('Saved.', 'success'); setName(null); again(); }); };
   return <>
     {d.suspended && <p class="ghj-pf-note"><b>You cannot earn rewards at the moment.</b> {d.suspended_reason} The credits you have stay yours.</p>}
     {!d.rewards_on && <p class="ghj-pf-note">Rewards are paused at the moment. Videos approved now do not count. The credits you have stay yours.</p>}
@@ -105,7 +107,7 @@ function Posts({ o }: { o: Options }) {
     <select class="ghj-auth-input" aria-label="Kind" value={f.kind} onChange={(e) => put({ kind: e.currentTarget.value })}><option value="">Every kind</option>{['video', 'career', 'opportunity', 'announcement', 'community'].map((k) => <option key={k}>{k}</option>)}</select>
     <select class="ghj-auth-input" aria-label="Category" value={f.category} onChange={(e) => put({ category: e.currentTarget.value })}><option value="">Every category</option>{o.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
     <input class="ghj-auth-input ghj-pf-wide" aria-label="Search" placeholder="Words, @creator or email" value={q} onInput={(e) => setQ(e.currentTarget.value)} /><div class="ghj-pf-acts"><button class="btn btn-outline btn-sm">Search</button></div></form>
-    {!data || error ? <Wait error={error} /> : data.rows.length ? <><p class="ghj-pf-muted">{plural(data.total, 'post')}</p>{data.rows.map((d) => <Review key={d.id + d.status} d={d} again={again} />)}<Pages at={at} total={data.total} size={20} set={setAt} /></>
+    {!data || error ? <Wait error={error} again={again} /> : data.rows.length ? <><p class="ghj-pf-muted">{plural(data.total, 'post')}</p>{data.rows.map((d) => <Review key={d.id + d.status} d={d} again={again} />)}<Pages at={at} total={data.total} size={20} set={setAt} /></>
       : <div class="ghj-profile-card ghj-pf-center"><p>{f.status === 'pending' ? 'Nothing is waiting for review.' : 'Nothing to show here.'}</p></div>}</>;
 }
 
@@ -131,16 +133,16 @@ function People() {
   const send = (e: Event) => { e.preventDefault(); const v = new FormData(e.target as HTMLFormElement); setAt(0); setF({ p_filter: String(v.get('filter')), p_search: String(v.get('search')), p_min_verified: Number(v.get('verified')) || 0, p_min_earned: Number(v.get('earned')) || 0 }); };
   return <><form class="ghj-pf-filter" onSubmit={send}><select name="filter" class="ghj-auth-input" aria-label="Show"><option value="">Everyone</option><option value="flagged">Please look</option><option value="suspended">Suspended</option><option value="featured">Featured</option></select>
     <input name="search" class="ghj-auth-input" aria-label="Search" placeholder="Name or email" /><input name="verified" type="number" min="0" class="ghj-auth-input" aria-label="At least this many verified videos" placeholder="Min. verified" /><input name="earned" type="number" min="0" class="ghj-auth-input" aria-label="At least this many credits earned" placeholder="Min. credits" /><div class="ghj-pf-acts"><button class="btn btn-outline btn-sm">Show</button></div></form>
-    {!data || error ? <Wait error={error} /> : data.rows.length ? <><p class="ghj-pf-muted">{plural(data.total, 'contributor')}</p>{data.rows.map((c) => <PersonCard key={c.user_id} c={c} step={data.step} again={again} />)}<Pages at={at} total={data.total} size={20} set={setAt} /></> : <div class="ghj-profile-card ghj-pf-center"><p>No contributors to show.</p></div>}</>;
+    {!data || error ? <Wait error={error} again={again} /> : data.rows.length ? <><p class="ghj-pf-muted">{plural(data.total, 'contributor')}</p>{data.rows.map((c) => <PersonCard key={c.user_id} c={c} step={data.step} again={again} />)}<Pages at={at} total={data.total} size={20} set={setAt} /></> : <div class="ghj-profile-card ghj-pf-center"><p>No contributors to show.</p></div>}</>;
 }
 
 interface Insights { videos: Record<string, number>; posts: number; likes: number; saves: number; comments: number; follows: number; reports: number; credits_issued: number; credits_given: number; credits_used: number; average: number | null; categories: { label: string; videos: number; likes: number }[]; top: { who: string; videos: number }[]; weeks: { week: string; videos: number }[] }
 function Numbers() {
   const iso = (d: Date) => d.toISOString().slice(0, 10), [f, setF] = useState({ p_from: iso(new Date(Date.now() - 29 * 86400000)), p_to: iso(new Date()) });
-  const { data: d, error } = useLoad(() => call<Insights>('admin_discover_insights', f), [f]);
+  const { data: d, error, again } = useLoad(() => call<Insights>('admin_discover_insights', f), [f]);
   const Table = ({ title, heads, rows }: { title: string; heads: string[]; rows: (string | number)[][] }) => <div class="ghj-profile-card"><h3>{title}</h3>{rows.length ? <table class="ghj-pf-table"><thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody></table> : <p class="ghj-pf-muted">Nothing in these days.</p>}</div>;
   return <><div class="ghj-pf-filter"><label>From<input type="date" class="ghj-auth-input" aria-label="First day" value={f.p_from} onChange={(e) => e.currentTarget.value && setF({ ...f, p_from: e.currentTarget.value })} /></label><label>To<input type="date" class="ghj-auth-input" aria-label="Last day" value={f.p_to} onChange={(e) => e.currentTarget.value && setF({ ...f, p_to: e.currentTarget.value })} /></label></div>
-    {!d || error ? <Wait error={error} /> : <><p class="ghj-pf-muted">Counted from our own records, so these are exact. How many people looked at posts or pressed play is in Google Analytics, only for visitors who allowed it, so that is less than the real number. TikTok does not tell us how long people watch.</p>
+    {!d || error ? <Wait error={error} again={again} /> : <><p class="ghj-pf-muted">Counted from our own records, so these are exact. How many people looked at posts or pressed play is in Google Analytics, only for visitors who allowed it, so that is less than the real number. TikTok does not tell us how long people watch.</p>
       <div class="ghj-pf-stats"><Stat n={d.videos.submitted} l="Videos sent" /><Stat n={d.videos.verified} l="Verified" /><Stat n={d.videos.pending} l="Waiting" /><Stat n={d.videos.rejected} l="Not approved" /><Stat n={d.videos.duplicate} l="Duplicates" /><Stat n={d.videos.contributors} l="Active contributors" />
         <Stat n={d.average ?? 0} l="Verified videos per contributor" /><Stat n={d.credits_issued} l="Free credits earned" /><Stat n={d.credits_used} l="Free credits used" /><Stat n={d.credits_given} l="Credits given by hand" /><Stat n={d.posts} l="Written posts" /><Stat n={d.likes} l="Likes" /><Stat n={d.saves} l="Saves" /><Stat n={d.comments} l="Comments" /><Stat n={d.follows} l="Company follows" /><Stat n={d.reports} l="Reports" /></div>
       <Table title="Topics" heads={['Topic', 'Posts published', 'Likes']} rows={d.categories.map((c) => [c.label, c.videos, c.likes])} /><Table title="Videos sent each week" heads={['Week from', 'Videos']} rows={d.weeks.map((w) => [day(w.week), w.videos])} />
@@ -150,7 +152,7 @@ function Numbers() {
 interface SetupData { step: number; rules: { plan: string; active_at: number; trusted_at: number; trusted_max_rejected: number }; plans: { plan: string; label: string; days: number }[]; categories: { id: string; label: string; sort: number; active: boolean; posts: number }[] }
 function Setup() {
   const { data: d, error, again } = useLoad(() => call<SetupData>('admin_discover_setup'), []);
-  if (!d) return <Wait error={error} />;
+  if (!d) return <Wait error={error} again={again} />;
   const send = (fn: string, make: (v: FormData) => unknown) => async (e: Event) => { e.preventDefault(); const f = e.target as HTMLFormElement; try { await call(fn, { p: make(new FormData(f)) }); say('Saved.', 'success'); f.reset(); again(); } catch (x) { problem(x); } };
   const category = (id?: string) => send('admin_set_discover_category', (v) => ({ id, label: v.get('label'), sort: Number(v.get('sort')) || 100, active: id ? v.get('active') === 'on' : true }));
   return <><div class="ghj-profile-card"><h3>Rewards</h3><p>{d.step} verified videos = 1 free talent listing credit. This rule is fixed in the database.</p>
@@ -167,10 +169,10 @@ function Setup() {
 
 const PARTS = [['posts', 'Review'], ['people', 'Contributors'], ['numbers', 'Numbers'], ['setup', 'Rewards and categories']] as const;
 function Admin() {
-  const [part, setPart] = useState<string>('posts'), { data: o, error } = useLoad(() => call<Options>('get_discover_options'), []);
-  if (!o) return <Wait error={error} />;
+  const [part, setPart] = useState<string>('posts'), { data: o, error, again } = useLoad(() => call<Options>('get_discover_options'), []);
+  if (!o) return <Wait error={error} again={again} />;
   return <><div class="disc-parts" role="group" aria-label="Discover">{PARTS.map(([k, l]) => <button key={k} type="button" class={'btn btn-sm ' + (k === part ? 'btn-gold' : 'btn-ghost')} aria-pressed={k === part} onClick={() => setPart(k)}>{l}</button>)}</div>
     {part === 'posts' ? <Posts o={o} /> : part === 'people' ? <People /> : part === 'numbers' ? <Numbers /> : <Setup />}</>;
 }
 
-export function panel(name: 'contributor' | 'admin', el: HTMLElement) { el.textContent = ''; render(name === 'admin' ? <Admin /> : <Contributor />, el); }
+export function panel(name: 'contributor' | 'admin', el: HTMLElement) { el.textContent = ''; render(<Guard>{name === 'admin' ? <Admin /> : <Contributor />}</Guard>, el); }

@@ -18,6 +18,7 @@ interface Lists {
   extend(kind: 'jobs' | 'companies' | 'talent'): Promise<boolean>;
   load(kind: 'jobs' | 'companies' | 'talent'): Promise<number>;
   isWhole(kind: 'jobs' | 'companies' | 'talent'): boolean;
+  listState(kind: 'jobs' | 'companies' | 'talent'): 'busy' | 'here' | 'failed';
 }
 export const lists = () => (window as unknown as { GHJPlatform: Lists }).GHJPlatform;
 

@@ -125,10 +125,13 @@
       hide() { if (box) box.hidden = true; },
     };
   }
-  function showError(boxId, msg) {
-    const box = $(boxId);
+  /** problem: a sentence, or the error itself. Only errors made for people carry a code; the rest is logged and said in our words. */
+  function showError(boxId, problem) {
+    const box = $(boxId), late = !!problem && problem.code === 'TIMEOUT';
+    if (problem && problem !== String(problem) && !problem.code) { console.error('[GHJ]', problem); problem = 'Something went wrong on our side. Please try again in a moment.'; }
+    const msg = problem && problem.message || problem;
     if (!box) { say(msg, 'error'); return; }
-    box.innerHTML = msg ? '<strong>Not submitted.</strong> ' + esc(msg) + ' Everything you typed is still here.' : '';
+    box.innerHTML = msg ? (late ? '' : '<strong>Not submitted.</strong> ') + esc(msg) + ' Everything you typed is still here.' : '';
     box.hidden = !msg;
     if (msg) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); say(msg, 'error'); }
   }
@@ -204,7 +207,7 @@
 
   async function paymentButtons(order) {
     const s = await P().settings();
-    return '<div class="ghj-pf-row ghj-direct-pay">' +
+    return (s.unsure ? '<p>We could not check whether online payment is on. Open Payments in your dashboard to see every way to pay.</p>' : '') + '<div class="ghj-pf-row ghj-direct-pay">' +
       (s.online_payments ? '<button class="btn btn-gold btn-sm" data-act="pay-online" data-id="' + esc(order.id) + '">Pay online (ModemPay)</button>' : '') +
       (s.manual_payments ? '<button class="btn btn-outline btn-sm" data-act="pay-whatsapp" data-order="' + esc(JSON.stringify(order)) + '">Arrange payment on WhatsApp</button>' : '') +
       '</div>';
@@ -269,13 +272,13 @@
       if (saved.duplicate) await undoUploads(uploaded);  // the first submission stands; these copies are not needed
       jobDone(jobPayload, planMeta, saved, uploaded);
     } catch (err) {
-      if (uploaded) await undoUploads(uploaded);
+      if (uploaded && err.code !== 'TIMEOUT') await undoUploads(uploaded);   // no answer: it may have been saved with these files
       const code = err.code || '';
       if (/BAD_IMAGE|NO_FILE/.test(code) && jobLogo) jobLogo.setError(err.message);
       else if (/FILES/.test(code) && jobFiles) jobFiles.setError(err.message);
       else if (code === 'FREE_LIMIT') { showError('pj-direct-error', 'You have already used your free job listing. Choose the Standard or Premium plan above to post more.'); return; }
       else { const field = fieldFor(code, JOB_FIELDS); if (field && typeof ghjInvalid === 'function') ghjInvalid(field, err.message); }
-      showError('pj-direct-error', err.message || 'Something went wrong. Please try again.');
+      showError('pj-direct-error', err);
     } finally {
       bar.hide(); busy(btn, false); jobRunning = false;
     }
@@ -359,12 +362,12 @@
       if (!saved || !saved.id) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the submission. Please try again.' });
       await companyDone(payload, saved, uploaded, saved.order);
     } catch (err) {
-      if (uploaded) await undoUploads(uploaded);
+      if (uploaded && err.code !== 'TIMEOUT') await undoUploads(uploaded);   // no answer: it may have been saved with these files
       const code = err.code || '';
       if (/BAD_IMAGE|NO_FILE/.test(code) && coLogo) coLogo.setError(err.message);
       else if (/FILES/.test(code) && coFiles) coFiles.setError(err.message);
       else { const field = fieldFor(code, COMPANY_FIELDS); if (field && typeof ghjInvalid === 'function') ghjInvalid(field, err.message); }
-      showError('ac-direct-error', err.message || 'Something went wrong. Please try again.');
+      showError('ac-direct-error', err);
     } finally {
       bar.hide(); busy(btn, false); coRunning = false;
     }
@@ -435,11 +438,11 @@
       if (!saved || !saved.id || !saved.reference) throw P().friendly({ hint: 'NO_REPLY', message: 'GamHub Jobs did not confirm the submission. Please try again.' });
       await talentDone(payload, saved, uploaded, saved.order);
     } catch (err) {
-      if (uploaded) await undoUploads(uploaded);
+      if (uploaded && err.code !== 'TIMEOUT') await undoUploads(uploaded);   // no answer: it may have been saved with these files
       const code = err.code || '';
       if (/BAD_IMAGE|NO_FILE/.test(code) && tpPhoto) tpPhoto.setError(err.message);
       else { const field = fieldFor(code, TALENT_FIELDS); if (field && typeof ghjInvalid === 'function') ghjInvalid(field, err.message); }
-      showError('tp-direct-error', err.message || 'Something went wrong. Please try again.');
+      showError('tp-direct-error', err);
     } finally {
       bar.hide(); busy(btn, false); tpRunning = false;
     }
@@ -503,7 +506,7 @@
       toTop();
       say('Received. Your reference is ' + saved.reference + '.', 'success');
     } catch (err) {
-      showError('upd-' + ns + '-direct-error', err.message || 'Something went wrong. Please try again.');
+      showError('upd-' + ns + '-direct-error', err);
     } finally { busy(btn, false); updRunning = false; }
   }
   function anotherUpdate(type) {
