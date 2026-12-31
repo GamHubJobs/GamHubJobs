@@ -8,8 +8,8 @@
     3. Reads only: counts the accounts and profiles, and runs 03_verify.sql, which must say ok everywhere
        (the 19 December protections must already be in place).
     4. Shows what it found and asks you to type UPDATE LIVE.
-    5. Runs 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql. Each one is all or nothing: on an
-       error that file is undone and the script stops. They add tables, columns, functions and rules; they
+    5. Runs 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql. All of them together are one change (apply-all.sh): on an
+       error, or when the connection breaks, everything is undone and the script stops. They add tables, columns, functions and rules; they
        delete no table, column or row, and are safe to run again.
     6. Checks again: 03_verify.sql must say ok everywhere, and the number of accounts and profiles must not
        have gone down.
@@ -30,6 +30,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\')
 $sqlDir = $PSScriptRoot
 if (-not $DevEnvFile) { $DevEnvFile = Join-Path $repo 'supabase\dev.env' }
 $work = $null
+$files = '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql'
 
 trap { Stop-Apply "Unexpected error: $_" }
 
@@ -43,12 +44,13 @@ function Stop-Apply([string]$message) {
   if ($script:work -and (Test-Path -LiteralPath $script:work)) { Remove-Item -LiteralPath $script:work -Recurse -Force }
   exit 1
 }
-function Invoke-Psql([string[]]$psqlArgs) {
+function Invoke-Docker([string[]]$command) {
   $ErrorActionPreference = 'Continue'
   $out = & docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE `
-    -e PGCLIENTENCODING=UTF8 -e PGAPPNAME=ghj-live-apply -v "${sqlDir}:/sql:ro" $Image psql -X -v ON_ERROR_STOP=1 @psqlArgs 2>&1
+    -e PGCLIENTENCODING=UTF8 -e PGAPPNAME=ghj-live-apply -v "${sqlDir}:/sql:ro" $Image @command 2>&1
   return @{ Code = $LASTEXITCODE; Out = @($out | ForEach-Object { "$_" }) }
 }
+function Invoke-Psql([string[]]$psqlArgs) { return Invoke-Docker (@('psql', '-X', '-v', 'ON_ERROR_STOP=1') + $psqlArgs) }
 function Get-Verify {
   $v = Invoke-Psql @('-At', '-F', '|', '-f', '/sql/03_verify.sql')
   $rows = @($v.Out | Where-Object { $_ -match '^.+\|[tf]$' })
@@ -77,7 +79,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $backupOk) { Stop-Apply "The backup $($latest.FullName) did not pass its check. Run backup.ps1 again." }
 Write-Host "Backup found and checked: $($latest.FullName)" -ForegroundColor Cyan
 
-foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '03_verify.sql') {
+foreach ($f in $files + '03_verify.sql', 'apply-all.sh') {
   if (-not (Test-Path -LiteralPath (Join-Path $sqlDir $f))) { Stop-Apply "$f is missing from $sqlDir." }
 }
 
@@ -138,22 +140,19 @@ Write-Host "  accounts (auth.users): $($before.Users)   profiles: $($before.Prof
 Write-Host '  the 19 December protections are in place (03_verify.sql: all ok)'
 if ($before.HasPlatform) { Write-Host '  the platform files were run before; running them again is safe' }
 Write-Host ''
-Write-Host 'Next: 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql, then the check.'
+Write-Host "Next, as one change: $($files -join ', '), then the check."
 if (-not $testUrl) {
   $answer = "$(Read-Host 'Type UPDATE LIVE and press Enter to go ahead (anything else stops, nothing changed)')"
   if ($answer.Trim() -cne 'UPDATE LIVE') { Stop-Apply 'You chose to stop. Nothing was changed.' }
 }
 
-# 5. The change.
-$done = @()
-foreach ($f in '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql') {
-  Write-Host "Running $f ..."
-  $r = Invoke-Psql @('-q', '-f', "/sql/$f")
-  if ($r.Code -ne 0) {
-    $kept = if ($done.Count) { "Already done and kept (they only add, and are safe): $($done -join ', '). " } else { '' }
-    Stop-Apply ("$f failed and was undone. ${kept}The live site keeps working. The message:`n" + ($r.Out -join "`n"))
-  }
-  $done += $f
+# 5. The change: all files or none.
+Write-Host 'Running all files as one change ...'
+$r = Invoke-Docker (@('bash', '/sql/apply-all.sh') + $files)
+foreach ($line in $r.Out) { if ($line -match 'NOTICE:\s+Running (\S+)$') { Write-Host "  $($Matches[1])" } }
+if ($r.Code -ne 0) {
+  Stop-Apply ("The change did not finish, so none of the files was applied. The live site is as it was before. Wait a minute and run this again. The message:`n" +
+    (($r.Out | Where-Object { $_ -match '(ERROR|FATAL|error):|begin and one commit' }) -join "`n"))
 }
 
 # 6. Check again.
