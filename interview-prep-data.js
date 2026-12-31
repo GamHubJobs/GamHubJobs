@@ -3,9 +3,9 @@
    interview-prep-data.js
 
    Interview practice is a capability of each job listing, not a
-   standalone feature: every question is generated at runtime from
-   the selected job (and its company profile) by interview-prep.js.
-   This file therefore holds NO question bank — only:
+   standalone feature: interview-prep.js makes questions from the
+   selected job (and its company profile) and adds professional ones
+   for its field from interview-bank*.js. This file holds:
 
    IP_LEVELS  — seniority levels inferred from the job
    IP_TRAITS  — competency templates. When a job's requirements

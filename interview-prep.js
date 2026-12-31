@@ -3,14 +3,14 @@
    interview-prep.js
 
    Interview practice is a built-in capability of every job listing.
-   There is no standalone interview page and no generic question
-   library: the only way in is the "Practice Interview" button on a
+   There is no standalone interview page: the only way in is the "Practice Interview" button on a
    job's details page (or job modal), which calls ipOpenForJob(jobId).
 
    For the selected job this file:
      1. builds an interview plan from the job's OWN data — title,
         description/responsibilities, requirements, experience level,
-        job type — and its company profile (companies-data.js), via
+        job type — and its company profile (companies-data.js), plus
+        professional questions for its field (interview-bank*.js), via
         ipBuildPlan(). Nothing is invented: when a field is missing
         the related questions are simply not generated, and the user
         is told the listing has limited detail.
@@ -451,7 +451,23 @@ function ipBuildPlan(job) {
     follow: [],
   });
 
-  if (!job.description && !reqs.length) notes.unshift('This listing has no description or requirements, so practice is limited to questions about the role title, level and employer. Check the full advert for details.');
+  /* Professional questions for this kind of work (interview-bank.js), with the most useful questions from the listing. */
+  const pro = typeof ipProQuestions === 'function' ? ipProQuestions(job, L) : null;
+  if (pro && pro.questions.length) {
+    const own = questions.slice(2, -1);
+    const pick = [];
+    const add = (test, max) => { const q = pick.length < max && own.find(x => pick.indexOf(x) === -1 && test(x)); if (q) pick.push(q); };
+    add(x => x.kind === 'experience', 3);
+    add(x => x.respIndex != null, 3);
+    add(x => x.kind === 'competency' && x.reqIndex != null, 3);
+    add(x => x.kind === 'technical', 3);
+    add(x => x.kind === 'education', 3);
+    add(x => x.id === (pick.some(p => p.kind === 'competency') ? 'first90' : 'lead'), 4);
+    add(x => x.id === 'expert' || x.id === 'learn' || x.id === 'first90', 4);
+    questions.splice(0, questions.length, questions[0], questions[1], ...pick, ...pro.questions, questions[questions.length - 1]);
+  }
+
+  if (!job.description && !reqs.length) notes.unshift(pro ? 'This listing has no description or requirements, so the questions come from its title, level and field of work. Check the full advert for details.' : 'This listing has no description or requirements, so practice is limited to questions about the role title, level and employer. Check the full advert for details.');
   else if (!reqs.length) notes.unshift('This listing does not list specific requirements, so questions are based on its description.');
   else if (!job.description) notes.unshift('This listing has no description, so questions are based on its requirements.');
 
@@ -460,7 +476,7 @@ function ipBuildPlan(job) {
   const plan = {
     jobId: job.id, companyId: job.companyId || '', title, company: coRaw, companyNamed: coNamed, companyProfile: !!(company && coText.length > 40),
     level: L, levelWhy: lvl.why, years, reqs, resps, questions: questions.slice(0, 14), notes, assessmentNote,
-    closed: ipJobIsClosed(job),
+    closed: ipJobIsClosed(job), field: pro ? pro.label : '',
   };
   ipPlanCache[job.id] = plan;
   return plan;
@@ -472,6 +488,12 @@ function ipSelectQuestions(plan, length) {
   const qs = plan.questions;
   if (length === 'full' || qs.length <= 5) return qs.slice().sort((a, b) => ipOrder(a) - ipOrder(b));
   const pick = [qs.find(q => q.id === 'open')];
+  // With professional questions: the introduction, knowledge, a practical task, a work situation and one from the listing.
+  if (qs.some(q => q.pro)) {
+    [q => q.pro === 'T', q => q.pro === 'P', q => q.pro === 'S', q => !q.pro && q.reqIndex != null, q => q.pro, q => q.id !== 'close'].forEach(test => {
+      const q = pick.length < 5 && qs.find(x => pick.indexOf(x) === -1 && test(x)); if (q) pick.push(q);
+    });
+  }
   const prio = ['experience', 'technical', 'competency', 'situational', 'education', 'company', 'motivation'];
   const rest = qs.filter(q => q.id !== 'open' && q.id !== 'close').sort((a, b) => prio.indexOf(a.kind) - prio.indexOf(b.kind) || (a.reqIndex || 0) - (b.reqIndex || 0));
   // Prefer variety: one per kind first, then fill.
@@ -553,8 +575,10 @@ function ipEvaluate(q, text, opts) {
   opts = opts || {};
   /* Unfilled [placeholders] from a suggested answer are not the
      candidate's experience: score the answer without them, then cap. */
-  const placeholders = String(text || '').match(/\[[^\]\n]{2,160}\]/g) || [];
-  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(/\[[^\]\n]{2,160}\]/g, ' ');
+  // Answers about code hold brackets of their own, such as list[index]: there only our own placeholder counts.
+  const phRe = /^b-/.test(q.id) ? /\[Your own [^\]\n]{2,150}\]/g : /\[[^\]\n]{2,160}\]/g;
+  const placeholders = String(text || '').match(phRe) || [];
+  if (placeholders.length && !opts.ignorePlaceholders) text = String(text).replace(phRe, ' ');
   const raw = String(text || '').trim();
   const lower = ' ' + raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ') + ' ';
   const words = (raw.toLowerCase().match(/[a-z0-9']+/g) || []);
@@ -908,7 +932,7 @@ function ipRenderWorkspace() {
     <div class="ip-panel-grid">
       <section class="ip-panel">
         <h4>Start a practice interview</h4>
-        <p class="ip-muted">Questions are generated from this listing${plan.companyProfile ? ' and the employer’s company profile' : ''}, and tailored to a <strong>${ipEsc(IP_LEVELS[plan.level].name.toLowerCase())}</strong> position because ${ipEsc(plan.levelWhy)}.</p>
+        <p class="ip-muted">${plan.field ? `Professional questions for this field (${ipEsc(plan.field)}) are combined with questions from this listing` : 'Questions are generated from this listing'}${plan.companyProfile ? ' and the employer’s company profile' : ''}, and tailored to a <strong>${ipEsc(IP_LEVELS[plan.level].name.toLowerCase())}</strong> position because ${ipEsc(plan.levelWhy)}.</p>
         <div class="ip-setup-row"><span class="ip-setup-label">Length</span>
           <div class="ip-chips">${ipChip('length', 'quick', `Quick · ${quickN} questions`, s.length)}${fullN > quickN ? ipChip('length', 'full', `Full · ${fullN} questions`, s.length) : ''}</div></div>
         <div class="ip-setup-row"><span class="ip-setup-label">Timing</span>
@@ -951,7 +975,7 @@ function ipRenderWorkspace() {
         <div class="ip-guide-body"><ol class="ip-guide-points">${g.points.map(p => `<li>${ipEsc(p)}</li>`).join('')}</ol>
         ${g.example ? `<div class="ip-guide-example"><strong>Example</strong><p>${ipEsc(g.example)}</p></div>` : ''}</div></details>`).join('')}
     </details>
-    <p class="ip-disclaimer">Questions are generated automatically from the listing and may differ from the employer’s real interview. Scores are practice feedback based on transparent rules — not a judgement of your employability.</p>`;
+    <p class="ip-disclaimer">Questions are chosen automatically and may differ from the employer’s real interview. Sample answers show one good way to answer, not the only one. In health, safety and legal work, the rules of your workplace and country come first. Scores are practice feedback based on transparent rules — not a judgement of your employability.</p>`;
 }
 
 function ipJobAnswerTexts(jobId) {

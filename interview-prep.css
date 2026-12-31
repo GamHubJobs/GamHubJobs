@@ -231,6 +231,8 @@
 .ip-question-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 22px 22px 16px; margin-bottom: 14px; }
 .ip-interviewer { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
 .ip-question { font: 700 20px/1.4 var(--font-display); margin: 0 0 12px; color: var(--text); }
+/* Some questions hold a few lines of code: keep its lines and indents. */
+.ip-question, .iam-sample-text, .ip-history-title, .ip-review-q h4 { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ip-hint summary, .ip-model summary, .ip-followup summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gold); padding: 9px 0; }
 .ip-hint p { font-size: 13.5px; color: var(--text2); line-height: 1.6; margin: 6px 0; }
 .ip-answer-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 18px 22px; margin-bottom: 14px; }

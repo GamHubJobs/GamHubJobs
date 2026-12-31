@@ -45,6 +45,8 @@ const IAM_METHODS = [
 ];
 const IAM_METHOD_NAME = { write: 'Written from scratch', guided: 'Guided builder', suggested: 'Suggested answer', mcq: 'Best-approach choice' };
 const IAM_PLACEHOLDER_RE = /\[[^\]\n]{2,160}\]/g;
+/* Professional questions can hold code with brackets of its own: there only our own placeholder counts. */
+function iamPhRe() { const cur = iamCurrent(); return cur && /^b-/.test(cur.q.id) ? /\[Your own [^\]\n]{2,150}\]/g : IAM_PLACEHOLDER_RE; }
 
 /* ── Context for one question ─────────────────────────────── */
 function iamJoin(list) {
@@ -114,6 +116,8 @@ function iamShuffle(arr, seed) {
    SAMPLE ANSWERS — strong variants + one weaker example
    ============================================================ */
 function iamSamples(q, act) {
+  const pro = typeof ipProFind === 'function' && ipProFind(q.id);
+  if (pro) return ipProSamples(pro);
   const c = iamCtx(q, act);
   const T = c.title, role = `this ${T} role`;
   const S = [];
@@ -218,6 +222,8 @@ function iamSamples(q, act) {
    BEST APPROACH — multiple choice
    ============================================================ */
 function iamOptions(q, act) {
+  const pro = typeof ipProFind === 'function' && ipProFind(q.id);
+  if (pro) return iamShuffle(ipProOptions(pro), q.id + '|' + act.jobId);
   const c = iamCtx(q, act);
   const T = c.title;
   const pool = {
@@ -350,7 +356,7 @@ function iamPanelHTML(q, act) {
   }
   if (st.method === 'suggested') {
     const samples = iamSamples(q, act);
-    return `<p class="iam-intro">Sample answers written for <em>this</em> question and job. Bracketed parts like <span class="iam-ph">[organisation]</span> are for your own real details — interviewers will ask about them, so never leave them generic.</p>
+    return `<p class="iam-intro">${samples[0].text.includes('[Your own ') ? 'This is one good way to answer, not the only one. Say it in your own words, and put your own example in place of the part in brackets.' : `Sample answers written for <em>this</em> question and job. Bracketed parts like <span class="iam-ph">[organisation]</span> are for your own real details — interviewers will ask about them, so never leave them generic.`}</p>
       <div class="iam-samples">${samples.map((s, i) => {
         const ev = s.weak ? null : ipEvaluate(q, s.text, { ignorePlaceholders: true });
         return `<article class="iam-sample${s.weak ? ' iam-sample-weak' : ''}">
@@ -385,12 +391,12 @@ function iamPanelHTML(q, act) {
 }
 
 function iamMarkPlaceholders(text) {
-  return ipEsc(text).replace(/\[[^\]\n]{2,160}\]/g, m => `<span class="iam-ph">${m}</span>`);
+  return ipEsc(text).replace(iamPhRe(), m => `<span class="iam-ph">${m}</span>`);
 }
 
 /* Placeholder status line under the answer box. */
 function iamPlaceholderNote(text) {
-  const left = (String(text || '').match(IAM_PLACEHOLDER_RE) || []);
+  const left = (String(text || '').match(iamPhRe()) || []);
   if (!left.length) return '';
   return `Replace ${left.length} bracketed placeholder${left.length === 1 ? '' : 's'} with your own details — e.g. ${ipEsc(left[0])}`;
 }
@@ -472,7 +478,7 @@ function iamFillAnswer(text, method, mode, confirmed) {
   iamRefreshPlaceholderNote();
   const bar = document.getElementById('iam-confirm'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
   ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const first = next.search(/\[[^\]\n]{2,160}\]/);
+  const first = next.search(iamPhRe());
   setTimeout(() => { try { ta.focus({ preventScroll: true }); if (first >= 0) ta.setSelectionRange(first, next.indexOf(']', first) + 1); } catch (e) {} }, 350);
 }
 function iamConfirmFill(choice) {
