@@ -343,7 +343,7 @@ function ssRenderResults({ best, recommended, related, topCategory }) {
   ssRenderCareerPath(topCategory);
 }
 
-/* ── Job card with circular match score, matched/missing skill tags ── */
+/* ── Job card with circular match score. missingSkills are skills the person typed that the job text does not mention. ── */
 function ssCreateJobCard(job, result) {
   const card = document.createElement('div');
   card.className = 'ss-job-card';
@@ -382,8 +382,8 @@ function ssCreateJobCard(job, result) {
       </div>` : ''}
     ${result.missingSkills.length ? `
       <div class="ss-skill-row">
-        <span class="ss-skill-row-label">Missing</span>
-        ${result.missingSkills.map(s => `<span class="ss-tag ss-tag-missing">${ssEsc(s)}</span>`).join('')}
+        <span class="ss-skill-row-label">Not mentioned in this job</span>
+        ${result.missingSkills.map(s => `<span class="ss-tag ss-tag-unmentioned">${ssEsc(s)}</span>`).join('')}
       </div>` : ''}
     <div class="ss-job-card-actions">
       <button class="js-btn-view" onclick="event.stopPropagation();ssOpenJobDetails('${job.id}')">View details</button>
@@ -403,7 +403,7 @@ function ssOpenJobDetails(jobId) {
 }
 
 /* ============================================================
-   SKILLS TO IMPROVE — frequency of missing skills across top jobs
+   SKILLS NOT MENTIONED — skills the person typed that the best jobs do not mention
    ============================================================ */
 function ssRenderSkillsImprove(rows) {
   const section = document.getElementById('ss-section-skills');
@@ -421,7 +421,7 @@ function ssRenderSkillsImprove(rows) {
   wrap.innerHTML = sorted.map(([skill, count]) => `
     <div class="ss-improve-pill">
       <span class="ss-improve-skill">${ssEsc(skill)}</span>
-      <span class="ss-improve-count">appears in ${count} job${count > 1 ? 's' : ''} you matched with</span>
+      <span class="ss-improve-count">not mentioned in ${count} of ${rows.length} job${rows.length > 1 ? 's' : ''}</span>
     </div>
   `).join('');
 }

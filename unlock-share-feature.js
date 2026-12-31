@@ -207,9 +207,9 @@ function showUnlockModal(type, onUnlock) {
 
   trackShareUnlockStarted(type);
 
+  const WHATSAPP_SIGN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.8h-.01a9.9 9.9 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zM20.52 3.45A11.8 11.8 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.46z"/></svg>';
   const typeConfig = {
     cv: {
-      icon: '',
       title: 'Download your CV for free',
       subtitle: 'Share GamHub Jobs with friends on WhatsApp to unlock your free CV PDF.',
       benefit: 'Your CV as a PDF',
@@ -217,7 +217,6 @@ function showUnlockModal(type, onUnlock) {
       proceedLabel: 'Download my CV',
     },
     coverletter: {
-      icon: '',
       title: 'Download your cover letter for free',
       subtitle: 'Share GamHub Jobs with your network to unlock your free cover letter PDF.',
       benefit: 'Your cover letter as a PDF',
@@ -225,7 +224,6 @@ function showUnlockModal(type, onUnlock) {
       proceedLabel: 'Download my cover letter',
     },
     talent: {
-      icon: '',
       title: 'Post your profile',
       subtitle: 'Share GamHub Jobs with 5 contacts on WhatsApp to publish your talent profile.',
       benefit: 'Your talent profile, shown to employers',
@@ -247,7 +245,7 @@ function showUnlockModal(type, onUnlock) {
       <button class="ghj-unlock-close" id="ghj-unlock-close" aria-label="Close">✕</button>
 
       <div class="ghj-unlock-icon-wrap">
-        <div class="ghj-unlock-icon">${cfg.icon}</div>
+        <div class="ghj-unlock-icon">${WHATSAPP_SIGN}</div>
         <div class="ghj-unlock-icon-ring"></div>
       </div>
 
@@ -289,26 +287,12 @@ function showUnlockModal(type, onUnlock) {
       </div>
 
       <button class="ghj-unlock-share-btn" id="ghj-unlock-share-btn">
-        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M16 2C8.28 2 2 8.28 2 16c0 2.46.66 4.77 1.8 6.77L2 30l7.43-1.75A13.93
-            13.93 0 0 0 16 30c7.72 0 14-6.28 14-14S23.72 2 16 2zm0 25.5a11.44 11.44 0
-            1 1-5.83-1.6l-.42-.25-4.3 1.01 1.04-4.2-.28-.44A11.5 11.5 0 1 1 16
-            27.5zm6.35-8.6c-.35-.17-2.06-1.02-2.38-1.13-.32-.12-.55-.17-.78.17-.23.35-.9
-            1.13-1.1 1.36-.2.23-.4.26-.75.09-.35-.17-1.48-.55-2.82-1.74-1.04-.93-1.75-2.08
-            -1.95-2.43-.2-.35-.02-.54.15-.71.16-.16.35-.4.52-.6.17-.2.23-.35.35-.58.12-.23
-            .06-.43-.03-.6-.09-.17-.78-1.88-1.07-2.57-.28-.67-.67-.58-.78-.59h-.67c-.23
-            0-.6.09-.91.43-.32.35-1.2 1.17-1.2 2.85s1.23 3.3 1.4 3.53c.17.23 2.42 3.7
-            5.86 5.19.82.35 1.46.56 1.96.72.82.26 1.57.22 2.16.13.66-.1 2.06-.84
-            2.35-1.66.29-.81.29-1.51.2-1.66-.08-.14-.31-.23-.66-.4z"/>
-        </svg>
+        ${WHATSAPP_SIGN}
         Share on WhatsApp
-        <span class="ghj-unlock-share-hint" id="ghj-unlock-share-hint">
-          ${SHARE_UNLOCK_GOAL - currentCount} more share${(SHARE_UNLOCK_GOAL - currentCount) === 1 ? '' : 's'} to unlock
-        </span>
       </button>
 
       <div class="ghj-unlock-complete" id="ghj-unlock-complete" style="display:none">
-        <div class="ghj-unlock-complete-icon"></div>
+        <div class="ghj-unlock-complete-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
         <h3>Unlocked! You're amazing.</h3>
         <p>Thank you for sharing GamHub Jobs with The Gambia!</p>
         <button class="ghj-unlock-proceed-btn" id="ghj-unlock-proceed-btn">
@@ -360,7 +344,6 @@ function handleUnlockShare(type, onUnlock) {
 function updateUnlockUI(count) {
   const fill    = document.getElementById('ghj-unlock-fill');
   const countEl = document.getElementById('ghj-unlock-count');
-  const hintEl  = document.getElementById('ghj-unlock-share-hint');
   const track   = document.getElementById('ghj-unlock-track');
   const stepsEl = document.querySelector('.ghj-unlock-steps');
 
@@ -369,13 +352,6 @@ function updateUnlockUI(count) {
   fill.style.width = Math.min((count / SHARE_UNLOCK_GOAL) * 100, 100) + '%';
   if (countEl) countEl.textContent = `${count}/${SHARE_UNLOCK_GOAL} shares`;
   if (track)   track.setAttribute('aria-valuenow', String(count));
-
-  if (hintEl) {
-    const remaining = SHARE_UNLOCK_GOAL - count;
-    hintEl.textContent = remaining > 0
-      ? `${remaining} more share${remaining === 1 ? '' : 's'} to unlock`
-      : 'Unlocked';
-  }
 
   document.querySelectorAll('.ghj-unlock-pip').forEach((pip, i) => {
     pip.classList.toggle('done', i < count);

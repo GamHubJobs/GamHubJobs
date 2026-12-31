@@ -259,3 +259,31 @@ test('every page has one main region and one main heading, and "Skip to content"
   }
   await ctx.close();
 });
+
+test('sharing window: the round sign and the "Unlocked" step both show a picture', async () => {
+  for (const type of ['cv', 'coverletter', 'talent']) {
+    const { page, ctx, errors } = await open(browser, { mobile: true });
+    await page.evaluate((t) => showUnlockModal(t, () => {}), type);
+    await page.waitForFunction(() => { const b = document.querySelector('.ghj-unlock-icon svg path').getBoundingClientRect(); return b.width > 24 && b.height > 24; }, null, { timeout: 5000 });
+    assert.equal((await page.innerText('#ghj-unlock-share-btn')).trim(), 'Share on WhatsApp');
+    await page.evaluate(() => { document.getElementById('ghj-unlock-complete').style.display = ''; });
+    await page.waitForFunction(() => document.querySelector('.ghj-unlock-complete-icon svg path').getBoundingClientRect().width > 24, null, { timeout: 5000 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('job matching: a skill the job does not mention is called that, not "missing"', async () => {
+  const { page, ctx, errors } = await open(browser, { url: '/smart-ai-search' });
+  const { title, known } = await page.evaluate(() => { const j = ghjOpenJobs()[0]; return { title: j.title, known: j.title.split(/\s+/).find((w) => w.length > 3) }; });
+  await page.fill('#ss-title', title); await page.fill('#ss-skills', `${known}, underwater basket weaving`);
+  await page.click('button:has-text("Find my matches")');
+  const card = page.locator('#ss-results-content .ss-job-card', { hasText: title }).first(); await card.waitFor();
+  const rows = await card.locator('.ss-skill-row').evaluateAll((e) => e.map((r) => [r.firstElementChild.textContent, [...r.querySelectorAll('.ss-tag')].map((t) => t.textContent)]));
+  assert.deepEqual(rows, [['Matched', [known.toLowerCase()]], ['Not mentioned in this job', ['underwater basket weaving']]]);
+  assert.equal(await page.textContent('#ss-section-skills h3'), 'Your skills these jobs do not mention');
+  assert.match(await page.locator('.ss-improve-pill', { hasText: 'underwater' }).textContent(), /not mentioned in (\d+) of \1 jobs?/);
+  assert.doesNotMatch(await page.locator('#view-smart-search').innerText(), /missing|appears in/i);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
