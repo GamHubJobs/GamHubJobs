@@ -37,6 +37,10 @@ const JS_FILES = [
   'career-guide-data.js',
   'career-guide.js',
   'ghj-progress.js',
+  'interview-bank.js',
+  'interview-bank-tech.js',
+  'interview-bank-business.js',
+  'interview-bank-field.js',
   'interview-prep-data.js',
   'interview-prep.js',
   'interview-answer-methods.js',
@@ -66,9 +70,14 @@ const JS_FILES = [
 // its own file, downloaded the first time one of its `stubs` is called (see lazyStubs). `now` answers a stub at once.
 const LAZY = {
   career: {
-    files: ['career-guide-data.js', 'career-guide.js', 'ghj-progress.js', 'interview-prep-data.js', 'interview-prep.js',
-      'interview-answer-methods.js', 'career-paths-data.js', 'career-hub.js'],
-    stubs: ['chInit', 'cgInit', 'chSetTab', 'ipInit', 'ipOpenForJob', 'cgShareResults'],
+    files: ['career-guide-data.js', 'career-guide.js', 'ghj-progress.js', 'career-paths-data.js', 'career-hub.js'],
+    stubs: ['chInit', 'cgInit', 'chSetTab', 'cgShareResults'],
+  },
+  interview: {
+    needs: 'career', // its saved progress (ghj-progress.js)
+    files: ['interview-bank.js', 'interview-bank-tech.js', 'interview-bank-business.js', 'interview-bank-field.js',
+      'interview-prep-data.js', 'interview-prep.js', 'interview-answer-methods.js'],
+    stubs: ['ipInit', 'ipOpenForJob'],
     now: { ipPracticeButtonLabel: "'Practice interview'" },
   },
   tour: { files: ['tour-system.js'], stubs: [] },
@@ -78,7 +87,6 @@ const LAZY = {
 const LAZY_FILES = new Set(Object.values(LAZY).flatMap((g) => g.files));
 
 function lazyStubs(names) {
-  const { career } = LAZY;
   const logos = readdirSync(path.join(ROOT, 'assets/logos')).map((f) => f.replace(/\.\w+$/, ''));
   return `const GHJ_LOGOS = ${JSON.stringify(logos)};
 const GHJ_CHUNKS = ${JSON.stringify(names)};
@@ -93,8 +101,8 @@ function ghjLoadChunk(name) {
     document.head.appendChild(s);
   }));
 }
-${Object.entries(LAZY).flatMap(([chunk, g]) => g.stubs.map((n) => `function ${n}() { const a = arguments; return ghjLoadChunk('${chunk}').then(() => window.${n}.apply(window, a), () => {}); }`)).join('\n')}
-${Object.entries(career.now).map(([n, v]) => `function ${n}() { return ${v}; }`).join('\n')}
+${Object.entries(LAZY).flatMap(([chunk, g]) => g.stubs.map((n) => `function ${n}() { const a = arguments; return ${g.needs ? `ghjLoadChunk('${g.needs}').then(() => ghjLoadChunk('${chunk}'))` : `ghjLoadChunk('${chunk}')`}.then(() => window.${n}.apply(window, a), () => {}); }`)).join('\n')}
+${Object.values(LAZY).flatMap((g) => Object.entries(g.now || {})).map(([n, v]) => `function ${n}() { return ${v}; }`).join('\n')}
 `;
 }
 

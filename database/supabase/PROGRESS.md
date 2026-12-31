@@ -1,6 +1,16 @@
 # GamHub Jobs platform: progress report
 
-Last updated 30 December 2026.
+Last updated 31 December 2026.
+
+## Interview questions by profession (31 December 2026, not uploaded yet)
+
+- 205 professional questions in 54 sets (`interview-bank-tech.js`, `-business.js`, `-field.js`), each with a strong sample answer, the reasons, a weak answer and four approaches. `interview-bank.js` explains the format, links job titles to sets (`IP_FIELDS`, first match counts) and picks seven per job: knowledge, practical tasks, work situations and one on judgement.
+- An interview is now: introduction, employer or motivation, up to four questions from the listing, seven professional ones, closing. Never harder than the job's level. Quick keeps five questions: introduction, knowledge, task, situation and one from the listing.
+- Scoring, timer, screens and saved sessions are unchanged. A sample ends with "[Your own example …]", so it is capped until it is made personal; other brackets in professional questions are code and do not count.
+- Never reuse or rename a question's id: saved sessions refer to it. A new question needs all fields; `tests/repo/interview-bank.test.mjs` checks them, the scoring and the choice per job title.
+- The build puts practice in its own file (`interview` in `build.mjs`), downloaded only when someone opens practice (about 230 KB compressed).
+- The course app does not get these questions; `ipBuildPlan` works without the bank as before.
+- Tests: `tests/e2e/interview.test.mjs`. No database step. The health questions have not been read by a health professional.
 
 ## Loading, errors and confirmations (30 December 2026, live, pull request 36)
 
