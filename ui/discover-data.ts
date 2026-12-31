@@ -6,9 +6,12 @@ import { feedback } from './parts';
 
 export interface Company { id: string; name: string; industry?: string; location?: string; description?: string; logo?: string; featured?: boolean; plan?: string; openJobs?: number; _db?: { id: string } }
 export interface Talent { id: string; name: string; title: string; category: string; location: string; experience: string; skills: string; summary: string; educationHistory: { degree: string }[];
-  portfolio: { projects: unknown[]; featured: unknown }; image?: string; submitted_at?: string; plan?: string; featured?: boolean; _db: { id: string } }
-export interface Post { id: string; kind: 'video' | 'career' | 'opportunity' | 'announcement' | 'community'; title?: string; body: string; link?: string; category: string; category_label: string;
-  tags: string[]; published_at: string; by?: string; level?: string; company?: { ref: string; name: string; logo?: string }; video?: { id: string; url: string; creator: string };
+  portfolio: { projects: unknown[]; featured: unknown }; image?: string; video?: Video | null; submitted_at?: string; plan?: string; featured?: boolean; _db: { id: string } }
+export interface Video { id: string; url: string; creator: string }
+export interface Post { id: string; kind: 'video' | 'talent_video' | 'career' | 'opportunity' | 'announcement' | 'community'; title?: string; body: string; link?: string; category: string; category_label: string;
+  tags: string[]; published_at: string; by?: string; level?: string; company?: { ref: string; name: string; logo?: string }; video?: Video;
+  /** The live Premium talent profile this video belongs to. */
+  talent?: { ref: string; name: string; headline?: string; photo?: string };
   likes: number; comments: number; comments_on: boolean; featured: boolean; sponsor?: string; liked: boolean; saved: boolean; mine: boolean }
 export interface Tool { id: string; title: string; text: string; view: string; href: string; button: string }
 export interface Card extends Item { job?: Job; firm?: Company; person?: Talent; post?: Post; tool?: Tool; why?: string }
@@ -88,7 +91,7 @@ export function companyCards(): Card[] {
 /** Real profiles only: the talent board's examples are not people. */
 export const talentCards = (): Card[] => (window.TB_DB_PROFILES || []).map((person) => ({ key: 'talent:' + person.id, type: 'talent', person, field: person.category, location: person.location,
   text: `${person.title} ${person.skills}`, at: time(person.submitted_at), paid: person.plan !== 'free', featured: person.featured }));
-export const postCard = (post: Post): Card => ({ key: 'post:' + post.id, type: post.kind === 'video' ? 'video' : 'post', post, category: post.category, text: `${post.title || ''} ${post.body} ${post.tags.join(' ')}`,
+export const postCard = (post: Post): Card => ({ key: 'post:' + post.id, type: post.video ? 'video' : 'post', post, category: post.category, text: `${post.title || ''} ${post.body} ${post.tags.join(' ')} ${post.talent?.headline || ''}`,
   company: post.company?.ref, at: time(post.published_at), likes: post.likes, featured: post.featured, sponsored: !!post.sponsor });
 export const TOOLS: Card[] = ([
   { id: 'cv', title: 'Make your CV', text: 'Answer a few questions and download a clean CV.', view: 'wizard', href: '/cv-builder', button: 'Open the CV builder' },
@@ -102,12 +105,21 @@ export const loadPosts = (tab: string | null, next: Next, limit = 12) => call<{ 
   { p_tab: tab, p_limit: limit, ...(next ? { p_before: next.at, p_before_id: next.id } : {}) });
 
 /* ── TikTok links. The database checks them again; this only helps while typing. ── */
-export function readLink(text: string): { id: string; creator: string; url: string } | 'short' | 'embed' | null {
+export function readLink(text: string): Video | 'short' | 'embed' | null {
   const u = text.trim();
   if (/[<>]/.test(u)) return 'embed';
   const m = /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._]{2,30})\/(video|photo)\/([0-9]{15,20})\/?(?:[?#]\S*)?$/i.exec(u);
   if (m) return { id: m[3], creator: m[1].toLowerCase(), url: `https://www.tiktok.com/@${m[1].toLowerCase()}/${m[2].toLowerCase()}/${m[3]}` };
   return /^https?:\/\/(?:(?:vm|vt|m|www)\.)?tiktok\.com\/\S+$/i.test(u) ? 'short' : null;
+}
+/** The video a person pasted, also from a short link; or an error to show them. */
+export async function findVideo(text: string): Promise<Video> {
+  let v = readLink(text);
+  if (v === 'embed') throw new Error('Paste only the link of the video, not the embed code.');
+  if (v === null) throw new Error('This is not a TikTok video link. Only TikTok videos can be shared here.');
+  if (v === 'short') v = readLink(await expandLink(text.trim()));
+  if (!v || typeof v === 'string') throw new Error('That link does not lead to a TikTok video.');
+  return v;
 }
 /** The full link behind a short one, read by our server from TikTok's redirect. */
 export async function expandLink(url: string) {

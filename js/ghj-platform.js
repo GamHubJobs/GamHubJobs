@@ -160,6 +160,7 @@
       gallery: (c.gallery || []).map(picOnly).filter(Boolean), featured: !!c.featured, plan: c.plan, _db: { id: c.id } };
   }
   /** "details" was typed by the person: only known fields, as plain text, web links and nothing else get through. */
+  const videoOnly = (v) => (v && /^[0-9]{15,20}$/.test(v.id) && /^https:\/\/www\.tiktok\.com\/@[a-z0-9._]+\/(video|photo)\/[0-9]+$/.test(v.url) ? { id: v.id, url: v.url, creator: text(v.creator) } : null);
   function talentForBoard(t) {
     const d = t.details && typeof t.details === 'object' ? t.details : {};
     const project = (p, i) => ({ id: 'project-' + i, title: text(p.title), category: text(p.category), role: text(p.role), description: text(p.description, 3000),
@@ -172,7 +173,7 @@
       workHistory: rows(d.work).map((w) => ({ role: text(w.role), company: text(w.company), period: text(w.period), description: text(w.description, 3000), achievements: texts(w.achievements) })),
       educationHistory: rows(d.education).map((e) => ({ degree: text(e.degree), institution: text(e.institution), year: text(e.year), type: text(e.type) })),
       portfolio: { featured: rows([pf.featured]).map(project)[0] || null, projects: rows(pf.projects).map((p, i) => project(p, i + 1)) },
-      image: picOnly(t.photo_url), featured: !!t.featured, plan: t.plan, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
+      image: picOnly(t.photo_url), video: videoOnly(t.video), featured: !!t.featured, plan: t.plan, submitted_at: t.approved_at, approved: true, _db: { id: t.id } };
   }
 
   /* ── The public lists, a page at a time (database/supabase/17_paged_lists.sql) ──

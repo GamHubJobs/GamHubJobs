@@ -2,6 +2,12 @@
 
 Last updated 31 December 2026.
 
+## Video on Premium talent profiles (31 December 2026, on this computer only, not uploaded)
+
+- One TikTok link in the dashboard, shown on the profile ("Video" tab) and on Discover. How it works: `docs/DISCOVER.md`.
+- Needs `20_talent_video.sql`: first GamHub Dev, then live after a backup and before the merge.
+- Not tried yet: TikTok's real player on the profile page (the tests use a stand-in; localhost is refused by TikTok).
+
 ## Sharing window and job matching (31 December 2026, live, pull request 38)
 
 - Sharing window: the round green sign and the "Unlocked" step were empty; they now show the WhatsApp sign and a tick. The "more shares to unlock" words that lay over the button on computers are gone (the count is shown just above), and the small gold label can be read in the light theme.

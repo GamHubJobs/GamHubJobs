@@ -3,7 +3,7 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { onJobs, place, plural, lists } from './bridge';
-import { call, type Card, companyCards, isHidden, jobCards, keep, loadPosts, local, type Next, type Options, type Post, postCard, problem, say, signedIn, talentCards, TOOLS, track, whoAmI, working } from './discover-data';
+import { call, type Card, companyCards, isHidden, jobCards, keep, loadPosts, local, type Next, type Options, type Post, postCard, problem, say, signedIn, type Talent, talentCards, TOOLS, track, whoAmI, working } from './discover-data';
 import { type ItemType, type Me, NOBODY, ranked, weave } from './discover-rank';
 import { chooseInterests, Reward, shareVideo, writePost } from './discover-share';
 import type { IconName } from './icons';
@@ -28,12 +28,19 @@ const about = (c: Card) => ({ item_type: c.type, category: c.post?.category || c
 
 async function share(c: Card) {
   const url = location.origin + (c.job ? '/job/' + encodeURIComponent(c.job.id) : c.firm ? '/company/' + encodeURIComponent(c.firm.id) : c.person ? '/talent/' + encodeURIComponent(c.person.id) : '/discover?post=' + c.post!.id);
-  const title = c.job?.title || c.firm?.name || c.person?.name || c.post?.title || 'A video on GamHub Jobs';
+  const title = c.job?.title || c.firm?.name || c.person?.name || c.post?.title || (c.post?.talent && `Video by ${c.post.talent.name}`) || 'A video on GamHub Jobs';
   try {
     if (navigator.share) await navigator.share({ title, url }); else { await navigator.clipboard.writeText(url); say('Link copied.', 'success'); }
     track(c.post ? 'discovery_post_share' : EVENT[c.type] + '_share', about(c));
   } catch (e) { if ((e as Error).name !== 'AbortError') say('The link is ' + url); }
 }
+
+/** The profile behind a video. It may not be on this device yet. */
+async function openTalent(ref: string) {
+  try { const [t] = await lists().find('talent', [ref]) as Talent[]; if (t) tbOpenProfilePage(t); else say('This profile is no longer shown.'); } catch (e) { problem(e); }
+}
+const Face = ({ name, photo }: { name: string; photo?: string }) => photo ? <span class="disc-logo round"><img src={photo} alt="" width="44" height="44" loading="lazy" decoding="async" /></span>
+  : <span class="disc-logo round" aria-hidden="true">{name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>;
 
 interface Ctx { me: Me; hide: (item: string, what: string) => void; follow: (ref: string, on: boolean) => void }
 function Menu({ c, x }: { c: Card; x: Ctx }) {
@@ -102,7 +109,7 @@ function View({ c, x, n }: { c: Card; x: Ctx; n: number }) {
       <p class="disc-text is-short">{cut(f.description, 200)}</p><div class="disc-row"><button type="button" class="btn btn-gold btn-sm" onClick={go(() => openCompanyProfile(f.id))}>{c.jobs ? `See ${plural(c.jobs, 'open job')}` : 'See the company'}</button><Follow /></div></>;
   } else if (c.person) {
     const t = c.person, pf = t.portfolio, work = (pf.featured ? 1 : 0) + pf.projects.length; label = 'Talent';
-    body = <><div class="disc-head">{t.image ? <span class="disc-logo round"><img src={t.image} alt="" width="44" height="44" loading="lazy" decoding="async" /></span> : <span class="disc-logo round" aria-hidden="true">{t.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>}
+    body = <><div class="disc-head"><Face name={t.name} photo={t.image} />
       <div class="disc-main"><h3><AppLink href={'/talent/' + encodeURIComponent(t.id)} go={go(() => tbOpenProfilePage(t))}>{t.name}</AppLink></h3><p>{t.title}</p></div></div>
       <p class="disc-facts">{[t.location.replace(/, (The )?Gambia$/, ''), t.experience, t.educationHistory[0]?.degree, work ? plural(work, 'project') : ''].filter(Boolean).map((f) => <span key={f}>{f}</span>)}</p>
       {t.skills && <p class="disc-tags">{t.skills.split(', ').slice(0, 6).map((s) => <span key={s}>{s}</span>)}</p>}<p class="disc-text is-short">{cut(t.summary, 170)}</p>
@@ -111,13 +118,16 @@ function View({ c, x, n }: { c: Card; x: Ctx; n: number }) {
     const t = c.tool; label = 'Career tool';
     body = <><h3>{t.title}</h3><p class="disc-text">{t.text}</p><div class="disc-row"><a class="btn btn-gold btn-sm" href={t.href} data-go={t.view} onClick={() => track('discovery_tool_click', { category: t.id })}>{t.button}</a></div></>;
   } else if (p) {
-    label = p.kind === 'video' ? 'Video' : p.kind === 'announcement' ? 'Announcement' : p.kind === 'opportunity' ? 'Opportunity' : p.kind === 'career' ? 'Career' : 'Community';
+    const own = p.kind === 'talent_video' ? p.talent : undefined, seeTalent = go(() => openTalent(p.talent!.ref)), profileHref = p.talent && '/talent/' + encodeURIComponent(p.talent.ref);
+    label = p.video ? 'Video' : p.kind === 'announcement' ? 'Announcement' : p.kind === 'opportunity' ? 'Opportunity' : p.kind === 'career' ? 'Career' : 'Community';
     const from = p.company?.name || p.by || (p.kind === 'video' ? 'a community member' : 'A community member');
-    body = <>{p.kind === 'video' ? <p class="disc-by">Shared by {from}{p.level && <span class="disc-level">{{ featured: 'Featured Contributor', community: 'Community Contributor', active: 'Active Contributor', trusted: 'Trusted Contributor' }[p.level]}</span>} · {ago(p.published_at)}</p>
+    body = <>{own ? <div class="disc-head"><Face name={own.name} photo={own.photo} /><div class="disc-main"><h3><AppLink href={profileHref!} go={seeTalent}>{own.name}</AppLink></h3>{own.headline && <p>{own.headline}</p>}</div></div>
+      : p.kind === 'video' ? <p class="disc-by">Shared by {from}{p.level && <span class="disc-level">{{ featured: 'Featured Contributor', community: 'Community Contributor', active: 'Active Contributor', trusted: 'Trusted Contributor' }[p.level]}</span>} · {ago(p.published_at)}</p>
       : <div class="disc-head">{p.company && <Logo name={p.company.name} logo={p.company.logo} />}<div class="disc-main"><h3>{p.title}</h3><p>{from} · {ago(p.published_at)}</p></div></div>}
-      <PostBody c={c} />
+      {p.body && <PostBody c={c} />}
       {p.video && <TikTok id={p.video.id} url={p.video.url} creator={p.video.creator} onLoaded={() => track('discovery_video_embed_loaded', about(c))} onPlay={() => track('discovery_video_play', about(c))}
         onLeave={() => track('discovery_video_external_click', about(c))}><button type="button" class="btn btn-ghost btn-sm" data-act="report" data-type="post" data-target={p.id} data-reason="unavailable">Tell us it is gone</button></TikTok>}
+      {p.talent && <div class="disc-row"><button type="button" class={'btn btn-sm ' + (own ? 'btn-gold' : 'btn-ghost')} onClick={seeTalent}>{own ? 'See the profile' : `See the profile of ${p.talent.name}`}</button></div>}
       {p.company && <div class="disc-row"><button type="button" class="btn btn-ghost btn-sm" onClick={go(() => openCompanyProfile(p.company!.ref))}>See the company</button><Follow /></div>}</>;
   }
   return <article class={`disc-card disc-${c.type}`} ref={box} aria-posinset={n} aria-setsize={-1} tabIndex={-1}>

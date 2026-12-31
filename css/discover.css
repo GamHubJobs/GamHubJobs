@@ -78,6 +78,7 @@
 .tt { margin: 12px 0; }
 .tt-box { --shape: .5625; position: relative; width: min(100%, 325px, max(240px, var(--tall, 76vh) * var(--shape))); aspect-ratio: var(--shape); margin: 0 auto; border-radius: 12px; overflow: hidden; background: #2A1B0A linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .07) 50%, transparent 70%) 0 0 / 300% 100%; animation: tt-wait 1.6s linear infinite; }
 .tt-photo { --shape: .75; }
+#tp-profile-video .tt, #ghj-talent-video .tt { max-width: 420px; margin-inline: auto; }   /* the line under the video stays with it */
 .disc-window { --tall: 58vh; }
 /* In a window: a small box while TikTok loads. The frame behind it already has its full size, so the player draws itself once. */
 .tt-small { max-height: 150px; }

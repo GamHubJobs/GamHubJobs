@@ -58,11 +58,11 @@ function Contributor() {
 /* ════════════ Administrators ════════════ */
 interface Row { id: string; kind: string; title: string | null; body: string; link: string | null; category: string; category_label: string; tags: string[]; video_id: string | null; video_url: string; creator: string; status: string;
   review_note: string | null; internal_note: string | null; counted: boolean; featured: boolean; likes: number; comments: number; sponsor: string | null; sponsor_from: string | null; sponsor_until: string | null; created_at: string; author: string; company: string | null;
-  duplicates: number; earlier: number; reports: { reason: string; detail: string }[]; history: { action: string; by: string; at: string; note: string | null }[] }
+  talent: { name: string; ref: string; shown: boolean } | null; duplicates: number; earlier: number; reports: { reason: string; detail: string }[]; history: { action: string; by: string; at: string; note: string | null }[] }
 function Review({ d, again }: { d: Row; again: () => void }) {
   const [show, setShow] = useState(false), [seen, setSeen] = useState<PlayerState>('idle'), [hand, setHand] = useState(false), [note, setNote] = useState(''), [memo, setMemo] = useState(d.internal_note || ''), [busy, setBusy] = useState(false);
   const [ad, setAd] = useState({ sponsor: d.sponsor || '', from: (d.sponsor_from || '').slice(0, 10), until: (d.sponsor_until || '').slice(0, 10), payment: '' });
-  const video = d.kind === 'video', checked = seen === 'ready' ? 'player' : hand ? 'by_hand' : null;
+  const video = !!d.video_id, checked = seen === 'ready' ? 'player' : hand ? 'by_hand' : null;
   const run = async (work: () => Promise<unknown>, done: string) => { setBusy(true); try { await work(); say(done, 'success'); again(); } catch (e) { problem(e); } setBusy(false); };
   const decide = (p_decision: string, done: string) => run(async () => {
     const r = await call<{ credits: number }>('admin_review_post', { p_id: d.id, p_decision, p_note: note || null, p_checked: video ? checked : null });
@@ -70,8 +70,9 @@ function Review({ d, again }: { d: Row; again: () => void }) {
   }, done);
   const edit = (p: Record<string, unknown>, done: string) => run(() => call('admin_edit_post', { p_id: d.id, p }), done);
   return <div class="ghj-profile-card" data-post={d.id}>
-    <div class="ghj-pf-head"><div><b>{d.title || (video ? `TikTok video by @${d.creator}` : d.kind)}</b><br /><small>{d.author}{d.company && ` · ${d.company}`} · {day(d.created_at)} · {d.category_label}{d.tags.length > 0 && ` · ${d.tags.join(', ')}`}</small></div><Badge s={d.status} /></div>
-    <p class="ghj-pf-letter">{d.body}</p>{d.link && <p>Link: {d.link}</p>}
+    <div class="ghj-pf-head"><div><b>{d.title || (d.talent ? `Profile video of ${d.talent.name}, by @${d.creator}` : video ? `TikTok video by @${d.creator}` : d.kind)}</b><br /><small>{d.author}{d.company && ` · ${d.company}`} · {day(d.created_at)} · {d.category_label}{d.tags.length > 0 && ` · ${d.tags.join(', ')}`}</small></div><Badge s={d.status} /></div>
+    {d.talent && <p class="ghj-pf-muted">For a Premium talent profile and Discover. Check that it shows this person or their work. {d.talent.shown ? <a href={'/talent/' + encodeURIComponent(d.talent.ref)} target="_blank">Open the profile</a> : 'The profile is not live with Premium now, so the video is not shown.'}</p>}
+    {d.body && <p class="ghj-pf-letter">{d.body}</p>}{d.link && <p>Link: {d.link}</p>}
     {(d.duplicates > 0 || d.earlier > 0) && <p class="ghj-pf-note">{d.duplicates > 0 && `Sent ${plural(d.duplicates, 'more time')} by others or again. `}{d.earlier > 0 && `The same video was not approved ${plural(d.earlier, 'time')} before.`}</p>}
     {d.reports.map((r, i) => <p key={i} class="ghj-pf-note"><b>Reported:</b> {r.reason.replace(/_/g, ' ')}. {r.detail}</p>)}
     {video && <p class="ghj-pf-muted"><a href={d.video_url} target="_blank" rel="noopener noreferrer">Open on TikTok</a>{d.counted && ' · counts towards a reward'}</p>}
@@ -80,7 +81,7 @@ function Review({ d, again }: { d: Row; again: () => void }) {
       {video && d.status !== 'approved' && <label class="ghj-pf-check"><input type="checkbox" checked={hand} onChange={(e) => setHand(e.currentTarget.checked)} /> The preview does not work here, and I watched it on TikTok</label>}
       <label class="ghj-auth-label" for={'note-' + d.id}>Reason (the person who sent it sees this)</label><input id={'note-' + d.id} class="ghj-auth-input" maxLength={1000} value={note} onInput={(e) => setNote(e.currentTarget.value)} />
       <div class="ghj-pf-row">
-        {d.status !== 'approved' && <button type="button" class="btn btn-gold btn-sm" disabled={busy || (video && !checked)} title={video && !checked ? 'Watch the video first' : ''} onClick={() => decide('approve', 'Approved. It is on Discover now.')}>Approve</button>}
+        {d.status !== 'approved' && <button type="button" class="btn btn-gold btn-sm" disabled={busy || (video && !checked)} title={video && !checked ? 'Watch the video first' : ''} onClick={() => decide('approve', d.talent ? 'Approved. It is shown on the profile and on Discover while the profile is live with Premium.' : 'Approved. It is on Discover now.')}>Approve</button>}
         {d.status === 'pending' && <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onClick={() => decide('reject', 'Rejected. The person was told why.')}>Reject</button>}
         {d.status !== 'removed' && <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onClick={() => decide('remove', 'Taken down.')}>Remove</button>}
         {video && d.status === 'approved' && <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onClick={() => decide('unavailable', 'Marked as not available.')}>Not available on TikTok</button>}
@@ -104,7 +105,7 @@ function Posts({ o }: { o: Options }) {
   const put = (p: Partial<typeof f>) => { setF({ ...f, ...p }); setAt(0); };
   return <><form class="ghj-pf-filter" onSubmit={(e) => { e.preventDefault(); put({ search: q }); }}>
     <select class="ghj-auth-input ghj-pf-wide" aria-label="Status" value={f.status} onChange={(e) => put({ status: e.currentTarget.value })}><option value="">Every status</option>{Object.entries(NAME).map(([v, l]) => <option key={v} value={v}>{l}</option>)}<option value="reported">Reported</option><option value="featured">Featured</option><option value="sponsored">Sponsored</option></select>
-    <select class="ghj-auth-input" aria-label="Kind" value={f.kind} onChange={(e) => put({ kind: e.currentTarget.value })}><option value="">Every kind</option>{['video', 'career', 'opportunity', 'announcement', 'community'].map((k) => <option key={k}>{k}</option>)}</select>
+    <select class="ghj-auth-input" aria-label="Kind" value={f.kind} onChange={(e) => put({ kind: e.currentTarget.value })}><option value="">Every kind</option>{['video', 'talent_video', 'career', 'opportunity', 'announcement', 'community'].map((k) => <option key={k} value={k}>{k === 'talent_video' ? 'profile video' : k}</option>)}</select>
     <select class="ghj-auth-input" aria-label="Category" value={f.category} onChange={(e) => put({ category: e.currentTarget.value })}><option value="">Every category</option>{o.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
     <input class="ghj-auth-input ghj-pf-wide" aria-label="Search" placeholder="Words, @creator or email" value={q} onInput={(e) => setQ(e.currentTarget.value)} /><div class="ghj-pf-acts"><button class="btn btn-outline btn-sm">Search</button></div></form>
     {!data || error ? <Wait error={error} again={again} /> : data.rows.length ? <><p class="ghj-pf-muted">{plural(data.total, 'post')}</p>{data.rows.map((d) => <Review key={d.id + d.status} d={d} again={again} />)}<Pages at={at} total={data.total} size={20} set={setAt} /></>
@@ -136,7 +137,7 @@ function People() {
     {!data || error ? <Wait error={error} again={again} /> : data.rows.length ? <><p class="ghj-pf-muted">{plural(data.total, 'contributor')}</p>{data.rows.map((c) => <PersonCard key={c.user_id} c={c} step={data.step} again={again} />)}<Pages at={at} total={data.total} size={20} set={setAt} /></> : <div class="ghj-profile-card ghj-pf-center"><p>No contributors to show.</p></div>}</>;
 }
 
-interface Insights { videos: Record<string, number>; posts: number; likes: number; saves: number; comments: number; follows: number; reports: number; credits_issued: number; credits_given: number; credits_used: number; average: number | null; categories: { label: string; videos: number; likes: number }[]; top: { who: string; videos: number }[]; weeks: { week: string; videos: number }[] }
+interface Insights { videos: Record<string, number>; posts: number; talent_videos: number; likes: number; saves: number; comments: number; follows: number; reports: number; credits_issued: number; credits_given: number; credits_used: number; average: number | null; categories: { label: string; videos: number; likes: number }[]; top: { who: string; videos: number }[]; weeks: { week: string; videos: number }[] }
 function Numbers() {
   const iso = (d: Date) => d.toISOString().slice(0, 10), [f, setF] = useState({ p_from: iso(new Date(Date.now() - 29 * 86400000)), p_to: iso(new Date()) });
   const { data: d, error, again } = useLoad(() => call<Insights>('admin_discover_insights', f), [f]);
@@ -144,7 +145,7 @@ function Numbers() {
   return <><div class="ghj-pf-filter"><label>From<input type="date" class="ghj-auth-input" aria-label="First day" value={f.p_from} onChange={(e) => e.currentTarget.value && setF({ ...f, p_from: e.currentTarget.value })} /></label><label>To<input type="date" class="ghj-auth-input" aria-label="Last day" value={f.p_to} onChange={(e) => e.currentTarget.value && setF({ ...f, p_to: e.currentTarget.value })} /></label></div>
     {!d || error ? <Wait error={error} again={again} /> : <><p class="ghj-pf-muted">Counted from our own records, so these are exact. How many people looked at posts or pressed play is in Google Analytics, only for visitors who allowed it, so that is less than the real number. TikTok does not tell us how long people watch.</p>
       <div class="ghj-pf-stats"><Stat n={d.videos.submitted} l="Videos sent" /><Stat n={d.videos.verified} l="Verified" /><Stat n={d.videos.pending} l="Waiting" /><Stat n={d.videos.rejected} l="Not approved" /><Stat n={d.videos.duplicate} l="Duplicates" /><Stat n={d.videos.contributors} l="Active contributors" />
-        <Stat n={d.average ?? 0} l="Verified videos per contributor" /><Stat n={d.credits_issued} l="Free credits earned" /><Stat n={d.credits_used} l="Free credits used" /><Stat n={d.credits_given} l="Credits given by hand" /><Stat n={d.posts} l="Written posts" /><Stat n={d.likes} l="Likes" /><Stat n={d.saves} l="Saves" /><Stat n={d.comments} l="Comments" /><Stat n={d.follows} l="Company follows" /><Stat n={d.reports} l="Reports" /></div>
+        <Stat n={d.average ?? 0} l="Verified videos per contributor" /><Stat n={d.credits_issued} l="Free credits earned" /><Stat n={d.credits_used} l="Free credits used" /><Stat n={d.credits_given} l="Credits given by hand" /><Stat n={d.talent_videos} l="Profile videos sent" /><Stat n={d.posts} l="Written posts" /><Stat n={d.likes} l="Likes" /><Stat n={d.saves} l="Saves" /><Stat n={d.comments} l="Comments" /><Stat n={d.follows} l="Company follows" /><Stat n={d.reports} l="Reports" /></div>
       <Table title="Topics" heads={['Topic', 'Posts published', 'Likes']} rows={d.categories.map((c) => [c.label, c.videos, c.likes])} /><Table title="Videos sent each week" heads={['Week from', 'Videos']} rows={d.weeks.map((w) => [day(w.week), w.videos])} />
       <Table title="Most active contributors" heads={['Who', 'Verified videos']} rows={d.top.map((t) => [t.who, t.videos])} /></>}</>;
 }

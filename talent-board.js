@@ -24,6 +24,7 @@ let _tbSelectedProfile = null;   // currently open profile page
 /* When someone can start, as a visitor reads it. */
 const TB_WHEN = { 'Immediately': 'Available now', '2 Weeks': 'Available in 2 weeks', '1 Month': 'Available in 1 month', 'Open to Offers': 'Open to offers' };
 const TB_ICON = {
+  play: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>',
   target: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
   pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
   briefcase: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
@@ -1269,6 +1270,14 @@ function tbOpenProfilePage(profile, opts) {
   const hasPortfolio = !!(portfolio.featured || portfolio.projects.length);
   tbRenderPortfolioSection(profile);
 
+  /* Video tab — one TikTok video, only on a live Premium profile (the database decides, 20_talent_video.sql).
+     The player is the one of Discover (ui/tiktok.tsx); until it is here, a plain link stands in its place. */
+  const videoEl = document.getElementById('tp-profile-video');
+  if (videoEl) {
+    videoEl.innerHTML = profile.video ? `<a href="${tbEsc(profile.video.url)}" target="_blank" rel="noopener noreferrer" class="tb-link-btn">Watch on TikTok ↗</a>` : '';
+    if (profile.video && window.ghjTalentVideo) window.ghjTalentVideo('show', videoEl, profile.video).catch(e => console.warn('[GHJ] profile video', e));
+  }
+
   /* Links — external destinations (LinkedIn/GitHub/Behance/personal
      site/etc), distinct from the native Portfolio tab above (see
      spec §12). Label generalized from "LinkedIn / Portfolio" to
@@ -1327,12 +1336,13 @@ function tbOpenProfilePage(profile, opts) {
     GHJRouter.setEntityUrl('talent', profile.id, { replace: !!(opts && opts.isRestore) });
   }
 
-  /* ── Section tabs: Overview / Experience / Skills / Education /
+  /* ── Section tabs: Overview / Video / Experience / Skills / Education /
      Portfolio — only the ones with real content (see
      js/ghj-detail-nav.js). Links/Document/Contact stay outside
      every panel so they're accessible no matter the active tab. ── */
   const tpTabsAll = [
     { id: 'overview',   label: 'Overview',   icon: TB_ICON.clipboard, has: true }, // hero + hero-details always meaningful
+    { id: 'video',      label: 'Video',      icon: TB_ICON.play, has: !!profile.video },
     { id: 'experience', label: 'Experience', icon: TB_ICON.briefcase, has: workHistory.length > 0 },
     { id: 'skills',     label: 'Skills',     icon: TB_ICON.wrench, has: skillsHasContent },
     { id: 'education',  label: 'Education',  icon: TB_ICON.cap, has: educationItems.length > 0 },

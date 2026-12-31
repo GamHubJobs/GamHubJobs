@@ -24,6 +24,10 @@ declare global { interface Window { ghjPanel?: (name: 'contributor' | 'admin', e
 /** The contributor page and the administrators' Discover page, drawn inside the dashboards (js/ghj-dashboards.js). */
 window.ghjPanel = (name, el) => import('./community').then((m) => m.panel(name, el));
 
+declare global { interface Window { ghjTalentVideo?: (what: 'show' | 'manage', el: HTMLElement, video?: import('./discover-data').Video) => Promise<void> } }
+/** The TikTok video of a Premium talent profile: on the profile page (talent-board.js) and its settings in the dashboard (js/ghj-dashboards.js). */
+window.ghjTalentVideo = (what, el, video) => import('./talent-video').then((m) => (what === 'show' ? m.show(el, video!) : m.manage(el)));
+
 document.addEventListener('ghj:view', (e) => show((e as CustomEvent<string>).detail));
 show(currentView);
 export {};

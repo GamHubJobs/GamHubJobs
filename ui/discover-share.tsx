@@ -2,7 +2,7 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { allCounts } from './bridge';
-import { call, expandLink, keep, local, type Options, problem, readLink, say, signedIn, track } from './discover-data';
+import { call, findVideo, keep, local, type Options, problem, say, signedIn, track, type Video } from './discover-data';
 import { Art, Icon } from './parts';
 import { type PlayerState, TikTok } from './tiktok';
 
@@ -33,21 +33,14 @@ export const Reward = ({ o }: { o: Options }) => o.rewards ? <div class="disc-re
 
 function ShareVideo({ o, close }: { o: Options; close: () => void }) {
   const [step, setStep] = useState(1), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const [link, setLink] = useState(''), [video, setVideo] = useState<{ id: string; creator: string; url: string } | null>(null), [seen, setSeen] = useState<PlayerState>('loading');
+  const [link, setLink] = useState(''), [video, setVideo] = useState<Video | null>(null), [seen, setSeen] = useState<PlayerState>('loading');
   const [text, setText] = useState(''), [cat, setCat] = useState(''), [tags, setTags] = useState('');
   const [done, setDone] = useState<{ status: string; mine?: boolean } | null>(null);
 
   async function check(e: Event) {
-    e.preventDefault(); setError('');
-    let v = readLink(link);
-    if (v === 'embed') return setError('Paste only the link of the video, not the embed code.');
-    if (v === null) return setError('This is not a TikTok video link. Only TikTok videos can be shared here.');
-    if (v === 'short') {
-      setBusy(true);
-      try { v = readLink(await expandLink(link.trim())); } catch (err) { setError((err as Error).message); return; } finally { setBusy(false); }
-      if (!v || typeof v === 'string') return setError('That link does not lead to a TikTok video.');
-    }
-    setVideo(v); setSeen('loading'); setStep(2);
+    e.preventDefault(); setError(''); setBusy(true);
+    try { setVideo(await findVideo(link)); setSeen('loading'); setStep(2); } catch (err) { setError((err as Error).message); }
+    setBusy(false);
   }
   async function send(e: Event) {
     e.preventDefault(); setError(''); setBusy(true);
