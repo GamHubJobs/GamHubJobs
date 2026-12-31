@@ -5,7 +5,8 @@ Last updated 31 December 2026.
 ## Video on Premium talent profiles (31 December 2026, on this computer only, not uploaded)
 
 - One TikTok link in the dashboard, shown on the profile ("Video" tab) and on Discover. How it works: `docs/DISCOVER.md`.
-- Needs `20_talent_video.sql`: first GamHub Dev, then live after a backup and before the merge.
+- `20_talent_video.sql` ran on GamHub Dev and on the live project on 31 December 2026 (57 accounts before and after).
+- The first live run lost its connection after `07`. Until the next full run (about 20 minutes), the talent board and company list did not load and the database did not ask administrators for the code. `live-apply.ps1` now runs all files as one change (`apply-all.sh`): a lost connection leaves everything as it was. Tried on a made-up local database, with the connection cut half way.
 - Not tried yet: TikTok's real player on the profile page (the tests use a stand-in; localhost is refused by TikTok).
 
 ## Sharing window and job matching (31 December 2026, live, pull request 38)
