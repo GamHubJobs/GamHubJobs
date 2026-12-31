@@ -2,6 +2,12 @@
 
 Last updated 31 December 2026.
 
+## Sharing window and job matching (31 December 2026, branch fix/share-icon-job-matching)
+
+- Sharing window: the round green sign and the "Unlocked" step were empty; they now show the WhatsApp sign and a tick. The "more shares to unlock" words that lay over the button on computers are gone (the count is shown just above), and the small gold label can be read in the light theme.
+- Job matching: "Missing" is now "Not mentioned in this job", without red, because it lists skills the person typed that the job does not name. The section "Skills to improve" had the same mistake and is now "Your skills these jobs do not mention".
+- Scores and sharing rules did not change. Tutorial videos 05, 06 and 12 still show the old empty circle.
+
 ## Interview questions by profession (31 December 2026, live, pull request 37)
 
 - 205 professional questions in 54 sets (`interview-bank-tech.js`, `-business.js`, `-field.js`), each with a strong sample answer, the reasons, a weak answer and four approaches. `interview-bank.js` explains the format, links job titles to sets (`IP_FIELDS`, first match counts) and picks seven per job: knowledge, practical tasks, work situations and one on judgement.
