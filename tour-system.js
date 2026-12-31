@@ -106,7 +106,7 @@ window.GHJGuides = (function () {
     'be-found': { for: 'seeker', name: 'Let employers find you', about: 'Post your profile on the talent board.', pages: ['talent-post'], steps: [
       { view: 'talent-post', at: '#tpp-name', title: 'Who you are', text: 'Your name and job title are what employers see first. Your draft is saved as you type.' },
       { view: 'talent-post', wait: 'Fill in this part and press Continue. The guide carries on in the next one.', at: '#tpp-summary-helper-btn', title: 'About you', text: 'Write a few sentences, or answer some questions and we write them for you to correct.' },
-      { view: 'talent-post', wait: 'Continue through the form. The guide carries on when you reach the plans.', at: '#tb-plan-cards', title: 'Choose a plan', text: 'The cards show the price and how long your profile is shown. A photo and files come with Premium.' },
+      { view: 'talent-post', wait: 'Continue through the form. The guide carries on when you reach the plans.', at: '#tb-plan-cards', title: 'Choose a plan', text: 'The cards show the price and how long your profile is shown. A photo, one TikTok video and files come with Premium.' },
       { view: 'talent-post', at: '#submit-talent-direct-btn, #tp-submit-btn', title: 'Send it', text: 'We check every profile before it is shown. A paid plan is paid first. For a free profile you share GamHub Jobs with 5 WhatsApp contacts first.' },
       dash('talent', '#ghj-dash-panel .ghj-pf-head', 'Your profile', 'See whether it is live, change it, or hide it for a while.', { when: (w) => w.signedIn }),
     ] },

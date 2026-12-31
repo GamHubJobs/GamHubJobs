@@ -51,6 +51,7 @@ table, so a price changed in the admin page shows there too, and a plan taken of
 | `17_paged_lists.sql` | The public lists a page at a time: `browse_jobs`, `browse_companies`, `browse_talent` and `count_jobs` search the whole list and answer with one page, the total and the numbers beside the filters. Read-only, with the visitor's own rights. Four indexes. Run after 16; deletes nothing, safe to run again. A website that is newer than the database reads the lists the old way |
 | `18_admin_second_step.sql` | With the second sign-in step on, an administrator without the authenticator code can no longer read private files or unpublished rows. Jobs change through the checked functions only; the old direct change, delete and job list are closed. Changes no data. Run after 17. |
 | `19_paid_days_and_changes.sql` | A company or talent profile that was never approved gets its paid or earned days from the day it is approved, also when an administrator had set an end date before. `get_my_jobs` also gives the owner the changes that wait for review. Changes no existing row. Run after 18. |
+| `20_talent_video.sql` | One TikTok video for a Premium talent profile, kept as one row in `discover_posts` (kind `talent_video`) and shown on the profile and on Discover: `get_my_talent_video`, `set_my_talent_video`, `remove_my_talent_video`. Reviewed first, never counts for a reward, hidden but kept when Premium ends. Only adds: a column, a category and rules; no row is changed or deleted |
 | `dev_sample_lists.sql` | Made-up listings for GamHub Dev and the tests only (`dev-setup.ps1 -SampleListings`); refuses a project with real accounts |
 | `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
 | `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
@@ -73,7 +74,7 @@ table, so a price changed in the admin page shows there too, and a plan taken of
    `powershell -ExecutionPolicy Bypass -File database\supabase\live-apply.ps1`. It refuses a copy older than 3 hours or one
    that fails its check, any project but the live one, and a live project without the 19 December protections; it shows the
    number of accounts and asks you to type UPDATE LIVE; then it runs `07_platform.sql`, `08_platform_functions.sql`,
-   `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
+   `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql`, `20_talent_video.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
    22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
    whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
 3. **Administrator sign-in step.** See "Two-step sign-in" below.
@@ -278,7 +279,7 @@ doing once, because a copy is only proven when it has been restored.
    the structure into a local Supabase database; `dev-setup.ps1` does the same for the development project.). Put back what the copy leaves out:
    - In the new project's SQL editor, run the trigger lines from the CSV (two in December 2026), so that new sign-ups get
      a profile and their phone number.
-   - Run `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql` and `19_paid_days_and_changes.sql` if they had been run in the live project.
+   - Run `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql` and `20_talent_video.sql` if they had been run in the live project.
    - Upload any saved files.
    - Copy the Auth settings by hand.
    - Deploy the Edge Functions and set their secrets.

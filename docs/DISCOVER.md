@@ -10,6 +10,7 @@ The page `/discover`: open jobs, companies, talent, career posts and TikTok vide
 | Page | `ui/discover.tsx` (list and cards), `ui/discover-share.tsx` (share, write, interests), `ui/tiktok.tsx` (player), `css/discover.css` |
 | Data and order | `ui/discover-data.ts`, `ui/discover-rank.ts` |
 | Dashboard and admin screens | `ui/community.tsx`, opened from `js/ghj-dashboards.js` |
+| Video of a Premium talent profile | `database/supabase/20_talent_video.sql`, `ui/talent-video.tsx`, `tests/db/talent-video.test.mjs`, `tests/e2e/talent-video.test.mjs` |
 | Short TikTok links | `supabase/functions/tiktok-link` |
 | Tests | `tests/db/discover*.test.mjs`, `tests/db/tiktok-link.test.mjs`, `tests/e2e/discover.test.mjs` |
 
@@ -40,6 +41,14 @@ Points for: chosen fields, topics, place and job type; the person's talent profi
 - Using it: the database checks and locks the credit and the profile together. If anything fails, the credit stays.
 - An administrator's own videos can be shared but do not count when they approve them themselves.
 - "Do not count for a reward" lowers the count. Credits already given are not taken back by themselves: an administrator decides under Contributors, with a reason, and it stays in the history.
+
+## Video of a Premium talent profile (31 December 2026)
+
+- One link, one row in `discover_posts` (kind `talent_video`, `talent_id`, no `author_id`). The profile page and Discover read the same row, so they cannot differ. Without an author it can never count for a reward, a limit or a contributor number.
+- Shown only while the profile is approved, public and on a running Premium plan (`ghj_private.talent_video_on`). When Premium ends the row stays and both places hide it; after renewal both show it again.
+- An administrator reviews it like every video. At most one shown and one waiting per profile: a replacement waits while the present video stays, and approving it retires the old one.
+- The same TikTok video may also be shared by the community. Both cards stay, and the community card links to the profile; its reward is not changed.
+- "Talent Showcase" is a category that people cannot choose.
 
 ## Later, not built
 
