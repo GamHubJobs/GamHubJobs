@@ -2,7 +2,7 @@
 
 Last updated 31 December 2026.
 
-## Interview questions by profession (31 December 2026, not uploaded yet)
+## Interview questions by profession (31 December 2026, live, pull request 37)
 
 - 205 professional questions in 54 sets (`interview-bank-tech.js`, `-business.js`, `-field.js`), each with a strong sample answer, the reasons, a weak answer and four approaches. `interview-bank.js` explains the format, links job titles to sets (`IP_FIELDS`, first match counts) and picks seven per job: knowledge, practical tasks, work situations and one on judgement.
 - An interview is now: introduction, employer or motivation, up to four questions from the listing, seven professional ones, closing. Never harder than the job's level. Quick keeps five questions: introduction, knowledge, task, situation and one from the listing.
