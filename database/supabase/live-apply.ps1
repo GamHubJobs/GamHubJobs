@@ -8,7 +8,7 @@
     3. Reads only: counts the accounts and profiles, and runs 03_verify.sql, which must say ok everywhere
        (the 19 December protections must already be in place).
     4. Shows what it found and asks you to type UPDATE LIVE.
-    5. Runs 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql. All of them together are one change (apply-all.sh): on an
+    5. Runs 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql, 21_abuse_limits.sql. All of them together are one change (apply-all.sh): on an
        error, or when the connection breaks, everything is undone and the script stops. They add tables, columns, functions and rules; they
        delete no table, column or row, and are safe to run again.
     6. Checks again: 03_verify.sql must say ok everywhere, and the number of accounts and profiles must not
@@ -30,7 +30,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\')
 $sqlDir = $PSScriptRoot
 if (-not $DevEnvFile) { $DevEnvFile = Join-Path $repo 'supabase\dev.env' }
 $work = $null
-$files = '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql'
+$files = '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql', '21_abuse_limits.sql'
 
 trap { Stop-Apply "Unexpected error: $_" }
 

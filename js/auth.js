@@ -453,6 +453,7 @@ async function ghjSignUp() {
            A database trigger copies it into public.profiles.phone and
            rejects anything malformed — see the setup SQL. */
         data: { phone: phoneRes.e164, account_type: ghjChosenType() },
+        captchaToken: await ghjHumanToken('ghj-su-btn'),
       },
     });
 
@@ -510,7 +511,7 @@ async function ghjSignIn() {
   ghjSetLoading('ghj-li-btn', 'ghj-li-spin', true);
 
   try {
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pw });
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pw, options: { captchaToken: await ghjHumanToken('ghj-li-btn') } });
     if (error) throw error;
 
     ghjSetSessionOnly(!remember);
@@ -574,7 +575,7 @@ async function ghjForgot() {
   try {
     /* No '#' here: Supabase adds its own '#access_token=...' to this address. */
     const redirectTo = window.location.origin + window.location.pathname;
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo, captchaToken: await ghjHumanToken('ghj-fp-btn') });
     if (error) throw error;
     _gtag('password_reset_requested');
 
@@ -698,6 +699,42 @@ async function ghjSignInWithGoogle() {
 /* ============================================================
    MAGIC LINK (kept as optional secondary flow)
    ============================================================ */
+/* ============================================================
+   PROTECTION AGAINST PROGRAMS (Cloudflare Turnstile, free)
+   Off while this is empty. To switch it on: put the public "site key" here and publish, and only then switch on
+   CAPTCHA protection in Supabase (Authentication > Attack Protection). See database/supabase/PLATFORM.md.
+   Supabase itself checks the answer, so leaving it out does not get a program in.
+   ============================================================ */
+var GHJ_TURNSTILE_KEY = '';
+let _ghjTurnstile = null;
+function ghjLoadTurnstile() {
+  return _ghjTurnstile || (_ghjTurnstile = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    const gone = () => { clearTimeout(late); _ghjTurnstile = null; s.remove(); fail(new Error('human check not loaded')); };
+    const late = setTimeout(gone, 20000);
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () => { clearTimeout(late); ok(); };
+    s.onerror = gone;
+    document.head.appendChild(s);
+  }));
+}
+/** One answer for one request, or undefined while the check is off. Most people see nothing; a few get a box to tick above the button. */
+async function ghjHumanToken(btnId) {
+  if (!GHJ_TURNSTILE_KEY) return undefined;
+  await ghjLoadTurnstile();
+  const box = document.createElement('div');
+  box.className = 'ghj-human';
+  $id(btnId).before(box);
+  let id;
+  try {
+    return await new Promise((ok, fail) => {
+      const no = () => fail(new Error('human check failed'));
+      id = turnstile.render(box, { sitekey: GHJ_TURNSTILE_KEY, appearance: 'interaction-only', theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+        callback: ok, 'error-callback': no, 'timeout-callback': no, 'unsupported-callback': no });
+    });
+  } finally { if (id !== undefined) turnstile.remove(id); box.remove(); }
+}
+
 async function ghjSendMagicLink() {
   if (!AUTH_RATE_LIMIT.check('magic', 3, 60_000)) {
     const s = AUTH_RATE_LIMIT.remainingSecs('magic', 60_000);
@@ -720,6 +757,7 @@ async function ghjSendMagicLink() {
       options: {
         emailRedirectTo: window.location.origin + window.location.pathname,
         shouldCreateUser: true,
+        captchaToken: await ghjHumanToken('ghj-magic-btn'),
       },
     });
     if (error) throw error;
@@ -973,6 +1011,8 @@ function ghjFriendlyError(err) {
     return 'That is your present password. Choose a different one.';
   if (msg.includes('unable to validate email'))
     return 'That email address appears invalid. Please check and try again.';
+  if (msg.includes('human check') || msg.includes('captcha'))
+    return 'We could not check that you are a person. Reload the page and try again. If it goes on, switch off any ad blocker for this site.';
   if (msg.includes('rate limit') || msg.includes('too many'))
     return 'Too many attempts. Please wait a moment and try again.';
   if (msg.includes('network') || msg.includes('fetch'))

@@ -4,7 +4,7 @@
   What it sends to the development project, in this order:
     1. schema.sql from your newest backup folder: the live tables, functions and rules, with nobody's data.
     2. The two sign-up triggers on auth.users (copied from that folder's auth_storage_schema.reference.sql).
-    3. 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql from this folder.
+    3. 07_platform.sql, 08_platform_functions.sql, 09_storage.sql, 10_direct_submissions.sql, 12_premium_media.sql, 13_analytics.sql, 14_no_free_renewal.sql, 15_pay_before_submission.sql, 16_discover.sql, 17_paged_lists.sql, 18_admin_second_step.sql, 19_paid_days_and_changes.sql, 20_talent_video.sql, 21_abuse_limits.sql from this folder.
        All four are safe to run again, so a development project that already has them simply gets the newest.
     4. 03_verify.sql, which only reads, and every row must say ok.
   It never reads or sends data.sql, so no real person's details reach the development project.
@@ -190,6 +190,7 @@ $steps += @{ Name = '17_paged_lists.sql';      Args = @('-q', '-f', '/sql/17_pag
 $steps += @{ Name = '18_admin_second_step.sql';      Args = @('-q', '-f', '/sql/18_admin_second_step.sql') }
 $steps += @{ Name = '19_paid_days_and_changes.sql';      Args = @('-q', '-f', '/sql/19_paid_days_and_changes.sql') }
 $steps += @{ Name = '20_talent_video.sql';      Args = @('-q', '-f', '/sql/20_talent_video.sql') }
+$steps += @{ Name = '21_abuse_limits.sql';      Args = @('-q', '-f', '/sql/21_abuse_limits.sql') }
 if ($SampleListings) { $steps += @{ Name = 'made-up listings (dev_sample_lists.sql)'; Args = @('-q', '-f', '/sql/dev_sample_lists.sql') } }
 if ($RemoveSampleListings) { $steps += @{ Name = 'removing the made-up listings'; Args = @('-q', '--single-transaction', '-c', "delete from public.jobs where slug like 'demo-%'", '-c', "delete from auth.users where email like 'demo%@example.test'") } }
 foreach ($s in $steps) {

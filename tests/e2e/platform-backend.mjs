@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql'];
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql', '21_abuse_limits.sql'];
 export const PASSWORD = 'test-password';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const PEOPLE = {
@@ -63,7 +63,9 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
       return tx.query(sql, params);
     });
   }
-  const pgError = (e) => ({ code: e.code || 'P0001', message: e.message, details: e.detail || null, hint: e.hint || null });
+  // As PostgREST does it: an error with the code PGRST carries its own answer (21_abuse_limits.sql: 429).
+  const pgStatus = (e) => e.code === 'PGRST' ? JSON.parse(e.detail).status : 400;
+  const pgError = (e) => e.code === 'PGRST' ? { details: null, ...JSON.parse(e.message) } : ({ code: e.code || 'P0001', message: e.message, details: e.detail || null, hint: e.hint || null });
 
   async function rpc(uid, fn, args) {
     const types = argTypes.get(fn);
@@ -221,7 +223,7 @@ export async function makeBackend({ now = '2026-12-19T12:00:00Z' } = {}) {
       if (u.pathname.startsWith('/functions/v1/')) return reply(503, { error: 'Online payment is not set up yet.' });
       return reply(404, { message: 'not handled by the test backend' });
     } catch (e) {
-      return reply(400, pgError(e));
+      return reply(pgStatus(e), pgError(e));
     }
   }
 

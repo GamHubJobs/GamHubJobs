@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment', '02_hardening', '05_retire_payments', '07_platform', '08_platform_functions', '09_storage', '10_direct_submissions',
-  '12_premium_media', '13_analytics', '14_no_free_renewal', '15_pay_before_submission', '16_discover', '17_paged_lists', '18_admin_second_step', '19_paid_days_and_changes', '20_talent_video'].map((f) => file(`../../database/supabase/${f}.sql`));
+  '12_premium_media', '13_analytics', '14_no_free_renewal', '15_pay_before_submission', '16_discover', '17_paged_lists', '18_admin_second_step', '19_paid_days_and_changes', '20_talent_video', '21_abuse_limits'].map((f) => file(`../../database/supabase/${f}.sql`));
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 let db;
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -35,7 +35,7 @@ before(async () => {
   db = new PGlite();
   await db.exec(file('./baseline.sql')); await db.exec(file('./supabase-extras.sql'));
   for (const m of MIGRATIONS) await db.exec(m);
-  await db.exec(MIGRATIONS.at(-4));   // safe to run again
+  await db.exec(MIGRATIONS.at(-5));   // safe to run again
   await db.exec(`insert into auth.users (id, email) select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'p' || n || '@example.test' from generate_series(1, 45) n;
     alter table public.jobs disable trigger user;
     insert into public.companies (id, owner_id, slug, name, industry, location, plan, status, approved_at, expires_at)

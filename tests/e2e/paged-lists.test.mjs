@@ -158,7 +158,7 @@ test('a broken connection says so, keeps what is there, and "Try again" works', 
   let down = true;
   const { page, ctx } = await visit('/job-search', { change: (r, u) => (down && u.pathname.includes('/rpc/browse_') ? (r.abort(), true) : false) });
   await page.waitForSelector('.explorer-main [role=alert]', { timeout: 15000 });
-  assert.equal(await page.locator('.card-list .js-card').count(), 12, 'the listings of the website itself still show');
+  assert.equal(await page.locator('.card-list .js-card').count(), Math.min(12, await own(page)), 'the listings of the website itself still show');   // fewer than 12 once some have closed
   down = false;
   await page.click('.explorer-main [role=alert] button');
   await has(page, STATUS, `${300 + await own(page)} jobs`);

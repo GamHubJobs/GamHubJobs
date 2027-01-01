@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = (p) => new URL(p, import.meta.url);
 const file = (p) => readFileSync(here(p), 'utf8');
-const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql']
+const MIGRATIONS = ['01_containment.sql', '02_hardening.sql', '05_retire_payments.sql', '07_platform.sql', '08_platform_functions.sql', '09_storage.sql', '10_direct_submissions.sql', '12_premium_media.sql', '13_analytics.sql', '14_no_free_renewal.sql', '15_pay_before_submission.sql', '16_discover.sql', '17_paged_lists.sql', '18_admin_second_step.sql', '19_paid_days_and_changes.sql', '20_talent_video.sql', '21_abuse_limits.sql']
   .map((f) => file(`../../database/supabase/${f}`));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -129,7 +129,7 @@ test('every new function refuses visitors who are not signed in; server function
   }
   assert.equal(await value(db, `select count(*)::int from pg_proc p where p.pronamespace = 'ghj_private'::regnamespace
     and has_function_privilege('authenticated', p.oid, 'execute') and p.proname not in ('is_admin', 'may_open_document', 'media_count', 'media_in_use',
-      'texts', 'whole', 'plan_rank', 'talent_video')`), 0);   // texts, whole and plan_rank only tidy a value (17); talent_video answers only what the public profile shows (20)
+      'texts', 'whole', 'plan_rank', 'talent_video', 'may_add_file')`), 0);   // texts, whole and plan_rank only tidy a value (17); talent_video answers only what the public profile shows (20)
 });
 
 test('job posting: free once, paid with credits, reviewed before it is public', async () => {

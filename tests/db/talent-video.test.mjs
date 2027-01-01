@@ -7,7 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const file = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const MIGRATIONS = ['01_containment', '02_hardening', '05_retire_payments', '07_platform', '08_platform_functions', '09_storage', '10_direct_submissions',
-  '12_premium_media', '13_analytics', '14_no_free_renewal', '15_pay_before_submission', '16_discover', '17_paged_lists', '18_admin_second_step', '19_paid_days_and_changes', '20_talent_video'].map((f) => file(`../../database/supabase/${f}.sql`));
+  '12_premium_media', '13_analytics', '14_no_free_renewal', '15_pay_before_submission', '16_discover', '17_paged_lists', '18_admin_second_step', '19_paid_days_and_changes', '20_talent_video', '21_abuse_limits'].map((f) => file(`../../database/supabase/${f}.sql`));
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ANA = id(1), BOB = id(2), EVE = id(3), ADMIN = id(4);
 
@@ -67,7 +67,7 @@ const published = async (db, n = 1) => { await add(db, ANA, n); await decide(db,
 test('the file can run again, alone and with the files before it, and keeps the videos', async () => {
   const db = await makeDb();
   await published(db);
-  await db.exec(MIGRATIONS.at(-1));
+  await db.exec(MIGRATIONS.at(-2));
   assert.equal(await shown(db), video(1));
   for (const m of MIGRATIONS.slice(3)) await db.exec(m);   // what live-apply.ps1 does
   assert.equal(await shown(db), video(1));

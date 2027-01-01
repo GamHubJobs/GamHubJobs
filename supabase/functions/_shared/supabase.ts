@@ -14,8 +14,8 @@ const service = () => createClient(env('SUPABASE_URL'), serverKey(env('SUPABASE_
 export const serviceRpc = (): Rpc => {
   const db = service();
   return async (fn, args = {}) => {
-    const { data, error } = await db.rpc(fn, args);
-    if (error) throw Object.assign(new Error(error.message), { code: error.hint || 'DATABASE', status: 409 });
+    const { data, error, status } = await db.rpc(fn, args);
+    if (error) throw Object.assign(new Error(error.message), { code: error.hint || 'DATABASE', status: status === 429 ? 429 : 409 });
     return data;
   };
 };

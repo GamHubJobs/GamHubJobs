@@ -52,6 +52,7 @@ table, so a price changed in the admin page shows there too, and a plan taken of
 | `18_admin_second_step.sql` | With the second sign-in step on, an administrator without the authenticator code can no longer read private files or unpublished rows. Jobs change through the checked functions only; the old direct change, delete and job list are closed. Changes no data. Run after 17. |
 | `19_paid_days_and_changes.sql` | A company or talent profile that was never approved gets its paid or earned days from the day it is approved, also when an administrator had set an end date before. `get_my_jobs` also gives the owner the changes that wait for review. Changes no existing row. Run after 18. |
 | `20_talent_video.sql` | One TikTok video for a Premium talent profile, kept as one row in `discover_posts` (kind `talent_video`) and shown on the profile and on Discover: `get_my_talent_video`, `set_my_talent_video`, `remove_my_talent_video`. Reviewed first, never counts for a reward, hidden but kept when Premium ends. Only adds: a column, a category and rules; no row is changed or deleted |
+| `21_abuse_limits.sql` | Limits against spam and floods, answered as HTTP 429, and limits on private files and notice emails (see "Limits" below). Replaces `set_application_status`, `payment_checkout_begin`, `payment_owner` and `emails_to_send`, and the upload rule for private files. |
 | `dev_sample_lists.sql` | Made-up listings for GamHub Dev and the tests only (`dev-setup.ps1 -SampleListings`); refuses a project with real accounts |
 | `DEVELOPMENT.md`, `supabase/dev.env.example`, `npm run build:dev` | A separate development project for trying everything with made-up data first. The live build is unchanged |
 | `PROGRESS.md` | What is done and verified, what waits for you, and what needs your approval |
@@ -74,7 +75,7 @@ table, so a price changed in the admin page shows there too, and a plan taken of
    `powershell -ExecutionPolicy Bypass -File database\supabase\live-apply.ps1`. It refuses a copy older than 3 hours or one
    that fails its check, any project but the live one, and a live project without the 19 December protections; it shows the
    number of accounts and asks you to type UPDATE LIVE; then it runs `07_platform.sql`, `08_platform_functions.sql`,
-   `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql`, `20_talent_video.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
+   `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql`, `20_talent_video.sql`, `21_abuse_limits.sql` (each all or nothing) and `03_verify.sql`, and checks that no account or profile was lost. Tested on
    22 December 2026 on a local Supabase database built like the live one (two runs, and seven refusals). Running the files
    whole in the SQL editor, in that order, does the same without those checks. Each can be run again safely.
 3. **Administrator sign-in step.** See "Two-step sign-in" below.
@@ -279,7 +280,7 @@ doing once, because a copy is only proven when it has been restored.
    the structure into a local Supabase database; `dev-setup.ps1` does the same for the development project.). Put back what the copy leaves out:
    - In the new project's SQL editor, run the trigger lines from the CSV (two in December 2026), so that new sign-ups get
      a profile and their phone number.
-   - Run `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql` and `20_talent_video.sql` if they had been run in the live project.
+   - Run `09_storage.sql`, `10_direct_submissions.sql`, `12_premium_media.sql`, `13_analytics.sql`, `14_no_free_renewal.sql`, `15_pay_before_submission.sql`, `16_discover.sql`, `17_paged_lists.sql`, `18_admin_second_step.sql`, `19_paid_days_and_changes.sql` and `20_talent_video.sql`, `21_abuse_limits.sql` if they had been run in the live project.
    - Upload any saved files.
    - Copy the Auth settings by hand.
    - Deploy the Edge Functions and set their secrets.
@@ -302,6 +303,45 @@ project's address and public key, which is a code change to plan at that time.
 
 Not tested here: the real Supabase project, real ModemPay and real Brevo. The ModemPay requests follow the same official
 documentation as the MERN app's working ModemPay code; ModemPay itself is a stand-in in these tests.
+
+## Limits (`21_abuse_limits.sql`, 1 January 2027)
+
+Kept in the database, so a request that never touches the website is counted too. Only what goes through is counted: a refused request
+changes nothing and does not make the wait longer. Deleting something and doing it again counts again. Administrators are not limited
+once they gave their authenticator code. The first time someone reaches a limit, the activity log shows "Limit reached".
+
+| Action | One account | One network |
+| --- | --- | --- |
+| Apply for jobs (again after withdrawing counts too) | 40 a day | 400 a day |
+| Send in jobs | 30 a day | 100 a day |
+| Write to people on the Talent Board | 10 a day, 1 a day per person | 60 a day |
+| Change your jobs / company profile / talent profile | 60 / 40 / 40 a day | |
+| Change the status of one application / of all | 12 / 500 a day | |
+| Open new orders | 20 a day | |
+| Open the ModemPay page / check a payment | 15 / 60 an hour | |
+| Add private files | 35 an hour, 40 a day; at most 30 kept (40 with unfinished uploads) and 60 MB in all | |
+| Save a CV or letter to the account | 100 an hour | |
+| Save jobs / like or save posts / follow companies | 300 an hour each | |
+| Send videos or posts | 40 a day (and 20 videos, 5 posts waiting for review) | |
+| Comments | 20 an hour (and 10 standing) | |
+| Full address of a short TikTok link | 60 an hour | |
+| Emails with notices | 20 a day to one person, 40 to an administrator, 200 in all; payment notices always | |
+
+- The numbers are in the file, one line per action. Change a number there and run `dev-setup.ps1`, then `live-apply.ps1`.
+- Brevo's free plan sends 300 emails a day for everything. Notices stop at 200, so sign-up and password emails have room. With a
+  larger plan, raise the 200 in `emails_to_send`.
+- "One network" is the address Cloudflare (in front of Supabase) saw, which a visitor cannot make up. It is kept only as a code, for about a day.
+- Not countable here: reading public lists without an account (the database runs those read-only). Pages are at most 50 rows and stop after 3 seconds.
+- Sign-up, sign-in and password emails are limited by Supabase: Authentication > Rate Limits.
+
+### The check against programs (Cloudflare Turnstile, free): off until you switch it on
+
+Order matters: switched on in Supabase first, nobody could sign in.
+
+1. At dash.cloudflare.com make a free account, open Turnstile, add a widget: names `gamhubjobs.com`, `www.gamhubjobs.com`, mode Managed.
+2. The public **site key** goes into `GHJ_TURNSTILE_KEY` in `js/auth.js`. Publish the website, and add Cloudflare Turnstile to section 6 of the privacy page.
+3. Then, in Supabase > Authentication > Attack Protection, switch on CAPTCHA, choose Turnstile, and put the **secret key** there. It goes nowhere else.
+4. Try signing in, signing up and "Forgot password?" at once. If something is wrong, switch CAPTCHA off in Supabase: everything works as before.
 
 ## Known limits
 
