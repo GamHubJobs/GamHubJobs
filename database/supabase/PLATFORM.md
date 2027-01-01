@@ -339,6 +339,7 @@ once they gave their authenticator code. The first time someone reaches a limit,
 Order matters: switched on in Supabase first, nobody could sign in.
 
 1. At dash.cloudflare.com make a free account, open Turnstile, add a widget: names `gamhubjobs.com`, `www.gamhubjobs.com`, mode Managed.
+   Vercel previews have other names, so once CAPTCHA is on, signing in with a password works on a preview only if its name is added too.
 2. The public **site key** goes into `GHJ_TURNSTILE_KEY` in `js/auth.js`. Publish the website, and add Cloudflare Turnstile to section 6 of the privacy page.
 3. Then, in Supabase > Authentication > Attack Protection, switch on CAPTCHA, choose Turnstile, and put the **secret key** there. It goes nowhere else.
 4. Try signing in, signing up and "Forgot password?" at once. If something is wrong, switch CAPTCHA off in Supabase: everything works as before.

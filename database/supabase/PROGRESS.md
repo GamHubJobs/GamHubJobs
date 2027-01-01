@@ -2,12 +2,13 @@
 
 Last updated 1 January 2027.
 
-## Security and limits (1 January 2027, on a branch, not live)
+## Security and limits (1 January 2027, live, pull request 41)
 
 - Whole site and database checked. No way found to read or change somebody else's data, to become an administrator, or to fake a payment.
 - `21_abuse_limits.sql`: limits on everything a person can repeat, on private files and on notice emails. The full table is in `PLATFORM.md`, "Limits".
 - `vercel.json`: the browser runs code from, and sends data to, only the places the site uses. A new outside service must be added there.
-- `payments` and `tiktok-link` pass a 429 on; both (and `payments-webhook`, `scheduled`, which share code) must be uploaded again after the SQL.
+- `payments` and `tiktok-link` pass a 429 on. All four online functions were uploaded on 1 January 2027, after the SQL (57 accounts before and after).
+- Checked live: every page on phone and computer sizes with the new browser headers, nothing blocked; the email function ran without a fault. Not seen live: a real 429, and the limit per network.
 - Tested on this computer: 143 database, 22 repository and 224 browser tests, and 60 requests at one moment against a real PostgreSQL and PostgREST (40 accepted, 20 refused with 429).
 - Ready but off: Cloudflare's check against programs at sign-up and sign-in (`PLATFORM.md`).
 
