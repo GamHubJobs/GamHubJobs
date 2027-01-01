@@ -466,6 +466,8 @@ test('approved companies and profiles appear on the public pages; pending ones d
   await b.sql(`update public.jobs set approved = true, expires_at = '2027-06-01' where id = $1`, [job.id]);
   const details = { availability: '<img src=x onerror=alert(1)>', link: 'javascript:alert(1)', cv_link: 'https://cv.example/x', work: [{ role: 'Clerk', company: { a: 1 }, logo: 'https://tracker.example/x.png', achievements: 'not a list' }], education: 'nonsense',
     portfolio: { featured: { title: 'Books', images: ['https://tracker.example/y.png'], liveUrl: 'javascript:alert(2)' }, projects: 'nonsense' } };
+  // The database refuses such links since 21_abuse_limits.sql. Here the page must be safe without that help.
+  await b.sql('alter table public.talent_profiles disable trigger ghj_talent_safe_links');
   await b.sql(`insert into public.talent_profiles (owner_id, slug, full_name, headline, bio, skills, experience_years, email, details, status, approved_at)
     values ($1, 'fatou-example', 'Fatou <b>Example</b>', 'Accountant', 'A made-up person.', '{Excel}', 5, 'private@example.test', $2, 'approved', now())`, [PEOPLE.seeker.id, JSON.stringify(details)]);
 

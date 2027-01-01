@@ -369,7 +369,7 @@
     const code = String((body && (body.statusCode || body.error)) || status);
     if (code === '413' || /too large|maximum allowed size/i.test((body && body.message) || '')) return 'The file is too large.';
     if (code === '415' || /mime type/i.test((body && body.message) || '')) return 'This type of file is not accepted.';
-    if (status === 401 || status === 403 || code === '403') return 'The upload was refused. Please sign in again, or delete an old file first.';
+    if (status === 401 || status === 403 || code === '403') return 'The upload was refused. If you added many files in the last hour, wait an hour or delete an old file. Otherwise, sign in again.';
     return 'The upload did not finish. Please try again.';
   }
   /** Sends a file to storage the way supabase-js does (one POST), but reports progress (0 to 1) as it goes. */
@@ -474,6 +474,7 @@
   }
   async function checkOnline(paymentId) {
     const { data, error } = await client().functions.invoke('payments', { body: { action: 'check', payment_id: paymentId } });
+    if (error && error.context && error.context.status === 429) throw friendly({ hint: 'TOO_MANY', message: 'You have checked this many times. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.' });
     if (error) throw friendly({ hint: 'CHECK_FAILED', message: 'ModemPay is slow to answer. If you have paid, it is added by itself within about 10 minutes: please do not pay twice.' });
     GHJAnalytics.paymentChecked(data);
     return data;

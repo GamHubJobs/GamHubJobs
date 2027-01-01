@@ -9,6 +9,10 @@ const PORT = Number(process.env.PORT || 5173);
 const TYPES = { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.xml': 'application/xml', '.txt': 'text/plain', '.json': 'application/json' };
 
+// The live site's security headers, so that something they would block is noticed here; the database is the development one.
+const HEADERS = Object.fromEntries(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers
+  .find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value.replace(/[a-z0-9]{20}\.supabase\.co/g, '*.supabase.co')]));
+
 if (!existsSync(path.join(DIR, 'index.html'))) {
   console.error('There is no development build yet. Run: npm run build:dev');
   process.exit(1);
@@ -23,7 +27,7 @@ const server = createServer((req, res) => {
     if (/^\/(assets|_vercel)\//.test(pathname)) return res.writeHead(404).end();
     file = path.join(DIR, 'index.html');
   }
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+  res.writeHead(200, { ...HEADERS, 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
   res.end(readFileSync(file));
 });
 

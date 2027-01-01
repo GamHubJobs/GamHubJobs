@@ -12,6 +12,9 @@ export const ORIGIN = 'http://app.local';
 export const USER = { id: '00000000-0000-4000-8000-000000000001', email: 'user@example.test', password: 'correct-password' };
 const TYPES = { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.xml': 'application/xml' };
 
+// The security headers of the live site, so that something they would block is noticed here.
+const HEADERS = Object.fromEntries(JSON.parse(readFileSync(path.join(TESTS, '../vercel.json'), 'utf8')).headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]));
+
 export const launch = () => chromium.launch(process.env.CHROME_PATH
   ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
 
@@ -34,6 +37,7 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
   const calls = [], errors = [], opened = [];
   const at = new Date(now).getTime();
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) errors.push(m.text()); });
   await page.clock.setFixedTime(at);
   await page.exposeFunction('__opened', (u) => { opened.push(u); });
   await page.addInitScript(({ theme, consent }) => {
@@ -58,7 +62,7 @@ export async function open(browser, { url = '/', now = '2026-12-19T12:00:00Z', m
         if (/^\/(assets|_vercel)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '' });
         f = path.join(DIST, 'index.html');
       }
-      return r.fulfill({ body: readFileSync(f), contentType: TYPES[path.extname(f)] || 'text/plain' });
+      return r.fulfill({ body: readFileSync(f), headers: HEADERS, contentType: TYPES[path.extname(f)] || 'text/plain' });
     }
     if (u.hostname === 'cdn.jsdelivr.net' && u.pathname.includes('supabase-js')) {
       return r.fulfill({ body: readFileSync(path.join(TESTS, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js')), contentType: TYPES['.js'], headers: cors });
