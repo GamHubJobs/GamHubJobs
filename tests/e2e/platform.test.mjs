@@ -511,6 +511,7 @@ test('"Update your company" and "Change a posted job" open the owner\'s own form
   await press('companies', '#co-update-company-btn');
   await page.waitForSelector('#view-dashboard.active ' + form);
   assert.equal(new URL(page.url()).search, '?tab=company');
+  assert.ok(await page.evaluate((f) => { const form = document.querySelector(f); return form.nextElementSibling.getBoundingClientRect().top - form.getBoundingClientRect().bottom; }, form) >= 20, 'room between the button and the next heading');
   assert.deepEqual(await values(form + ' [name=industry]'), ['Trading (old name)', ...await values('#co-industry')]);
   assert.deepEqual(await values(form + ' [name=location]'), await values('#co-location'));
   const save = async (check, what) => { await page.click(form + ' [type=submit]'); await until(async () => { const p = (await row()).pending_change; return p && check(p); }, what); await page.waitForSelector('.toast:has-text("Saved. Our team reviews it")'); };

@@ -1294,6 +1294,9 @@ footer {
 .cv-paper.theme-minimal { --cv-accent: #222;    --cv-accent2: #555; }
 .cv-paper.theme-bold    { --cv-accent: #b03a2e; --cv-accent2: #c0392b; }
 .cv-paper.theme-elegant { --cv-accent: #5a3e2b; --cv-accent2: #8b6347; }
+/* "Your design": the colours and font chosen in the wizard (applyWizardDesign() in script.js) */
+.cv-paper.theme-own     { --cv-accent: var(--dw-ink, #1f3a5f); --cv-accent2: var(--dw-ink2, #2f5d9a); }
+.own-design[hidden] { display: none; }
 
 .cv-paper {
   --cv-text: #1f1f1f;

@@ -30,7 +30,7 @@
       const longest = Math.max(...[...g.children].map((li) => li.textContent.trim().length));
       g.classList.toggle('is-wide', longest > 26 && !g.classList.contains('cv-lang-grid'));
     });
-    return { look: 'cv-paper theme-' + currentTheme, top: null,
+    return { look: 'cv-paper theme-' + currentTheme + (currentTheme === 'own' ? ' font-' + wizardData.font : ''), top: null,
       parts: [box.querySelector('.cv-header'), ...box.querySelectorAll('.cv-section')].filter(Boolean) };
   }
 

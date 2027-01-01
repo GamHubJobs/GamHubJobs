@@ -287,3 +287,35 @@ test('job matching: a skill the job does not mention is called that, not "missin
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('from the career guide to the right jobs, also when the job list is slow to load', async () => {
+  const { ctx, page, errors } = await open(browser, { url: '/career-guide' });
+  await page.route('**/assets/ui/**', async (r) => { await new Promise((go) => setTimeout(go, 1500)); await r.fallback(); });
+  for (const [go, want] of [[() => chBrowseType('Internship'), { type: 'Internship' }], [() => chBrowseJobs('finance'), { q: /./ }], [() => cgBrowseJobs('sales'), { q: /./ }]]) {
+    await page.goto('http://app.local/career-guide');
+    await page.waitForFunction(() => typeof cgBrowseJobs === 'function' && typeof chBrowseType === 'function' && typeof GHJSEO !== 'undefined');
+    await page.evaluate(go);
+    await page.waitForSelector('#js-job-grid .explorer .chip, #js-job-grid .explorer .blank, #js-job-grid .explorer .js-card');
+    const q = new URL(page.url()).searchParams;
+    if (want.type) {
+      assert.equal(q.get('type'), want.type);
+      const types = await page.evaluate(() => [...document.querySelectorAll('#js-job-grid .js-card-title')].map((e) => JOB_LISTINGS.find((j) => j.title === e.textContent.trim())?.type));
+      assert.ok(types.length && types.every((t) => t === want.type), types.join());
+    } else {
+      assert.match(q.get('q'), want.q);
+      assert.equal(await page.inputValue('#js-keyword'), q.get('q'));
+    }
+  }
+  await page.goBack();
+  await page.waitForSelector('#view-career-guide.active');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('every quiz result opens a career, and sales and customer support open the closest one', async () => {
+  const { ctx, page } = await open(browser, { url: '/career-guide' });
+  const map = await page.evaluate(() => Object.fromEntries(Object.keys(CG_CAREERS).map((id) => [id, CP_CAREERS[CP_QUIZ_MAP[id]]?.name])));
+  assert.deepEqual(Object.entries(map).filter(([, name]) => !name), []);
+  assert.deepEqual([map.sales, map.support, map.accounting], ['Marketing & Communications', 'Business Administration', 'Finance & Accounting']);
+  await ctx.close();
+});

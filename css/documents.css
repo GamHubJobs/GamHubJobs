@@ -36,6 +36,14 @@
 .doc-page .cv-summary { font-size: calc(13px * var(--doc)); line-height: 1.55; white-space: pre-line; }
 .doc-page .cv-link { font-size: calc(12.5px * var(--doc)); line-height: 1.45; margin-top: 2px; }
 
+/* "Your design": the chosen font. Joined-up letters cannot be read in capitals. */
+.doc-page.theme-own { font-family: var(--dw-font-body); }
+.doc-page.theme-own :is(.cv-name, .cv-section-title) { font-family: var(--dw-font-display); }
+.doc-page.font-handwritten .cv-name { font-weight: 400; line-height: 1.5; margin-bottom: 9px; }
+.doc-page.font-handwritten .cv-section-title { font-size: 15px; font-weight: 400; line-height: 1.5; padding-bottom: 9px; text-transform: none; letter-spacing: 0; }
+.doc-page.font-elegant .cv-name { font-size: 32px; }
+.doc-page.font-elegant .cv-section-title { font-size: 15px; }
+
 /* One bullet for every list: same mark, same indent, text hanging clear of it. Drawn, not `list-style`, so it lands on
    the same spot in the PDF. */
 .doc-page :is(.cv-bullets, .cv-skill-grid) { list-style: none; padding: 0; margin: 0; }
