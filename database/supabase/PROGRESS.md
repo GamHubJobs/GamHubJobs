@@ -10,7 +10,7 @@ Last updated 1 January 2027.
 - `payments` and `tiktok-link` pass a 429 on. All four online functions were uploaded on 1 January 2027, after the SQL (57 accounts before and after).
 - Checked live: every page on phone and computer sizes with the new browser headers, nothing blocked; the email function ran without a fault. Not seen live: a real 429, and the limit per network.
 - Tested on this computer: 143 database, 22 repository and 224 browser tests, and 60 requests at one moment against a real PostgreSQL and PostgREST (40 accepted, 20 refused with 429).
-- Ready but off: Cloudflare's check against programs at sign-up and sign-in (`PLATFORM.md`).
+- Cloudflare's check against programs at sign-up and sign-in stays off: the owner decided this on 1 January 2027, after a real sign-in on GamHub Dev failed with it. CAPTCHA must stay off in Supabase, or nobody can sign in with a password.
 
 ## Video on Premium talent profiles (31 December 2026, live, pull request 39)
 
