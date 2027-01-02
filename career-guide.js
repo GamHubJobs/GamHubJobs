@@ -359,15 +359,7 @@ function cgBrowseJobs(careerId) {
   const career = CG_CAREERS[careerId];
   if (!career) return;
 
-  showView('job-search');
-
-  requestAnimationFrame(() => {
-    const kwInput = document.getElementById('js-keyword');
-    const catSelect = document.getElementById('js-cat');
-    if (kwInput) kwInput.value = career.searchKeyword || '';
-    if (catSelect) catSelect.value = career.categoryMatch || '';
-    if (typeof filterJobs === 'function') filterJobs();
-  });
+  ghjSearchJobs({ q: career.searchKeyword, cat: career.categoryMatch });
 
   _gtagSafe('career_guide_job_click', { event_category: 'engagement', career: career.name });
 }

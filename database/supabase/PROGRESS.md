@@ -2,14 +2,23 @@
 
 Last updated 1 January 2027.
 
-## Security and limits (1 January 2027, on a branch, not live)
+## Five corrections found while filming the tutorials (1 January 2027, branch fix/tutorial-flaws, not live)
+
+- The colours and font chosen in the CV wizard are now on the CV and in the PDF ("Your colours and font", the fifth square). Pale colours are darkened until they can be read. CVs made earlier keep their look until the person goes through the wizard again or presses the fifth square. The four other designs are unchanged.
+- From the career guide and the quiz to the job search: the choice goes into the address (`ghjSearchJobs` in `script.js`), so it is not lost on a slow connection.
+- Quiz: "Sales Professional" opens Marketing & Communications and "Customer Support" opens Business Administration. The course app copies this list.
+- Company form: room between "Save changes" and "Supporting documents". The Customise panel closes when the CV page is left.
+- No database change. After it is live, videos 05 and 26 show an older look.
+
+## Security and limits (1 January 2027, live, pull request 41)
 
 - Whole site and database checked. No way found to read or change somebody else's data, to become an administrator, or to fake a payment.
 - `21_abuse_limits.sql`: limits on everything a person can repeat, on private files and on notice emails. The full table is in `PLATFORM.md`, "Limits".
 - `vercel.json`: the browser runs code from, and sends data to, only the places the site uses. A new outside service must be added there.
-- `payments` and `tiktok-link` pass a 429 on; both (and `payments-webhook`, `scheduled`, which share code) must be uploaded again after the SQL.
+- `payments` and `tiktok-link` pass a 429 on. All four online functions were uploaded on 1 January 2027, after the SQL (57 accounts before and after).
+- Checked live: every page on phone and computer sizes with the new browser headers, nothing blocked; the email function ran without a fault. Not seen live: a real 429, and the limit per network.
 - Tested on this computer: 143 database, 22 repository and 224 browser tests, and 60 requests at one moment against a real PostgreSQL and PostgREST (40 accepted, 20 refused with 429).
-- Ready but off: Cloudflare's check against programs at sign-up and sign-in (`PLATFORM.md`).
+- Cloudflare's check against programs at sign-up and sign-in stays off: the owner decided this on 1 January 2027, after a real sign-in on GamHub Dev failed with it. CAPTCHA must stay off in Supabase, or nobody can sign in with a password.
 
 ## Video on Premium talent profiles (31 December 2026, live, pull request 39)
 

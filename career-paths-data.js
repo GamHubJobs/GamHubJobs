@@ -70,7 +70,7 @@ const CP_STAGES = [
 const CP_CAREERS = {
   it: {
     name: 'Information Technology', role: 'IT Support · Systems · Software', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /><path d="M20.054 15.987H3.946" /></svg>', industry: 'IT & Tech',
-    quiz: ['swdev', 'support'], interviewCat: 'technical',
+    quiz: ['swdev'], interviewCat: 'technical',
     jobKeywords: ['it ', 'ict', 'software', 'developer', 'network', 'systems', 'technical support', 'web', 'database'],
     overview: 'IT professionals keep organisations’ computers, networks and software running, build new digital services and protect data. Roles range from IT support and network administration to software development and cybersecurity.',
     responsibilities: ['Install, configure and support computers, networks and software', 'Diagnose and fix technical problems for users', 'Build, test and maintain applications or websites', 'Protect systems and data through backups and security controls', 'Document systems and train users'],
@@ -192,7 +192,7 @@ const CP_CAREERS = {
 
   banking: {
     name: 'Banking & Insurance', role: 'Retail Banking · Credit · Insurance', icon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18v-7" /><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /><path d="M14 18v-7" /><path d="M18 18v-7" /><path d="M3 22h18" /><path d="M6 18v-7" /></svg>', industry: 'Finance',
-    quiz: ['sales', 'accounting'], interviewCat: 'industry',
+    quiz: ['accounting'], interviewCat: 'industry',
     jobKeywords: ['bank', 'teller', 'credit', 'loan', 'insurance', 'microfinance', 'relationship officer', 'compliance', 'mobile money'],
     overview: 'Banking and insurance professionals serve customers, assess credit and risk, process transactions and ensure regulatory compliance. Roles include tellers, customer service, credit officers, relationship managers, compliance and insurance underwriting.',
     responsibilities: ['Serve customers and process transactions accurately', 'Open accounts and complete KYC checks', 'Assess loan applications and credit risk', 'Sell and explain financial or insurance products', 'Comply with anti-money-laundering and regulatory rules'],
@@ -631,7 +631,7 @@ const CP_CAREERS = {
   },
 };
 
-/* ── Career-Match-Quiz id → career path (for quiz results) ── */
+/* ── Career-Match-Quiz id → career path (for quiz results). When two careers list the same result, the first one opens. ── */
 const CP_QUIZ_MAP = (function () {
   const map = {};
   Object.entries(CP_CAREERS).forEach(([id, c]) => (c.quiz || []).forEach(q => { if (!map[q]) map[q] = id; }));

@@ -269,3 +269,66 @@ test('a written letter follows a corrected company name, and leaves the personâ€
   assert.ok(!(await v('closing')).includes('+220 000 0000'));
   await ctx.close();
 });
+
+test('the colours and font chosen in the wizard are on the CV and in the PDF, and the four other designs still work', async () => {
+  const { ctx, page, errors } = await start();
+  const look = () => page.evaluate(() => {
+    const of = (s) => getComputedStyle(document.querySelector('#cv-paper ' + s));
+    return { name: of('.cv-name').color, font: of('.cv-name').fontFamily, body: of('.cv-summary').fontFamily, title: of('.cv-section-title').color };
+  });
+  // Someone who never used the wizard sees the four designs only.
+  await showCv(page, CV.long);
+  const classic = await look();
+  assert.match(classic.font, /^Arial/);
+  assert.equal(await page.locator('.own-design:visible').count(), 0);
+
+  for (const [palette, font, family] of [['gold-obsidian', 'handwritten', /^Pacifico/], ['ocean-depth', 'futuristic', /^Orbitron/], ['sage-garden', 'elegant', /^"Cormorant Garamond"/]]) {
+    await page.evaluate(() => { showView('wizard'); goToWizardStep(1); });
+    await page.click('#profession-grid > *');
+    await page.click('#wizard-next-btn');
+    await page.click(`#palette-grid [data-id=${palette}]`);
+    await page.click('#wizard-next-btn');
+    await page.click(`#font-grid [data-id=${font}]`);
+    await page.click('#wizard-next-btn');
+    await page.waitForSelector('#view-builder.active');
+    await showCv(page, CV.long);
+    const own = await look();
+    assert.match(own.font, family);
+    assert.doesNotMatch(own.body, /^Arial/);
+    assert.notEqual(own.name, classic.name);
+    assert.equal(own.title, own.name);
+    const [r, g, b] = own.name.match(/\d+/g).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    assert.ok(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.45, `${palette} can be read on white paper: ${own.name}`);
+    assert.ok(await page.locator('#tbtn-own.active').isVisible());
+    assert.deepEqual(await faults(page, 'cv-paper'), []);
+  }
+  const own = await look(), pdf = await save(page, 'cv', 'cv-own-design');
+  sameWords(pdf.text, plain(await shown(page, 'cv-paper')));
+
+  // Another design and back, and after the page is opened again.
+  await page.click('#tbtn-classic');
+  assert.deepEqual(await look(), classic);
+  await page.click('.cust-gear-btn');
+  await page.click('#customizer-panel .own-design');
+  assert.deepEqual(await look(), own);
+  await page.reload();
+  await page.waitForFunction(() => typeof renderCV === 'function');
+  await page.evaluate(() => showView('preview'));
+  await page.waitForSelector('#cv-paper .cv-name');
+  assert.deepEqual(await look(), own);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the Customise panel closes when the CV page is left', async () => {
+  const { ctx, page } = await start();
+  await showCv(page, CV.short);
+  await page.click('.cust-gear-btn');
+  await page.click('#customizer-panel button:has-text("Change design")');
+  await page.waitForSelector('#view-wizard.active');
+  await page.evaluate(() => showView('preview'));
+  assert.equal(await page.locator('#customizer-panel.open, #customizer-overlay.open, .cust-gear-btn.open').count(), 0);
+  await page.click('.cust-gear-btn');
+  assert.equal(await page.locator('#customizer-panel.open').count(), 1, 'it still opens');
+  await ctx.close();
+});

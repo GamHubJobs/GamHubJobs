@@ -534,6 +534,7 @@ function showView(id) {
   // something later in this function throws, so "Post a Job" (and every
   // other drawer link) never leaves the menu open over the new page.
   closeMobileNav();
+  toggleCustomizer(false);
 
   // Leaving a job's interview practice: stop the timer and keep the
   // draft answer (interview-prep.js).
@@ -1264,6 +1265,32 @@ const FONTS = [
 let wizardStep = 1;
 let wizardData = loadData('wizard') || { profession: null, palette: null, font: null };
 
+/* Chosen colours are used for text on white paper, so pale ones are darkened until they are easy to read (4.5 to 1). */
+function cvInk(hex) {
+  let rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const light = () => rgb.map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  while (1.05 / (light() + 0.05) < 4.5) rgb = rgb.map((c) => c * 0.94);
+  return `rgb(${rgb.map(Math.round).join(', ')})`;
+}
+
+/* Hands the colours and font chosen in the wizard to the CV ("Your design") and the letter. */
+function applyWizardDesign() {
+  const root = document.documentElement.style;
+  const p = PALETTES.find(x => x.id === wizardData.palette), f = FONTS.find(x => x.id === wizardData.font);
+  if (p) {
+    root.setProperty('--dw-primary', p.primary);
+    root.setProperty('--dw-accent', p.accent);
+    root.setProperty('--dw-ink', cvInk(p.primary));
+    root.setProperty('--dw-ink2', cvInk(p.accent));
+  }
+  if (f) {
+    root.setProperty('--dw-font-display', f.display);
+    root.setProperty('--dw-font-body', f.body);
+  }
+  document.querySelectorAll('.own-design').forEach(b => { b.hidden = !(p && f); });
+  return !!(p && f);
+}
+
 function initWizard() {
   renderProfessionGrid();
   renderPaletteGrid();
@@ -1336,11 +1363,7 @@ function selectPalette(id) {
   document.querySelector(`.palette-card[data-id="${id}"]`).classList.add('selected');
   wizardData.palette = id;
   saveData('wizard', wizardData);
-  const p = PALETTES.find(x => x.id === id);
-  if (p) {
-    document.documentElement.style.setProperty('--dw-primary', p.primary);
-    document.documentElement.style.setProperty('--dw-accent', p.accent);
-  }
+  applyWizardDesign();
 }
 
 function renderFontGrid() {
@@ -1359,11 +1382,7 @@ function selectFont(id) {
   document.querySelector(`.font-card[data-id="${id}"]`).classList.add('selected');
   wizardData.font = id;
   saveData('wizard', wizardData);
-  const f = FONTS.find(x => x.id === id);
-  if (f) {
-    document.documentElement.style.setProperty('--dw-font-display', f.display);
-    document.documentElement.style.setProperty('--dw-font-body', f.body);
-  }
+  applyWizardDesign();
 }
 
 function goToWizardStep(step) {
@@ -1387,6 +1406,8 @@ function wizardNext() {
   if (wizardStep === 3 && !wizardData.font)       { toast('Please select a font style', 'error'); return; }
  if (wizardStep < 3) { goToWizardStep(wizardStep + 1); return; }
   trackCVBuilderStarted(wizardData.profession); // ← ADD THIS LINE
+  currentTheme = 'own';
+  saveData('theme', currentTheme);
   showView('builder');
   toast('Design saved! Now fill in your details.', 'gold');
 }
@@ -2060,16 +2081,18 @@ function generateCV() {
    ============================================================ */
 let currentTheme = loadData('theme') || 'classic';
 
+/* classic, minimal, bold, elegant, or own: the colours and font chosen in the wizard. The font changes the width of the
+   text, so the pages are made again. */
 function setTheme(theme) {
+  if (theme === 'own' && !applyWizardDesign()) theme = 'classic';
   currentTheme = theme;
   saveData('theme', theme);
-  document.querySelectorAll('#cv-paper .doc-page').forEach((p) => { p.className = p.className.replace(/theme-\S+/, 'theme-' + theme); });
+  ghjDocRender('cv'); // js/ghj-documents.js
   document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(`tbtn-${theme}`)?.classList.add('active');
 }
 
 function renderCV() {
-  ghjDocRender('cv'); // js/ghj-documents.js
   setTheme(currentTheme);
 }
 
@@ -2331,9 +2354,9 @@ function executePDFDownload(type, libraryFailed) {
 /* ============================================================
    CUSTOMIZER
    ============================================================ */
-function toggleCustomizer() {
-  document.getElementById('customizer-panel').classList.toggle('open');
-  document.getElementById('customizer-overlay').classList.toggle('open');
+function toggleCustomizer(open) {
+  document.getElementById('customizer-panel').classList.toggle('open', open);
+  document.getElementById('customizer-overlay').classList.toggle('open', open);
   document.querySelectorAll('.cust-gear-btn').forEach(btn => {
     btn.classList.toggle('open',
       document.getElementById('customizer-panel').classList.contains('open')
@@ -2905,6 +2928,14 @@ function resetPostForm() {
 /* JOB_LISTINGS now lives in job-listings-data.js (loaded before this
    file — see index.html / build.mjs). Edit that file to add, update,
    or remove listings; nothing below needs to change. */
+
+/* Opens the job search with these choices. They go into the address, which the list reads as soon as it has loaded, so
+   nothing is lost on a slow connection (the same as searchFor() in ui/search-link.ts). */
+function ghjSearchJobs(choice) {
+  const query = new URLSearchParams(Object.entries(choice).filter(([, v]) => v)).toString();
+  history.pushState({ ghjView: 'job-search' }, '', '/job-search' + (query ? '?' + query : ''));
+  showView('job-search');
+}
 
 function initJobSearchView() {
   renderJobs(ghjOpenJobs());
@@ -4675,23 +4706,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const savedTheme = loadData('theme');
   if (savedTheme) currentTheme = savedTheme;
 
-  const wiz = loadData('wizard');
-  if (wiz) {
-    if (wiz.palette) {
-      const p = PALETTES.find(x => x.id === wiz.palette);
-      if (p) {
-        document.documentElement.style.setProperty('--dw-primary', p.primary);
-        document.documentElement.style.setProperty('--dw-accent', p.accent);
-      }
-    }
-    if (wiz.font) {
-      const f = FONTS.find(x => x.id === wiz.font);
-      if (f) {
-        document.documentElement.style.setProperty('--dw-font-display', f.display);
-        document.documentElement.style.setProperty('--dw-font-body', f.body);
-      }
-    }
-  }
+  applyWizardDesign();
 
   console.log('%c✦ GamHub Jobs — Gambia\'s Professional Job Platform', 'color:#C89B3C;font-size:14px;font-weight:bold');
 });

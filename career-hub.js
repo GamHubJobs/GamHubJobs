@@ -81,33 +81,17 @@ const chOwn = (list) => list.filter(j => !j._db);
 const chJobCount = (id) => (chCounts && chCounts[id] !== undefined ? chOwn(chJobsFor(id)).length + chCounts[id] : chJobsFor(id).length);
 function chBrowseJobs(id) {
   const c = chCareer(id);
-  if (typeof showView !== 'function') return;
-  showView('job-search');
-  setTimeout(() => {
-    const kw = document.getElementById('js-keyword');
-    const cat = document.getElementById('js-cat');
-    const jobs = chJobsFor(id);
-    // Use the keyword that actually matches live listings, if any.
-    let best = (c && c.jobKeywords && c.jobKeywords[0]) || '';
-    if (jobs.length && c) {
-      const counts = c.jobKeywords.map(k => [k, jobs.filter(j => (j.title + ' ' + j.category).toLowerCase().indexOf(k.toLowerCase()) !== -1).length]);
-      counts.sort((a, b) => b[1] - a[1]); best = counts[0][0];
-    }
-    if (kw) kw.value = best.trim();
-    if (cat) cat.value = '';
-    if (typeof filterJobs === 'function') filterJobs();
-  }, 60);
+  const jobs = chJobsFor(id);
+  // Use the keyword that actually matches live listings, if any.
+  let best = (c && c.jobKeywords && c.jobKeywords[0]) || '';
+  if (jobs.length && c) {
+    const counts = c.jobKeywords.map(k => [k, jobs.filter(j => (j.title + ' ' + j.category).toLowerCase().indexOf(k.toLowerCase()) !== -1).length]);
+    counts.sort((a, b) => b[1] - a[1]); best = counts[0][0];
+  }
+  ghjSearchJobs({ q: best.trim() });
   chTrack('ch_browse_jobs', { career: id });
 }
-function chBrowseType(type) {
-  if (typeof showView !== 'function') return;
-  showView('job-search');
-  setTimeout(() => {
-    const kw = document.getElementById('js-keyword'); const cat = document.getElementById('js-cat'); const typ = document.getElementById('js-type');
-    if (kw) kw.value = ''; if (cat) cat.value = ''; if (typ) typ.value = type;
-    if (typeof filterJobs === 'function') filterJobs();
-  }, 60);
-}
+function chBrowseType(type) { ghjSearchJobs({ type }); }
 
 /* ============================================================
    ENTRY

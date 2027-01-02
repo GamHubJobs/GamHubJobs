@@ -334,11 +334,14 @@ once they gave their authenticator code. The first time someone reaches a limit,
 - Not countable here: reading public lists without an account (the database runs those read-only). Pages are at most 50 rows and stop after 3 seconds.
 - Sign-up, sign-in and password emails are limited by Supabase: Authentication > Rate Limits.
 
-### The check against programs (Cloudflare Turnstile, free): off until you switch it on
+### The check against programs (Cloudflare Turnstile, free): off
+
+Tried on GamHub Dev on 1 January 2027 and left off: it was slow, and a real sign-in failed. The steps below are only for another try, on GamHub Dev first.
 
 Order matters: switched on in Supabase first, nobody could sign in.
 
 1. At dash.cloudflare.com make a free account, open Turnstile, add a widget: names `gamhubjobs.com`, `www.gamhubjobs.com`, mode Managed.
+   Vercel previews have other names, so once CAPTCHA is on, signing in with a password works on a preview only if its name is added too.
 2. The public **site key** goes into `GHJ_TURNSTILE_KEY` in `js/auth.js`. Publish the website, and add Cloudflare Turnstile to section 6 of the privacy page.
 3. Then, in Supabase > Authentication > Attack Protection, switch on CAPTCHA, choose Turnstile, and put the **secret key** there. It goes nowhere else.
 4. Try signing in, signing up and "Forgot password?" at once. If something is wrong, switch CAPTCHA off in Supabase: everything works as before.
